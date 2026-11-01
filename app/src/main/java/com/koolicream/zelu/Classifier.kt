@@ -198,7 +198,7 @@ object Classifier {
     // Contributions to retirement / market investments: tracked separately, so they count
     // as neither spending nor income (PF is deducted pre-salary; NPS you transfer in).
     private val INVEST = Regex(
-        """\b(epf|epfo|provident fund|passbook|uan|pf contribution|nps|tier\s?1|tier\s?2|pran|""" +
+        """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|uan|pf contribution|nps|tier\s?1|tier\s?2|pran|""" +
             """mutual fund|zerodha|groww|upstox|kuvera|smallcase|indmoney|demat|elss|folio|sip debit|""" +
             """icici direct|hdfc securities|paytm money|angel ?one|ppf|nippon india|sovereign gold|""" +
             """etmoney|5paisa|motilal|fixed deposit|recurring deposit|term deposit|tdr|stdr|bse limited|nse clearing|""" +
@@ -302,7 +302,7 @@ object Classifier {
         RegexOption.IGNORE_CASE,
     )
     private val BANK_FEE = Regex("""\b(?:dr|debit|credit)?\s*card\s+charges?\b|\bannual\s+(?:fee|charges?)\b|^\s*service\s+charges?\b|\bsms\s+(?:alert\s+)?charges?\b|""" +
-        """\b(?:min(?:imum)?\s+bal(?:ance)?|non[- ]?maintenance)\b[^.]{0,20}\bcharges?\b|\b(?:nach|ecs|cheque|chq)\s*(?:/\s*ecs)?\s+return\b|\blate\s+(?:payment\s+)?fee\b|""" +
+        """\b(?:min(?:imum)?\s+bal(?:ance)?|non[- ]?maintenance)\b[^.]{0,20}\b(?:charges?|chrgs?|chgs?)\b|\bsms\s*(?:chg|chrg)s?\b|\b(?:nach|ecs|cheque|chq)\s*(?:/\s*ecs)?\s+return\b|\blate\s+(?:payment\s+)?fee\b|""" +
         """\btowards\s+[^.]{0,40}\b(?:charges?|chgs|fees?|[ics]?gst)\b|^[^.]{0,30}\b(?:charges?|fees?|interest|markup)\b[^.]{0,60}\b(?:levied|charged|posted)\s+(?:on|to)\b""", RegexOption.IGNORE_CASE)
     private val EMBEDDED = listOf("school" to "Education", "college" to "Education", "academy" to "Education", "hospital" to "Health",
         "pharmacy" to "Health", "medical" to "Health", "clinic" to "Health", "restaurant" to "Food", "supermarket" to "Groceries")
@@ -313,7 +313,8 @@ object Classifier {
     // An income tax refund ("NEFT Cr-SBIN0000TBU-ITDTAX REFUND", SBI's "An IT Refund amount of Rs 20990"): money in,
     // not a purchase coming back.
     private val TAX_REFUND = Regex("""\bitdtax\b|\bit refund\b|\bincome[- ]tax refund\b|\btax refund\b""", RegexOption.IGNORE_CASE)
-    private val REFUND_WORD = Regex("""\brefund(?:ed)?\b""", RegexOption.IGNORE_CASE)
+    // "REV OF SMSCHG_JAS24": a charge the bank took back is money returned, not income.
+    private val REFUND_WORD = Regex("""\brefund(?:ed)?\b|\brev(?:ersal)?\s+of\b""", RegexOption.IGNORE_CASE)
     private val WALLET_LOAD = Regex("""\badd(?:ed)? money\b|\bwallet (?:top-?up|load|recharge)\b|\b(?:top-?up|load(?:ed)?) (?:your |to )?wallet\b""", RegexOption.IGNORE_CASE)
     // "chargeback credit", "UPI/REV/": money given back for a disputed or reversed payment.
     private val CARD_REFUND = Regex("""\bchargeback\b|\bupi/rev/|\bdispute (?:ref|resolved|credit)\b""", RegexOption.IGNORE_CASE)
