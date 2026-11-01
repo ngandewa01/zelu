@@ -443,6 +443,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // Accounts, cards and loans share one card with tabs, so Home stays short.
     val cardAccounts = accounts.filter { (it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) && chosenType[it].let { t -> t == null || t == "" || t == "card" } } +
         accounts.filter { typed(it, "card") && !(it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) }
+    val cardsShown = cardAccounts.filter { it !in hiddenAccts }
     // Loans: EMI payments named after a loan ("HDFC Loan 529"), plus accounts you marked as a loan.
     val loanGroups = allRows.filter { it.category == "EMI" && Regex(".*\\bLoan \\d{3,4}$").matches(it.counterparty ?: "") }
         .groupBy { it.counterparty!! } +
@@ -567,7 +568,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                cardAccounts.sortedBy { it in closedLoans }.forEach { a ->
+                cardsShown.sortedBy { it in closedLoans }.forEach { a ->
                     // Card totals follow only the date range, not the Show/Category filter.
                     val cardRows = Analytics.filter(allRows, f.copy(account = a, type = "all", category = "All"))
                     val spent = cardRows.filter { it.kind == Kind.EXPENSE }.rupees()
