@@ -147,9 +147,12 @@ internal fun weekStart(d: String): String {
 
 internal fun shortAmt(v: Double): String {
     val a = kotlin.math.abs(v)
+    // One decimal while it matters (₹1,503 is "1.5K", not "2K"); a ".0" is dropped.
+    fun one(x: Double) = String.format(java.util.Locale.US, "%.1f", x).removeSuffix(".0")
     val t = when {
-        a >= 100000 -> String.format(java.util.Locale.US, "%.1fL", a / 100000)
-        a >= 1000 -> String.format(java.util.Locale.US, "%.0fK", a / 1000)
+        a >= 100000 -> one(a / 100000) + "L"
+        a >= 10000 -> String.format(java.util.Locale.US, "%.0fK", a / 1000)
+        a >= 1000 -> one(a / 1000) + "K"
         else -> String.format(java.util.Locale.US, "%.0f", a)
     }
     return if (v < 0) "-$t" else t
