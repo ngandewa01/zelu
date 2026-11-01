@@ -241,7 +241,7 @@ import java.util.Locale
             }
         }
         book.firstOrNull { it.key == open }?.let { a ->
-            AccountSheet(a, book, onClose = { open = null },
+            AccountSheet(a, book, sample = rowsOfAccount(rows, a.key).maxByOrNull { it.date }, onClose = { open = null },
                 onSave = { plan, msg -> open = null; onSave(plan, msg) },
                 onDecline = { declineFor = a }, onRestore = { open = null; onRestore(a.key) })
         }
@@ -253,7 +253,7 @@ import java.util.Locale
 
 // Everything you can do to one account: its type, and which other accounts are really the same one.
 @Composable internal fun AccountSheet(
-    a: AccountBook.Acct, book: List<AccountBook.Acct>, onClose: () -> Unit,
+    a: AccountBook.Acct, book: List<AccountBook.Acct>, sample: Row? = null, onClose: () -> Unit,
     onSave: (AccountBook.Plan, String) -> Unit, onDecline: () -> Unit, onRestore: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -371,6 +371,16 @@ import java.util.Locale
                     }
                     Text(stringResource(R.string.not_my_account), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onDecline() }.padding(top = 14.dp, bottom = 4.dp))
+                    // Report this account (missing, joined wrongly, wrong type): an email filled in for you.
+                    Text(stringResource(R.string.report_account), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                            val v = BuildConfig.VERSION_NAME
+                            val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                                .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(Storage.reportEmail(context)))
+                                .putExtra(android.content.Intent.EXTRA_SUBJECT, ReportMail.accountSubject(a.key, a.type, v))
+                                .putExtra(android.content.Intent.EXTRA_TEXT, ReportMail.accountBody(a.key, a.type, a.count, v, BuildConfig.VERSION_CODE.toLong(), android.os.Build.VERSION.SDK_INT, sample))
+                            runCatching { context.startActivity(mail) }
+                        }.padding(top = 10.dp, bottom = 4.dp))
                 }
             }
         }

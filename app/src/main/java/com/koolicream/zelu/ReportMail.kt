@@ -31,6 +31,26 @@ object ReportMail {
         append("expected (write below):\n").append(note)
     }
 
+    const val ACCOUNT_TAG = "[Zelu][Account]"
+
+    /** An account read wrongly: missing, joined to the wrong one, or the wrong type. */
+    fun accountSubject(key: String, type: String, version: String): String = "$ACCOUNT_TAG $key | $type | v$version"
+
+    fun accountBody(key: String, type: String, payments: Int, version: String, code: Long, android: Int, sample: Row?): String = buildString {
+        append("ZELU ACCOUNT REPORT\n")
+        append("---\n")
+        append("app_version: ").append(version).append(" (").append(code).append(")\n")
+        append("android_sdk: ").append(android).append('\n')
+        append("account: ").append(key).append('\n')
+        append("type: ").append(type).append('\n')
+        append("payments: ").append(payments).append('\n')
+        append("sender: ").append(sample?.source ?: "-").append('\n')
+        append("---\n")
+        append("latest_message:\n").append(sample?.let { Redact.message(it.raw) } ?: "-").append('\n')
+        append("---\n")
+        append("expected (write below):\n")
+    }
+
     /** "JK-UNIONB-S" -> "UNIONB": the bank's part of an SMS sender. */
     fun bankOf(source: String): String =
         source.uppercase().split('-').filter { it.length >= 4 }.maxByOrNull { it.length } ?: source.uppercase()

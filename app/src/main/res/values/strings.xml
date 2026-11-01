@@ -600,4 +600,5 @@
     <string name="close_names">Close names</string>
     <string name="everyone_label">Everyone</string>
     <string name="change_type">Change type</string>
+    <string name="report_account">⚑ Report a problem with this account</string>
 </resources>

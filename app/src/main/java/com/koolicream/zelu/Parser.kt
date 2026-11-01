@@ -701,11 +701,12 @@ object Parser {
             counterparty = if (Regex("""\bATM\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) &&
                 !Regex("""\b(micro\s*atm|aeps)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) "ATM withdrawal" else "Cash withdrawal"
 
-        // A loan-account credit names the loan (*0126), not your account: use the bank alone, which folds
-        // into that bank's main savings account.
+        // A loan-account credit ("Your Loan A/c *0126 Credited") is the loan's own account, kept apart from your
+        // savings so the loan shows under Loans. Without a loan number it falls back to the bank alone.
         // The number in a biller's note is your customer ID with that biller, not a bank account.
         val account = if (billerOnly) ""
-        else if (loanCredit) accountOf(text, source, direction).substringBefore(' ')
+        else if (loanCredit) LOAN_AC.find(text)?.groupValues?.get(1)?.let { n -> accountOf(text, source, direction).substringBefore(' ') + " Loan " + n }
+            ?: accountOf(text, source, direction).substringBefore(' ')
         else accountOf(text, source, direction)
 
         // A refund or reversal often quotes the reference of the payment it undoes, and a transfer between your own accounts
