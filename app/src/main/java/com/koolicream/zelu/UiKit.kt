@@ -136,7 +136,8 @@ import androidx.compose.ui.semantics.semantics
 // Wraps an account or card tile. "Mark as closed" sits behind a small ⋯ in the corner instead of a line of text under
 // every tile. A closed one is frozen: a cool blue wash, and its ❄ tag reopens it.
 @Composable internal fun ClosableFrame(
-    closed: Boolean, radius: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, onToggle: () -> Unit, content: @Composable () -> Unit,
+    closed: Boolean, radius: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, onToggle: () -> Unit,
+    onChangeType: (() -> Unit)? = null, content: @Composable () -> Unit,
 ) {
     val ice = Color(0xFF6FA8D6)
     var menu by remember { mutableStateOf(false) }
@@ -153,6 +154,8 @@ import androidx.compose.ui.semantics.semantics
                 Text("⋯", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
             }
             androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                // Savings, card, loan, deposit or wallet: opens the account's own choices.
+                if (onChangeType != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.change_type)) }, onClick = { menu = false; onChangeType() })
                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.mark_as_closed)) }, onClick = { menu = false; onToggle() })
             }
         }

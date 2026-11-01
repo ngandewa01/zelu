@@ -175,9 +175,10 @@ import java.util.Locale
 @Composable internal fun AccountsScreen(
     book: List<AccountBook.Acct>, firstRun: Boolean, undoMsg: String?, onUndo: () -> Unit,
     onSave: (AccountBook.Plan, String) -> Unit, onDecline: (String, String) -> Unit, onRestore: (String) -> Unit,
-    onDone: () -> Unit, rows: List<Row>,
+    onDone: () -> Unit, rows: List<Row>, focus: String? = null,
 ) {
-    var open by remember { mutableStateOf<String?>(null) }
+    // Opened from a tile's "Change type": that account's choices are already open.
+    var open by remember { mutableStateOf(focus?.let { f -> book.firstOrNull { it.key == f || it.parts.any { p -> p.key == f } }?.key }) }
     var showRemoved by remember { mutableStateOf(false) }
     var declineFor by remember { mutableStateOf<AccountBook.Acct?>(null) }
     val (known, unknown) = remember(book) { AccountBook.ordered(book) }

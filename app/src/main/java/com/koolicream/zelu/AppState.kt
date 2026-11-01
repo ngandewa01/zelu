@@ -570,6 +570,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     /** Payee name pairs you said are different places; Zelu won't ask about them again. */
     var notSamePairs by mutableStateOf<Set<String>>(emptySet())
+    /** The account whose type you asked to change from its tile; the accounts screen opens on it. */
+    var acctFocus by mutableStateOf<String?>(null)
     fun markNotSame(a: String, b: String) {
         val k = PayeeMatch.pairKey(a, b)
         notSamePairs = notSamePairs + k
