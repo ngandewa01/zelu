@@ -610,4 +610,6 @@
     <string name="note_saved">Note saved</string>
     <string name="note_removed">Note removed</string>
     <string name="international_payment">international</string>
+    <string name="mark_ended">Mark as ended</string>
+    <string name="mark_active">Mark as active</string>
 </resources>
