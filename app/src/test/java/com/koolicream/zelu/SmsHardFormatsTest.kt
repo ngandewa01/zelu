@@ -89,6 +89,7 @@ class SmsHardFormatsTest {
             Exp("debit", 20000.0, null, date = "2024-10-31", kind = "expense", cat = "ATM / Cash")),
         c("hdfc-towards-umrn", "AX-HDFCBK-S", "PAYMENT ALERT! INR 2071.00 deducted from HDFC Bank A/C No 5997 towards HDFC LTD UMRN: HDFC7021807230018234 Value date: 05-09-2025",
             Exp("debit", 2071.0, "HDFC 5997", "hdfc ltd", "2025-09-05")),
+        c("union-loan-sanctioned", "JK-UNIONB-S", "DEAR CUSTOMER YOUR SANCTIONED LOAN ACCOUNT ***0126 OF RS:5000000.00 IS OPENED ON 11-05-2026 WITH THE INTERST RATE 7.15 TO BE PAID IN 312 MONTHS.YOUR INSTALLMENT WILL BE OF RS:72894.00 START FROM 11-06-2026. -Union Bank of India", null),
         c("bom-msedcl", "VM-MAHABK-S", "Your A/c No XX4567 is debited with Rs.1,800.00 on 18-10-2026 by UPI-629523456789-MSEDCL. Avl Bal Rs 6,700.00 -Bank of Maharashtra",
             Exp("debit", 1800.0, "BOM 4567", "msedcl", "2026-10-18", kind = "expense", cat = "Bills")),
         c("indian-bank-p2p", "VM-INDBNK-S", "Your a/c no. XXXXXXXX7765 is debited for Rs.250.00 on 18-10-2026 and credited to a/c no. XXXXXXXX1122 (UPI Ref no 629534567890)",

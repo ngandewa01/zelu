@@ -163,7 +163,9 @@ object Parser {
             """wa\.me|shorturl|lottery|lucky winner|have won|claim your prize|withdraw process|""" +
             """account (blocked|suspended)|kyc (expired|update|suspend)|vvip|consult your astro|""" +
             """astro now|bodhi|you'?re blessed|get rs [\d,]+[ -]?code|txn declined|transaction (declined|failed|unsuccessful)|""" +
-            """\bdeclined\b|payment (failed|declined)|could not be processed|was unsuccessful|usage disabled)\b""",
+            """\bdeclined\b|payment (failed|declined)|could not be processed|was unsuccessful|usage disabled|""" +
+            // A loan just opened ("sanctioned loan account … installment will be of Rs …"): news, not money moving yet.
+            """sanctioned loan|loan account[^.]{0,40}is opened|installment will be|instalment will be)\b""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -1004,8 +1006,10 @@ object Parser {
             var s = cleanCp(raw) ?: return
             s = s.split("*").first().trim()
             if (s.length < 3 || DATE_LIKE.matches(s)) return
-            val words = s.split(" ").filter { it.isNotBlank() }
-            if (words.any { it.lowercase() in SUG_JUNK } || BANK.matches(s)) return
+            // "HDFC LTD UMRN": drop the filler words at the end and keep the name before them.
+            val words = s.split(" ").filter { it.isNotBlank() }.dropLastWhile { it.lowercase().trim(':', '.', ',') in SUG_JUNK }
+            if (words.isEmpty() || words.any { it.lowercase() in SUG_JUNK } || BANK.matches(s)) return
+            s = words.joinToString(" ")
             if (s == s.uppercase() && s.any { it.isLetter() }) s = titleCase(s)
             if (found.none { it.equals(s, ignoreCase = true) } && !s.equals(current?.trim(), ignoreCase = true)) found.add(s)
         }
@@ -1013,6 +1017,7 @@ object Parser {
         SEMI_PAYEE.find(text)?.let { add(it.groupValues[1]) }
         FVG_PAYEE.find(text)?.let { add(it.groupValues[1]) }
         ACH_PAYEE.find(text)?.let { add(it.groupValues[1]) }
+        TOWARDS_PAYEE.find(text)?.let { add(it.groupValues[1]) }
         NEFT_SENDER.find(text)?.let { add(it.groupValues[1]) }
         CP.findAll(text).forEach { add(it.groupValues[1]) }
         VPA.findAll(text).forEach { add(it.groupValues[1]) }
