@@ -301,7 +301,9 @@ object Classifier {
             """\bno\s+(?:extra\s+|additional\s+)?(?:fees?|charges?)\b""",
         RegexOption.IGNORE_CASE,
     )
-    private val BANK_FEE = Regex("""\btowards\s+[^.]{0,40}\b(?:charges?|chgs|fees?|[ics]?gst)\b|^[^.]{0,30}\b(?:charges?|fees?|interest|markup)\b[^.]{0,60}\b(?:levied|charged|posted)\s+(?:on|to)\b""", RegexOption.IGNORE_CASE)
+    private val BANK_FEE = Regex("""\b(?:dr|debit|credit)?\s*card\s+charges?\b|\bannual\s+(?:fee|charges?)\b|^\s*service\s+charges?\b|\bsms\s+(?:alert\s+)?charges?\b|""" +
+        """\b(?:min(?:imum)?\s+bal(?:ance)?|non[- ]?maintenance)\b[^.]{0,20}\bcharges?\b|\b(?:nach|ecs|cheque|chq)\s*(?:/\s*ecs)?\s+return\b|\blate\s+(?:payment\s+)?fee\b|""" +
+        """\btowards\s+[^.]{0,40}\b(?:charges?|chgs|fees?|[ics]?gst)\b|^[^.]{0,30}\b(?:charges?|fees?|interest|markup)\b[^.]{0,60}\b(?:levied|charged|posted)\s+(?:on|to)\b""", RegexOption.IGNORE_CASE)
     private val EMBEDDED = listOf("school" to "Education", "college" to "Education", "academy" to "Education", "hospital" to "Health",
         "pharmacy" to "Health", "medical" to "Health", "clinic" to "Health", "restaurant" to "Food", "supermarket" to "Groceries")
     // Merchants whose money coming back to you is a refund, not income.

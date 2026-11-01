@@ -587,8 +587,29 @@ object Parser {
      */
     fun isNotAPayment(body: String, source: String): Boolean = screen(normalize(body), source) == null
 
+    // "Service charges for A/c no. XX7865 for May 24: … Total: INR 1103.54": the bank listing the charges it took.
+    // One payment of the total, named for what it is (the separate figures inside are parts of it, never income).
+    private val SERVICE_NOTICE = Regex("""(?i)^\s*service\s+charges?\s+for\s+a/?c""")
+    private val TOTAL_AMT = Regex("""(?i)\btotal\s*:?\s*(?:inr|rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)""")
+    // Fees a bank or card takes, named plainly so they stand out: "Dr Card Charges ANNUAL" is a card's annual fee.
+    private val CHARGE_NAMES = listOf(
+        Regex("""(?i)\b(?:dr|debit)\s+card\s+charges?\b""") to "Debit card charges",
+        Regex("""(?i)\bcredit\s+card\s+(?:charges?|annual\s+fee)\b""") to "Credit card charges",
+        Regex("""(?i)\bcard\s+charges?\b|\bannual\s+(?:fee|charges?)\b""") to "Card charges",
+        Regex("""(?i)\bsms\s+(?:alert\s+)?charges?\b""") to "SMS charges",
+        Regex("""(?i)\b(?:min(?:imum)?\s+bal(?:ance)?|non[- ]?maintenance)\b[^.]{0,20}\bcharges?\b""") to "Minimum balance charges",
+        Regex("""(?i)\b(?:nach|ecs|cheque|chq)\s*(?:/\s*ecs)?\s+return\b""") to "Return charges",
+        Regex("""(?i)\blate\s+(?:payment\s+)?(?:fee|charges?)\b""") to "Late payment fee",
+    )
+
     fun parseSms(body: String, receivedMs: Long?, source: String): Txn? {
         val text = normalize(body)
+        if (SERVICE_NOTICE.containsMatchIn(text)) {
+            val amt = TOTAL_AMT.find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull() ?: return null
+            val date = paymentDate(parseDate(text, receivedMs), receivedMs)
+            return Txn("sms-" + hash("$date|$amt|debit|$text"), date, paiseOf(amt), Dir.DEBIT, "Service charges", null, text, source,
+                accountOf(text, source, Dir.DEBIT), receivedMs ?: 0L)
+        }
         val sc = screen(text, source) ?: return null
         val billerOnly = sc.billerOnly
         val feeDone = sc.feeDone
@@ -696,6 +717,7 @@ object Parser {
             }
         }
 
+        if (direction == Dir.DEBIT && counterparty.isNullOrBlank()) CHARGE_NAMES.firstOrNull { it.first.containsMatchIn(text) }?.let { counterparty = it.second }
         // Cash from a machine is named for what it is, not the machine's code ("ATM S1BW000123 THANE").
         if (direction == Dir.DEBIT && fee == null && CASH_OUT.containsMatchIn(text))
             counterparty = if (Regex("""\bATM\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) &&
@@ -786,7 +808,8 @@ object Parser {
     // Parse a bill / payment reminder (a "due" or "will be debited" notice) into a Reminder.
     // Called by Ingest only when parseSms returned null, so a completed payment is never a reminder.
     fun parseReminder(body: String, receivedMs: Long?, source: String): Reminder? {
-        val text = WS.replace(body, " ").trim()
+        // "Total amount due: INR Dr. 13028.96": the "Dr." between the currency and the figure is a label, not text.
+        val text = Regex("""(?i)\b(INR|Rs\.?|₹)\s*Dr\.?\s*(?=\d)""").replace(WS.replace(body, " ").trim(), "$1 ")
         if (text.isEmpty() || NOT_REMINDER.containsMatchIn(text)) return null
         // Must read like an upcoming / due payment.
         if (!FUTURE_DEBIT.containsMatchIn(text) && !DUES_NOTICE.containsMatchIn(text)) return null
