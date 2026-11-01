@@ -76,7 +76,7 @@ import androidx.compose.ui.window.Dialog
                 (kindF == "all" || (kindF == "spent" && r.kind == Kind.EXPENSE) || (kindF == "in" && r.direction == Dir.CREDIT && r.kind != Kind.IGNORE) ||
                     (kindF == "ignored" && r.kind == Kind.IGNORE)) &&
                     (catF == null || r.category == catF) &&
-                    (q.isBlank() || listOf(r.counterparty ?: "", r.category, r.raw).any { it.contains(q.trim(), ignoreCase = true) })
+                    (q.isBlank() || listOf(r.counterparty ?: "", r.category, r.raw, Notes.of(r) ?: "").any { it.contains(q.trim(), ignoreCase = true) })
             }
             val on = kindF != "all" || catF != null
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -580,6 +580,7 @@ import androidx.compose.ui.window.Dialog
     onDelete: (() -> Unit)? = null, onRemoveSplit: (() -> Unit)? = null,
     onLink: ((String) -> Unit)? = null, splitParts: List<Row> = emptyList(),
     onCount: (Boolean) -> Unit = {},
+    note: String? = null, onNote: (String) -> Unit = {},
     onDismiss: () -> Unit) {
     val titleIdeas = remember(t.id) { Parser.suggestTitles(t.raw, t.counterparty) }
     val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
@@ -745,6 +746,46 @@ import androidx.compose.ui.window.Dialog
                                     if (!out) add(kindPick("borrowed", stringResource(R.string.borrowed), t.kind == Kind.BORROWED) { pick(Kind.BORROWED, "Borrowed") })
                                 })
                             })
+                        }
+                    }
+                }
+                // Your note: a reminder of what it was for. A dashed line until there is one, then a sticky note.
+                run {
+                    var writing by remember(t.id) { mutableStateOf(false) }
+                    var draft by remember(t.id, note) { mutableStateOf(note ?: "") }
+                    val noteBg = if (ZTheme.dark) Color(0xFF3A3320) else Color(0xFFFFF6D6)
+                    val noteInk = if (ZTheme.dark) Color(0xFFF1D98C) else Color(0xFF6B5418)
+                    Spacer(Modifier.height(10.dp))
+                    when {
+                        writing -> Column(Modifier.fillMaxWidth()) {
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = draft, onValueChange = { draft = it.take(200) },
+                                textStyle = androidx.compose.ui.text.TextStyle(color = noteInk, fontSize = 15.sp),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(noteInk),
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(noteBg).padding(14.dp).heightIn(min = 44.dp),
+                                decorationBox = { inner -> if (draft.isEmpty()) Text(stringResource(R.string.note_hint), color = noteInk.copy(alpha = 0.6f), fontSize = 15.sp); inner() },
+                            )
+                            val chips = Notes.recent().filter { !it.equals(draft, ignoreCase = true) }
+                            if (chips.isNotEmpty()) {
+                                Spacer(Modifier.height(8.dp))
+                                ChipScroll { chips.forEach { c -> Chip(c, false) { draft = c } } }
+                            }
+                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { writing = false; draft = note ?: "" }.padding(10.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Box(Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Ink).clickable { writing = false; onNote(draft) }
+                                    .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                            }
+                        }
+                        !note.isNullOrBlank() -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp))
+                            .background(noteBg).clickable { writing = true }.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                            Text(note, color = noteInk, fontSize = 15.sp, lineHeight = 21.sp)
+                            Text(stringResource(R.string.note_tap_to_change), color = noteInk.copy(alpha = 0.7f), fontSize = 11.sp)
+                        }
+                        else -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.5.dp, ZColor.Line, RoundedCornerShape(14.dp))
+                            .clickable { writing = true }.padding(12.dp), contentAlignment = Alignment.Center) {
+                            Text(stringResource(R.string.note_add), color = ZColor.Muted, fontSize = 13.sp)
                         }
                     }
                 }

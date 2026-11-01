@@ -118,7 +118,8 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
                     Spacer(Modifier.width(4.dp))
                 }
                 val whole = SplitMarks.wholeOf(t)
-                MutedText(prettyDate(t.date) + (if (at.isNotEmpty()) ", $at" else "") + " · " + subtitleFor(t) +
+                val nt = Notes.of(t)
+                MutedText(prettyDate(t.date) + (if (at.isNotEmpty()) ", $at" else "") + " · " + (if (nt != null) "📝 $nt" else subtitleFor(t)) +
                     (if (whole != null) " · " + stringResource(R.string.yours_amount, money(t.amount)) else "") +
                     (if (fx != null) " · " + Fx.label(fx) else ""), 12)
             }
