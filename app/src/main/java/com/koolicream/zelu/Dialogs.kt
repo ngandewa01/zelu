@@ -661,6 +661,12 @@ import androidx.compose.ui.window.Dialog
                         color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink, fontSize = 40.sp, fontWeight = FontWeight.Bold,
                         // Not counted: the amount is struck through.
                         textDecoration = if (t.kind == Kind.IGNORE) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                    // Paid in another currency: shown as charged ("🌐 $25.00"), the rupee figure above being Zelu's estimate.
+                    Parser.foreign(t.raw)?.let { fx ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(Fx.label(fx) + " · " + stringResource(R.string.international_payment), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.Accent.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
+                    }
                     // One switch, one fixed label: Spending (money out) or Income (money in). Off leaves the payment out of every
                     // total and keeps its type and category; on counts it again exactly as it was.
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -55,6 +55,7 @@ import java.util.Calendar
     onAdd: (String, Double, String, Boolean) -> Unit = { _, _, _, _ -> }, onRemove: (String) -> Unit = {},
     adding: Boolean = false, setAdding: (Boolean) -> Unit = {},
     tab: Int = 0, onTab: (Int) -> Unit = {}, people: @Composable () -> Unit = {},
+    onMandatesChanged: () -> Unit = {},
 ) {
     var detail by remember { mutableStateOf<Reminder?>(null) }
     val ctxAdd = LocalContext.current
@@ -249,9 +250,20 @@ import java.util.Calendar
                 Spacer(Modifier.height(8.dp))
                 MutedText(stringResource(R.string.to_stop_it_cancel_it), 11)
                 Spacer(Modifier.height(10.dp))
-                Box(Modifier.align(Alignment.End).clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
-                    .clickable { mandateOpen = null }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                // Cancelled or revoked in your UPI app but no message came: say so here. It moves to Ended and its
+                // upcoming debits leave your dues; you can make it active again.
+                val ended = md.status == "ended"
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(if (ended) R.string.mark_active else R.string.mark_ended), color = if (ended) ZColor.Accent else ZColor.Warn,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                            Storage.setMandateStatus(ctxAdd, md.key, if (ended) "active" else "ended")
+                            mandates = Storage.loadMandates(ctxAdd); mandateOpen = null; onMandatesChanged()
+                        }.padding(12.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
+                        .clickable { mandateOpen = null }.padding(horizontal = 22.dp, vertical = 10.dp)) {
+                        Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }

@@ -30,6 +30,8 @@ object Fx {
         return Spend(code, amount, Math.round(amount * rate * 100) / 100.0)
     }
 
-    /** "USD 25.00" */
-    fun label(s: Spend): String = s.code + " " + String.format(java.util.Locale.US, "%,.2f", s.amount)
+    /** "🌐 $25.00": a payment in another currency, marked so it stands out. */
+    fun label(s: Spend): String = "🌐 " + (SYMBOL[s.code] ?: (s.code + " ")) + String.format(java.util.Locale.US, "%,.2f", s.amount)
+    private val SYMBOL = mapOf("USD" to "$", "EUR" to "€", "GBP" to "£", "JPY" to "¥", "CNY" to "¥", "AUD" to "A$", "CAD" to "C$",
+        "SGD" to "S$", "HKD" to "HK$", "NZD" to "NZ$", "THB" to "฿", "VND" to "₫", "CHF" to "CHF ")
 }

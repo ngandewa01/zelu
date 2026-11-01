@@ -653,6 +653,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onOpenPayee = { open(Page.Payee(it)) })
                     Tab.INVEST -> InvestView(rows) { title, r -> drill = title to r }
                     Tab.DUES -> RemindersView(reminders, rows, reminderState, s::markReminder,
+                        onMandatesChanged = { scope.launch { reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } } },
                         onAdd = { n, a, d, r -> scope.launch {
                             withContext(Dispatchers.IO) { Storage.addManualReminder(context, n, a, d, r) }
                             reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } } },

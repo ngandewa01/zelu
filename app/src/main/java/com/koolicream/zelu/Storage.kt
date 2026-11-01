@@ -17,6 +17,7 @@ object Storage {
     private const val REMINDER_FILE = "reminders.json"   // parsed bill/payment reminders
     private const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
     private const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
+    private const val MANDATE_STATUS_FILE = "mandate_status.json"   // autopays you marked ended (or active again) yourself
     private const val NOTE_FILE = "notes.json"   // payment id -> your note ("Tea and samosa with team")
     private const val HIDDEN_ACCT_FILE = "hidden_accounts.json"   // accounts kept off Home; their payments still count
     private const val NOT_SAME_FILE = "not_same.json"   // pairs of payee names you said are different places
@@ -27,7 +28,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 79
+    const val PARSER_VERSION = 83
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -479,12 +480,21 @@ object Storage {
         val f = doc(context, MANDATE_FILE)
         if (!f.exists()) emptyList() else try {
             val obj = f.readWithBackup { JSONObject(it) }; val out = ArrayList<Mandate>()
-            for (k in obj.keys()) out.add(mandateFromJson(obj.getJSONObject(k)))
+            // Your word beats the messages: a mandate you cancelled in your UPI app shows as ended here too.
+            val mine = readKv(context, MANDATE_STATUS_FILE)
+            for (k in obj.keys()) out.add(mandateFromJson(obj.getJSONObject(k)).let { m -> mine[m.key]?.first?.let { st -> m.copy(status = st) } ?: m })
             out.sortedByDescending { it.lastMs }
         } catch (e: Exception) { CrashLog.warn("Storage.loadMandates", e); emptyList() }
     }
 
     // The newest message about a mandate decides its status; older ones only fill in what is missing.
+    fun setMandateStatus(context: Context, key: String, status: String?): Unit = synchronized(lock) {
+        putKv(context, MANDATE_STATUS_FILE, key, status?.let { it to "" })
+    }
+    fun endedMandateKeys(context: Context): Set<String> = synchronized(lock) {
+        readKv(context, MANDATE_STATUS_FILE).filterValues { it.first == "ended" }.keys
+    }
+
     fun saveMandates(context: Context, found: List<Mandate>, replace: Boolean = false): Unit = synchronized(lock) {
         val cur = if (replace) HashMap<String, Mandate>() else loadMandates(context).associateBy { it.key }.toMutableMap()
         for (m in found.sortedBy { it.lastMs }) {
@@ -551,7 +561,10 @@ object Storage {
         val state = loadReminderState(context)
         // A bill you haven't ticked counts as paid when a payment clearly matches it (Reconcile.paidBy); yours always wins.
         val rows by lazy { loadRows(context) }
+        val ended = endedMandateKeys(context)
         val sorted = (readReminderMap(context).values + manualReminders(context))
+            // An autopay you marked ended has no upcoming debits.
+            .filter { r -> ended.none { k -> r.id.startsWith("mand-$k-") } }
             .map { it.copy(done = state[it.id] ?: (Reconcile.paidBy(it, rows) != null)) }
             .sortedBy { it.dueDate }
         // Collapse true duplicates: same payee + amount whose due dates are within 3 days
@@ -1132,7 +1145,7 @@ object Storage {
     // ---- your decisions, in the database (kv and doc tables, see Db.kt) ----
     // Files whose every entry is "key -> a|b": one row per key in the kv table.
     private val KV_FILES = setOf(OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, ACCOUNTS_FILE, APART_FILE, TITLE_FILE, "card_networks.json",
-        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE, NOTE_FILE)
+        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE, NOTE_FILE, MANDATE_STATUS_FILE)
     // Every other file Zelu keeps, as its whole text in the doc table.
     private val DOC_FILES = setOf(SPLIT_FILE, MANDATE_FILE, MANUAL_TXN_FILE, MANUAL_FILE, REPAID_FILE, BUDGET_FILE, REM_DONE_FILE,
         REMINDER_FILE, "balances.json", "limits.json", "refund_links.json", "plan.json", "card_prefs.json", "monthly_budget.txt",

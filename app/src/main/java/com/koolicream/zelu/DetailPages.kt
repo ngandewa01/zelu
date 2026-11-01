@@ -74,6 +74,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
     // A usual month: the average of the months that have payments, drawn as a thin line through every bar.
     val paid = values.filter { it > 0 }
     val avg = if (paid.size > 1) PatternMath.median(paid) else 0.0
+    Column {
     // fit: every month shares the width (Spend's twelve months), so nothing scrolls sideways.
     Row(if (fit) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(if (fit) 4.dp else 6.dp)) {
         months.forEachIndexed { i, m ->
@@ -96,10 +97,10 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
                     },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
             ) {
+                // Each month's amount sits just above its bar; the chosen month's is bold in the bar's colour.
                 Box(Modifier.height(tagH), contentAlignment = Alignment.BottomCenter) {
-                    if (on && v > 0 && !fit) Box(Modifier.clip(RoundedCornerShape(8.dp)).background(ZColor.Ink).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                        Text(shortAmt(v), color = ZColor.Paper, fontSize = if (fit) 9.sp else 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                    }
+                    if (v > 0 && !fit) Text(shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = if (on) 12.sp else 10.sp,
+                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
                 val target: Dp = if (v > 0) (plot * (v / max).toFloat()).coerceAtLeast(6.dp) else 5.dp
                 val h by animateDpAsState(target, tween(520, easing = FastOutSlowInEasing), label = "bar")
@@ -113,6 +114,12 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
                 }
             }
         }
+    }
+    // What the lines are: a small key under the chart (Spend's strip has its own).
+    if (!fit && (avg > 0 || budget > 0)) Row(Modifier.padding(top = 4.dp, start = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (avg > 0) LegendLine(floatArrayOf(3f, 5f), color, stringResource(R.string.legend_usual, shortAmt(avg)))
+        if (budget > 0) LegendLine(floatArrayOf(8f, 6f), lineColor, stringResource(R.string.legend_budget, shortAmt(budget)))
+    }
     }
 }
 

@@ -158,7 +158,7 @@ internal class Pattern(val title: String, val short: String, val head: String, v
     return out
 }
 
-@Composable private fun LegendLine(dash: FloatArray, color: androidx.compose.ui.graphics.Color, label: String) {
+@Composable internal fun LegendLine(dash: FloatArray, color: androidx.compose.ui.graphics.Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.Canvas(Modifier.width(22.dp).height(8.dp)) {
             drawLine(color, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
