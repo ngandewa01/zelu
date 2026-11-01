@@ -127,6 +127,10 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var cat by saved("cat", "All")
     var excludeEmi by saved("excludeEmi", false)
     var query by saved("query", "")
+    init {
+        // Home is never filtered: filters moved onto the lists, so one left on from before is cleared here.
+        type = "all"; cat = "All"; query = ""; account = "All"
+    }
     var controlsOpen by saved("controlsOpen", false)
     var customFrom by saved("customFrom", Dates.shiftMonth(Dates.todayMonth(), -2) + "-01")
     var customTo by saved("customTo", Dates.today())

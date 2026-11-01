@@ -64,7 +64,19 @@ import androidx.compose.ui.window.Dialog
 @Composable internal fun DrillDialog(title: String, rows: List<Row>, onRowClick: (Row) -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
-            val sorted = remember(rows) { SplitMarks.forDisplay(rows).newestFirst() }
+            // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
+            var kindF by remember { mutableStateOf("all") }
+            var catF by remember { mutableStateOf<String?>(null) }
+            var q by remember { mutableStateOf("") }
+            var filtering by remember { mutableStateOf(false) }
+            val all = remember(rows) { SplitMarks.forDisplay(rows).newestFirst() }
+            val sorted = all.filter { r ->
+                (kindF == "all" || (kindF == "spent" && r.kind == Kind.EXPENSE) || (kindF == "in" && r.direction == Dir.CREDIT && r.kind != Kind.IGNORE) ||
+                    (kindF == "ignored" && r.kind == Kind.IGNORE)) &&
+                    (catF == null || r.category == catF) &&
+                    (q.isBlank() || listOf(r.counterparty ?: "", r.category, r.raw).any { it.contains(q.trim(), ignoreCase = true) })
+            }
+            val on = kindF != "all" || catF != null
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
                 item {
@@ -73,12 +85,41 @@ import androidx.compose.ui.window.Dialog
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(title, color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            MutedText("${sorted.size} ${if (sorted.size == 1) "entry" else "entries"} · ${money(rows.rupees())}", 12)
+                            MutedText("${sorted.size} ${if (sorted.size == 1) "entry" else "entries"} · ${money(sorted.rupees())}", 12)
                         }
+                        TopIcon(stringResource(R.string.filters), onClick = { filtering = true }, dot = on, dotLabel = "some are on") { FunnelIcon() }
                     }
                     Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.pick_search)) },
+                        modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
                 }
                 items(sorted, key = { it.id }) { TxnRow(it, false, onRowClick) }
+            }
+            if (filtering) Dialog(onDismissRequest = { filtering = false }) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+                    val cats = remember(all) { all.map { it.category }.distinct().sorted() }
+                    PickList(listOf(
+                        stringResource(R.string.filter_type) to listOf(
+                            kindPick("all", stringResource(R.string.filter_all), kindF == "all") { kindF = "all" },
+                            kindPick("expense", stringResource(R.string.filter_spent), kindF == "spent") { kindF = "spent" },
+                            kindPick("income", stringResource(R.string.filter_in), kindF == "in") { kindF = "in" },
+                            kindPick("ignore", stringResource(R.string.filter_ignored), kindF == "ignored") { kindF = "ignored" },
+                        ),
+                        stringResource(R.string.filter_category) to (listOf(kindPick("all", stringResource(R.string.filter_all), catF == null) { catF = null }) +
+                            cats.map { c -> catPick(c, catF == c) { catF = c } }),
+                    ))
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.clear_all), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { kindF = "all"; catF = null }.padding(12.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { filtering = false }
+                            .padding(horizontal = 22.dp, vertical = 10.dp)) {
+                            Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
             }
         }
     }

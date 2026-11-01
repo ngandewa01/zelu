@@ -585,4 +585,10 @@
     <string name="applied_to_n_similar">Applied to %1$d similar messages</string>
     <string name="n_times">%1$d times</string>
     <string name="usually_on_day">Usually on</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_all">All</string>
+    <string name="filter_spent">Spent</string>
+    <string name="filter_in">Money in</string>
+    <string name="filter_ignored">Ignored</string>
+    <string name="filter_category">Category</string>
 </resources>
