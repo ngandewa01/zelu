@@ -304,6 +304,9 @@ object Parser {
         if (a in trusted) return true
         if (a.split('-').any { it != "NSDLPB" && DEMAT_SENDER.matches(it) }) return false
         if (a.none { it.isLetter() }) return false          // plain phone number -> personal
+        // Real bank alerts come from a 6-letter header ("AD-HDFCBK"), sometimes with "-S" (service) or "-T" (transaction).
+        // "-P" marks a promotion by rule, so offers sent from a bank's header are never read as payments.
+        if (a.endsWith("-P")) return false
         if (bankLike(a)) return true
         // Airtel also runs a payments bank, so its own sender is read in full, like a bank's.
         return isBillerSender(a) || a.contains("AIRTEL")
