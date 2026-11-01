@@ -1,5 +1,9 @@
 package com.koolicream.zelu
 
+import androidx.compose.material.icons.rounded.MoveToInbox
+
+import androidx.compose.material.icons.automirrored.rounded.Send
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -366,7 +370,10 @@ fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? =
     // interest...): the arrows on a card already say which way the money went, so the tile does not repeat them.
     val icon = when {
         b != null -> null
-        kind == Kind.TRANSFER || kind == Kind.LENT || kind == Kind.BORROWED -> CatIcons.forCategory("Transfer")
+        // Lent and borrowed use the same icons as in the category picker, so the choice you made shows on the payment.
+        kind == Kind.LENT -> androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Send
+        kind == Kind.BORROWED -> androidx.compose.material.icons.Icons.Rounded.MoveToInbox
+        kind == Kind.TRANSFER -> CatIcons.forCategory("Transfer")
         kind == Kind.REFUND -> CatIcons.forCategory("Refund")
         else -> CatIcons.forCategory(category)
     }
@@ -374,7 +381,12 @@ fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? =
     val emoji = if (b == null && icon == null) CustomCats.map[category]?.first?.takeIf { !it.startsWith("i:") } else null
     // The icon carries the colour; the round tile behind it stays neutral so the colour stands out.
     val bg = b?.bg ?: ZColor.Tile
-    val fg = b?.fg ?: if (moneyIn) ZColor.Income else catColor(category)
+    val fg = b?.fg ?: when {
+        moneyIn -> ZColor.Income
+        kind == Kind.LENT -> androidx.compose.ui.graphics.Color(if (ZTheme.dark) 0xFF60A5FA else 0xFF3B82F6)
+        kind == Kind.BORROWED -> androidx.compose.ui.graphics.Color(if (ZTheme.dark) 0xFFA78BFA else 0xFF8B5CF6)
+        else -> catColor(category)
+    }
     Box(
         modifier = Modifier.size(size).clip(CircleShape).background(bg),
         contentAlignment = Alignment.Center,

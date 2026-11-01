@@ -143,8 +143,8 @@ import java.util.Locale
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
             Text(stringResource(R.string.remove) + AccountBook.displayName(key) + "?", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
-            MutedText("It has ${mine.size} ${if (mine.size == 1) "payment" else "payments"} (${money(mine.rupees())}). " +
-                "If you remove it, these go from Zelu too: totals, payees, notifications.", 12)
+            val outN = mine.count { it.direction == Dir.DEBIT }; val inN = mine.size - outN
+            Text(stringResource(R.string.remove_account_warning, outN, inN), color = ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 mine.take(10).forEach { r ->
@@ -175,9 +175,10 @@ import java.util.Locale
 @Composable internal fun AccountsScreen(
     book: List<AccountBook.Acct>, firstRun: Boolean, undoMsg: String?, onUndo: () -> Unit,
     onSave: (AccountBook.Plan, String) -> Unit, onDecline: (String, String) -> Unit, onRestore: (String) -> Unit,
-    onDone: () -> Unit, rows: List<Row>,
+    onDone: () -> Unit, rows: List<Row>, focus: String? = null,
 ) {
-    var open by remember { mutableStateOf<String?>(null) }
+    // Opened from a tile's "Change type": that account's choices are already open.
+    var open by remember { mutableStateOf(focus?.let { f -> book.firstOrNull { it.key == f || it.parts.any { p -> p.key == f } }?.key }) }
     var showRemoved by remember { mutableStateOf(false) }
     var declineFor by remember { mutableStateOf<AccountBook.Acct?>(null) }
     val (known, unknown) = remember(book) { AccountBook.ordered(book) }
@@ -240,7 +241,7 @@ import java.util.Locale
             }
         }
         book.firstOrNull { it.key == open }?.let { a ->
-            AccountSheet(a, book, onClose = { open = null },
+            AccountSheet(a, book, sample = rowsOfAccount(rows, a.key).maxByOrNull { it.date }, onClose = { open = null },
                 onSave = { plan, msg -> open = null; onSave(plan, msg) },
                 onDecline = { declineFor = a }, onRestore = { open = null; onRestore(a.key) })
         }
@@ -252,7 +253,7 @@ import java.util.Locale
 
 // Everything you can do to one account: its type, and which other accounts are really the same one.
 @Composable internal fun AccountSheet(
-    a: AccountBook.Acct, book: List<AccountBook.Acct>, onClose: () -> Unit,
+    a: AccountBook.Acct, book: List<AccountBook.Acct>, sample: Row? = null, onClose: () -> Unit,
     onSave: (AccountBook.Plan, String) -> Unit, onDecline: () -> Unit, onRestore: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -370,6 +371,16 @@ import java.util.Locale
                     }
                     Text(stringResource(R.string.not_my_account), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onDecline() }.padding(top = 14.dp, bottom = 4.dp))
+                    // Report this account (missing, joined wrongly, wrong type): an email filled in for you.
+                    Text(stringResource(R.string.report_account), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                            val v = BuildConfig.VERSION_NAME
+                            val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                                .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(Storage.reportEmail(context)))
+                                .putExtra(android.content.Intent.EXTRA_SUBJECT, ReportMail.accountSubject(a.key, a.type, v))
+                                .putExtra(android.content.Intent.EXTRA_TEXT, ReportMail.accountBody(a.key, a.type, a.count, v, BuildConfig.VERSION_CODE.toLong(), android.os.Build.VERSION.SDK_INT, sample))
+                            runCatching { context.startActivity(mail) }
+                        }.padding(top = 10.dp, bottom = 4.dp))
                 }
             }
         }

@@ -268,11 +268,31 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
             val payee = r.counterparty?.takeIf { it.isNotBlank() }
             // Money in counts how often it came from there, and opens that income's history instead.
             val incoming = r.kind == Kind.INCOME
-            val visits = if (payee == null) 0 else rows.count { it.kind == (if (incoming) Kind.INCOME else Kind.EXPENSE) && it.counterparty == payee }
+            // Spending and income open their history pages; a transfer, loan or anything else lists every payment with
+            // that name, whatever it was marked as, so the count matches what you see.
+            val other = r.kind != Kind.EXPENSE && !incoming
+            val samePayee = if (payee == null) emptyList() else rows.filter { it.counterparty == payee &&
+                (if (other) it.direction == r.direction else it.kind == r.kind) }
+            val visits = samePayee.size
+            // Names that are probably the same place ("Pranaam Hospitals Priavte" / "…Private"): asked once, or picked by hand.
+            val nameCounts = remember(rows) { rows.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }.groupingBy { it }.eachCount() }
+            val close = remember(nameCounts, payee, notSamePairs) {
+                if (payee == null) emptyList() else PayeeMatch.closeTo(payee, nameCounts, nameCounts.keys.filter { PayeeMatch.pairKey(payee, it) in notSamePairs }.toSet())
+            }
             TxnDetailDialog(
                 r,
-                visits = visits, income = incoming,
-                onOpenPayee = if (payee != null && visits >= 1) ({ detailRow = null; drill = null; open(if (incoming) Page.Income(payee) else Page.Payee(payee)) }) else null,
+                sameSuggest = close.firstOrNull(), sameAlso = close.drop(1).take(2),
+                samePickList = if (payee == null) emptyList() else (close + nameCounts.entries.sortedByDescending { it.value }.map { it.key })
+                    .distinct().filter { it != payee }.take(60).map { it to (nameCounts[it] ?: 0) },
+                closeCount = close.size,
+                onSame = if (payee == null) null else ({ to -> detailRow = null; renamePayee(payee, to) }),
+                onNotSame = { other -> if (payee != null) markNotSame(payee, other) },
+                visits = visits, income = incoming || other,
+                onOpenPayee = if (payee != null && visits >= 1) ({
+                    detailRow = null
+                    if (other) drill = niceName(payee) to samePayee
+                    else { drill = null; open(if (incoming) Page.Income(payee) else Page.Payee(payee)) }
+                }) else null,
                 refundOf = refundOf, onRefundAnswer = { yes -> answerRefund(r.id, yes) },
                 copyOf = copyOf, onSameCopy = { hideDuplicate(r, copyOf!!) }, onTwoPayments = { keepBothDuplicates(r, copyOf!!) },
                 onReclassify = { kind, cat -> decide(r.id, kind, cat, r.counterparty, kind != Kind.INCOME && kind != Kind.IGNORE) },

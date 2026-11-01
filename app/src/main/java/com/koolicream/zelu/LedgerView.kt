@@ -175,6 +175,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     onSetBudget: (Double, Boolean) -> Unit = { _, _ -> },
     monthlyBudget: Double = 0.0,
     onOpenPeople: () -> Unit = {},
+    onChangeType: (String) -> Unit = {},
+    onDeclineAccount: (String) -> Unit = {},
 ) {
     val s = Analytics.summarize(list)
 
@@ -427,8 +429,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     val acctScope = rememberCoroutineScope()
     var hiddenAccts by remember { mutableStateOf(Storage.hiddenAccounts(acctCtx)) }
     var sourceFor by remember { mutableStateOf<String?>(null) }
+    var removeFor by remember { mutableStateOf<String?>(null) }
     var sourceRefs by remember { mutableStateOf<List<Ingest.Ref>?>(null) }
+    // The type you chose for an account (Linked accounts or a tile's Change type) decides which tab it sits under.
+    val chosenType = remember(accounts, allRows) { Storage.accountRegistry(acctCtx).mapValues { it.value.second } }
+    fun typed(a: String, t: String) = chosenType[a] == t
     val acctNames = (balances.keys + spentBy.keys).distinct().filter { !(it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) }
+        .filter { a -> chosenType[a].let { it == null || it == "" || it == "savings" || it == "debit" || it == "other" } }
         // A debit card is not an account of its own: it counts under the savings account you link it to.
         .filter { !it.contains(" DC ") }
         .filter { a -> a.split(' ').none { it == "FD" || it == "RD" } }   // fixed and recurring deposits have their own tab
@@ -436,13 +443,17 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         .sortedByDescending { balances[it]?.first ?: -1.0 }
     var allAccountsOpen by remember { mutableStateOf(false) }
     // Accounts, cards and loans share one card with tabs, so Home stays short.
-    val cardAccounts = accounts.filter { it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC") }
+    val cardAccounts = accounts.filter { (it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) && chosenType[it].let { t -> t == null || t == "" || t == "card" } } +
+        accounts.filter { typed(it, "card") && !(it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) }
+    val cardsShown = cardAccounts.filter { it !in hiddenAccts }
+    // Loans: EMI payments named after a loan ("HDFC Loan 529"), plus accounts you marked as a loan.
     val loanGroups = allRows.filter { it.category == "EMI" && Regex(".*\\bLoan \\d{3,4}$").matches(it.counterparty ?: "") }
-        .groupBy { it.counterparty!! }
+        .groupBy { it.counterparty!! } +
+        accounts.filter { typed(it, "loan") }.associateWith { a -> allRows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
     var moneyTab by remember { mutableStateOf("accounts") }
     var closedLoans by remember { mutableStateOf(Storage.closedLoans(acctCtx)) }
     // Accounts marked (or recognised) as a fixed or recurring deposit: "HDFC FD 0025", "2653 FD".
-    val depositNames = accounts.filter { a -> a != "All" && a !in hiddenAccts && a.split(' ').any { it == "FD" || it == "RD" } }
+    val depositNames = accounts.filter { a -> a != "All" && a !in hiddenAccts && (a.split(' ').any { it == "FD" || it == "RD" } || typed(a, "fd") || typed(a, "rd")) }
     val hasAcc = acctNames.isNotEmpty(); val hasCard = cardAccounts.isNotEmpty(); val hasLoan = loanGroups.isNotEmpty(); val hasDep = depositNames.isNotEmpty()
     val moneyTabNow = when {
         moneyTab == "accounts" && hasAcc -> "accounts"
@@ -476,7 +487,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
-                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onToggle = {
+                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth()) }
                 }
@@ -497,7 +508,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Text(stringResource(R.string.all_accounts), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 MutedText(stringResource(R.string.tap_one_to_see_its), 12)
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
-                    ClosableFrame(a in closedLoans, 16.dp, Modifier.fillMaxWidth(), onToggle = {
+                    ClosableFrame(a in closedLoans, 16.dp, Modifier.fillMaxWidth(), onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) {
                         AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth().clickable {
@@ -518,6 +529,10 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 }
             }
         }
+    }
+    // Removing an account takes its payments and money in out of Zelu: the warning lists them first.
+    removeFor?.let { a ->
+        DeclineConfirmDialog(a, allRows, onKeep = { removeFor = null }, onRemove = { removeFor = null; onDeclineAccount(a) })
     }
     sourceFor?.let { a ->
         Dialog(onDismissRequest = { sourceFor = null }) {
@@ -542,8 +557,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.hide_account), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx); sourceFor = null }.padding(12.dp))
+                    // Hide: off Home, its payments stay. Remove: gone with its payments (warned first).
+                    Text(stringResource(R.string.remove_account), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { sourceFor = null; removeFor = a }.padding(10.dp))
+                    Text(stringResource(R.string.hide_account), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx); sourceFor = null }.padding(10.dp))
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { sourceFor = null }
                         .padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.keep), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
@@ -559,14 +577,14 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                cardAccounts.sortedBy { it in closedLoans }.forEach { a ->
+                cardsShown.sortedBy { it in closedLoans }.forEach { a ->
                     // Card totals follow only the date range, not the Show/Category filter.
                     val cardRows = Analytics.filter(allRows, f.copy(account = a, type = "all", category = "All"))
                     val spent = cardRows.filter { it.kind == Kind.EXPENSE }.rupees()
                     val today = Dates.today()
                     val due = reminders.filter { r -> !r.done && r.dueDate >= today && r.account.takeLast(4) == a.takeLast(4) }
                         .minByOrNull { it.dueDate }
-                    ClosableFrame(a in closedLoans, 18.dp, onToggle = {
+                    ClosableFrame(a in closedLoans, 18.dp, onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { CardTile(a, spent, limits[a], limits["$a#total"], due, usedSince = Analytics.cardUsedSince(allRows, a, limits[a])) { onOpenCard(a) } }
                 }

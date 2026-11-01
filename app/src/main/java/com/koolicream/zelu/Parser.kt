@@ -163,14 +163,18 @@ object Parser {
             """wa\.me|shorturl|lottery|lucky winner|have won|claim your prize|withdraw process|""" +
             """account (blocked|suspended)|kyc (expired|update|suspend)|vvip|consult your astro|""" +
             """astro now|bodhi|you'?re blessed|get rs [\d,]+[ -]?code|txn declined|transaction (declined|failed|unsuccessful)|""" +
-            """\bdeclined\b|payment (failed|declined)|could not be processed|was unsuccessful|usage disabled)\b""",
+            """\bdeclined\b|payment (failed|declined)|could not be processed|was unsuccessful|usage disabled|""" +
+            // A loan just opened ("sanctioned loan account … installment will be of Rs …"): news, not money moving yet.
+            """sanctioned loan|loan account[^.]{0,40}is opened|installment will be|instalment will be)\b""",
         RegexOption.IGNORE_CASE,
     )
 
     // A debit that has NOT happened yet: a scheduled / future auto-debit, e.g.
     // "your EMI will be auto-debited on 5th". Money hasn't left the account.
     private val FUTURE_DEBIT = Regex(
-        """\b(will|shall|would|to|going to) be[a-z '-]{0,18}(debit|debited|deduct|deducted|charged)\b|\b(will|shall) (be )?(debit|deduct|charge)\b""",
+        """\b(will|shall|would|to|going to) be[a-z '-]{0,18}(debit|debited|deduct|deducted|charged)\b|\b(will|shall) (be )?(debit|deduct|charge)\b|""" +
+            // "INSTALLMENT of RS.9731 NACH scheduled for debit on 05-apr-26 … Please maintain sufficient funds": not yet taken.
+            """\bscheduled\s+(?:for\s+)?(?:debit|deduction|auto[- ]?debit|presentation|presentment)\b|\bmaintain\s+(?:sufficient|adequate|enough)\s+(?:funds|balance)\b""",
         RegexOption.IGNORE_CASE,
     )
     // A dues / reminder notice (bill due, amount payable) — not a completed payment.
@@ -697,11 +701,12 @@ object Parser {
             counterparty = if (Regex("""\bATM\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) &&
                 !Regex("""\b(micro\s*atm|aeps)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) "ATM withdrawal" else "Cash withdrawal"
 
-        // A loan-account credit names the loan (*0126), not your account: use the bank alone, which folds
-        // into that bank's main savings account.
+        // A loan-account credit ("Your Loan A/c *0126 Credited") is the loan's own account, kept apart from your
+        // savings so the loan shows under Loans. Without a loan number it falls back to the bank alone.
         // The number in a biller's note is your customer ID with that biller, not a bank account.
         val account = if (billerOnly) ""
-        else if (loanCredit) accountOf(text, source, direction).substringBefore(' ')
+        else if (loanCredit) LOAN_AC.find(text)?.groupValues?.get(1)?.let { n -> accountOf(text, source, direction).substringBefore(' ') + " Loan " + n }
+            ?: accountOf(text, source, direction).substringBefore(' ')
         else accountOf(text, source, direction)
 
         // A refund or reversal often quotes the reference of the payment it undoes, and a transfer between your own accounts
@@ -1004,8 +1009,10 @@ object Parser {
             var s = cleanCp(raw) ?: return
             s = s.split("*").first().trim()
             if (s.length < 3 || DATE_LIKE.matches(s)) return
-            val words = s.split(" ").filter { it.isNotBlank() }
-            if (words.any { it.lowercase() in SUG_JUNK } || BANK.matches(s)) return
+            // "HDFC LTD UMRN": drop the filler words at the end and keep the name before them.
+            val words = s.split(" ").filter { it.isNotBlank() }.dropLastWhile { it.lowercase().trim(':', '.', ',') in SUG_JUNK }
+            if (words.isEmpty() || words.any { it.lowercase() in SUG_JUNK } || BANK.matches(s)) return
+            s = words.joinToString(" ")
             if (s == s.uppercase() && s.any { it.isLetter() }) s = titleCase(s)
             if (found.none { it.equals(s, ignoreCase = true) } && !s.equals(current?.trim(), ignoreCase = true)) found.add(s)
         }
@@ -1013,6 +1020,7 @@ object Parser {
         SEMI_PAYEE.find(text)?.let { add(it.groupValues[1]) }
         FVG_PAYEE.find(text)?.let { add(it.groupValues[1]) }
         ACH_PAYEE.find(text)?.let { add(it.groupValues[1]) }
+        TOWARDS_PAYEE.find(text)?.let { add(it.groupValues[1]) }
         NEFT_SENDER.find(text)?.let { add(it.groupValues[1]) }
         CP.findAll(text).forEach { add(it.groupValues[1]) }
         VPA.findAll(text).forEach { add(it.groupValues[1]) }

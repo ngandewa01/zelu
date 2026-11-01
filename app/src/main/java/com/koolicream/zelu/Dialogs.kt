@@ -3,6 +3,8 @@ package com.koolicream.zelu
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,7 +65,19 @@ import androidx.compose.ui.window.Dialog
 @Composable internal fun DrillDialog(title: String, rows: List<Row>, onRowClick: (Row) -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
-            val sorted = remember(rows) { SplitMarks.forDisplay(rows).newestFirst() }
+            // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
+            var kindF by remember { mutableStateOf("all") }
+            var catF by remember { mutableStateOf<String?>(null) }
+            var q by remember { mutableStateOf("") }
+            var filtering by remember { mutableStateOf(false) }
+            val all = remember(rows) { SplitMarks.forDisplay(rows).newestFirst() }
+            val sorted = all.filter { r ->
+                (kindF == "all" || (kindF == "spent" && r.kind == Kind.EXPENSE) || (kindF == "in" && r.direction == Dir.CREDIT && r.kind != Kind.IGNORE) ||
+                    (kindF == "ignored" && r.kind == Kind.IGNORE)) &&
+                    (catF == null || r.category == catF) &&
+                    (q.isBlank() || listOf(r.counterparty ?: "", r.category, r.raw).any { it.contains(q.trim(), ignoreCase = true) })
+            }
+            val on = kindF != "all" || catF != null
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
                 item {
@@ -72,12 +86,41 @@ import androidx.compose.ui.window.Dialog
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(title, color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            MutedText("${sorted.size} ${if (sorted.size == 1) "entry" else "entries"} · ${money(rows.rupees())}", 12)
+                            MutedText("${sorted.size} ${if (sorted.size == 1) "entry" else "entries"} · ${money(sorted.rupees())}", 12)
                         }
+                        TopIcon(stringResource(R.string.filters), onClick = { filtering = true }, dot = on, dotLabel = "some are on") { FunnelIcon() }
                     }
                     Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.pick_search)) },
+                        modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
                 }
                 items(sorted, key = { it.id }) { TxnRow(it, false, onRowClick) }
+            }
+            if (filtering) Dialog(onDismissRequest = { filtering = false }) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+                    val cats = remember(all) { all.map { it.category }.distinct().sorted() }
+                    PickList(listOf(
+                        stringResource(R.string.filter_type) to listOf(
+                            kindPick("all", stringResource(R.string.filter_all), kindF == "all") { kindF = "all" },
+                            kindPick("expense", stringResource(R.string.filter_spent), kindF == "spent") { kindF = "spent" },
+                            kindPick("income", stringResource(R.string.filter_in), kindF == "in") { kindF = "in" },
+                            kindPick("ignore", stringResource(R.string.filter_ignored), kindF == "ignored") { kindF = "ignored" },
+                        ),
+                        stringResource(R.string.filter_category) to (listOf(kindPick("all", stringResource(R.string.filter_all), catF == null) { catF = null }) +
+                            cats.map { c -> catPick(c, catF == c) { catF = c } }),
+                    ))
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.clear_all), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { kindF = "all"; catF = null }.padding(12.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { filtering = false }
+                            .padding(horizontal = 22.dp, vertical = 10.dp)) {
+                            Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
             }
         }
     }
@@ -531,6 +574,8 @@ import androidx.compose.ui.window.Dialog
     refundOf: Row? = null, onRefundAnswer: (Boolean) -> Unit = {},
     copyOf: Row? = null, onSameCopy: () -> Unit = {}, onTwoPayments: () -> Unit = {},
     visits: Int = 0, onOpenPayee: (() -> Unit)? = null, income: Boolean = false,
+    sameSuggest: String? = null, sameAlso: List<String> = emptyList(), samePickList: List<Pair<String, Int>> = emptyList(), closeCount: Int = 0,
+    onSame: ((String) -> Unit)? = null, onNotSame: (String) -> Unit = {},
     onDelete: (() -> Unit)? = null, onRemoveSplit: (() -> Unit)? = null,
     onLink: ((String) -> Unit)? = null, splitParts: List<Row> = emptyList(),
     onCount: (Boolean) -> Unit = {},
@@ -538,6 +583,7 @@ import androidx.compose.ui.window.Dialog
     val titleIdeas = remember(t.id) { Parser.suggestTitles(t.raw, t.counterparty) }
     val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
     val unsorted = t.kind == Kind.EXPENSE && t.category == "Unknown"
+    var samePicking by remember { mutableStateOf(false) }
     // A page of its own, not a small box: it fills the screen and Back closes it.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
@@ -550,9 +596,25 @@ import androidx.compose.ui.window.Dialog
                         if (t.account.isNotBlank()) MutedText(t.account, 12)
                     }
                     // More: take a split apart, or delete the payment (undo is offered after either).
-                    if (onDelete != null || onRemoveSplit != null || onLink != null || t.raw.isNotBlank()) Box {
-                        var more by remember { mutableStateOf(false) }
+                    // Report: send us this message when Zelu read it wrong. The email is filled in for you; you press Send.
+                    if (t.raw.isNotBlank()) {
                         val ctx = LocalContext.current
+                        TopIcon(stringResource(R.string.report_this_message), onClick = {
+                            val v = BuildConfig.VERSION_NAME
+                            val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                                .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(Storage.reportEmail(ctx)))
+                                .putExtra(android.content.Intent.EXTRA_SUBJECT, ReportMail.subject(t, v))
+                                .putExtra(android.content.Intent.EXTRA_TEXT, ReportMail.body(t, v, BuildConfig.VERSION_CODE.toLong(), android.os.Build.VERSION.SDK_INT, ""))
+                            runCatching { ctx.startActivity(mail) }.onFailure {
+                                android.widget.Toast.makeText(ctx, ctx.getString(R.string.no_email_app), android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }) {
+                            androidx.compose.material3.Icon(Icons.Rounded.Flag, null, tint = ZColor.Warn, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    if (onDelete != null || onRemoveSplit != null || onLink != null || onSame != null) Box {
+                        var more by remember { mutableStateOf(false) }
                         TopIcon(stringResource(R.string.more_options), onClick = { more = true }) { Text("⋮", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
                         androidx.compose.material3.DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                             if (onRemoveSplit != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_split)) },
@@ -564,25 +626,8 @@ import androidx.compose.ui.window.Dialog
                                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.link_duplicate)) },
                                     onClick = { more = false; onLink("dup") })
                             }
-                            // Send us this one message when Zelu read it wrong: what Zelu made of it, and the text with
-                            // long numbers and UPI names hidden. It opens the email; you press Send.
-                            if (t.raw.isNotBlank()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.report_this_message)) },
-                                onClick = {
-                                    more = false
-                                    val body = buildString {
-                                        append(ctx.getString(R.string.report_message_intro)).append("\n\n")
-                                        append("Zelu read: ").append(t.kind.key).append(" / ").append(t.category)
-                                        append(" · payee=").append(t.counterparty ?: "-").append(" · account=").append(t.account.ifBlank { "-" }).append("\n\n")
-                                        append("[").append(t.source).append("] ").append(Redact.message(t.raw)).append("\n")
-                                    }
-                                    val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
-                                        .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(Storage.reportEmail(ctx)))
-                                        .putExtra(android.content.Intent.EXTRA_SUBJECT, ctx.getString(R.string.report_message_subject))
-                                        .putExtra(android.content.Intent.EXTRA_TEXT, body)
-                                    runCatching { ctx.startActivity(mail) }.onFailure {
-                                        android.widget.Toast.makeText(ctx, ctx.getString(R.string.no_email_app), android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                })
+                            if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
+                                onClick = { more = false; samePicking = true })
                             if (onDelete != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.delete_payment), color = ZColor.Warn) },
                                 onClick = { more = false; onDelete() })
                         }
@@ -681,6 +726,37 @@ import androidx.compose.ui.window.Dialog
                                     if (!out) add(kindPick("borrowed", stringResource(R.string.borrowed), t.kind == Kind.BORROWED) { pick(Kind.BORROWED, "Borrowed") })
                                 })
                             })
+                        }
+                    }
+                }
+                if (samePicking && onSame != null) Dialog(onDismissRequest = { samePicking = false }) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+                        Text(stringResource(R.string.same_as_title), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        fun pick(n: String, c: Int) = Pick(Icons.Rounded.Storefront, niceName(n) + "  ·  " + c, ZColor.Accent, false) { samePicking = false; onSame(n) }
+                        PickList(buildList {
+                            if (closeCount > 0) add(stringResource(R.string.close_names) to samePickList.take(closeCount).map { (n, c) -> pick(n, c) })
+                            add(stringResource(R.string.everyone_label) to samePickList.drop(closeCount).map { (n, c) -> pick(n, c) })
+                        })
+                    }
+                }
+                // A payee name very close to another one: asked once whether they are the same place.
+                if (onSame != null && sameSuggest != null) {
+                    var hidden by remember(sameSuggest) { mutableStateOf(false) }
+                    if (!hidden) Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
+                        .border(1.5.dp, ZColor.Accent, RoundedCornerShape(18.dp)).padding(14.dp)) {
+                        Text(stringResource(R.string.same_as_q, niceName(sameSuggest)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        if (sameAlso.isNotEmpty()) MutedText(stringResource(R.string.also_seen, sameAlso.joinToString(", ") { niceName(it) }), 12)
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { hidden = true; onNotSame(sameSuggest) }
+                                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.no_different), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Ink).clickable { onSame(sameSuggest) }
+                                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.yes_same), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

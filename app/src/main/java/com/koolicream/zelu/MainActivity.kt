@@ -331,7 +331,7 @@ fun ZeluApp() {
                     undo?.let { u -> LaunchedEffect(u) { delay(6000); if (undo === u) undo = null } }
                     AccountsScreen(book, firstRun = !acctConfirmed, undoMsg = undo?.first, onUndo = { undoLast() },
                         onSave = { plan, msg -> saveAccountPlan(plan, msg) }, onDecline = { k, t -> declineAcct(k, t) },
-                        onRestore = { k -> restoreAcct(k) }, onDone = { confirmAccounts() }, rows = rows)
+                        onRestore = { k -> restoreAcct(k) }, onDone = { acctFocus = null; confirmAccounts() }, rows = rows, focus = acctFocus)
                 }
             }
             stage != Stage.APP -> {
@@ -419,7 +419,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     verticalAlignment = Alignment.CenterVertically) {
                     BrandBar()
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TopIcon(stringResource(R.string.filters), onClick = { controlsOpen = true }, dot = advActiveTop, dotLabel = "some are on") { FunnelIcon() }
+                        // Filters live on the lists themselves (All transactions), so Home always shows everything.
                         TopIcon(stringResource(R.string.menu), onClick = { menuOpen = true }, dot = missedCount > missedSeen, dotLabel = "new messages to check") { MenuIcon() }
                     }
                 }
@@ -592,6 +592,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         { daySel = if (daySel == it) 0 else it },
                         { detailRow = it }, { title, r -> drill = title to r }, excludeEmi,
                         repaid, { lendPerson = it }, { borrowPerson = it }, fixed, { budgetsOpen = true }, balances, limits, reminders, { open(Page.Card(it)) }, { excludeEmi = !excludeEmi }, { budgetDlg = true }, { view = Tab.DUES }, reminderState, attention, budgets = budgets,
+                        onChangeType = { a -> acctFocus = a; stage = Stage.ACCOUNTS },
+                        onDeclineAccount = { a -> declineAcct(a, AccountBook.guessType(a)) },
                         onSetBudget = { amt, noEmi ->
                             scope.launch { withContext(Dispatchers.IO) { Storage.saveMonthlyBudget(context, amt) }; monthlyBudget = amt }
                             if (noEmi) excludeEmi = true
