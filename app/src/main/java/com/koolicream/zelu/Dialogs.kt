@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -646,6 +647,10 @@ import androidx.compose.ui.window.Dialog
                         Spacer(Modifier.width(10.dp))
                         Text(rowTitle(t), color = ZColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(8.dp)).clickable { retitling = !retitling })
+                        // The pencil says the name can be changed; tapping it (or the name) edits the title.
+                        Spacer(Modifier.width(6.dp))
+                        androidx.compose.material3.Icon(Icons.Rounded.Edit, stringResource(R.string.edit_title), tint = ZColor.Accent,
+                            modifier = Modifier.size(28.dp).clip(CircleShape).clickable { retitling = !retitling }.padding(5.dp))
                     }
                     Spacer(Modifier.height(4.dp))
                     MutedText(prettyDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }), 13)
@@ -655,6 +660,20 @@ import androidx.compose.ui.window.Dialog
                         color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink, fontSize = 40.sp, fontWeight = FontWeight.Bold,
                         // Not counted: the amount is struck through.
                         textDecoration = if (t.kind == Kind.IGNORE) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                    // One switch, one fixed label: Spending (money out) or Income (money in). Off leaves the payment out of every
+                    // total and keeps its type and category; on counts it again exactly as it was.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(if (t.direction == Dir.DEBIT) R.string.spending else R.string.income_label), color = ZColor.Muted, fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.width(8.dp))
+                        androidx.compose.material3.Switch(
+                            checked = t.kind != Kind.IGNORE, onCheckedChange = { next -> onCount(next) },
+                            modifier = Modifier.scale(0.8f),
+                            colors = androidx.compose.material3.SwitchDefaults.colors(
+                                checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
+                                uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line),
+                        )
+                    }
                     saved?.let { Spacer(Modifier.height(4.dp)); Text("✓ $it", color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
                     if (retitling) {
                         Spacer(Modifier.height(8.dp))
@@ -760,35 +779,7 @@ import androidx.compose.ui.window.Dialog
                         }
                     }
                 }
-                // Which account it left or reached, and what it counts as.
-                if (t.account.isNotBlank()) Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
-                    .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AcctLogo(t.account, 32)
-                    Spacer(Modifier.width(12.dp))
-                    Text(AccountBook.displayName(t.account), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val kindWord = when (t.kind) {
-                        Kind.EXPENSE -> R.string.spending; Kind.INCOME -> R.string.money_in; Kind.REFUND -> R.string.refund
-                        Kind.TRANSFER -> R.string.transfer; Kind.LENT -> R.string.lent; Kind.BORROWED -> R.string.borrowed
-                        Kind.IGNORE -> R.string.ignore; Kind.INVEST -> R.string.investment_label
-                    }
-                    // One switch for what matters here: money out is Spending or not, money in is Income or not. Off leaves the payment out of
-                    // every total (Ignore); the category button picks Transfer, Lent and the rest. Turning it on sorts it again.
-                    // One switch, one fixed label: Spending (money out) or Income (money in). Off leaves the payment out of every
-                    // total and keeps its type and category; on counts it again exactly as it was.
-                    val isOut = t.direction == Dir.DEBIT
-                    val on = t.kind != Kind.IGNORE
-                    Text(stringResource(if (isOut) R.string.spending else R.string.income_label), color = ZColor.Ink, fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Spacer(Modifier.width(10.dp))
-                    androidx.compose.material3.Switch(
-                        checked = on,
-                        onCheckedChange = { next -> onCount(next) },
-                        colors = androidx.compose.material3.SwitchDefaults.colors(
-                            checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
-                            uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line),
-                    )
-                }
+                // The account is named at the top of the page, so it needs no row of its own here.
                 // The split, on the payment itself: who owes what (or which categories), and a way to take it apart.
                 if (splitParts.size > 1) Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
                     .padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -869,7 +860,6 @@ import androidx.compose.ui.window.Dialog
                 }
                 // What can be done to it, as icons in one row.
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionTile(Icons.Rounded.Edit, stringResource(R.string.edit_title), Modifier.weight(1f)) { retitling = !retitling }
                     if (onSplit != null) ActionTile(Icons.Rounded.CallSplit, stringResource(if (t.id.contains('#')) R.string.remove_split else R.string.split), Modifier.weight(1f)) { onSplit() }
                 }
             }
