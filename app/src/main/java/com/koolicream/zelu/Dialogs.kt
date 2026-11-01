@@ -583,6 +583,7 @@ import androidx.compose.ui.window.Dialog
     val titleIdeas = remember(t.id) { Parser.suggestTitles(t.raw, t.counterparty) }
     val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
     val unsorted = t.kind == Kind.EXPENSE && t.category == "Unknown"
+    var samePicking by remember { mutableStateOf(false) }
     // A page of its own, not a small box: it fills the screen and Back closes it.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
@@ -612,7 +613,6 @@ import androidx.compose.ui.window.Dialog
                         }
                         Spacer(Modifier.width(8.dp))
                     }
-                    var samePicking by remember { mutableStateOf(false) }
                     if (onDelete != null || onRemoveSplit != null || onLink != null || onSame != null) Box {
                         var more by remember { mutableStateOf(false) }
                         TopIcon(stringResource(R.string.more_options), onClick = { more = true }) { Text("⋮", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
