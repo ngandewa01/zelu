@@ -17,6 +17,7 @@ object Storage {
     private const val REMINDER_FILE = "reminders.json"   // parsed bill/payment reminders
     private const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
     private const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
+    private const val HIDDEN_ACCT_FILE = "hidden_accounts.json"   // accounts kept off Home; their payments still count
     private const val NOT_SAME_FILE = "not_same.json"   // pairs of payee names you said are different places
     private const val ALIAS_FILE = "payee_alias.json"   // payee name -> the name you renamed / merged it into
     private const val ACCOUNTS_FILE = "accounts.json"   // account / loan -> accepted, declined or joined into another ("duplicate"), and its type
@@ -1070,13 +1071,18 @@ object Storage {
         s.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
     // Accounts you chose not to show on Home.
-    fun hiddenAccounts(context: Context): Set<String> =
-        splitList(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("hidden_accounts", "") ?: "").toSet()
+    // Kept in a file that backups carry; ones hidden by older versions (phone settings) are still read.
+    fun hiddenAccounts(context: Context): Set<String> = synchronized(lock) {
+        readKv(context, HIDDEN_ACCT_FILE).keys +
+            splitList(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("hidden_accounts", "") ?: "")
+    }
 
-    fun setAccountHidden(context: Context, account: String, hidden: Boolean) {
-        val cur = hiddenAccounts(context).toMutableSet()
-        if (hidden) cur.add(account) else cur.remove(account)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("hidden_accounts", cur.joinToString(",")).apply()
+    fun setAccountHidden(context: Context, account: String, hidden: Boolean): Unit = synchronized(lock) {
+        putKv(context, HIDDEN_ACCT_FILE, account, if (hidden) "hidden" to "" else null)
+        if (!hidden) {
+            val old = splitList(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("hidden_accounts", "") ?: "") - account
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("hidden_accounts", old.joinToString(",")).apply()
+        }
     }
 
     // ---- payments (in the database, see Db.kt) ----
@@ -1120,7 +1126,7 @@ object Storage {
     // ---- your decisions, in the database (kv and doc tables, see Db.kt) ----
     // Files whose every entry is "key -> a|b": one row per key in the kv table.
     private val KV_FILES = setOf(OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, ACCOUNTS_FILE, APART_FILE, TITLE_FILE, "card_networks.json",
-        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE)
+        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE)
     // Every other file Zelu keeps, as its whole text in the doc table.
     private val DOC_FILES = setOf(SPLIT_FILE, MANDATE_FILE, MANUAL_TXN_FILE, MANUAL_FILE, REPAID_FILE, BUDGET_FILE, REM_DONE_FILE,
         REMINDER_FILE, "balances.json", "limits.json", "refund_links.json", "plan.json", "card_prefs.json", "monthly_budget.txt",

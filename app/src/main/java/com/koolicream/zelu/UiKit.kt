@@ -137,7 +137,7 @@ import androidx.compose.ui.semantics.semantics
 // every tile. A closed one is frozen: a cool blue wash, and its ❄ tag reopens it.
 @Composable internal fun ClosableFrame(
     closed: Boolean, radius: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier, onToggle: () -> Unit,
-    onChangeType: (() -> Unit)? = null, onRemove: (() -> Unit)? = null, content: @Composable () -> Unit,
+    onChangeType: (() -> Unit)? = null, onRemove: (() -> Unit)? = null, onHide: (() -> Unit)? = null, content: @Composable () -> Unit,
 ) {
     val ice = Color(0xFF6FA8D6)
     var menu by remember { mutableStateOf(false) }
@@ -158,6 +158,8 @@ import androidx.compose.ui.semantics.semantics
                 if (onChangeType != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.change_type)) }, onClick = { menu = false; onChangeType() })
                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.mark_as_closed)) }, onClick = { menu = false; onToggle() })
                 // Not your account at all: shows the messages it came from, with Remove to take it away.
+                // Hide: off Home only, payments still count. Remove: the account and its payments go.
+                if (onHide != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.hide_account)) }, onClick = { menu = false; onHide() })
                 if (onRemove != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_account), color = ZColor.Warn) }, onClick = { menu = false; onRemove() })
             }
         }
