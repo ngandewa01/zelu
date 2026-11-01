@@ -91,6 +91,8 @@ class SmsHardFormatsTest {
             Exp("debit", 2071.0, "HDFC 5997", "hdfc ltd", "2025-09-05")),
         c("union-loan-sanctioned", "JK-UNIONB-S", "DEAR CUSTOMER YOUR SANCTIONED LOAN ACCOUNT ***0126 OF RS:5000000.00 IS OPENED ON 11-05-2026 WITH THE INTERST RATE 7.15 TO BE PAID IN 312 MONTHS.YOUR INSTALLMENT WILL BE OF RS:72894.00 START FROM 11-06-2026. -Union Bank of India", null),
         c("hdfc-loan-nach-scheduled", "AX-HDFCBK-S", "HDFC Bank Loan Ac no. xxx543 - INSTALLMENT of RS.9731 NACH scheduled for debit on 05-apr-26 from Bank Ac no 50xxx997. Please maintain sufficient funds.", null),
+        c("shankar-nagari-credit", "VM-SHANBK-S", "Dear Customer, Rs.152.00 has been Credited to A/c.xxxx2653 on 03-Jun-2025. Thru TRF/CASA_CR/TXN BR:2002 TDS REVERSAL 200201040018984 Bal: Rs.8037.31 - SHANBK",
+            Exp("credit", 152.0, "SHANKAR 2653", date = "2025-06-03")),
         c("bom-msedcl", "VM-MAHABK-S", "Your A/c No XX4567 is debited with Rs.1,800.00 on 18-10-2026 by UPI-629523456789-MSEDCL. Avl Bal Rs 6,700.00 -Bank of Maharashtra",
             Exp("debit", 1800.0, "BOM 4567", "msedcl", "2026-10-18", kind = "expense", cat = "Bills")),
         c("indian-bank-p2p", "VM-INDBNK-S", "Your a/c no. XXXXXXXX7765 is debited for Rs.250.00 on 18-10-2026 and credited to a/c no. XXXXXXXX1122 (UPI Ref no 629534567890)",
@@ -164,7 +166,7 @@ class SmsHardFormatsTest {
             Exp("debit", 50000.0, "HDFC 5997", date = "2026-10-19", kind = "invest")),
         // Banks write FDs short: "AMT TRF TO FD A.C NO...", and "Term Deposit". Both are investments, not spending or income.
         c("fd-trf-short", "VM-SHANBK-S", "Dear Customer, Chq No.000000 of Rs.500000.00 has been Debited from A/c.xxxx2653 on 24-Dec-2024. Thru AMT TRF TO FD A.C NO200440631000296 L CHEQ NO 347450 @ [200440631000296] Bal: Rs.4110.71 - SHANBK",
-            Exp("debit", 500000.0, "2653", date = "2024-12-24", kind = "invest")),
+            Exp("debit", 500000.0, "SHANKAR 2653", date = "2024-12-24", kind = "invest")),
         c("term-deposit-booking", "AX-HDFCBK-S", "Rs.25,000.00 debited from A/c XX5997 on 19-10-26 for Term Deposit booking via NetBanking.",
             Exp("debit", 25000.0, "HDFC 5997", date = "2026-10-19", kind = "invest")),
         // ===== Must be ignored =====

@@ -199,6 +199,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         refundSuggestions = refunds
         Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }
         notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
+        Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
         rows = r
         SplitMarks.update(r)
     }
@@ -572,6 +573,15 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var notSamePairs by mutableStateOf<Set<String>>(emptySet())
     /** The account whose type you asked to change from its tile; the accounts screen opens on it. */
     var acctFocus by mutableStateOf<String?>(null)
+    fun setNote(id: String, note: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { Storage.setNote(context, id, note) }
+            refreshRows()
+            undo = context.getString(if (note.isBlank()) R.string.note_removed else R.string.note_saved) to snap
+        }
+    }
+
     fun markNotSame(a: String, b: String) {
         val k = PayeeMatch.pairKey(a, b)
         notSamePairs = notSamePairs + k

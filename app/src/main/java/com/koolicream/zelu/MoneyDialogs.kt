@@ -307,6 +307,7 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                 onRemoveSplit = if (r.id.contains('#')) ({ removeSplit(r) }) else null,
                 splitParts = splitParts,
                 onCount = { on -> setCounted(r, on) },
+                note = Notes.of(r), onNote = { n -> setNote(r.id.substringBefore('#'), n) },
                 onDismiss = { detailRow = null },
             )
         }

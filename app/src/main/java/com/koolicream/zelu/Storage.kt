@@ -17,6 +17,7 @@ object Storage {
     private const val REMINDER_FILE = "reminders.json"   // parsed bill/payment reminders
     private const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
     private const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
+    private const val NOTE_FILE = "notes.json"   // payment id -> your note ("Tea and samosa with team")
     private const val HIDDEN_ACCT_FILE = "hidden_accounts.json"   // accounts kept off Home; their payments still count
     private const val NOT_SAME_FILE = "not_same.json"   // pairs of payee names you said are different places
     private const val ALIAS_FILE = "payee_alias.json"   // payee name -> the name you renamed / merged it into
@@ -26,7 +27,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 78
+    const val PARSER_VERSION = 79
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -1019,6 +1020,11 @@ object Storage {
     }
 
     // Rename a payee, or merge it into another by giving it that payee's name. Rules follow the new name.
+    fun notes(context: Context): Map<String, String> = synchronized(lock) { readKv(context, NOTE_FILE).mapValues { it.value.first } }
+    fun setNote(context: Context, id: String, note: String): Unit = synchronized(lock) {
+        putKv(context, NOTE_FILE, id, note.trim().takeIf { it.isNotEmpty() }?.let { it to "" })
+    }
+
     fun notSame(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_SAME_FILE).keys }
     fun setNotSame(context: Context, key: String): Unit = synchronized(lock) { putKv(context, NOT_SAME_FILE, key, "no" to "") }
 
@@ -1038,7 +1044,7 @@ object Storage {
     }
 
     // Undo support: a copy of everything a category / refund / rename decision can change.
-    private val UNDO_FILES = listOf(OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE)
+    private val UNDO_FILES = listOf(NOTE_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE)
 
     fun snapshot(context: Context): Map<String, String?> = synchronized(lock) {
         UNDO_FILES.associateWith { n -> exportText(context, n) }
@@ -1126,7 +1132,7 @@ object Storage {
     // ---- your decisions, in the database (kv and doc tables, see Db.kt) ----
     // Files whose every entry is "key -> a|b": one row per key in the kv table.
     private val KV_FILES = setOf(OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, ACCOUNTS_FILE, APART_FILE, TITLE_FILE, "card_networks.json",
-        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE)
+        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE, NOTE_FILE)
     // Every other file Zelu keeps, as its whole text in the doc table.
     private val DOC_FILES = setOf(SPLIT_FILE, MANDATE_FILE, MANUAL_TXN_FILE, MANUAL_FILE, REPAID_FILE, BUDGET_FILE, REM_DONE_FILE,
         REMINDER_FILE, "balances.json", "limits.json", "refund_links.json", "plan.json", "card_prefs.json", "monthly_budget.txt",

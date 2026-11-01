@@ -603,4 +603,10 @@
     <string name="report_account">⚑ Report a problem with this account</string>
     <string name="remove_account">Remove account</string>
     <string name="remove_account_warning">⚠️ %1$d payments and %2$d money-in entries will be removed with it, from totals, payees and alerts.</string>
+    <string name="total_label">Total</string>
+    <string name="note_add">＋ Add a note: what was this for?</string>
+    <string name="note_hint">What was this for?</string>
+    <string name="note_tap_to_change">Note · tap to change</string>
+    <string name="note_saved">Note saved</string>
+    <string name="note_removed">Note removed</string>
 </resources>
