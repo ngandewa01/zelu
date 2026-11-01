@@ -176,6 +176,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     monthlyBudget: Double = 0.0,
     onOpenPeople: () -> Unit = {},
     onChangeType: (String) -> Unit = {},
+    onDeclineAccount: (String) -> Unit = {},
 ) {
     val s = Analytics.summarize(list)
 
@@ -428,6 +429,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     val acctScope = rememberCoroutineScope()
     var hiddenAccts by remember { mutableStateOf(Storage.hiddenAccounts(acctCtx)) }
     var sourceFor by remember { mutableStateOf<String?>(null) }
+    var removeFor by remember { mutableStateOf<String?>(null) }
     var sourceRefs by remember { mutableStateOf<List<Ingest.Ref>?>(null) }
     // The type you chose for an account (Linked accounts or a tile's Change type) decides which tab it sits under.
     val chosenType = remember(accounts, allRows) { Storage.accountRegistry(acctCtx).mapValues { it.value.second } }
@@ -485,7 +487,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
-                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onChangeType = { onChangeType(a) }, onRemove = { sourceFor = a; sourceRefs = null; acctScope.launch { sourceRefs = withContext(Dispatchers.IO) { Ingest.referencesFor(acctCtx, a, allRows) } } }, onToggle = {
+                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth()) }
                 }
@@ -506,7 +508,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Text(stringResource(R.string.all_accounts), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 MutedText(stringResource(R.string.tap_one_to_see_its), 12)
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
-                    ClosableFrame(a in closedLoans, 16.dp, Modifier.fillMaxWidth(), onChangeType = { onChangeType(a) }, onRemove = { sourceFor = a; sourceRefs = null; acctScope.launch { sourceRefs = withContext(Dispatchers.IO) { Ingest.referencesFor(acctCtx, a, allRows) } } }, onToggle = {
+                    ClosableFrame(a in closedLoans, 16.dp, Modifier.fillMaxWidth(), onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) {
                         AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth().clickable {
@@ -527,6 +529,10 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 }
             }
         }
+    }
+    // Removing an account takes its payments and money in out of Zelu: the warning lists them first.
+    removeFor?.let { a ->
+        DeclineConfirmDialog(a, allRows, onKeep = { removeFor = null }, onRemove = { removeFor = null; onDeclineAccount(a) })
     }
     sourceFor?.let { a ->
         Dialog(onDismissRequest = { sourceFor = null }) {
@@ -575,7 +581,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     val today = Dates.today()
                     val due = reminders.filter { r -> !r.done && r.dueDate >= today && r.account.takeLast(4) == a.takeLast(4) }
                         .minByOrNull { it.dueDate }
-                    ClosableFrame(a in closedLoans, 18.dp, onChangeType = { onChangeType(a) }, onRemove = { sourceFor = a; sourceRefs = null; acctScope.launch { sourceRefs = withContext(Dispatchers.IO) { Ingest.referencesFor(acctCtx, a, allRows) } } }, onToggle = {
+                    ClosableFrame(a in closedLoans, 18.dp, onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { CardTile(a, spent, limits[a], limits["$a#total"], due, usedSince = Analytics.cardUsedSince(allRows, a, limits[a])) { onOpenCard(a) } }
                 }

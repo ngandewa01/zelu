@@ -593,6 +593,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         { detailRow = it }, { title, r -> drill = title to r }, excludeEmi,
                         repaid, { lendPerson = it }, { borrowPerson = it }, fixed, { budgetsOpen = true }, balances, limits, reminders, { open(Page.Card(it)) }, { excludeEmi = !excludeEmi }, { budgetDlg = true }, { view = Tab.DUES }, reminderState, attention, budgets = budgets,
                         onChangeType = { a -> acctFocus = a; stage = Stage.ACCOUNTS },
+                        onDeclineAccount = { a -> declineAcct(a, AccountBook.guessType(a)) },
                         onSetBudget = { amt, noEmi ->
                             scope.launch { withContext(Dispatchers.IO) { Storage.saveMonthlyBudget(context, amt) }; monthlyBudget = amt }
                             if (noEmi) excludeEmi = true
