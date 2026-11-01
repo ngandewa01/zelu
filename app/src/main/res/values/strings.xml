@@ -601,4 +601,5 @@
     <string name="everyone_label">Everyone</string>
     <string name="change_type">Change type</string>
     <string name="report_account">⚑ Report a problem with this account</string>
+    <string name="remove_account">Remove account</string>
 </resources>

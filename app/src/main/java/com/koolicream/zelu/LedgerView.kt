@@ -484,7 +484,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
-                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onChangeType = { onChangeType(a) }, onToggle = {
+                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onChangeType = { onChangeType(a) }, onRemove = { sourceFor = a; sourceRefs = null; acctScope.launch { sourceRefs = withContext(Dispatchers.IO) { Ingest.referencesFor(acctCtx, a, allRows) } } }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth()) }
                 }
@@ -505,7 +505,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Text(stringResource(R.string.all_accounts), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 MutedText(stringResource(R.string.tap_one_to_see_its), 12)
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
-                    ClosableFrame(a in closedLoans, 16.dp, Modifier.fillMaxWidth(), onChangeType = { onChangeType(a) }, onToggle = {
+                    ClosableFrame(a in closedLoans, 16.dp, Modifier.fillMaxWidth(), onChangeType = { onChangeType(a) }, onRemove = { sourceFor = a; sourceRefs = null; acctScope.launch { sourceRefs = withContext(Dispatchers.IO) { Ingest.referencesFor(acctCtx, a, allRows) } } }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) {
                         AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth().clickable {
@@ -550,7 +550,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.hide_account), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
+                    Text(stringResource(R.string.remove_account), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx); sourceFor = null }.padding(12.dp))
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { sourceFor = null }
@@ -574,7 +574,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     val today = Dates.today()
                     val due = reminders.filter { r -> !r.done && r.dueDate >= today && r.account.takeLast(4) == a.takeLast(4) }
                         .minByOrNull { it.dueDate }
-                    ClosableFrame(a in closedLoans, 18.dp, onChangeType = { onChangeType(a) }, onToggle = {
+                    ClosableFrame(a in closedLoans, 18.dp, onChangeType = { onChangeType(a) }, onRemove = { sourceFor = a; sourceRefs = null; acctScope.launch { sourceRefs = withContext(Dispatchers.IO) { Ingest.referencesFor(acctCtx, a, allRows) } } }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { CardTile(a, spent, limits[a], limits["$a#total"], due, usedSince = Analytics.cardUsedSince(allRows, a, limits[a])) { onOpenCard(a) } }
                 }
