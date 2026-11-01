@@ -141,8 +141,9 @@ object Ingest {
     }
 
     private val MONEYISH = Regex("""(?i)(rs\.?|inr|₹)\s*[\d,]+""")
-    private val ACTIONISH = Regex("""(?i)\b(debit(ed)?|credit(ed)?|paid|sent|spent|withdraw(n|al)?|received|deposit(ed)?|transferred|purchase|txn|upi)\b""")
-    private val NOT_TXN = Regex("""(?i)\b(otp|one time password|offer|cashback offer|apply now|pre-?approved|click)\b""")
+    // "Credit Card" / "Debit Card" alone is the card's name, not money moving.
+    private val ACTIONISH = Regex("""(?i)\b(debit(ed)?(?!\s*card)|credit(ed)?(?!\s*card)|paid|sent|spent|withdraw(n|al)?|received|deposit(ed)?|transferred|purchase|txn|upi)\b""")
+    private val NOT_TXN = Regex("""(?i)\b(otp|one time password|offer|cashback offer|apply now|pre-?approved|click|raise the limit|increas(?:e|ing) the limit|limit enhancement|crlim)\b""")
     /**
      * A bank-looking message that mentions money changing hands, and that Zelu's parser does not set aside on purpose
      * (a declined or failed attempt, an OTP, a debit still to come...): worth listing when it can't be read.
