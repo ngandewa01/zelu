@@ -705,10 +705,24 @@ import androidx.compose.ui.window.Dialog
                     val catLabel = if ((t.kind == Kind.EXPENSE || t.kind == Kind.IGNORE) && t.category in CustomCats.names) customLabel(t.category) else if (t.kind == Kind.IGNORE) t.category else subtitleFor(t)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.clip(RoundedCornerShape(26.dp)).background(ZColor.Tile).clickable { editing = !editing }
-                            .padding(start = if (unsorted) 6.dp else 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (unsorted) {
                                 Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.WarnSoft), contentAlignment = Alignment.Center) {
                                     Text("!", color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Unspoken)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                            } else {
+                                // The same icon the category has in the list below, so the button reads at a glance.
+                                val look = when (t.kind) {
+                                    Kind.TRANSFER -> kindPick("transfer", "", false) {}
+                                    Kind.LENT -> kindPick("lent", "", false) {}
+                                    Kind.BORROWED -> kindPick("borrowed", "", false) {}
+                                    Kind.REFUND -> kindPick("refund", "", false) {}
+                                    Kind.INCOME -> if (CatIcons.forCategory(t.category) != null) catPick(t.category, false) {} else kindPick("income", "", false) {}
+                                    else -> catPick(t.category, false) {}
+                                }
+                                Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Card), contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(look.icon, null, tint = look.tint, modifier = Modifier.size(17.dp))
                                 }
                                 Spacer(Modifier.width(8.dp))
                             }
@@ -719,7 +733,7 @@ import androidx.compose.ui.window.Dialog
                         }
                         if (onOpenPayee != null && visits >= 1) Row(Modifier.clip(RoundedCornerShape(26.dp)).background(ZColor.Tile)
                             .clickable { onOpenPayee() }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text((if (income) stringResource(R.string.n_times, visits) else if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text((if (income) (if (visits == 1) stringResource(R.string.one_time) else stringResource(R.string.n_times, visits)) else if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                     if (editing) {

@@ -584,6 +584,7 @@
     <string name="apply_to_n">Apply to %1$d</string>
     <string name="applied_to_n_similar">Applied to %1$d similar messages</string>
     <string name="n_times">%1$d times</string>
+    <string name="one_time">1 time</string>
     <string name="usually_on_day">Usually on</string>
     <string name="filter_type">Type</string>
     <string name="filter_all">All</string>
