@@ -103,6 +103,8 @@ class SmsHardFormatsTest {
             Exp("debit", 5464.0, "KOTAK DC 2101", "bigo", "2019-09-12", kind = "expense", cat = "Entertainment")),
         c("kotak-imps-credit-refno", "TM-KOTAKB", "Kotak Bank A/c XXX068 is credited with Rs:25,560.00 on 23-Jun-2023 by Account XX031 IMPS Ref.no. 317489170236",
             Exp("credit", 25560.0, "KOTAK 068", date = "2023-06-23", ref = "317489170236")),
+        c("icici-usd-google-play", "AX-ICICIT-S", "USD 25.00 spent using ICICI Bank Card XX8003 on 20-Oct-26 on Google Play. Avl Limit: INR 7,09,725.70. If not you, call 1800 2662/SMS BLOCK 8003 to 9215676766.",
+            Exp("debit", 2100.0, "ICICI CC 8003", "google play", "2026-10-20")),
         c("bom-msedcl", "VM-MAHABK-S", "Your A/c No XX4567 is debited with Rs.1,800.00 on 18-10-2026 by UPI-629523456789-MSEDCL. Avl Bal Rs 6,700.00 -Bank of Maharashtra",
             Exp("debit", 1800.0, "BOM 4567", "msedcl", "2026-10-18", kind = "expense", cat = "Bills")),
         c("indian-bank-p2p", "VM-INDBNK-S", "Your a/c no. XXXXXXXX7765 is debited for Rs.250.00 on 18-10-2026 and credited to a/c no. XXXXXXXX1122 (UPI Ref no 629534567890)",

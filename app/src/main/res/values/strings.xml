@@ -609,4 +609,5 @@
     <string name="note_tap_to_change">Note · tap to change</string>
     <string name="note_saved">Note saved</string>
     <string name="note_removed">Note removed</string>
+    <string name="international_payment">international</string>
 </resources>
