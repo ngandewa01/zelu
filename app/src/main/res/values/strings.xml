@@ -591,4 +591,12 @@
     <string name="filter_in">Money in</string>
     <string name="filter_ignored">Ignored</string>
     <string name="filter_category">Category</string>
+    <string name="same_as_another">Same as another payee</string>
+    <string name="same_as_q">Same as %1$s?</string>
+    <string name="also_seen">Also seen: %1$s</string>
+    <string name="no_different">No, different</string>
+    <string name="yes_same">Yes, same</string>
+    <string name="same_as_title">Same as…</string>
+    <string name="close_names">Close names</string>
+    <string name="everyone_label">Everyone</string>
 </resources>

@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -573,6 +574,8 @@ import androidx.compose.ui.window.Dialog
     refundOf: Row? = null, onRefundAnswer: (Boolean) -> Unit = {},
     copyOf: Row? = null, onSameCopy: () -> Unit = {}, onTwoPayments: () -> Unit = {},
     visits: Int = 0, onOpenPayee: (() -> Unit)? = null, income: Boolean = false,
+    sameSuggest: String? = null, sameAlso: List<String> = emptyList(), samePickList: List<Pair<String, Int>> = emptyList(), closeCount: Int = 0,
+    onSame: ((String) -> Unit)? = null, onNotSame: (String) -> Unit = {},
     onDelete: (() -> Unit)? = null, onRemoveSplit: (() -> Unit)? = null,
     onLink: ((String) -> Unit)? = null, splitParts: List<Row> = emptyList(),
     onCount: (Boolean) -> Unit = {},
@@ -609,7 +612,8 @@ import androidx.compose.ui.window.Dialog
                         }
                         Spacer(Modifier.width(8.dp))
                     }
-                    if (onDelete != null || onRemoveSplit != null || onLink != null) Box {
+                    var samePicking by remember { mutableStateOf(false) }
+                    if (onDelete != null || onRemoveSplit != null || onLink != null || onSame != null) Box {
                         var more by remember { mutableStateOf(false) }
                         TopIcon(stringResource(R.string.more_options), onClick = { more = true }) { Text("⋮", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
                         androidx.compose.material3.DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
@@ -622,6 +626,8 @@ import androidx.compose.ui.window.Dialog
                                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.link_duplicate)) },
                                     onClick = { more = false; onLink("dup") })
                             }
+                            if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
+                                onClick = { more = false; samePicking = true })
                             if (onDelete != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.delete_payment), color = ZColor.Warn) },
                                 onClick = { more = false; onDelete() })
                         }
@@ -720,6 +726,37 @@ import androidx.compose.ui.window.Dialog
                                     if (!out) add(kindPick("borrowed", stringResource(R.string.borrowed), t.kind == Kind.BORROWED) { pick(Kind.BORROWED, "Borrowed") })
                                 })
                             })
+                        }
+                    }
+                }
+                if (samePicking && onSame != null) Dialog(onDismissRequest = { samePicking = false }) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+                        Text(stringResource(R.string.same_as_title), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        fun pick(n: String, c: Int) = Pick(Icons.Rounded.Storefront, niceName(n) + "  ·  " + c, ZColor.Accent, false) { samePicking = false; onSame(n) }
+                        PickList(buildList {
+                            if (closeCount > 0) add(stringResource(R.string.close_names) to samePickList.take(closeCount).map { (n, c) -> pick(n, c) })
+                            add(stringResource(R.string.everyone_label) to samePickList.drop(closeCount).map { (n, c) -> pick(n, c) })
+                        })
+                    }
+                }
+                // A payee name very close to another one: asked once whether they are the same place.
+                if (onSame != null && sameSuggest != null) {
+                    var hidden by remember(sameSuggest) { mutableStateOf(false) }
+                    if (!hidden) Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
+                        .border(1.5.dp, ZColor.Accent, RoundedCornerShape(18.dp)).padding(14.dp)) {
+                        Text(stringResource(R.string.same_as_q, niceName(sameSuggest)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        if (sameAlso.isNotEmpty()) MutedText(stringResource(R.string.also_seen, sameAlso.joinToString(", ") { niceName(it) }), 12)
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { hidden = true; onNotSame(sameSuggest) }
+                                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.no_different), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Ink).clickable { onSame(sameSuggest) }
+                                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.yes_same), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

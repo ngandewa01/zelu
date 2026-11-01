@@ -274,8 +274,19 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
             val samePayee = if (payee == null) emptyList() else rows.filter { it.counterparty == payee &&
                 (if (other) it.direction == r.direction else it.kind == r.kind) }
             val visits = samePayee.size
+            // Names that are probably the same place ("Pranaam Hospitals Priavte" / "…Private"): asked once, or picked by hand.
+            val nameCounts = remember(rows) { rows.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }.groupingBy { it }.eachCount() }
+            val close = remember(nameCounts, payee, notSamePairs) {
+                if (payee == null) emptyList() else PayeeMatch.closeTo(payee, nameCounts, nameCounts.keys.filter { PayeeMatch.pairKey(payee, it) in notSamePairs }.toSet())
+            }
             TxnDetailDialog(
                 r,
+                sameSuggest = close.firstOrNull(), sameAlso = close.drop(1).take(2),
+                samePickList = if (payee == null) emptyList() else (close + nameCounts.entries.sortedByDescending { it.value }.map { it.key })
+                    .distinct().filter { it != payee }.take(60).map { it to (nameCounts[it] ?: 0) },
+                closeCount = close.size,
+                onSame = if (payee == null) null else ({ to -> detailRow = null; renamePayee(payee, to) }),
+                onNotSame = { other -> if (payee != null) markNotSame(payee, other) },
                 visits = visits, income = incoming || other,
                 onOpenPayee = if (payee != null && visits >= 1) ({
                     detailRow = null

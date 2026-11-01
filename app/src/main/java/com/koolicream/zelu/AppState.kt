@@ -198,6 +198,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         val (r, refunds) = withContext(Dispatchers.IO) { Storage.loadRowsAndRefunds(context) }
         refundSuggestions = refunds
         Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }
+        notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
         rows = r
         SplitMarks.update(r)
     }
@@ -566,6 +567,14 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     /** The message shape of a payment that has no payee name of its own, or null. */
     private fun shapeOf(id: String): String? = rows.firstOrNull { it.id == id }
         ?.takeIf { it.counterparty.isNullOrBlank() }?.let { MessageShape.key(it.raw, it.source) }
+
+    /** Payee name pairs you said are different places; Zelu won't ask about them again. */
+    var notSamePairs by mutableStateOf<Set<String>>(emptySet())
+    fun markNotSame(a: String, b: String) {
+        val k = PayeeMatch.pairKey(a, b)
+        notSamePairs = notSamePairs + k
+        scope.launch(Dispatchers.IO) { Storage.setNotSame(context, k) }
+    }
 
     fun renamePayee(from: String, to: String) {
         scope.launch {
