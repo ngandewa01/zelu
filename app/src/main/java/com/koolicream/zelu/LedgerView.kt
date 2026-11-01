@@ -429,7 +429,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     var hiddenAccts by remember { mutableStateOf(Storage.hiddenAccounts(acctCtx)) }
     var sourceFor by remember { mutableStateOf<String?>(null) }
     var sourceRefs by remember { mutableStateOf<List<Ingest.Ref>?>(null) }
+    // The type you chose for an account (Linked accounts or a tile's Change type) decides which tab it sits under.
+    val chosenType = remember(accounts, allRows) { Storage.accountRegistry(acctCtx).mapValues { it.value.second } }
+    fun typed(a: String, t: String) = chosenType[a] == t
     val acctNames = (balances.keys + spentBy.keys).distinct().filter { !(it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) }
+        .filter { a -> chosenType[a].let { it == null || it == "" || it == "savings" || it == "debit" || it == "other" } }
         // A debit card is not an account of its own: it counts under the savings account you link it to.
         .filter { !it.contains(" DC ") }
         .filter { a -> a.split(' ').none { it == "FD" || it == "RD" } }   // fixed and recurring deposits have their own tab
@@ -437,13 +441,16 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         .sortedByDescending { balances[it]?.first ?: -1.0 }
     var allAccountsOpen by remember { mutableStateOf(false) }
     // Accounts, cards and loans share one card with tabs, so Home stays short.
-    val cardAccounts = accounts.filter { it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC") }
+    val cardAccounts = accounts.filter { (it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) && chosenType[it].let { t -> t == null || t == "" || t == "card" } } +
+        accounts.filter { typed(it, "card") && !(it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) }
+    // Loans: EMI payments named after a loan ("HDFC Loan 529"), plus accounts you marked as a loan.
     val loanGroups = allRows.filter { it.category == "EMI" && Regex(".*\\bLoan \\d{3,4}$").matches(it.counterparty ?: "") }
-        .groupBy { it.counterparty!! }
+        .groupBy { it.counterparty!! } +
+        accounts.filter { typed(it, "loan") }.associateWith { a -> allRows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
     var moneyTab by remember { mutableStateOf("accounts") }
     var closedLoans by remember { mutableStateOf(Storage.closedLoans(acctCtx)) }
     // Accounts marked (or recognised) as a fixed or recurring deposit: "HDFC FD 0025", "2653 FD".
-    val depositNames = accounts.filter { a -> a != "All" && a !in hiddenAccts && a.split(' ').any { it == "FD" || it == "RD" } }
+    val depositNames = accounts.filter { a -> a != "All" && a !in hiddenAccts && (a.split(' ').any { it == "FD" || it == "RD" } || typed(a, "fd") || typed(a, "rd")) }
     val hasAcc = acctNames.isNotEmpty(); val hasCard = cardAccounts.isNotEmpty(); val hasLoan = loanGroups.isNotEmpty(); val hasDep = depositNames.isNotEmpty()
     val moneyTabNow = when {
         moneyTab == "accounts" && hasAcc -> "accounts"
