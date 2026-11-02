@@ -54,6 +54,9 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var savingsOpen by saved("savingsOpen", false)
     var addingBill by mutableStateOf(false)
     var fixed by mutableStateOf<Map<String, Double>>(emptyMap())
+    var fixedPlan by mutableStateOf<List<FixedItem>>(emptyList())
+    var notFixed by mutableStateOf<Set<String>>(emptySet())
+    var fixedPaid by mutableStateOf<Set<String>>(emptySet())
     var menuOpen by mutableStateOf(false)
     var menuSection by mutableStateOf<String?>(null)   // the menu topic page open, if any
     var helpOpen by mutableStateOf(false)
@@ -248,6 +251,9 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
             // Your notes, events and "not the same" answers: read on every load, not only after a change.
             scope.launch {
+                fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
+                notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
+                fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
                 Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
                 Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
                 Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
@@ -264,6 +270,48 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             undo = null
             registry = withContext(Dispatchers.IO) { Storage.accountRegistry(context) }
             stage = Stage.APP
+        }
+    }
+
+    /** Adds or changes one item of the fixed plan (matched by id). */
+    fun saveFixedItem(item: FixedItem) {
+        val isNew = fixedPlan.none { it.id == item.id }
+        val next = fixedPlan.filter { it.id != item.id } + item
+        fixedPlan = next
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+            // Undo takes an item straight back out, whether you added it or Zelu offered it.
+            if (isNew) undo = context.getString(R.string.fixed_added, item.name) to snap
+        }
+    }
+
+    /** Your own tick on a fixed item for a month: paid in cash, from another account, or a payee Zelu can't see. */
+    fun toggleFixedPaid(id: String, month: String) {
+        val key = "$id|$month"
+        val on = key !in fixedPaid
+        fixedPaid = if (on) fixedPaid + key else fixedPaid - key
+        scope.launch(Dispatchers.IO) { Storage.setFixedPaid(context, key, on) }
+    }
+
+    /** "Not fixed": this payee is not offered for the plan again. */
+    fun markNotFixed(payee: String) {
+        notFixed = notFixed + payee.lowercase().trim()
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { Storage.setNotFixed(context, payee) }
+            undo = context.getString(R.string.fixed_wont_ask, niceName(payee)) to snap
+        }
+    }
+
+    fun deleteFixedItem(id: String) {
+        val gone = fixedPlan.firstOrNull { it.id == id } ?: return
+        val next = fixedPlan.filter { it.id != id }
+        fixedPlan = next
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+            undo = context.getString(R.string.fixed_removed, gone.name) to snap
         }
     }
 
@@ -712,6 +760,9 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             refreshRows()
             balances = withContext(Dispatchers.IO) { Storage.loadBalances(context) }
             limits = withContext(Dispatchers.IO) { Storage.loadLimits(context) }
+            fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
+            notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
+            fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
         }
     }
 
@@ -742,6 +793,8 @@ sealed class Page(val route: String) {
     data class Category(val name: String) : Page("category:$name")
     /** A wedding, a trip: its total, budget, split by category and payments. */
     data class Event(val name: String) : Page("event:$name")
+    /** The fixed plan: monthly, quarterly and yearly money-outs, and what to set aside for them. */
+    object Fixed : Page("fixed")
 
     companion object {
         fun of(route: String): Page? = when {
@@ -750,6 +803,7 @@ sealed class Page(val route: String) {
             route.startsWith("income:") -> Income(route.removePrefix("income:"))
             route.startsWith("category:") -> Category(route.removePrefix("category:"))
             route.startsWith("event:") -> Event(route.removePrefix("event:"))
+            route == "fixed" -> Fixed
             else -> null
         }
     }

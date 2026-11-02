@@ -55,7 +55,7 @@ import java.util.Calendar
     onAdd: (String, Double, String, Boolean) -> Unit = { _, _, _, _ -> }, onRemove: (String) -> Unit = {},
     adding: Boolean = false, setAdding: (Boolean) -> Unit = {},
     tab: Int = 0, onTab: (Int) -> Unit = {}, people: @Composable () -> Unit = {},
-    onMandatesChanged: () -> Unit = {},
+    onMandatesChanged: () -> Unit = {}, fixedCard: @Composable () -> Unit = {},
 ) {
     var detail by remember { mutableStateOf<Reminder?>(null) }
     val ctxAdd = LocalContext.current
@@ -89,6 +89,8 @@ import java.util.Calendar
         IconTab(Icons.Rounded.TaskAlt, stringResource(R.string.paid_2), 0xFF22B455, 0xFF3DD171, duesTab == 1, modifier = Modifier.weight(1f)) { onTab(1) }
         IconTab(Icons.Rounded.Group, stringResource(R.string.people_tab), 0xFF3B82F6, 0xFF60A5FA, duesTab == 2, modifier = Modifier.weight(1f)) { onTab(2) }
     }
+    // The fixed plan sits first under Upcoming: what to set aside each month, and how this month is going.
+    if (duesTab == 0) fixedCard()
 
     // Summary: what is overdue, what lands this week, and where the month is heading.
     val weekEnd = Dates.shiftDays(today, 7)

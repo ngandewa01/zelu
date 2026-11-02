@@ -663,7 +663,12 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } } },
                         adding = addingBill, setAdding = { addingBill = it },
                         tab = duesTab, onTab = { duesTab = it },
-                        people = { PeopleTab(rows, repaid, groups, groupOf, { lendPerson = it }, { borrowPerson = it }) { t, r -> drill = t to r } })
+                        people = { PeopleTab(rows, repaid, groups, groupOf, { lendPerson = it }, { borrowPerson = it }) { t, r -> drill = t to r } },
+                        fixedCard = {
+                            FixedPlanCard(fixedPlan, rows, fixedPaid) { open(Page.Fixed) }
+                            // Payments that look fixed: asked about one at a time, never added without a yes.
+                            FixedSuggestCard(rows, fixedPlan, notFixed, fixedPayees(rows), onSave = { saveFixedItem(it) }, onNotFixed = { markNotFixed(it) })
+                        })
                 }
                 }
             }
@@ -750,6 +755,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onDelete = { to -> back(); deleteCategory(c, to) }, allOpen = period != "month",
                     )
                 }
+                Page.Fixed -> FixedPlanPage(fixedPlan, rows, marked = fixedPaid, onToggle = { toggleFixedPaid(it, Dates.todayMonth()) },
+                    payees = remember(rows) { fixedPayees(rows) },
+                    onSave = { saveFixedItem(it) }, onDelete = { deleteFixedItem(it) }, onBack = { back() })
                 is Page.Event -> {
                     val e = p.name
                     val history = remember(rows, Events.byId, e) { rows.filter { Events.of(it) == e } }
