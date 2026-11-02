@@ -171,9 +171,18 @@ object Storage {
         // follows ("INR 9731 deducted … towards HDFC LTD UMRN") are one EMI: the debit takes the loan's name, so the
         // loan counts its EMIs. Only when the amount matches and the dates are within a few days; your own choices win.
         val loanDues = readReminderMap(context).values.filter { LoanLink.isLoanName(it.counterparty) }
-        val expanded = if (loanDues.isEmpty()) d.rows else d.rows.map { r ->
+        val expanded = (if (loanDues.isEmpty()) d.rows else d.rows.map { r ->
             if (r.id in overrides) r else LoanLink.loanFor(r, loanDues)?.let { r.copy(counterparty = it, kind = Kind.EXPENSE, category = "EMI") } ?: r
-        }
+        })
+            .let { rows ->
+                // The loan's EMI in months without a notice nearby: same bank, same amount, written another way.
+                val loans = (rows.filter { LoanLink.isLoanName(it.counterparty) && it.direction == Dir.DEBIT }.map { it.counterparty!! to it.paise } +
+                    loanDues.map { it.counterparty!! to Math.round(it.amount * 100) })
+                    .groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
+                if (loans.isEmpty()) rows else rows.map { r ->
+                    if (r.id in overrides) r else LoanLink.sameEmi(r, loans)?.let { r.copy(counterparty = it, kind = Kind.EXPENSE, category = "EMI") } ?: r
+                }
+            }
         // An account you joined into another on the Your accounts screen: its payments move to that account (or, for a
         // loan, to the bank's main account, since the money left from there). Applied once the labels are final, below.
         val dups = reg.filter { it.value.first == "duplicate" }.mapValues { it.value.second }
