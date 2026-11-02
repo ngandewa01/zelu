@@ -576,6 +576,7 @@
     <string name="note_word">Note</string>
     <string name="rename_word">Rename</string>
     <string name="select_all">All</string>
+    <string name="ok_word">OK</string>
     <string name="rename_event">Event name</string>
     <string name="event_renamed">Renamed to %1$s</string>
     <string name="delete_event">Delete event</string>

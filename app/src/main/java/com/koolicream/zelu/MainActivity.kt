@@ -697,6 +697,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             }
             Picking.bar = bar
             bar()
+            // Every date picker in the app, in the theme's colours.
+            DatePickHost()
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
             when (val p = page) {
                 is Page.Card -> {

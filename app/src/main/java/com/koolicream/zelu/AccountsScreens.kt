@@ -2,7 +2,6 @@ package com.koolicream.zelu
 
 import androidx.compose.ui.res.stringResource
 
-import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,9 +62,7 @@ import java.util.Locale
     var from by remember { mutableStateOf(Dates.shiftDays(today, -30)) }
     var to by remember { mutableStateOf(today) }
     fun pick(cur: String, set: (String) -> Unit) {
-        val c = Dates.parse(cur)
-        android.app.DatePickerDialog(context, { _, y, m, d -> set(String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d)) },
-            c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).show()
+        pickDate(context, cur, set)
     }
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
