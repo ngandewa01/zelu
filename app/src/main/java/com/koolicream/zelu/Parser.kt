@@ -738,11 +738,14 @@ object Parser {
         // Cash taken out is one payee, "Cash withdrawal", whether the message says ATM, card, micro ATM or AEPS, and never
         // the machine's code ("ATM S1BW000123 THANE").
         if (direction == Dir.DEBIT && fee == null && CASH_OUT.containsMatchIn(text)) counterparty = "Cash withdrawal"
+        // EPFO texts from its own sender ("AD-EPFOHO-S"): that is the PF, whatever the wording. Banks also say "passbook".
+        val epfo = senderCore(source).startsWith("EPFO")
+        if (epfo) counterparty = "EPF"
 
         // A loan-account credit ("Your Loan A/c *0126 Credited") is the loan's own account, kept apart from your
         // savings so the loan shows under Loans. Without a loan number it falls back to the bank alone.
         // The number in a biller's note is your customer ID with that biller, not a bank account.
-        val account = if (billerOnly) ""
+        val account = if (billerOnly || epfo) ""
         else if (loanCredit) LOAN_AC.find(text)?.groupValues?.get(1)?.let { n -> accountOf(text, source, direction).substringBefore(' ') + " Loan " + n }
             ?: accountOf(text, source, direction).substringBefore(' ')
         else accountOf(text, source, direction)
