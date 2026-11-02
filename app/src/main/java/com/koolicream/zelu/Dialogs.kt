@@ -912,8 +912,10 @@ import androidx.compose.ui.window.Dialog
                     }
                 }
                 // The same message twice: the other one, and which it is.
+                // Tap it to read the other message, so you can tell whether it is a copy.
+                var showCopy by remember(copyOf?.id) { mutableStateOf(false) }
                 if (copyOf != null) Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card).padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { showCopy = !showCopy }, verticalAlignment = Alignment.CenterVertically) {
                         MerchantTile(copyOf.counterparty ?: copyOf.category, copyOf.category, 34.dp, kind = copyOf.kind)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -921,6 +923,13 @@ import androidx.compose.ui.window.Dialog
                             MutedText(prettyDate(copyOf.date) + (TxnTime.label(copyOf).let { if (it.isNotEmpty()) ", $it" else "" }), 12)
                         }
                         Text(money(copyOf.amount), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(if (showCopy) "  ▴" else "  ›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
+                    }
+                    if (showCopy) Column(Modifier.padding(top = 10.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp)).background(ZColor.Tile).padding(12.dp)) {
+                        MutedText(copyOf.source, 12)
+                        Spacer(Modifier.height(6.dp))
+                        Text(copyOf.raw, color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
