@@ -571,6 +571,7 @@ import androidx.compose.ui.window.Dialog
 }
 
 @Composable internal fun TxnDetailDialog(t: Row, onReclassify: (Kind, String) -> Unit, onNewCat: (((String) -> Unit)) -> Unit,
+    onReclassifyOnly: ((Kind, String) -> Unit)? = null,
     onRetitle: (String) -> Unit = {}, onSplit: (() -> Unit)? = null,
     refundOf: Row? = null, onRefundAnswer: (Boolean) -> Unit = {},
     copyOf: Row? = null, onSameCopy: () -> Unit = {}, onTwoPayments: () -> Unit = {},
@@ -724,14 +725,25 @@ import androidx.compose.ui.window.Dialog
                     }
                     if (editing) {
                         // Picking a category saves it, closes the picker and says so; the payment above shows the new label.
+                        // Apps you pay many kinds of things through (Amazon, Paytm, PhonePe…) start with "only this payment";
+                        // for a shop, the choice is remembered for all its payments. Either way the switch decides.
+                        val payee = t.counterparty?.takeIf { it.isNotBlank() }
+                        var forAll by remember(t.id) { mutableStateOf(payee != null && !MultiPurpose.isMulti(payee)) }
                         fun pick(kind: Kind, c: String) {
-                            onReclassify(kind, c); editing = false
-                            saved = "Moved to ${if (c in CustomCats.names) customLabel(c) else c}" +
-                                (if (kind != Kind.INCOME && kind != Kind.IGNORE && !t.counterparty.isNullOrBlank()) ", and ${t.counterparty}'s other payments too" else "")
+                            val all = forAll && payee != null && kind != Kind.INCOME && kind != Kind.IGNORE
+                            if (all || onReclassifyOnly == null) onReclassify(kind, c) else onReclassifyOnly(kind, c)
+                            editing = false
+                            saved = "Moved to ${if (c in CustomCats.names) customLabel(c) else c}" + (if (all) ", and ${niceName(payee!!)}'s other payments too" else "")
                         }
                         Column(Modifier.fillMaxWidth()) {
                             Spacer(Modifier.height(12.dp))
-                            MutedText("Remembered for ${t.counterparty?.let { niceName(it) } ?: "this payee"}:", 12)
+                            if (payee != null && onReclassifyOnly != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { forAll = !forAll }
+                                .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.also_all_payee, niceName(payee)), color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                androidx.compose.material3.Switch(checked = forAll, onCheckedChange = { forAll = it }, modifier = Modifier.scale(0.8f),
+                                    colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
+                                        uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line))
+                            }
                             Spacer(Modifier.height(6.dp))
                             PickList(buildList {
                                 // Money out picks a spending category; money in picks what kind of income it was.
