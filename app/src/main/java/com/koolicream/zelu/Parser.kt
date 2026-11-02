@@ -222,7 +222,7 @@ object Parser {
     // Investment contributions (EPF/NPS/funds) — tracked separately, kept out of the account
     // filter so they don't create phantom bank accounts.
     private val INVESTMENT = Regex(
-        """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|passbook balance against|contribution of rs\.?[^.]{0,20}for due month|uan|nps|tier\s?1|tier\s?2|pran|mutual fund|zerodha|""" +
+        """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|uan|nps|tier\s?1|tier\s?2|pran|mutual fund|zerodha|""" +
             """groww|upstox|kuvera|smallcase|indmoney|demat|elss|folio|icici direct|hdfc securities|""" +
             """paytm money|angel ?one|ppf|nippon india|sovereign gold|etmoney|5paisa|motilal)\b""",
         RegexOption.IGNORE_CASE,
@@ -461,7 +461,7 @@ object Parser {
         Regex("""nobroker""", RegexOption.IGNORE_CASE) to "NoBroker",
         Regex("""propelld""", RegexOption.IGNORE_CASE) to "Propelld",
         Regex("""tier\s?1|tier\s?2|\bnps\b|\bpran\b""", RegexOption.IGNORE_CASE) to "NPS",
-        Regex("""\bepf\b|epfo|provident fund|\bpf\s+passbook|passbook balance against|for due month|\buan\b""", RegexOption.IGNORE_CASE) to "EPF",
+        Regex("""\bepf\b|epfo|provident fund|\bpf\s+passbook|\buan\b""", RegexOption.IGNORE_CASE) to "EPF",
         Regex("""amazon""", RegexOption.IGNORE_CASE) to "Amazon",
         Regex("""flipkart""", RegexOption.IGNORE_CASE) to "Flipkart",
         Regex("""myntra""", RegexOption.IGNORE_CASE) to "Myntra",
@@ -738,11 +738,14 @@ object Parser {
         // Cash taken out is one payee, "Cash withdrawal", whether the message says ATM, card, micro ATM or AEPS, and never
         // the machine's code ("ATM S1BW000123 THANE").
         if (direction == Dir.DEBIT && fee == null && CASH_OUT.containsMatchIn(text)) counterparty = "Cash withdrawal"
+        // EPFO texts from its own sender ("AD-EPFOHO-S"): that is the PF, whatever the wording. Banks also say "passbook".
+        val epfo = senderCore(source).startsWith("EPFO")
+        if (epfo) counterparty = "EPF"
 
         // A loan-account credit ("Your Loan A/c *0126 Credited") is the loan's own account, kept apart from your
         // savings so the loan shows under Loans. Without a loan number it falls back to the bank alone.
         // The number in a biller's note is your customer ID with that biller, not a bank account.
-        val account = if (billerOnly) ""
+        val account = if (billerOnly || epfo) ""
         else if (loanCredit) LOAN_AC.find(text)?.groupValues?.get(1)?.let { n -> accountOf(text, source, direction).substringBefore(' ') + " Loan " + n }
             ?: accountOf(text, source, direction).substringBefore(' ')
         else accountOf(text, source, direction)
