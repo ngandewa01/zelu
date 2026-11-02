@@ -54,6 +54,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var savingsOpen by saved("savingsOpen", false)
     var addingBill by mutableStateOf(false)
     var fixed by mutableStateOf<Map<String, Double>>(emptyMap())
+    var fixedPlan by mutableStateOf<List<FixedItem>>(emptyList())
     var menuOpen by mutableStateOf(false)
     var menuSection by mutableStateOf<String?>(null)   // the menu topic page open, if any
     var helpOpen by mutableStateOf(false)
@@ -248,6 +249,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
             // Your notes, events and "not the same" answers: read on every load, not only after a change.
             scope.launch {
+                fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
                 Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
                 Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
                 Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
@@ -265,6 +267,19 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             registry = withContext(Dispatchers.IO) { Storage.accountRegistry(context) }
             stage = Stage.APP
         }
+    }
+
+    /** Adds or changes one item of the fixed plan (matched by id). */
+    fun saveFixedItem(item: FixedItem) {
+        val next = fixedPlan.filter { it.id != item.id } + item
+        fixedPlan = next
+        scope.launch(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+    }
+
+    fun deleteFixedItem(id: String) {
+        val next = fixedPlan.filter { it.id != id }
+        fixedPlan = next
+        scope.launch(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
     }
 
     fun setFixed(name: String, amount: Double) {
@@ -742,6 +757,8 @@ sealed class Page(val route: String) {
     data class Category(val name: String) : Page("category:$name")
     /** A wedding, a trip: its total, budget, split by category and payments. */
     data class Event(val name: String) : Page("event:$name")
+    /** The fixed plan: monthly, quarterly and yearly money-outs, and what to set aside for them. */
+    object Fixed : Page("fixed")
 
     companion object {
         fun of(route: String): Page? = when {
@@ -750,6 +767,7 @@ sealed class Page(val route: String) {
             route.startsWith("income:") -> Income(route.removePrefix("income:"))
             route.startsWith("category:") -> Category(route.removePrefix("category:"))
             route.startsWith("event:") -> Event(route.removePrefix("event:"))
+            route == "fixed" -> Fixed
             else -> null
         }
     }

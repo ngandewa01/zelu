@@ -947,6 +947,30 @@ object Storage {
         doc(context, "custom_categories.json").writeKeepingBackup(o.toString())
     }
 
+    // ---- the fixed plan: monthly, quarterly and yearly money-outs (see FixedPlan) ----
+    fun loadFixedPlan(context: Context): List<FixedItem> = synchronized(lock) {
+        val f = doc(context, "fixed_plan.json")
+        if (!f.exists()) return emptyList()
+        try {
+            val a = f.readWithBackup { org.json.JSONArray(it) }
+            (0 until a.length()).map { k ->
+                val o = a.getJSONObject(k)
+                val ms = o.optJSONArray("m")
+                FixedItem(o.getString("id"), o.getString("n"), o.getDouble("a"), o.optInt("e", 1),
+                    if (ms == null) emptySet() else (0 until ms.length()).map { ms.getInt(it) }.toSet(), o.optInt("d", 1), o.optString("p", ""))
+            }
+        } catch (e: Exception) { CrashLog.warn("Storage.loadFixedPlan", e); emptyList() }
+    }
+
+    fun saveFixedPlan(context: Context, items: List<FixedItem>): Unit = synchronized(lock) {
+        val a = org.json.JSONArray()
+        items.forEach { i ->
+            a.put(JSONObject().put("id", i.id).put("n", i.name).put("a", i.amount).put("e", i.every)
+                .put("m", org.json.JSONArray(i.months.sorted())).put("d", i.day).put("p", i.payee))
+        }
+        doc(context, "fixed_plan.json").writeKeepingBackup(a.toString())
+    }
+
     // ---- fixed monthly outflow plan (name -> typical monthly amount) ----
     fun loadFixed(context: Context): Map<String, Double> = synchronized(lock) {
         val f = doc(context, "fixed_outflow.json")
@@ -1170,7 +1194,7 @@ object Storage {
     // Every other file Zelu keeps, as its whole text in the doc table.
     private val DOC_FILES = setOf(SPLIT_FILE, MANDATE_FILE, MANUAL_TXN_FILE, MANUAL_FILE, REPAID_FILE, BUDGET_FILE, REM_DONE_FILE,
         REMINDER_FILE, "balances.json", "limits.json", "refund_links.json", "plan.json", "card_prefs.json", "monthly_budget.txt",
-        "custom_categories.json", "fixed_outflow.json", "income_categories.json", "taught.json")
+        "custom_categories.json", "fixed_outflow.json", "fixed_plan.json", "income_categories.json", "taught.json")
 
     // Files folders already checked for old files to take in; a restored backup clears it (see filesWritten).
     private val checkedDirs = HashSet<String>()

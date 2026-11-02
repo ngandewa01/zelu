@@ -663,7 +663,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } } },
                         adding = addingBill, setAdding = { addingBill = it },
                         tab = duesTab, onTab = { duesTab = it },
-                        people = { PeopleTab(rows, repaid, groups, groupOf, { lendPerson = it }, { borrowPerson = it }) { t, r -> drill = t to r } })
+                        people = { PeopleTab(rows, repaid, groups, groupOf, { lendPerson = it }, { borrowPerson = it }) { t, r -> drill = t to r } },
+                        fixedCard = { FixedPlanCard(fixedPlan, rows) { open(Page.Fixed) } })
                 }
                 }
             }
@@ -750,6 +751,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onDelete = { to -> back(); deleteCategory(c, to) }, allOpen = period != "month",
                     )
                 }
+                Page.Fixed -> FixedPlanPage(fixedPlan, rows,
+                    payees = remember(rows) { rows.filter { it.direction == Dir.DEBIT }.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }
+                        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(40) },
+                    onSave = { saveFixedItem(it) }, onDelete = { deleteFixedItem(it) }, onBack = { back() })
                 is Page.Event -> {
                     val e = p.name
                     val history = remember(rows, Events.byId, e) { rows.filter { Events.of(it) == e } }
