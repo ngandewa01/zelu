@@ -5,7 +5,7 @@ object Classifier {
     // Category -> keywords, matched against counterparty + SMS text (lowercased).
     // Order matters: earlier entries win.
     // Old built-in names folded into the standard set (applied to stored rules/overrides too).
-    val ALIAS = mapOf("Milk & Dairy" to "Groceries", "FASTag" to "Transport", "Gym" to "Fitness", "Internet" to "Bills",
+    val ALIAS = mapOf("Milk & Dairy" to "Groceries", "Gym" to "Fitness", "Internet" to "Bills",
         "Mobile" to "Bills", "Laundry" to "Home services", "Maid" to "Domestic help")
 
     val CATEGORIES: LinkedHashMap<String, List<String>> = linkedMapOf(
@@ -37,7 +37,9 @@ object Classifier {
             "taxi", "cabs", "rickshaw", "auto rickshaw", "autorickshaw", "auto", "bmrcl", "namma metro", "driver", "meru", "gozo", "zoomcar", "vogo", "indrive", "local train", "metro card",
             "ola cabs", "olacabs", "blu smart", "bluesmart", "yulu", "delhi metro", "dmrc", "hmrl",
             "tsrtc", "ksrtc", "msrtc", "apsrtc", "abhibus", "parking", "cab", "uber", "ola", "rapido", "metro", "bmtc",
-            "redbus", "namma yatri", "toll", "toll plaza", "fastag", "fasttag", "netc"),
+            "redbus", "namma yatri"),
+        // Tolls on the highway, paid from the FASTag: a category of their own.
+        "FASTag" to listOf("toll", "toll plaza", "fastag", "fasttag", "fast tag", "netc", "nhai", "ihmcl", "toll collection"),
         "Shopping" to listOf("royal oak", "pictures", "framing", "photography", "photo studio", "photo frame", "cloth house", "cloth home", "cloth store", "clothing", "textiles", "cloth", "mobile shoppee", "shoppee", "mobile shop", "electronic mart", "electronic", "foxtale", "nyka", "minimalist", "minimilist",
             "stationary","stationaries","stationery", "books", "bookshop", "book shop", "gift", "gifts", "toys", "toy", "furniture", "mattress", "optical store", "mobile store", "accessories", "luggage", "handicraft", "handicrafts",
             "amazon", "flipkart", "myntra", "meesho", "ajio", "nykaa", "tatacliq", "croma",
