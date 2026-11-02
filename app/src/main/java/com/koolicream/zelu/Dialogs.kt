@@ -725,26 +725,39 @@ import androidx.compose.ui.window.Dialog
                     }
                     if (editing) {
                         // Picking a category saves it, closes the picker and says so; the payment above shows the new label.
-                        // Apps you pay many kinds of things through (Amazon, Paytm, PhonePe…) start with "only this payment";
-                        // for a shop, the choice is remembered for all its payments. Either way the switch decides.
+                        // Your choice, every time: when this payee has other payments, ask whether they move too.
                         val payee = t.counterparty?.takeIf { it.isNotBlank() }
-                        var forAll by remember(t.id) { mutableStateOf(payee != null && !MultiPurpose.isMulti(payee)) }
-                        fun pick(kind: Kind, c: String) {
-                            val all = forAll && payee != null && kind != Kind.INCOME && kind != Kind.IGNORE
+                        var asking by remember(t.id) { mutableStateOf<Pair<Kind, String>?>(null) }
+                        fun apply(kind: Kind, c: String, all: Boolean) {
                             if (all || onReclassifyOnly == null) onReclassify(kind, c) else onReclassifyOnly(kind, c)
-                            editing = false
-                            saved = "Moved to ${if (c in CustomCats.names) customLabel(c) else c}" + (if (all) ", and ${niceName(payee!!)}'s other payments too" else "")
+                            editing = false; asking = null
+                            saved = "Moved to ${if (c in CustomCats.names) customLabel(c) else c}" + (if (all && payee != null) ", and ${niceName(payee)}'s other payments too" else "")
+                        }
+                        fun pick(kind: Kind, c: String) {
+                            val canAll = payee != null && onReclassifyOnly != null && visits > 1 && kind != Kind.INCOME && kind != Kind.IGNORE
+                            if (canAll) asking = kind to c else apply(kind, c, false)
+                        }
+                        asking?.let { (k, c) ->
+                            Dialog(onDismissRequest = { asking = null }) {
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                                    Text(stringResource(R.string.move_all_q, visits - 1, niceName(payee!!), if (c in CustomCats.names) customLabel(c) else c),
+                                        color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(16.dp))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { apply(k, c, false) }
+                                            .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                            Text(stringResource(R.string.only_this_payment), color = ZColor.Ink, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Ink).clickable { apply(k, c, true) }
+                                            .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                            Text(stringResource(R.string.all_of_them), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         Column(Modifier.fillMaxWidth()) {
                             Spacer(Modifier.height(12.dp))
-                            if (payee != null && onReclassifyOnly != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { forAll = !forAll }
-                                .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.also_all_payee, niceName(payee)), color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                androidx.compose.material3.Switch(checked = forAll, onCheckedChange = { forAll = it }, modifier = Modifier.scale(0.8f),
-                                    colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
-                                        uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line))
-                            }
-                            Spacer(Modifier.height(6.dp))
                             PickList(buildList {
                                 // Money out picks a spending category; money in picks what kind of income it was.
                                 if (t.direction == Dir.DEBIT) add(stringResource(R.string.pick_spending) to (

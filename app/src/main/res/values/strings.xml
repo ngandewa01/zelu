@@ -612,5 +612,7 @@
     <string name="international_payment">international</string>
     <string name="mark_ended">Mark as ended</string>
     <string name="mark_active">Mark as active</string>
-    <string name="also_all_payee">Also for all %1$s payments</string>
+    <string name="move_all_q">Move the other %1$d %2$s payments to %3$s too?</string>
+    <string name="only_this_payment">Only this one</string>
+    <string name="all_of_them">All of them</string>
 </resources>
