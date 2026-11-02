@@ -3,6 +3,7 @@ package com.koolicream.zelu
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.foundation.background
@@ -706,12 +707,24 @@ import androidx.compose.ui.window.Dialog
                     val catLabel = if ((t.kind == Kind.EXPENSE || t.kind == Kind.IGNORE) && t.category in CustomCats.names) customLabel(t.category) else if (t.kind == Kind.IGNORE) t.category else subtitleFor(t)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.clip(RoundedCornerShape(26.dp)).background(ZColor.Tile).clickable { editing = !editing }
-                            .padding(start = if (unsorted) 6.dp else 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (unsorted) {
                                 Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.WarnSoft), contentAlignment = Alignment.Center) {
                                     Text("!", color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Unspoken)
                                 }
                                 Spacer(Modifier.width(8.dp))
+                            } else {
+                                // The category's own icon in its colour, as in the category menu.
+                                val ic = CatIcons.forCategory(t.category) ?: when (t.kind) {
+                                    Kind.TRANSFER -> CatIcons.forCategory("Transfer"); Kind.REFUND -> CatIcons.forCategory("Refund")
+                                    Kind.LENT -> Icons.AutoMirrored.Rounded.Send; else -> null
+                                }
+                                if (ic != null) {
+                                    Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Paper), contentAlignment = Alignment.Center) {
+                                        androidx.compose.material3.Icon(ic, null, tint = catColor(t.category), modifier = Modifier.size(18.dp))
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                } else Spacer(Modifier.width(10.dp))
                             }
                             Text(if (unsorted) stringResource(R.string.unknown_label) else catLabel, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 5.dp))
