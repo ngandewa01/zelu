@@ -14,17 +14,6 @@ object LoanLink {
         }?.counterparty
     }
 
-    /** The same EMI in another month, written without the loan number ("Union Bank Of India", EMI, the same ₹72,894):
-     *  joins the loan whose amount it matches, when the bank is the same and only one loan fits. */
-    fun sameEmi(r: Row, loans: Map<String, Set<Long>>): String? {
-        if (r.direction != Dir.DEBIT || r.category != "EMI" || isLoanName(r.counterparty)) return null
-        val where = ((r.counterparty ?: "") + " " + r.account).lowercase()
-        val fits = loans.filter { (name, amounts) ->
-            r.paise in amounts && Regex("""\b""" + Regex.escape(name.substringBefore(' ').lowercase()) + """\b""").containsMatchIn(where)
-        }.keys
-        return fits.singleOrNull()
-    }
-
     /** Loans of the same bank an EMI may belong to, when nothing linked it by itself: asked, never assumed. */
     fun maybeLoans(r: Row, loanNames: Collection<String>): List<String> {
         if (r.direction != Dir.DEBIT || r.category != "EMI" || isLoanName(r.counterparty)) return emptyList()
