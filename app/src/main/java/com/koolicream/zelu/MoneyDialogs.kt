@@ -279,13 +279,24 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
             val close = remember(nameCounts, payee, notSamePairs) {
                 if (payee == null) emptyList() else PayeeMatch.closeTo(payee, nameCounts, nameCounts.keys.filter { PayeeMatch.pairKey(payee, it) in notSamePairs }.toSet())
             }
+            // An EMI with no loan number, from a bank you have a loan with: asked whether it is that loan's EMI.
+            val loanAsk = remember(r, nameCounts, notSamePairs) {
+                if (payee == null || close.isNotEmpty()) emptyList()
+                else LoanLink.maybeLoans(r, nameCounts.keys).filter { PayeeMatch.pairKey(payee, it) !in notSamePairs }
+            }
+            val ask = close.ifEmpty { loanAsk }
             TxnDetailDialog(
                 r,
-                sameSuggest = close.firstOrNull(), sameAlso = close.drop(1).take(2),
+                sameSuggest = ask.firstOrNull(), sameAlso = ask.drop(1).take(2),
                 samePickList = if (payee == null) emptyList() else (close + nameCounts.entries.sortedByDescending { it.value }.map { it.key })
                     .distinct().filter { it != payee }.take(60).map { it to (nameCounts[it] ?: 0) },
                 closeCount = close.size,
-                onSame = if (payee == null) null else ({ to -> detailRow = null; renamePayee(payee, to) }),
+                onSame = if (payee == null) null else ({ to ->
+                    detailRow = null
+                    // A loan: only this EMI and its repeats (same name, same amount) take the loan's name, not the bank's other payments.
+                    if (to in loanAsk) rows.filter { it.counterparty == payee && it.category == "EMI" && it.paise == r.paise }.map { it.id }.let { retitleAll(it, to) }
+                    else renamePayee(payee, to)
+                }),
                 onNotSame = { other -> if (payee != null) markNotSame(payee, other) },
                 visits = visits, income = incoming || other,
                 onOpenPayee = if (payee != null && visits >= 1) ({

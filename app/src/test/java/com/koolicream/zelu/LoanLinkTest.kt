@@ -11,4 +11,10 @@ class LoanLinkTest {
     @Test fun sameAmountNearDate() = assertEquals("HDFC Loan 543", LoanLink.loanFor(row("2026-04-05", 9731), listOf(due)))
     @Test fun otherAmount() = assertNull(LoanLink.loanFor(row("2026-04-05", 9000), listOf(due)))
     @Test fun farDate() = assertNull(LoanLink.loanFor(row("2026-04-20", 9731), listOf(due)))
+
+    @org.junit.Test fun sameBankEmiIsAskedNotAssumed() {
+        val r = Row("y", "2026-09-12", 7000000L, Dir.DEBIT, "Union Bank Of India", null, "", "UNIONB", "Union 4521", Kind.EXPENSE, "EMI", 0L)
+        org.junit.Assert.assertEquals(listOf("Union Loan 0126"), LoanLink.maybeLoans(r, listOf("Union Loan 0126", "HDFC Loan 448", "Zepto")))
+        org.junit.Assert.assertEquals(emptyList<String>(), LoanLink.maybeLoans(r.copy(category = "Shopping"), listOf("Union Loan 0126")))
+    }
 }
