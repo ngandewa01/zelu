@@ -609,6 +609,17 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
+    /** One name for several payments at once (a loan's EMIs), undone together. */
+    fun retitleAll(ids: List<String>, title: String) {
+        if (ids.isEmpty()) return
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { ids.forEach { Storage.setTitle(context, it, title) } }
+            refreshRows()
+            undo = "Title changed" to snap
+        }
+    }
+
     fun undoLast() {
         val u = undo ?: return
         undo = null

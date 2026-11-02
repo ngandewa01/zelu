@@ -20,4 +20,10 @@ class LoanLinkTest {
         org.junit.Assert.assertNull(LoanLink.sameEmi(row("Union Bank Of India", 7000000L), loans))
         org.junit.Assert.assertNull(LoanLink.sameEmi(row("Kisetsu Saison", 7289400L, "ICICI 1111"), loans))
     }
+
+    @org.junit.Test fun sameBankEmiIsAskedNotAssumed() {
+        val r = Row("y", "2026-09-12", 7000000L, Dir.DEBIT, "Union Bank Of India", null, "", "UNIONB", "Union 4521", Kind.EXPENSE, "EMI", 0L)
+        org.junit.Assert.assertEquals(listOf("Union Loan 0126"), LoanLink.maybeLoans(r, listOf("Union Loan 0126", "HDFC Loan 448", "Zepto")))
+        org.junit.Assert.assertEquals(emptyList<String>(), LoanLink.maybeLoans(r.copy(category = "Shopping"), listOf("Union Loan 0126")))
+    }
 }

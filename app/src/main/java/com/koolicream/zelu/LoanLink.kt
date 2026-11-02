@@ -24,4 +24,12 @@ object LoanLink {
         }.keys
         return fits.singleOrNull()
     }
+
+    /** Loans of the same bank an EMI may belong to, when nothing linked it by itself: asked, never assumed. */
+    fun maybeLoans(r: Row, loanNames: Collection<String>): List<String> {
+        if (r.direction != Dir.DEBIT || r.category != "EMI" || isLoanName(r.counterparty)) return emptyList()
+        val where = ((r.counterparty ?: "") + " " + r.account).lowercase()
+        return loanNames.filter { isLoanName(it) &&
+            Regex("""\b""" + Regex.escape(it.substringBefore(' ').lowercase()) + """\b""").containsMatchIn(where) }
+    }
 }
