@@ -588,7 +588,6 @@
     <string name="event_budget_left">of %1$s budget · %2$s left</string>
     <string name="event_budget_over">of %1$s budget · %2$s over</string>
     <string name="event_budget_hint">Budget in ₹</string>
-    <string name="by_category">By category</string>
     <string name="payments_label">Payments</string>
     <string name="rename_n">Name for %1$d payments</string>
     <string name="note_for_n">Note for %1$d payments</string>
