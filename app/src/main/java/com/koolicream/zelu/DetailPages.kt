@@ -183,7 +183,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
     var newName by remember(name) { mutableStateOf(name) }
     val total = history.sumOf { it.amount }
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 120.dp else 40.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(niceName(name), primary + " · " + (if (income) stringResource(R.string.usually_on_day) + " " + usualDays(history) else history.size.toString() + " " + stringResource(if (history.size == 1) R.string.visit else R.string.visits)), onBack) {
                     Box {
@@ -288,7 +288,7 @@ internal fun usualDays(rows: List<Row>): String {
     var sel by remember(category) { mutableStateOf(openMonth(values)) }
     val inMonth = remember(history, sel) { SplitMarks.forDisplay(history.filter { it.date.startsWith(months[sel]) }).newestFirst() }
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 120.dp else 40.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(category, monthName(months[sel]), onBack) {
                     Text(if (budget > 0) stringResource(R.string.budget_amount, money(budget)) else stringResource(R.string.set_budget_action),
@@ -323,7 +323,7 @@ internal fun usualDays(rows: List<Row>): String {
     val span = remember(history) { history.map { it.date }.let { ds -> monthName(ds.min().take(7)).let { a -> monthName(ds.max().take(7)).let { b -> if (a == b) a else "$a – $b" } } } }
     var settingBudget by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 120.dp else 40.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(name, span + " · " + stringResource(R.string.n_payments_short, history.size), onBack) {
                     Text(if (budget > 0) stringResource(R.string.budget_amount, money(budget)) else stringResource(R.string.set_budget_action),

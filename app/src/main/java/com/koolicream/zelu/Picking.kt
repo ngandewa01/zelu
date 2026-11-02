@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -72,28 +73,25 @@ object Picking {
     var eventing by remember { mutableStateOf(false) }
     val rows = Picking.picked.values.toList()
     Popup(alignment = Alignment.BottomCenter) {
-        Row(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp)).background(ZColor.Ink).padding(start = 6.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).clickable { Picking.clear() }, contentAlignment = Alignment.Center) {
-                Text("✕", color = ZColor.Paper, fontSize = 16.sp)
+        // Two rows so nothing wraps: the count and total on top, the four actions evenly below.
+        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp)).background(ZColor.Ink).padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(CircleShape).clickable { Picking.clear() }, contentAlignment = Alignment.Center) {
+                    Text("✕", color = ZColor.Paper, fontSize = 16.sp)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(money(rows.sumOf { it.amount }), color = ZColor.Paper.copy(alpha = 0.8f), fontSize = 13.sp,
+                    maxLines = 1, softWrap = false)
             }
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(money(rows.sumOf { it.amount }), color = ZColor.Paper.copy(alpha = 0.7f), fontSize = 12.sp)
-            }
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { naming = true }.padding(horizontal = 6.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.rename_word), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { noting = true }.padding(horizontal = 6.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.note_word), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { eventing = true }.padding(horizontal = 6.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.event_word), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Accent).clickable { choosing = true }
-                .padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.category) + " ›", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PickAction(stringResource(R.string.rename_word), ZColor.Paper, Modifier.weight(1f)) { naming = true }
+                PickAction(stringResource(R.string.note_word), ZColor.Paper, Modifier.weight(1f)) { noting = true }
+                PickAction(stringResource(R.string.event_word), ZColor.Paper, Modifier.weight(1f)) { eventing = true }
+                PickAction(stringResource(R.string.category) + " ›", ZColor.AccentInk, Modifier.weight(1.4f), ZColor.Accent) { choosing = true }
             }
         }
     }
@@ -259,5 +257,15 @@ object Picking {
                 Text("＋ " + stringResource(R.string.new_event), color = ZColor.Muted, fontSize = 13.sp)
             }
         }
+    }
+}
+
+/** One action on the picking bar: evenly spaced, one line, shaded when it is the main one. */
+@Composable private fun PickAction(label: String, ink: androidx.compose.ui.graphics.Color, modifier: Modifier,
+    fill: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
+    Box(modifier.clip(RoundedCornerShape(12.dp)).then(if (fill != null) Modifier.background(fill) else Modifier)
+        .clickable { onClick() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+        Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+            overflow = TextOverflow.Ellipsis)
     }
 }
