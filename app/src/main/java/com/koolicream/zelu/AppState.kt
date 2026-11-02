@@ -55,6 +55,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var addingBill by mutableStateOf(false)
     var fixed by mutableStateOf<Map<String, Double>>(emptyMap())
     var fixedPlan by mutableStateOf<List<FixedItem>>(emptyList())
+    var notFixed by mutableStateOf<Set<String>>(emptySet())
     var menuOpen by mutableStateOf(false)
     var menuSection by mutableStateOf<String?>(null)   // the menu topic page open, if any
     var helpOpen by mutableStateOf(false)
@@ -250,6 +251,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             // Your notes, events and "not the same" answers: read on every load, not only after a change.
             scope.launch {
                 fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
+                notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
                 Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
                 Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
                 Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
@@ -274,6 +276,12 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         val next = fixedPlan.filter { it.id != item.id } + item
         fixedPlan = next
         scope.launch(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+    }
+
+    /** "Not fixed": this payee is not offered for the plan again. */
+    fun markNotFixed(payee: String) {
+        notFixed = notFixed + payee.lowercase().trim()
+        scope.launch(Dispatchers.IO) { Storage.setNotFixed(context, payee) }
     }
 
     fun deleteFixedItem(id: String) {

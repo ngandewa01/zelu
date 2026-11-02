@@ -605,6 +605,11 @@
     <string name="fixed_day">Day of month</string>
     <string name="fixed_match">Tick off with payments to</string>
     <string name="fixed_payee_hint">Payee (optional)</string>
+    <string name="fixed_add_q">Add %1$s to your fixed plan?</string>
+    <string name="fixed_seen_monthly">%1$s around day %2$d, every month for %3$d months</string>
+    <string name="fixed_seen_every">%1$s every %2$d months, seen %3$d times</string>
+    <string name="fixed_not_fixed">Not fixed</string>
+    <string name="fixed_add_word">Add</string>
     <string name="fixed_share_hint">Set aside %1$s a month for this.</string>
     <string name="ok_word">OK</string>
     <string name="rename_event">Event name</string>

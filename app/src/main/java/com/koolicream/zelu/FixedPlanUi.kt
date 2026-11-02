@@ -75,6 +75,42 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     }
 }
 
+/** Under the plan card: a payment Zelu sees repeating, asked about one at a time. Add opens the form filled in. */
+@Composable internal fun FixedSuggestCard(rows: List<Row>, items: List<FixedItem>, notFixed: Set<String>, payees: List<String>,
+    onSave: (FixedItem) -> Unit, onNotFixed: (String) -> Unit) {
+    val month = Dates.todayMonth()
+    val all = remember(rows, items, notFixed) { FixedPlan.suggestions(rows, items, notFixed, month) }
+    val first = all.firstOrNull() ?: return
+    var filling by remember(first.item.payee) { mutableStateOf(false) }
+    val i = first.item
+    val how = when (i.every) {
+        1 -> stringResource(R.string.fixed_seen_monthly, money(i.amount), i.day, first.times)
+        else -> stringResource(R.string.fixed_seen_every, money(i.amount), i.every, first.times)
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
+        .border(1.5.dp, ZColor.Accent, RoundedCornerShape(18.dp)).padding(14.dp)) {
+        Text(stringResource(R.string.fixed_add_q, i.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        MutedText(how, 12)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { onNotFixed(i.payee) }
+                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.fixed_not_fixed), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Ink).clickable { filling = true }
+                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.fixed_add_word), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        val more = all.drop(1).take(2)
+        if (more.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            MutedText(stringResource(R.string.also_seen, more.joinToString(" · ") { it.item.name + " " + money(it.item.amount) }), 12)
+        }
+    }
+    if (filling) FixedItemDialog(i, payees, onDismiss = { filling = false }, onDelete = null) { filling = false; onSave(it) }
+}
+
 @Composable private fun Bar(f: Float) {
     Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Tile)) {
         Box(Modifier.fillMaxWidth(f.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Income))
@@ -207,7 +243,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).clip(RoundedCornerShape(20.dp)).background(ZColor.Card)
             .verticalScroll(rememberScrollState()).padding(18.dp)) {
-            Text(stringResource(if (initial == null) R.string.fixed_add else R.string.fixed_edit), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(if (initial == null || initial.id.isBlank()) R.string.fixed_add else R.string.fixed_edit), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Field(stringResource(R.string.fixed_name), name) { name = it.take(40) }
             Field(stringResource(R.string.fixed_amount), amount, KeyboardType.Number) { v -> amount = v.filter { it.isDigit() || it == '.' }.take(10) }
@@ -260,7 +296,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                 Spacer(Modifier.width(6.dp))
                 val ok = name.isNotBlank() && amt > 0 && (every <= 1 || months.isNotEmpty())
                 Box(Modifier.clip(RoundedCornerShape(16.dp)).background(if (ok) ZColor.Ink else ZColor.Line).clickable(enabled = ok) {
-                    onSave(FixedItem(initial?.id ?: ("f" + System.currentTimeMillis()), name.trim(), amt, every,
+                    onSave(FixedItem(initial?.id?.takeIf { it.isNotBlank() } ?: ("f" + System.currentTimeMillis()), name.trim(), amt, every,
                         if (every <= 1) emptySet() else months, (day.toIntOrNull() ?: 1).coerceIn(1, 31), payee.trim()))
                 }.padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
             }
@@ -278,3 +314,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     }
 }
 
+/** Payees offered when linking a fixed item: the ones you pay most often. */
+internal fun fixedPayees(rows: List<Row>): List<String> = rows.filter { it.direction == Dir.DEBIT }
+    .mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }.groupingBy { it }.eachCount().entries
+    .sortedByDescending { it.value }.map { it.key }.take(40)

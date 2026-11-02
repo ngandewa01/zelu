@@ -39,6 +39,52 @@ object FixedPlan {
         return month
     }
 
+    /** A payment Zelu sees repeating, offered for the plan: [item] filled in, and how many times it was seen. */
+    data class Suggestion(val item: FixedItem, val times: Int)
+
+    /**
+     * Payees paid like a fixed bill: once in each of the last few months (or every 3, 6 or 12 months), a similar amount
+     * (within 15% of the usual) on a similar day (within 5 days). Payees already in the plan, ones you said are not fixed,
+     * cash and places you pay many times a month (Swiggy, a grocer) are left out. Only ever offered; never added by itself.
+     */
+    fun suggestions(rows: List<Row>, items: List<FixedItem>, notFixed: Set<String>, month: String): List<Suggestion> {
+        val planned = items.map { it.payee.lowercase() }.filter { it.isNotBlank() }
+        val out = rows.filter { it.direction == Dir.DEBIT && (it.kind == Kind.EXPENSE || it.kind == Kind.INVEST) && it.date.take(7) <= month }
+            .filter { r -> val p = r.counterparty ?: ""; p.isNotBlank() && p != "Cash withdrawal" }
+        return out.groupBy { it.counterparty!! }.mapNotNull { (payee, rs) ->
+            val key = payee.lowercase()
+            if (key in notFixed || planned.any { key.contains(it) || it.contains(key) }) return@mapNotNull null
+            val byMonth = rs.groupBy { it.date.take(7) }
+            if (byMonth.values.any { it.size > 1 }) return@mapNotNull null   // paid more than once a month: not a fixed bill
+            val ps = rs.sortedBy { it.date }
+            for (every in listOf(1, 3, 6, 12)) {
+                val need = if (every == 1) 3 else 2
+                // The newest run of payments [every] months apart, ending within one gap of now.
+                val run = ArrayList<Row>()
+                for (r in ps.asReversed()) {
+                    val prev = run.lastOrNull()
+                    if (prev == null) {
+                        if (monthsBetween(r.date.take(7), month) > every) break
+                        run.add(r)
+                    } else if (monthsBetween(r.date.take(7), prev.date.take(7)) == every) run.add(r) else break
+                }
+                if (run.size < need) continue
+                val amounts = run.map { it.amount }.sorted()
+                val usual = amounts[amounts.size / 2]
+                if (amounts.any { kotlin.math.abs(it - usual) > usual * 0.15 }) continue
+                val days = run.map { it.date.substring(8, 10).toInt() }.sorted()
+                val day = days[days.size / 2]
+                if (days.any { kotlin.math.abs(it - day) > 5 }) continue
+                val months = if (every == 1) emptySet() else monthsFrom(every, run.first().date.substring(5, 7).toInt())
+                return@mapNotNull Suggestion(FixedItem("", niceName(payee), Math.round(usual).toDouble(), every, months, day, payee), run.size)
+            }
+            null
+        }.sortedByDescending { it.item.amount / it.item.every }
+    }
+
+    private fun monthsBetween(a: String, b: String): Int =
+        (b.take(4).toInt() - a.take(4).toInt()) * 12 + (b.substring(5, 7).toInt() - a.substring(5, 7).toInt())
+
     /** What falls due in each of the 12 months from [month]: the quarter months stand out against the set-aside line. */
     fun yearAhead(items: List<FixedItem>, month: String): List<Pair<String, Double>> =
         (0 until 12).map { k -> Dates.shiftMonth(month, k) }.map { m -> m to items.filter { dueIn(it, m) }.sumOf { it.amount } }

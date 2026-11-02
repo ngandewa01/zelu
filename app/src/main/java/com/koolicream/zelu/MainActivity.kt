@@ -664,7 +664,11 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         adding = addingBill, setAdding = { addingBill = it },
                         tab = duesTab, onTab = { duesTab = it },
                         people = { PeopleTab(rows, repaid, groups, groupOf, { lendPerson = it }, { borrowPerson = it }) { t, r -> drill = t to r } },
-                        fixedCard = { FixedPlanCard(fixedPlan, rows) { open(Page.Fixed) } })
+                        fixedCard = {
+                            FixedPlanCard(fixedPlan, rows) { open(Page.Fixed) }
+                            // Payments that look fixed: asked about one at a time, never added without a yes.
+                            FixedSuggestCard(rows, fixedPlan, notFixed, fixedPayees(rows), onSave = { saveFixedItem(it) }, onNotFixed = { markNotFixed(it) })
+                        })
                 }
                 }
             }
@@ -752,8 +756,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     )
                 }
                 Page.Fixed -> FixedPlanPage(fixedPlan, rows,
-                    payees = remember(rows) { rows.filter { it.direction == Dir.DEBIT }.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }
-                        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(40) },
+                    payees = remember(rows) { fixedPayees(rows) },
                     onSave = { saveFixedItem(it) }, onDelete = { deleteFixedItem(it) }, onBack = { back() })
                 is Page.Event -> {
                     val e = p.name
