@@ -285,7 +285,7 @@ internal fun usualDays(rows: List<Row>): String {
 /** One spending category: the chart of every month with its budget, and the chosen month's payments below. */
 @Composable internal fun CategoryPage(
     category: String, history: List<Row>, budget: Double, onSetBudget: () -> Unit,
-    onBack: () -> Unit, onRowClick: (Row) -> Unit, onDelete: ((String) -> Unit)? = null,
+    onBack: () -> Unit, onRowClick: (Row) -> Unit, onDelete: ((String) -> Unit)? = null, allOpen: Boolean = false,
 ) {
     OfferForPicking(history)
     val months = remember(history) { Analytics.monthsUpTo(lastMonthOf(history), CHART_MONTHS) }
@@ -293,6 +293,8 @@ internal fun usualDays(rows: List<Row>): String {
     val values = remember(history) { Analytics.monthlyTotals(history.filter { it.kind != Kind.IGNORE }, months) }
     var sel by remember(category) { mutableStateOf(openMonth(values)) }
     val inMonth = remember(history, sel) { SplitMarks.forDisplay(history.filter { it.date.startsWith(months[sel]) }).newestFirst() }
+    val rest = remember(history, sel) { SplitMarks.forDisplay(history.filter { !it.date.startsWith(months[sel]) }).newestFirst() }
+    var showRest by remember(category, allOpen) { mutableStateOf(allOpen) }
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
@@ -313,6 +315,14 @@ internal fun usualDays(rows: List<Row>): String {
                 if (inMonth.isEmpty()) MutedText(stringResource(R.string.nothing_in_month, monthName(months[sel])))
             }
             items(inMonth, key = { it.id }) { r -> TxnRow(r, false, onRowClick) }
+            // The other months fold under one heading, so all of the category is here, not only the month on the chart.
+            if (rest.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(10.dp))
+                    FoldHeading(stringResource(R.string.other_months), rest.size, showRest) { showRest = !showRest }
+                }
+                if (showRest) items(rest, key = { "o" + it.id }) { r -> TxnRow(r, false, onRowClick) }
+            }
             // Only your own categories can go; the built-in ones stay.
             if (onDelete != null && category in CustomCats.names) item { DeleteCategoryRow(category, history.size, onDelete) }
         }

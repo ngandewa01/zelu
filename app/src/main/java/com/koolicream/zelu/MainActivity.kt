@@ -744,7 +744,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         category = c, history = remember(rows, c) { rows.filter { (it.kind == Kind.EXPENSE || it.id in Analytics.notCounted) && it.category == c } },
                         budget = budgets[c] ?: 0.0, onSetBudget = { budgetFor = c },
                         onBack = { back() }, onRowClick = { detailRow = it },
-                        onDelete = { to -> back(); deleteCategory(c, to) },
+                        onDelete = { to -> back(); deleteCategory(c, to) }, allOpen = period != "month",
                     )
                 }
                 is Page.Event -> {

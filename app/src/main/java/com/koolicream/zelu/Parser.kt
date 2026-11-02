@@ -447,7 +447,7 @@ object Parser {
         Regex("""zomato""", RegexOption.IGNORE_CASE) to "Zomato",
         Regex("""instamart""", RegexOption.IGNORE_CASE) to "Swiggy Instamart",
         Regex("""swiggy|bundl""", RegexOption.IGNORE_CASE) to "Swiggy",
-        Regex("""blinkit""", RegexOption.IGNORE_CASE) to "Blinkit",
+        Regex("""blinkit|grofers|blink\s*commerce""", RegexOption.IGNORE_CASE) to "Blinkit",
         Regex("""zepto""", RegexOption.IGNORE_CASE) to "Zepto",
         Regex("""bigbasket|big ?basket|bbnow|innovative retail""", RegexOption.IGNORE_CASE) to "BigBasket",
         Regex("""avenue supermart|\bdmart\b|d mart""", RegexOption.IGNORE_CASE) to "DMart",
