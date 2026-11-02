@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -63,11 +64,12 @@ object Picking {
 }
 
 /** The bar at the bottom while picking: how many and how much, and the one thing to do with them. */
-@Composable internal fun PickBar(onMove: (List<Row>, Kind, String, Boolean) -> Unit, onNewCat: (((String) -> Unit)) -> Unit, onNote: (List<Row>, String) -> Unit = { _, _ -> }, onRename: (List<Row>, String) -> Unit = { _, _ -> }) {
+@Composable internal fun PickBar(onMove: (List<Row>, Kind, String, Boolean) -> Unit, onNewCat: (((String) -> Unit)) -> Unit, onNote: (List<Row>, String) -> Unit = { _, _ -> }, onRename: (List<Row>, String) -> Unit = { _, _ -> }, onEvent: (List<Row>, String) -> Unit = { _, _ -> }) {
     if (!Picking.active) return
     var choosing by remember { mutableStateOf(false) }
     var noting by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
+    var eventing by remember { mutableStateOf(false) }
     val rows = Picking.picked.values.toList()
     Popup(alignment = Alignment.BottomCenter) {
         Row(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth()
@@ -80,11 +82,14 @@ object Picking {
                 Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(money(rows.sumOf { it.amount }), color = ZColor.Paper.copy(alpha = 0.7f), fontSize = 12.sp)
             }
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { naming = true }.padding(horizontal = 8.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.rename_word), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { naming = true }.padding(horizontal = 6.dp, vertical = 10.dp)) {
+                Text(stringResource(R.string.rename_word), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { noting = true }.padding(horizontal = 8.dp, vertical = 10.dp)) {
-                Text(stringResource(R.string.note_word), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { noting = true }.padding(horizontal = 6.dp, vertical = 10.dp)) {
+                Text(stringResource(R.string.note_word), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { eventing = true }.padding(horizontal = 6.dp, vertical = 10.dp)) {
+                Text(stringResource(R.string.event_word), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Accent).clickable { choosing = true }
                 .padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -98,6 +103,9 @@ object Picking {
     if (naming) TextForAll(stringResource(R.string.rename_n, rows.size), rows.first().counterparty?.let { niceName(it) } ?: "",
         rows.mapNotNull { it.counterparty?.let { c -> niceName(c) } }.distinct().take(6),
         onDismiss = { naming = false }) { naming = false; onRename(rows, it.trim()); Picking.clear() }
+    if (eventing) EventChooser(stringResource(R.string.add_n_to_event, rows.size), onDismiss = { eventing = false }) {
+        eventing = false; onEvent(rows, it); Picking.clear()
+    }
     if (choosing) {
         var remember by remember { mutableStateOf(false) }
         fun pick(kind: Kind, c: String) { choosing = false; onMove(rows, kind, c, remember); Picking.clear() }
@@ -216,6 +224,39 @@ object Picking {
                 Spacer(Modifier.width(6.dp))
                 Box(Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Ink).clickable(enabled = draft.isNotBlank()) { onSave(draft) }
                     .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+    }
+}
+
+/** Which event payments go in: the ones you have, most used first, or a new one by name. */
+@Composable internal fun EventChooser(title: String, current: String? = null, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    var naming by remember { mutableStateOf(false) }
+    if (naming) {
+        TextForAll(stringResource(R.string.new_event), stringResource(R.string.new_event_hint), emptyList(), onDismiss = { naming = false }) { naming = false; onPick(it.trim()) }
+        return
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+            Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                Events.names().forEach { (name, n) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (name == current) ZColor.Tile else ZColor.Card)
+                        .clickable { onPick(name) }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(17.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(name, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        MutedText(stringResource(R.string.n_payments_short, n), 12)
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.5.dp, ZColor.Line, RoundedCornerShape(12.dp))
+                .clickable { naming = true }.padding(10.dp), contentAlignment = Alignment.Center) {
+                Text("＋ " + stringResource(R.string.new_event), color = ZColor.Muted, fontSize = 13.sp)
             }
         }
     }

@@ -200,6 +200,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }
         notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
         Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
+        Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
+        Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
         rows = r
         SplitMarks.update(r)
     }
@@ -582,6 +584,23 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
+    /** Puts payments in an event ("" takes them out), undone together. */
+    fun setEvent(ids: List<String>, event: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { ids.forEach { Storage.setEvent(context, it, event) } }
+            refreshRows()
+            undo = context.getString(if (event.isBlank()) R.string.event_removed else R.string.event_added, event) to snap
+        }
+    }
+
+    fun setEventBudget(event: String, rupees: Double) {
+        scope.launch {
+            withContext(Dispatchers.IO) { Storage.setEventBudget(context, event, rupees) }
+            Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
+        }
+    }
+
     /** The same note on several payments at once, undone together. */
     fun setNotes(ids: List<String>, note: String) {
         scope.launch {
@@ -667,6 +686,8 @@ sealed class Page(val route: String) {
     /** Money that keeps coming from one place (salary, rent, interest): its months, usual amount and usual day. */
     data class Income(val name: String) : Page("income:$name")
     data class Category(val name: String) : Page("category:$name")
+    /** A wedding, a trip: its total, budget, split by category and payments. */
+    data class Event(val name: String) : Page("event:$name")
 
     companion object {
         fun of(route: String): Page? = when {
@@ -674,6 +695,7 @@ sealed class Page(val route: String) {
             route.startsWith("payee:") -> Payee(route.removePrefix("payee:"))
             route.startsWith("income:") -> Income(route.removePrefix("income:"))
             route.startsWith("category:") -> Category(route.removePrefix("category:"))
+            route.startsWith("event:") -> Event(route.removePrefix("event:"))
             else -> null
         }
     }

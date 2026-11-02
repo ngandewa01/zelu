@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.res.stringResource
@@ -587,11 +588,13 @@ import androidx.compose.ui.window.Dialog
     onLink: ((String) -> Unit)? = null, splitParts: List<Row> = emptyList(),
     onCount: (Boolean) -> Unit = {},
     note: String? = null, onNote: (String) -> Unit = {},
+    event: String? = null, onEvent: (String) -> Unit = {}, onOpenEvent: (String) -> Unit = {},
     onDismiss: () -> Unit) {
     val titleIdeas = remember(t.id) { Parser.suggestTitles(t.raw, t.counterparty) }
     val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
     val unsorted = t.kind == Kind.EXPENSE && t.category == "Unknown"
     var samePicking by remember { mutableStateOf(false) }
+    var eventPicking by remember { mutableStateOf(false) }
     // A page of its own, not a small box: it fills the screen and Back closes it.
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -635,6 +638,10 @@ import androidx.compose.ui.window.Dialog
                                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.link_duplicate)) },
                                     onClick = { more = false; onLink("dup") })
                             }
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.add_to_event)) },
+                                onClick = { more = false; eventPicking = true })
+                            if (event != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_from_event, event)) },
+                                onClick = { more = false; onEvent("") })
                             if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
                                 onClick = { more = false; samePicking = true })
                             if (onDelete != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.delete_payment), color = ZColor.Warn) },
@@ -741,6 +748,13 @@ import androidx.compose.ui.window.Dialog
                             Text((if (income) stringResource(R.string.n_times, visits) else if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
+                    // The event it belongs to, beside its category: tap to see the whole event.
+                    if (event != null) Row(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(ZColor.Tile)
+                        .clickable { onOpenEvent(event) }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("$event ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
                     if (editing) {
                         // Picking a category saves it, closes the picker and says so; the payment above shows the new label.
                         // Your choice, every time: when this payee has other payments, ask whether they move too.
@@ -840,6 +854,7 @@ import androidx.compose.ui.window.Dialog
                         }
                     }
                 }
+                if (eventPicking) EventChooser(stringResource(R.string.add_to_event), event, onDismiss = { eventPicking = false }) { eventPicking = false; onEvent(it) }
                 if (samePicking && onSame != null) Dialog(onDismissRequest = { samePicking = false }) {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
                         Text(stringResource(R.string.same_as_title), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)

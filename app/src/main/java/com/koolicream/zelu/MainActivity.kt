@@ -630,6 +630,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             prevLabel = Dates.monthLong(Dates.shiftMonth(month, -1)).let { prev ->
                                 if (month == Dates.todayMonth()) "the same days of $prev" else prev },
                         ) { title, rs -> drill = title to rs }
+                        EventsBlock(rows) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
                         if (isMonth) {
                             wFrom = "$month-01"
@@ -689,7 +690,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
             PickBar(onMove = { list, k, c, rem -> moveMany(list, k, c, rem) }, onNewCat = { cb -> newCatCallback = cb },
                 onNote = { list, n -> setNotes(list.map { it.id.substringBefore('#') }.distinct(), n) },
-                onRename = { list, n -> retitleAll(list.map { it.id }, n) })
+                onRename = { list, n -> retitleAll(list.map { it.id }, n) },
+                onEvent = { list, n -> setEvent(list.map { it.id.substringBefore('#') }.distinct(), n) })
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
             when (val p = page) {
                 is Page.Card -> {
@@ -738,6 +740,14 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         budget = budgets[c] ?: 0.0, onSetBudget = { budgetFor = c },
                         onBack = { back() }, onRowClick = { detailRow = it },
                     )
+                }
+                is Page.Event -> {
+                    val e = p.name
+                    val history = remember(rows, Events.byId, e) { rows.filter { Events.of(it) == e } }
+                    // An event with nothing left in it closes.
+                    if (history.isEmpty()) LaunchedEffect(e) { back() }
+                    else EventPage(e, history, Events.budgets[e] ?: 0.0, onSetBudget = { setEventBudget(e, it) },
+                        onBack = { back() }, onRowClick = { detailRow = it })
                 }
                 null -> {}
             }
