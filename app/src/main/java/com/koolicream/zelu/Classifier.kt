@@ -198,7 +198,7 @@ object Classifier {
     // Contributions to retirement / market investments: tracked separately, so they count
     // as neither spending nor income (PF is deducted pre-salary; NPS you transfer in).
     private val INVEST = Regex(
-        """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|uan|pf contribution|nps|tier\s?1|tier\s?2|pran|""" +
+        """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|passbook balance against|for due month|uan|pf contribution|nps|tier\s?1|tier\s?2|pran|""" +
             """mutual fund|zerodha|groww|upstox|kuvera|smallcase|indmoney|demat|elss|folio|sip debit|""" +
             """icici direct|hdfc securities|paytm money|angel ?one|ppf|nippon india|sovereign gold|""" +
             """etmoney|5paisa|motilal|fixed deposit|recurring deposit|term deposit|tdr|stdr|bse limited|nse clearing|""" +

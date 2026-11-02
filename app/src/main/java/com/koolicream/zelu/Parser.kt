@@ -222,7 +222,7 @@ object Parser {
     // Investment contributions (EPF/NPS/funds) — tracked separately, kept out of the account
     // filter so they don't create phantom bank accounts.
     private val INVESTMENT = Regex(
-        """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|uan|nps|tier\s?1|tier\s?2|pran|mutual fund|zerodha|""" +
+        """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|passbook balance against|contribution of rs\.?[^.]{0,20}for due month|uan|nps|tier\s?1|tier\s?2|pran|mutual fund|zerodha|""" +
             """groww|upstox|kuvera|smallcase|indmoney|demat|elss|folio|icici direct|hdfc securities|""" +
             """paytm money|angel ?one|ppf|nippon india|sovereign gold|etmoney|5paisa|motilal)\b""",
         RegexOption.IGNORE_CASE,
@@ -461,7 +461,7 @@ object Parser {
         Regex("""nobroker""", RegexOption.IGNORE_CASE) to "NoBroker",
         Regex("""propelld""", RegexOption.IGNORE_CASE) to "Propelld",
         Regex("""tier\s?1|tier\s?2|\bnps\b|\bpran\b""", RegexOption.IGNORE_CASE) to "NPS",
-        Regex("""\bepf\b|epfo|provident fund|\bpf\s+passbook|\buan\b""", RegexOption.IGNORE_CASE) to "EPF",
+        Regex("""\bepf\b|epfo|provident fund|\bpf\s+passbook|passbook balance against|for due month|\buan\b""", RegexOption.IGNORE_CASE) to "EPF",
         Regex("""amazon""", RegexOption.IGNORE_CASE) to "Amazon",
         Regex("""flipkart""", RegexOption.IGNORE_CASE) to "Flipkart",
         Regex("""myntra""", RegexOption.IGNORE_CASE) to "Myntra",
