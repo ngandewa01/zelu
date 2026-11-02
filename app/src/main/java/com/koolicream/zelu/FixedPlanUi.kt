@@ -160,7 +160,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                         Eyebrow(stringResource(when (every) { 1 -> R.string.fixed_every_month; 3 -> R.string.fixed_quarterly; 6 -> R.string.fixed_half_yearly; else -> R.string.fixed_yearly }))
                         Spacer(Modifier.height(4.dp))
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                            group.forEach { i -> ItemRow(i, rows, month) { editing = i } }
+                            group.forEach { i -> ItemRow(i, rows, month, onRemove = { onDelete(i.id) }) { editing = i } }
                         }
                     }
                 }
@@ -175,7 +175,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
         onDelete = editing?.let { e -> { onDelete(e.id); editing = null } }) { onSave(it); adding = false; editing = null }
 }
 
-@Composable private fun ItemRow(i: FixedItem, rows: List<Row>, month: String, onClick: () -> Unit) {
+@Composable private fun ItemRow(i: FixedItem, rows: List<Row>, month: String, onRemove: () -> Unit, onClick: () -> Unit) {
     val dueNow = FixedPlan.dueIn(i, month)
     val paid = if (dueNow) FixedPlan.paidBy(i, month, rows) else null
     val today = Dates.today()
@@ -202,6 +202,10 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
             if (i.every > 1) MutedText(stringResource(R.string.fixed_per_month, money(FixedPlan.share(i))), 11)
             Text(state, color = color, fontSize = 11.sp)
         }
+        // Out of the plan in one tap; Undo brings it back.
+        Spacer(Modifier.width(4.dp))
+        Box(Modifier.size(32.dp).clip(CircleShape).clickable { onRemove() }.spoken(stringResource(R.string.fixed_remove, i.name)),
+            contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 14.sp) }
     }
 }
 

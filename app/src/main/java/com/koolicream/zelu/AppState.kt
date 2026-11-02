@@ -273,21 +273,36 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     /** Adds or changes one item of the fixed plan (matched by id). */
     fun saveFixedItem(item: FixedItem) {
+        val isNew = fixedPlan.none { it.id == item.id }
         val next = fixedPlan.filter { it.id != item.id } + item
         fixedPlan = next
-        scope.launch(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+            // Undo takes an item straight back out, whether you added it or Zelu offered it.
+            if (isNew) undo = context.getString(R.string.fixed_added, item.name) to snap
+        }
     }
 
     /** "Not fixed": this payee is not offered for the plan again. */
     fun markNotFixed(payee: String) {
         notFixed = notFixed + payee.lowercase().trim()
-        scope.launch(Dispatchers.IO) { Storage.setNotFixed(context, payee) }
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { Storage.setNotFixed(context, payee) }
+            undo = context.getString(R.string.fixed_wont_ask, niceName(payee)) to snap
+        }
     }
 
     fun deleteFixedItem(id: String) {
+        val gone = fixedPlan.firstOrNull { it.id == id } ?: return
         val next = fixedPlan.filter { it.id != id }
         fixedPlan = next
-        scope.launch(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+            undo = context.getString(R.string.fixed_removed, gone.name) to snap
+        }
     }
 
     fun setFixed(name: String, amount: Double) {
@@ -735,6 +750,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             refreshRows()
             balances = withContext(Dispatchers.IO) { Storage.loadBalances(context) }
             limits = withContext(Dispatchers.IO) { Storage.loadLimits(context) }
+            fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
+            notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
         }
     }
 
