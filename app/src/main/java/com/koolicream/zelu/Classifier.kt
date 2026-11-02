@@ -317,6 +317,9 @@ object Classifier {
     private val TAX_REFUND = Regex("""\bitdtax\b|\bit refund\b|\bincome[- ]tax refund\b|\btax refund\b""", RegexOption.IGNORE_CASE)
     // "REV OF SMSCHG_JAS24": a charge the bank took back is money returned, not income.
     private val REFUND_WORD = Regex("""\brefund(?:ed)?\b|\brev(?:ersal)?\s+of\b""", RegexOption.IGNORE_CASE)
+    // Filling your FASTag ("recharge of HDFC Bank FASTag", "Rs 500 added to your FASTag"): money moved to the tag, not spent.
+    // The tolls taken from the tag later are the spend.
+    private val FASTAG_LOAD = Regex("""fast\s?t?ag.{0,60}\b(?:recharge[ds]?|top-?up|topped up|re-?load(?:ed)?|load(?:ed)?|added|credited)\b|\b(?:recharge[ds]?|top-?up|re-?load(?:ed)?|add(?:ed)? money)\b.{0,60}fast\s?t?ag""", RegexOption.IGNORE_CASE)
     private val WALLET_LOAD = Regex("""\badd(?:ed)? money\b|\bwallet (?:top-?up|load|recharge)\b|\b(?:top-?up|load(?:ed)?) (?:your |to )?wallet\b""", RegexOption.IGNORE_CASE)
     // "chargeback credit", "UPI/REV/": money given back for a disputed or reversed payment.
     private val CARD_REFUND = Regex("""\bchargeback\b|\bupi/rev/|\bdispute (?:ref|resolved|credit)\b""", RegexOption.IGNORE_CASE)
@@ -333,6 +336,7 @@ object Classifier {
         if (t.direction == Dir.DEBIT && (CARD_BILL.containsMatchIn(t.raw) || CARD_BILL_BBPS.containsMatchIn(t.raw) || CRED.containsMatchIn(t.raw) || BNPL.containsMatchIn(t.raw))) {
             return Result(Kind.TRANSFER, "Card bill")
         }
+        if (FASTAG_LOAD.containsMatchIn(t.raw)) return Result(Kind.TRANSFER, "Transfer")
 
         // A fee the bank or card took (annual fee, late payment, minimum balance, SMS, ATM charges) is its own spend;
         // "charges may apply" on an ordinary payment is not.

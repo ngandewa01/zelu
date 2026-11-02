@@ -39,6 +39,7 @@ class SmsPipelineTest {
         Case("hdfc-cc-fuel", "AX-HDFCBK-S", "Rs.2,000.00 spent on HDFC Bank Card x1291 at HPCL FUEL STATION BLR on 16-10-2026. Avl Lmt: Rs.1,38,000.00", "debit 2000 expense/Fuel"),
         Case("insurance-premium", "AX-HDFCBK-S", "Rs 22,500.00 debited from a/c XX5997 towards HDFC LIFE premium policy 12345 on 12-10-26", "debit 22500 expense/*"),
         Case("fastag-toll", "VM-ICICIT-S", "Rs.135.00 has been deducted from your ICICI Bank FASTag for toll at NELAMANGALA TOLL PLAZA on 18-10-26. Avl bal Rs.450.00", "debit 135 expense/FASTag"),
+        Case("fastag-recharge", "AX-HDFCBK-S", "Rs.500.00 debited from A/c XX5997 on 18-10-26 for recharge of HDFC Bank FASTag Tag ID 34161FA820330. Avl Bal Rs.22,910.55 -HDFC Bank", "debit 500 transfer/Transfer"),
         Case("lowercase-rs", "AX-HDFCBK-S", "rs.99 debited from a/c xx5997 on 18-10-26 for upi/629111122223/rapido", "debit 99 expense/Transport"),
         Case("airtel-bank-person", "AD-AIRBNK-S", "Rs.300.00 debited from your Airtel Payments Bank a/c for UPI txn to RAMESH KUMAR Ref no 629678901299", "debit 300 expense/Unknown"),
         Case("jio-bank-person", "JM-JIOPBK-S", "Rs.250.00 debited from your Jio Payments Bank a/c XX1122 to SURESH PATIL via UPI Ref 629678901288", "debit 250 expense/Unknown"),
