@@ -939,6 +939,14 @@ object Storage {
         doc(context, "custom_categories.json").writeKeepingBackup(o.toString())
     }
 
+    fun removeCustomCat(context: Context, name: String): Unit = synchronized(lock) {
+        val cur = loadCustomCats(context).toMutableMap()
+        cur.remove(name)
+        val o = JSONObject()
+        for ((k, v) in cur) o.put(k, JSONObject().put("e", v.first).put("c", v.second))
+        doc(context, "custom_categories.json").writeKeepingBackup(o.toString())
+    }
+
     // ---- fixed monthly outflow plan (name -> typical monthly amount) ----
     fun loadFixed(context: Context): Map<String, Double> = synchronized(lock) {
         val f = doc(context, "fixed_outflow.json")

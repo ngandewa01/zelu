@@ -601,6 +601,26 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
+    /** Deletes one of your own categories. Its payments, and the payees that were filed under it, move to [moveTo]. */
+    fun deleteCategory(name: String, moveTo: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            val inCat = rows.filter { it.category == name }
+            val kind = when { moveTo == "Investment" -> Kind.INVEST; moveTo in IncomeCats.all -> Kind.INCOME; else -> Kind.EXPENSE }
+            withContext(Dispatchers.IO) {
+                inCat.forEach { Storage.setOverride(context, it.id, kind, moveTo) }
+                inCat.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }.distinct()
+                    .forEach { Storage.setPayeeRule(context, it, kind, moveTo) }
+                Storage.setBudget(context, name, 0.0)
+                Storage.removeCustomCat(context, name)
+            }
+            CustomCats.map = withContext(Dispatchers.IO) { Storage.loadCustomCats(context) }
+            budgets = withContext(Dispatchers.IO) { Storage.loadBudgets(context) }
+            refreshRows()
+            undo = context.getString(R.string.category_deleted, customLabel(name)) to snap
+        }
+    }
+
     /** The same note on several payments at once, undone together. */
     fun setNotes(ids: List<String>, note: String) {
         scope.launch {

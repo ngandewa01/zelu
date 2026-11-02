@@ -1,5 +1,8 @@
 package com.koolicream.zelu
 
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -281,7 +284,7 @@ internal fun usualDays(rows: List<Row>): String {
 /** One spending category: the chart of every month with its budget, and the chosen month's payments below. */
 @Composable internal fun CategoryPage(
     category: String, history: List<Row>, budget: Double, onSetBudget: () -> Unit,
-    onBack: () -> Unit, onRowClick: (Row) -> Unit,
+    onBack: () -> Unit, onRowClick: (Row) -> Unit, onDelete: ((String) -> Unit)? = null,
 ) {
     OfferForPicking(history)
     val months = remember(history) { Analytics.monthsUpTo(lastMonthOf(history), CHART_MONTHS) }
@@ -309,6 +312,48 @@ internal fun usualDays(rows: List<Row>): String {
                 if (inMonth.isEmpty()) MutedText(stringResource(R.string.nothing_in_month, monthName(months[sel])))
             }
             items(inMonth, key = { it.id }) { r -> TxnRow(r, false, onRowClick) }
+            // Only your own categories can go; the built-in ones stay.
+            if (onDelete != null && category in CustomCats.names) item { DeleteCategoryRow(category, history.size, onDelete) }
+        }
+    }
+}
+
+/** Delete one of your own categories: choose where its payments go, then confirm. */
+@Composable private fun DeleteCategoryRow(name: String, count: Int, onDelete: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var target by remember { mutableStateOf<String?>(null) }
+    Spacer(Modifier.height(18.dp))
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.5.dp, ZColor.Line, RoundedCornerShape(16.dp))
+        .clickable { target = null; open = true }.padding(14.dp), contentAlignment = Alignment.Center) {
+        Text(stringResource(R.string.delete_category), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (open) Dialog(onDismissRequest = { open = false }) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+            Text(stringResource(R.string.delete_category_q, customLabel(name)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            val chosen = target
+            if (chosen == null) {
+                MutedText(stringResource(R.string.delete_category_pick, count), 13)
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                    (Classifier.CATEGORIES.keys.toList() + CustomCats.names).filter { it != name }.forEach { c ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { target = c }.padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (c in CustomCats.names) customLabel(c) else c, color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            } else {
+                MutedText(stringResource(R.string.delete_category_moved, count, if (chosen in CustomCats.names) customLabel(chosen) else chosen), 13)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.change_word), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { target = null }.padding(10.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Warn).clickable { open = false; onDelete(chosen) }
+                        .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.delete_word), color = Color.White, fontWeight = FontWeight.SemiBold) }
+                }
+            }
         }
     }
 }
