@@ -571,6 +571,7 @@ import androidx.compose.ui.window.Dialog
 }
 
 @Composable internal fun TxnDetailDialog(t: Row, onReclassify: (Kind, String) -> Unit, onNewCat: (((String) -> Unit)) -> Unit,
+    onReclassifyOnly: ((Kind, String) -> Unit)? = null,
     onRetitle: (String) -> Unit = {}, onSplit: (() -> Unit)? = null,
     refundOf: Row? = null, onRefundAnswer: (Boolean) -> Unit = {},
     copyOf: Row? = null, onSameCopy: () -> Unit = {}, onTwoPayments: () -> Unit = {},
@@ -724,15 +725,39 @@ import androidx.compose.ui.window.Dialog
                     }
                     if (editing) {
                         // Picking a category saves it, closes the picker and says so; the payment above shows the new label.
+                        // Your choice, every time: when this payee has other payments, ask whether they move too.
+                        val payee = t.counterparty?.takeIf { it.isNotBlank() }
+                        var asking by remember(t.id) { mutableStateOf<Pair<Kind, String>?>(null) }
+                        fun apply(kind: Kind, c: String, all: Boolean) {
+                            if (all || onReclassifyOnly == null) onReclassify(kind, c) else onReclassifyOnly(kind, c)
+                            editing = false; asking = null
+                            saved = "Moved to ${if (c in CustomCats.names) customLabel(c) else c}" + (if (all && payee != null) ", and ${niceName(payee)}'s other payments too" else "")
+                        }
                         fun pick(kind: Kind, c: String) {
-                            onReclassify(kind, c); editing = false
-                            saved = "Moved to ${if (c in CustomCats.names) customLabel(c) else c}" +
-                                (if (kind != Kind.INCOME && kind != Kind.IGNORE && !t.counterparty.isNullOrBlank()) ", and ${t.counterparty}'s other payments too" else "")
+                            val canAll = payee != null && onReclassifyOnly != null && visits > 1 && kind != Kind.INCOME && kind != Kind.IGNORE
+                            if (canAll) asking = kind to c else apply(kind, c, false)
+                        }
+                        asking?.let { (k, c) ->
+                            Dialog(onDismissRequest = { asking = null }) {
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                                    Text(stringResource(R.string.move_all_q, visits - 1, niceName(payee!!), if (c in CustomCats.names) customLabel(c) else c),
+                                        color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(16.dp))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { apply(k, c, false) }
+                                            .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                            Text(stringResource(R.string.only_this_payment), color = ZColor.Ink, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Ink).clickable { apply(k, c, true) }
+                                            .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                            Text(stringResource(R.string.all_of_them), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         Column(Modifier.fillMaxWidth()) {
                             Spacer(Modifier.height(12.dp))
-                            MutedText("Remembered for ${t.counterparty?.let { niceName(it) } ?: "this payee"}:", 12)
-                            Spacer(Modifier.height(6.dp))
                             PickList(buildList {
                                 // Money out picks a spending category; money in picks what kind of income it was.
                                 if (t.direction == Dir.DEBIT) add(stringResource(R.string.pick_spending) to (

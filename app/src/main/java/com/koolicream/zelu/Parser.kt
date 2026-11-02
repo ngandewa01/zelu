@@ -735,10 +735,9 @@ object Parser {
         }
 
         if (direction == Dir.DEBIT && counterparty.isNullOrBlank()) CHARGE_NAMES.firstOrNull { it.first.containsMatchIn(text) }?.let { counterparty = it.second }
-        // Cash from a machine is named for what it is, not the machine's code ("ATM S1BW000123 THANE").
-        if (direction == Dir.DEBIT && fee == null && CASH_OUT.containsMatchIn(text))
-            counterparty = if (Regex("""\bATM\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) &&
-                !Regex("""\b(micro\s*atm|aeps)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) "ATM withdrawal" else "Cash withdrawal"
+        // Cash taken out is one payee, "Cash withdrawal", whether the message says ATM, card, micro ATM or AEPS, and never
+        // the machine's code ("ATM S1BW000123 THANE").
+        if (direction == Dir.DEBIT && fee == null && CASH_OUT.containsMatchIn(text)) counterparty = "Cash withdrawal"
 
         // A loan-account credit ("Your Loan A/c *0126 Credited") is the loan's own account, kept apart from your
         // savings so the loan shows under Loans. Without a loan number it falls back to the bank alone.

@@ -296,6 +296,7 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                 refundOf = refundOf, onRefundAnswer = { yes -> answerRefund(r.id, yes) },
                 copyOf = copyOf, onSameCopy = { hideDuplicate(r, copyOf!!) }, onTwoPayments = { keepBothDuplicates(r, copyOf!!) },
                 onReclassify = { kind, cat -> decide(r.id, kind, cat, r.counterparty, kind != Kind.INCOME && kind != Kind.IGNORE) },
+                onReclassifyOnly = { kind, cat -> decide(r.id, kind, cat, r.counterparty, false) },
                 onNewCat = { cb -> newCatCallback = cb },
                 onRetitle = { title -> retitle(r.id, title) },
                 onSplit = if (r.kind == Kind.EXPENSE || r.id.contains('#')) ({
