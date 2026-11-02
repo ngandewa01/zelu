@@ -630,7 +630,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             prevLabel = Dates.monthLong(Dates.shiftMonth(month, -1)).let { prev ->
                                 if (month == Dates.todayMonth()) "the same days of $prev" else prev },
                         ) { title, rs -> drill = title to rs }
-                        EventsBlock(rows) { open(Page.Event(it)) }
+                        EventsBlock(rows, shown) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
                         if (isMonth) {
                             wFrom = "$month-01"

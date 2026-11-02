@@ -457,8 +457,10 @@ internal fun usualDays(rows: List<Row>): String {
 }
 
 /** Your events on Spend, each with what it cost: one tap opens it. Nothing shows until you make one. */
-@Composable internal fun EventsBlock(rows: List<Row>, onOpen: (String) -> Unit) {
-    val byEvent = remember(rows, Events.byId) { rows.mapNotNull { r -> Events.of(r)?.let { it to r } }.groupBy({ it.first }, { it.second }) }
+@Composable internal fun EventsBlock(rows: List<Row>, shown: List<Row>, onOpen: (String) -> Unit) {
+    // Only events with a payment in the period you chose (this month, a year, all time); each shows its whole cost.
+    val inPeriod = remember(shown, Events.byId) { shown.mapNotNull { Events.of(it) }.toSet() }
+    val byEvent = remember(rows, Events.byId, inPeriod) { rows.mapNotNull { r -> Events.of(r)?.takeIf { it in inPeriod }?.let { it to r } }.groupBy({ it.first }, { it.second }) }
     if (byEvent.isEmpty()) return
     Spacer(Modifier.height(18.dp))
     Eyebrow(stringResource(R.string.events_title))
