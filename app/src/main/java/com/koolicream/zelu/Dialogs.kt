@@ -452,6 +452,8 @@ import androidx.compose.ui.window.Dialog
             Spacer(Modifier.height(12.dp))
             MutedText(stringResource(R.string.icon), 12)
             Spacer(Modifier.height(6.dp))
+            // Many icons: a box of its own that scrolls, so Save stays in reach.
+            Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
             CatIcons.picker.keys.toList().chunked(6).forEach { rowKeys ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     rowKeys.forEach { k ->
@@ -466,6 +468,7 @@ import androidx.compose.ui.window.Dialog
                     }
                     repeat(6 - rowKeys.size) { Spacer(Modifier.size(42.dp)) }
                 }
+            }
             }
             Spacer(Modifier.height(10.dp))
             MutedText(stringResource(R.string.colour), 12)

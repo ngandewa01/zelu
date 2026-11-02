@@ -1,6 +1,55 @@
 package com.koolicream.zelu
 
 import androidx.compose.material.icons.rounded.HomeWork
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.Diamond
+import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.LocalBar
+import androidx.compose.material.icons.rounded.Liquor
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Hotel
+import androidx.compose.material.icons.rounded.Luggage
+import androidx.compose.material.icons.rounded.Train
+import androidx.compose.material.icons.rounded.TwoWheeler
+import androidx.compose.material.icons.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.LocalTaxi
+import androidx.compose.material.icons.rounded.LocalParking
+import androidx.compose.material.icons.rounded.EvStation
+import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.LocalPharmacy
+import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.Vaccines
+import androidx.compose.material.icons.rounded.Elderly
+import androidx.compose.material.icons.rounded.LocalPizza
+import androidx.compose.material.icons.rounded.Fastfood
+import androidx.compose.material.icons.rounded.BakeryDining
+import androidx.compose.material.icons.rounded.Icecream
+import androidx.compose.material.icons.rounded.LocalGroceryStore
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.Laptop
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Chair
+import androidx.compose.material.icons.rounded.Kitchen
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.PropaneTank
+import androidx.compose.material.icons.rounded.Construction
+import androidx.compose.material.icons.rounded.Plumbing
+import androidx.compose.material.icons.rounded.ElectricalServices
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.SportsCricket
+import androidx.compose.material.icons.rounded.SportsSoccer
+import androidx.compose.material.icons.rounded.Theaters
+import androidx.compose.material.icons.rounded.TempleHindu
+import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.Church
 import androidx.compose.material.icons.rounded.BusinessCenter
 import androidx.compose.material.icons.rounded.RequestQuote
 import androidx.compose.material.icons.rounded.Paid
@@ -79,6 +128,59 @@ object CatIcons {
         "cash" to Icons.Rounded.Payments, "wallet" to Icons.Rounded.AccountBalanceWallet,
         "bank" to Icons.Rounded.AccountBalance, "trend" to Icons.AutoMirrored.Rounded.TrendingUp,
         "repeat" to Icons.Rounded.Autorenew, "star" to Icons.Rounded.Star,
+        // Life's bigger moments and everyday things a category may be for.
+        "party" to Icons.Rounded.Celebration,
+        "cake" to Icons.Rounded.Cake,
+        "jewel" to Icons.Rounded.Diamond,
+        "clothes" to Icons.Rounded.Checkroom,
+        "bag" to Icons.Rounded.ShoppingBag,
+        "watch" to Icons.Rounded.Watch,
+        "flower" to Icons.Rounded.LocalFlorist,
+        "camera" to Icons.Rounded.CameraAlt,
+        "drinks" to Icons.Rounded.LocalBar,
+        "liquor" to Icons.Rounded.Liquor,
+        "spa" to Icons.Rounded.Spa,
+        "face" to Icons.Rounded.Face,
+        "hotel" to Icons.Rounded.Hotel,
+        "luggage" to Icons.Rounded.Luggage,
+        "train" to Icons.Rounded.Train,
+        "bike" to Icons.Rounded.TwoWheeler,
+        "cycle" to Icons.Rounded.DirectionsBike,
+        "taxi" to Icons.Rounded.LocalTaxi,
+        "parking" to Icons.Rounded.LocalParking,
+        "toll" to Icons.Rounded.Toll,
+        "ev" to Icons.Rounded.EvStation,
+        "medicine" to Icons.Rounded.Medication,
+        "pharmacy" to Icons.Rounded.LocalPharmacy,
+        "hospital" to Icons.Rounded.LocalHospital,
+        "vaccine" to Icons.Rounded.Vaccines,
+        "elderly" to Icons.Rounded.Elderly,
+        "pizza" to Icons.Rounded.LocalPizza,
+        "fastfood" to Icons.Rounded.Fastfood,
+        "bakery" to Icons.Rounded.BakeryDining,
+        "icecream" to Icons.Rounded.Icecream,
+        "grocery" to Icons.Rounded.LocalGroceryStore,
+        "tv" to Icons.Rounded.Tv,
+        "laptop" to Icons.Rounded.Laptop,
+        "headphones" to Icons.Rounded.Headphones,
+        "print" to Icons.Rounded.Print,
+        "chair" to Icons.Rounded.Chair,
+        "kitchen" to Icons.Rounded.Kitchen,
+        "bulb" to Icons.Rounded.Lightbulb,
+        "gas" to Icons.Rounded.PropaneTank,
+        "build" to Icons.Rounded.Construction,
+        "plumbing" to Icons.Rounded.Plumbing,
+        "electric" to Icons.Rounded.ElectricalServices,
+        "paint" to Icons.Rounded.Brush,
+        "garden" to Icons.Rounded.Park,
+        "cricket" to Icons.Rounded.SportsCricket,
+        "football" to Icons.Rounded.SportsSoccer,
+        "theatre" to Icons.Rounded.Theaters,
+        "temple" to Icons.Rounded.TempleHindu,
+        "mosque" to Icons.Rounded.Mosque,
+        "church" to Icons.Rounded.Church,
+        "charity" to Icons.Rounded.VolunteerActivism,
+        "savings" to Icons.Rounded.Savings,
     )
 
     private val byCategory: Map<String, ImageVector> = mapOf(
