@@ -182,7 +182,8 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     val dueDate = "$month-%02d".format(i.day.coerceIn(1, Dates.daysInMonth(month)))
     val (state, color) = when {
         paid != null -> stringResource(R.string.fixed_paid_on, prettyDate(paid.date)) to ZColor.Income
-        dueNow && dueDate < today -> stringResource(R.string.fixed_overdue, prettyDate(dueDate)) to ZColor.Warn
+        // A few days' grace: the milk or maid paid on the 3rd for the 1st is not overdue.
+        dueNow && Dates.shiftDays(dueDate, 5) < today -> stringResource(R.string.fixed_overdue, prettyDate(dueDate)) to ZColor.Warn
         dueNow -> stringResource(R.string.fixed_due_on, prettyDate(dueDate)) to ZColor.AmberInk
         else -> stringResource(R.string.fixed_next_due, monthName(FixedPlan.nextDue(i, month))) to ZColor.Muted
     }

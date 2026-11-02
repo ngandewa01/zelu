@@ -64,4 +64,9 @@ class FixedPlanTest {
         val rows = listOf(pay("2026-09-05", 500.0, "Kirana"), pay("2026-10-05", 1500.0, "Kirana"), pay("2026-11-05", 900.0, "Kirana"))
         assertEquals(0, FixedPlan.suggestions(rows, emptyList(), emptySet(), "2026-11").size)
     }
+
+    @Test fun yearlyDueTwiceCountsTwice() {
+        val fees = FixedItem("y", "School fees", 85000.0, 12, setOf(5, 11), 10, "")
+        assertEquals(85000.0 * 2 / 12, FixedPlan.share(fees), 0.01)
+    }
 }

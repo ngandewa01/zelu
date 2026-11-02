@@ -11,8 +11,10 @@ data class FixedItem(
 
 /** The fixed plan's sums: what to set aside each month, what is due when, and what is already paid. */
 object FixedPlan {
-    /** This item's share of each month: ₹30,000 a quarter is ₹10,000 a month. */
-    fun share(i: FixedItem): Double = i.amount / i.every.coerceAtLeast(1)
+    /** This item's share of each month, from the months it is really due in: ₹30,000 a quarter is ₹10,000 a month, and
+     *  "yearly" fees due in May and Nov count twice a year. */
+    fun share(i: FixedItem): Double =
+        if (i.every <= 1) i.amount else i.amount * i.months.size.coerceAtLeast(1) / 12.0
 
     /** The one number to move to your bills account on salary day. */
     fun setAside(items: List<FixedItem>): Double = items.sumOf { share(it) }
