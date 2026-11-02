@@ -34,6 +34,10 @@ object FixedPlan {
         }
     }
 
+    /** Paid in [month]: ticked by you ([marked] holds "<id>|<month>"), or a payment to its payee. */
+    fun isPaid(i: FixedItem, month: String, rows: List<Row>, marked: Set<String>): Boolean =
+        "${i.id}|$month" in marked || paidBy(i, month, rows) != null
+
     /** The next month (from [month] on) that [i] is due in. */
     fun nextDue(i: FixedItem, month: String): String {
         var m = month

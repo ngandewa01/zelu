@@ -56,6 +56,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var fixed by mutableStateOf<Map<String, Double>>(emptyMap())
     var fixedPlan by mutableStateOf<List<FixedItem>>(emptyList())
     var notFixed by mutableStateOf<Set<String>>(emptySet())
+    var fixedPaid by mutableStateOf<Set<String>>(emptySet())
     var menuOpen by mutableStateOf(false)
     var menuSection by mutableStateOf<String?>(null)   // the menu topic page open, if any
     var helpOpen by mutableStateOf(false)
@@ -252,6 +253,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             scope.launch {
                 fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
                 notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
+                fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
                 Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
                 Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
                 Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
@@ -282,6 +284,14 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             // Undo takes an item straight back out, whether you added it or Zelu offered it.
             if (isNew) undo = context.getString(R.string.fixed_added, item.name) to snap
         }
+    }
+
+    /** Your own tick on a fixed item for a month: paid in cash, from another account, or a payee Zelu can't see. */
+    fun toggleFixedPaid(id: String, month: String) {
+        val key = "$id|$month"
+        val on = key !in fixedPaid
+        fixedPaid = if (on) fixedPaid + key else fixedPaid - key
+        scope.launch(Dispatchers.IO) { Storage.setFixedPaid(context, key, on) }
     }
 
     /** "Not fixed": this payee is not offered for the plan again. */
@@ -752,6 +762,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             limits = withContext(Dispatchers.IO) { Storage.loadLimits(context) }
             fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
             notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
+            fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
         }
     }
 

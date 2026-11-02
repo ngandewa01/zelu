@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -44,13 +45,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
 /** What this month's due items add up to, and how much of that is already paid. */
-private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String): Pair<Double, Double> {
+private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String, marked: Set<String>): Pair<Double, Double> {
     val due = items.filter { FixedPlan.dueIn(it, month) }
-    return due.sumOf { it.amount } to due.filter { FixedPlan.paidBy(it, month, rows) != null }.sumOf { it.amount }
+    return due.sumOf { it.amount } to due.filter { FixedPlan.isPaid(it, month, rows, marked) }.sumOf { it.amount }
 }
 
 /** On top of Dues: the one number to set aside each month, and how this month is going. Opens the plan. */
-@Composable internal fun FixedPlanCard(items: List<FixedItem>, rows: List<Row>, onOpen: () -> Unit) {
+@Composable internal fun FixedPlanCard(items: List<FixedItem>, rows: List<Row>, marked: Set<String>, onOpen: () -> Unit) {
     val month = Dates.todayMonth()
     Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(ZColor.Card).clickable { onOpen() }.padding(16.dp)) {
         Eyebrow(stringResource(R.string.fixed_plan))
@@ -61,7 +62,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
             Text(stringResource(R.string.fixed_plan_set_up) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             return@Column
         }
-        val (due, paid) = remember(items, rows, month) { monthProgress(items, rows, month) }
+        val (due, paid) = remember(items, rows, month, marked) { monthProgress(items, rows, month, marked) }
         Text(money(FixedPlan.setAside(items)), color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         MutedText(stringResource(R.string.fixed_set_aside_sub), 12)
         if (due > 0) {
@@ -118,8 +119,8 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
 }
 
 /** The whole plan: the set-aside number, every item by how often it falls with this month's state, and the year ahead. */
-@Composable internal fun FixedPlanPage(items: List<FixedItem>, rows: List<Row>, payees: List<String>,
-    onSave: (FixedItem) -> Unit, onDelete: (String) -> Unit, onBack: () -> Unit) {
+@Composable internal fun FixedPlanPage(items: List<FixedItem>, rows: List<Row>, payees: List<String>, marked: Set<String>,
+    onToggle: (String) -> Unit, onSave: (FixedItem) -> Unit, onDelete: (String) -> Unit, onBack: () -> Unit) {
     val month = Dates.todayMonth()
     var editing by remember { mutableStateOf<FixedItem?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -136,7 +137,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                     TopIcon(stringResource(R.string.fixed_add), onClick = { adding = true }) { Text("＋", color = ZColor.Ink, fontSize = 18.sp, modifier = Unspoken) }
                 }
                 Spacer(Modifier.height(14.dp))
-                val (due, paid) = monthProgress(items, rows, month)
+                val (due, paid) = monthProgress(items, rows, month, marked)
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(16.dp)) {
                     Eyebrow(stringResource(R.string.fixed_set_aside))
                     Text(money(FixedPlan.setAside(items)), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -160,7 +161,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                         Eyebrow(stringResource(when (every) { 1 -> R.string.fixed_every_month; 3 -> R.string.fixed_quarterly; 6 -> R.string.fixed_half_yearly; else -> R.string.fixed_yearly }))
                         Spacer(Modifier.height(4.dp))
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                            group.forEach { i -> ItemRow(i, rows, month, onRemove = { onDelete(i.id) }) { editing = i } }
+                            group.forEach { i -> ItemRow(i, rows, month, "${i.id}|$month" in marked, onTick = { onToggle(i.id) }, onRemove = { onDelete(i.id) }) { editing = i } }
                         }
                     }
                 }
@@ -175,13 +176,15 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
         onDelete = editing?.let { e -> { onDelete(e.id); editing = null } }) { onSave(it); adding = false; editing = null }
 }
 
-@Composable private fun ItemRow(i: FixedItem, rows: List<Row>, month: String, onRemove: () -> Unit, onClick: () -> Unit) {
+@Composable private fun ItemRow(i: FixedItem, rows: List<Row>, month: String, ticked: Boolean, onTick: () -> Unit,
+    onRemove: () -> Unit, onClick: () -> Unit) {
     val dueNow = FixedPlan.dueIn(i, month)
     val paid = if (dueNow) FixedPlan.paidBy(i, month, rows) else null
     val today = Dates.today()
     val dueDate = "$month-%02d".format(i.day.coerceIn(1, Dates.daysInMonth(month)))
     val (state, color) = when {
         paid != null -> stringResource(R.string.fixed_paid_on, prettyDate(paid.date)) to ZColor.Income
+        dueNow && ticked -> stringResource(R.string.fixed_marked_paid) to ZColor.Income
         // A few days' grace: the milk or maid paid on the 3rd for the 1st is not overdue.
         dueNow && Dates.shiftDays(dueDate, 5) < today -> stringResource(R.string.fixed_overdue, prettyDate(dueDate)) to ZColor.Warn
         dueNow -> stringResource(R.string.fixed_due_on, prettyDate(dueDate)) to ZColor.AmberInk
@@ -190,8 +193,16 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     val sub = if (i.every <= 1) stringResource(R.string.fixed_day_n, i.day)
         else i.months.sorted().joinToString(" · ") { MONTH_ABBR[it - 1] }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-            Text(i.name.take(1).uppercase(), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        // The tick: filled once paid (by a payment Zelu saw, or by you); tap it to mark this month paid yourself, or undo
+        // your own tick. Only for a month the item is due in.
+        val done = paid != null || (dueNow && ticked)
+        Box(Modifier.size(32.dp).clip(CircleShape).background(if (done) ZColor.Income else ZColor.Tile)
+            .border(1.5.dp, if (done) ZColor.Income else ZColor.Line, CircleShape)
+            .clickable(enabled = dueNow && paid == null) { onTick() }
+            .spoken(stringResource(if (done) R.string.fixed_marked_paid else R.string.fixed_mark_paid)),
+            contentAlignment = Alignment.Center) {
+            if (done) Text("✓", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            else Text(i.name.take(1).uppercase(), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {

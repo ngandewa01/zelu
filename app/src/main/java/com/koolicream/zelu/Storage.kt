@@ -18,6 +18,7 @@ object Storage {
     private const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
     private const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
     private const val MANDATE_STATUS_FILE = "mandate_status.json"   // autopays you marked ended (or active again) yourself
+    private const val FIXED_PAID_FILE = "fixed_paid.json"   // "<item id>|<YYYY-MM>" -> "yes": ticked as paid by you
     private const val NOT_FIXED_FILE = "not_fixed.json"   // payee -> "no": not to be offered for the fixed plan
     private const val EVENT_FILE = "events.json"   // payment id -> the event it belongs to ("Wedding")
     private const val EVENT_BUDGET_FILE = "event_budgets.json"   // event -> its budget in rupees
@@ -963,6 +964,12 @@ object Storage {
         } catch (e: Exception) { CrashLog.warn("Storage.loadFixedPlan", e); emptyList() }
     }
 
+    /** Fixed items you ticked as paid yourself, as "<id>|<month>". */
+    fun fixedPaid(context: Context): Set<String> = synchronized(lock) { readKv(context, FIXED_PAID_FILE).keys }
+    fun setFixedPaid(context: Context, key: String, paid: Boolean): Unit = synchronized(lock) {
+        putKv(context, FIXED_PAID_FILE, key, if (paid) "yes" to "" else null)
+    }
+
     /** Payees you said are not fixed: never offered for the plan again. */
     fun notFixed(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_FIXED_FILE).keys }
     fun setNotFixed(context: Context, payee: String): Unit = synchronized(lock) { putKv(context, NOT_FIXED_FILE, payee.lowercase().trim(), "no" to "") }
@@ -1107,7 +1114,7 @@ object Storage {
     }
 
     // Undo support: a copy of everything a category / refund / rename decision can change.
-    private val UNDO_FILES = listOf(NOTE_FILE, EVENT_FILE, EVENT_BUDGET_FILE, "fixed_plan.json", NOT_FIXED_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE)
+    private val UNDO_FILES = listOf(NOTE_FILE, EVENT_FILE, EVENT_BUDGET_FILE, "fixed_plan.json", NOT_FIXED_FILE, FIXED_PAID_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE)
 
     fun snapshot(context: Context): Map<String, String?> = synchronized(lock) {
         UNDO_FILES.associateWith { n -> exportText(context, n) }
@@ -1195,7 +1202,7 @@ object Storage {
     // ---- your decisions, in the database (kv and doc tables, see Db.kt) ----
     // Files whose every entry is "key -> a|b": one row per key in the kv table.
     private val KV_FILES = setOf(OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, ACCOUNTS_FILE, APART_FILE, TITLE_FILE, "card_networks.json",
-        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE, NOTE_FILE, MANDATE_STATUS_FILE, EVENT_FILE, EVENT_BUDGET_FILE, NOT_FIXED_FILE)
+        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE, NOTE_FILE, MANDATE_STATUS_FILE, EVENT_FILE, EVENT_BUDGET_FILE, NOT_FIXED_FILE, FIXED_PAID_FILE)
     // Every other file Zelu keeps, as its whole text in the doc table.
     private val DOC_FILES = setOf(SPLIT_FILE, MANDATE_FILE, MANUAL_TXN_FILE, MANUAL_FILE, REPAID_FILE, BUDGET_FILE, REM_DONE_FILE,
         REMINDER_FILE, "balances.json", "limits.json", "refund_links.json", "plan.json", "card_prefs.json", "monthly_budget.txt",
