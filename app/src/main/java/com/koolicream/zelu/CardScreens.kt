@@ -126,7 +126,7 @@ import java.util.Locale
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
         // A lazy list, so a long cycle draws only the payments on screen.
         androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (due != null) 130.dp else 40.dp)) {
+            start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (due != null || Picking.active) 130.dp else 40.dp)) {
           item { Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }

@@ -81,7 +81,7 @@ import androidx.compose.ui.window.Dialog
             }
             val on = kindF != "all" || catF != null
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
+                start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 120.dp else 32.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
@@ -591,7 +591,7 @@ import androidx.compose.ui.window.Dialog
     // A page of its own, not a small box: it fills the screen and Back closes it.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 120.dp else 32.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                     Spacer(Modifier.width(12.dp))

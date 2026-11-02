@@ -63,9 +63,10 @@ object Picking {
 }
 
 /** The bar at the bottom while picking: how many and how much, and the one thing to do with them. */
-@Composable internal fun PickBar(onMove: (List<Row>, Kind, String, Boolean) -> Unit, onNewCat: (((String) -> Unit)) -> Unit) {
+@Composable internal fun PickBar(onMove: (List<Row>, Kind, String, Boolean) -> Unit, onNewCat: (((String) -> Unit)) -> Unit, onNote: (List<Row>, String) -> Unit = { _, _ -> }) {
     if (!Picking.active) return
     var choosing by remember { mutableStateOf(false) }
+    var noting by remember { mutableStateOf(false) }
     val rows = Picking.picked.values.toList()
     Popup(alignment = Alignment.BottomCenter) {
         Row(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth()
@@ -78,9 +79,42 @@ object Picking {
                 Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(money(rows.sumOf { it.amount }), color = ZColor.Paper.copy(alpha = 0.7f), fontSize = 12.sp)
             }
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { noting = true }.padding(horizontal = 10.dp, vertical = 10.dp)) {
+                Text(stringResource(R.string.note_word), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
             Box(Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Accent).clickable { choosing = true }
                 .padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text(stringResource(R.string.change_category) + " ›", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+    // One note for every picked payment ("Ekdant renovation"), replacing any note they had.
+    if (noting) {
+        var draft by remember { mutableStateOf("") }
+        Dialog(onDismissRequest = { noting = false }) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+                Text(stringResource(R.string.note_for_n, rows.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                androidx.compose.foundation.text.BasicTextField(
+                    value = draft, onValueChange = { draft = it.take(200) },
+                    textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 15.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Ink),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(14.dp).heightIn(min = 44.dp),
+                    decorationBox = { inner -> if (draft.isEmpty()) Text(stringResource(R.string.note_hint), color = ZColor.Muted, fontSize = 15.sp); inner() },
+                )
+                val chips = Notes.recent().filter { !it.equals(draft, ignoreCase = true) }
+                if (chips.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    ChipScroll { chips.forEach { c -> Chip(c, false) { draft = c } } }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { noting = false }.padding(10.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Ink).clickable(enabled = draft.isNotBlank()) {
+                        noting = false; onNote(rows, draft); Picking.clear()
+                    }.padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                }
             }
         }
     }

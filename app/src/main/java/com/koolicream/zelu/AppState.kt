@@ -582,6 +582,16 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
+    /** The same note on several payments at once, undone together. */
+    fun setNotes(ids: List<String>, note: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { ids.forEach { Storage.setNote(context, it, note) } }
+            refreshRows()
+            undo = context.getString(R.string.note_saved) to snap
+        }
+    }
+
     fun markNotSame(a: String, b: String) {
         val k = PayeeMatch.pairKey(a, b)
         notSamePairs = notSamePairs + k
