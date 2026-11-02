@@ -1,5 +1,7 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.Icons
@@ -65,8 +67,9 @@ import androidx.compose.ui.window.Dialog
 // A list of payments (all of them, a search, what needs a category) as a page: Back closes it, and a long list only draws
 // what is on screen.
 @Composable internal fun DrillDialog(title: String, rows: List<Row>, onRowClick: (Row) -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    // The page lifts above the keyboard, so what you type stays in sight.
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
             // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
             var kindF by remember { mutableStateOf("all") }
             var catF by remember { mutableStateOf<String?>(null) }
@@ -268,8 +271,9 @@ import androidx.compose.ui.window.Dialog
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    Dialog(onDismissRequest = { save() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    // The page lifts above the keyboard, so what you type stays in sight.
+    Dialog(onDismissRequest = { save() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
                     .verticalScroll(rememberScrollState())
@@ -589,8 +593,9 @@ import androidx.compose.ui.window.Dialog
     val unsorted = t.kind == Kind.EXPENSE && t.category == "Unknown"
     var samePicking by remember { mutableStateOf(false) }
     // A page of its own, not a small box: it fills the screen and Back closes it.
-    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    // The page lifts above the keyboard, so what you type stays in sight.
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 120.dp else 32.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }

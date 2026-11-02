@@ -1,5 +1,7 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import android.content.Context
 import android.net.Uri
 import android.provider.ContactsContract
@@ -132,8 +134,8 @@ private fun contactName(context: Context, uri: Uri): String? = try {
     val ok = n >= 2 && kotlin.math.abs(left) < 0.5 && shares.values.all { it >= 0 }
     val chosenGroup = s.groups.entries.firstOrNull { (_, m) -> m.isNotEmpty() && m.toSet() == people.filter { it != YOU }.toSet() }?.key
 
-    Dialog(onDismissRequest = { s.peopleSplitFor = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(ZColor.Paper).verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
+    Dialog(onDismissRequest = { s.peopleSplitFor = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TopIcon(stringResource(R.string.back), onClick = { s.peopleSplitFor = null }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                 Spacer(Modifier.width(12.dp))
