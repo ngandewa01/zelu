@@ -246,6 +246,13 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             rows = l.rows.first
             SplitMarks.update(rows)
             scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
+            // Your notes, events and "not the same" answers: read on every load, not only after a change.
+            scope.launch {
+                Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
+                Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
+                Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
+                notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
+            }
         }
     }
 
