@@ -819,6 +819,37 @@ internal fun pickDate(context: android.content.Context, current: String, onPick:
     DatePick.request = current to onPick
 }
 
+/** The same for a time of day, in minutes after midnight (9:30 PM is 1290). */
+internal fun pickTime(minutes: Int, onPick: (Int) -> Unit) { TimePick.request = minutes to onPick }
+
+internal object TimePick {
+    var request: Pair<Int, (Int) -> Unit>? by mutableStateOf(null)
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable internal fun TimePickHost() {
+    val req = TimePick.request ?: return
+    val state = androidx.compose.material3.rememberTimePickerState(initialHour = req.first / 60, initialMinute = req.first % 60, is24Hour = false)
+    val colors = androidx.compose.material3.TimePickerDefaults.colors(
+        clockDialColor = ZColor.Tile, clockDialSelectedContentColor = ZColor.AccentInk, clockDialUnselectedContentColor = ZColor.Ink,
+        selectorColor = ZColor.Accent, containerColor = ZColor.Card,
+        periodSelectorBorderColor = ZColor.Line, periodSelectorSelectedContainerColor = ZColor.Accent,
+        periodSelectorUnselectedContainerColor = ZColor.Card, periodSelectorSelectedContentColor = ZColor.AccentInk,
+        periodSelectorUnselectedContentColor = ZColor.Ink,
+        timeSelectorSelectedContainerColor = ZColor.Accent, timeSelectorUnselectedContainerColor = ZColor.Tile,
+        timeSelectorSelectedContentColor = ZColor.AccentInk, timeSelectorUnselectedContentColor = ZColor.Ink,
+    )
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { TimePick.request = null },
+        containerColor = ZColor.Card,
+        confirmButton = { androidx.compose.material3.TextButton(onClick = {
+            val onPick = req.second; TimePick.request = null; onPick(state.hour * 60 + state.minute)
+        }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { TimePick.request = null }) { Text(stringResource(R.string.cancel), color = ZColor.Muted) } },
+        text = { androidx.compose.material3.TimePicker(state = state, colors = colors) },
+    )
+}
+
 internal object DatePick {
     var request: Pair<String, (String) -> Unit>? by mutableStateOf(null)
 }
