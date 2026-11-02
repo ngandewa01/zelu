@@ -199,7 +199,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                     FactCard(stringResource(R.string.visits_label), history.size.toString(), Modifier.weight(1f))
                     // All-time total of what counts (switched-off payments left out); the chart already shows the usual month.
                     FactCard(stringResource(R.string.total_label), money(history.filter { it.kind != Kind.IGNORE }.sumOf { it.amount }), Modifier.weight(1f))
-                    FactCard(stringResource(R.string.last_paid), prettyDate(history.maxOf { it.date }), Modifier.weight(1f))
+                    FactCard(stringResource(R.string.last_paid), prettyDate(history.maxOf { it.date }).replace(Regex(""" (\d{2})(\d{2})$"""), " '$2"), Modifier.weight(1f))
                 }
                 if (renaming) {
                     Spacer(Modifier.height(12.dp))
@@ -312,6 +312,8 @@ internal fun usualDays(rows: List<Row>): String {
 @Composable private fun FactCard(label: String, value: String, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(horizontal = 11.dp, vertical = 9.dp)) {
         Text(label, color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
-        Text(value, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Long values ("₹10,00,000") step down a size so the three cards show them whole.
+        Text(value, color = ZColor.Ink, fontSize = when { value.length > 11 -> 12.sp; value.length > 9 -> 13.sp; else -> 15.sp },
+            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
