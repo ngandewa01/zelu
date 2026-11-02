@@ -688,10 +688,15 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             androidx.activity.compose.BackHandler(page != null) { back() }
             // Picking several payments: Back ends picking first; the bar moves them all to one category.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
-            PickBar(onMove = { list, k, c, rem -> moveMany(list, k, c, rem) }, onNewCat = { cb -> newCatCallback = cb },
-                onNote = { list, n -> setNotes(list.map { it.id.substringBefore('#') }.distinct(), n) },
-                onRename = { list, n -> retitleAll(list.map { it.id }, n) },
-                onEvent = { list, n -> setEvent(list.map { it.id.substringBefore('#') }.distinct(), n) })
+            // Kept in Picking too, so a full-page list opened over this screen (its own window) shows the same bar.
+            val bar: @Composable () -> Unit = {
+                PickBar(onMove = { list, k, c, rem -> moveMany(list, k, c, rem) }, onNewCat = { cb -> newCatCallback = cb },
+                    onNote = { list, n -> setNotes(list.map { it.id.substringBefore('#') }.distinct(), n) },
+                    onRename = { list, n -> retitleAll(list.map { it.id }, n) },
+                    onEvent = { list, n -> setEvent(list.map { it.id.substringBefore('#') }.distinct(), n) })
+            }
+            Picking.bar = bar
+            bar()
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
             when (val p = page) {
                 is Page.Card -> {
@@ -748,7 +753,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     // An event with nothing left in it closes.
                     if (history.isEmpty()) LaunchedEffect(e) { back() }
                     else EventPage(e, history, Events.budgets[e] ?: 0.0, onSetBudget = { setEventBudget(e, it) },
-                        onBack = { back() }, onRowClick = { detailRow = it })
+                        onBack = { back() }, onRowClick = { detailRow = it },
+                        onRename = { to -> back(); renameEvent(e, to) },
+                        onDelete = { back(); deleteEvent(e) })
                 }
                 null -> {}
             }

@@ -576,6 +576,12 @@
     <string name="note_word">Note</string>
     <string name="rename_word">Rename</string>
     <string name="select_all">All</string>
+    <string name="rename_event">Event name</string>
+    <string name="event_renamed">Renamed to %1$s</string>
+    <string name="delete_event">Delete event</string>
+    <string name="delete_event_q">Delete %1$s?</string>
+    <string name="delete_event_sub">Its payments stay as they are; only the event goes.</string>
+    <string name="event_deleted">Deleted %1$s</string>
     <string name="delete_category">Delete category</string>
     <string name="delete_category_q">Delete %1$s?</string>
     <string name="delete_category_pick">Its %1$d payments need a category. Pick where they go:</string>

@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
@@ -360,7 +361,7 @@ internal fun usualDays(rows: List<Row>): String {
 
 /** One event (a wedding): what it cost, against its budget, by category, and every payment in it. */
 @Composable internal fun EventPage(name: String, history: List<Row>, budget: Double, onSetBudget: (Double) -> Unit,
-    onBack: () -> Unit, onRowClick: (Row) -> Unit) {
+    onBack: () -> Unit, onRowClick: (Row) -> Unit, onRename: (String) -> Unit = {}, onDelete: () -> Unit = {}) {
     OfferForPicking(history)
     // Money out counts; a refund back into the event takes it down.
     val spent = history.filter { it.kind != Kind.IGNORE }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
@@ -370,6 +371,8 @@ internal fun usualDays(rows: List<Row>): String {
     val list = remember(history) { SplitMarks.forDisplay(history).newestFirst() }
     val span = remember(history) { history.map { it.date }.let { ds -> monthName(ds.min().take(7)).let { a -> monthName(ds.max().take(7)).let { b -> if (a == b) a else "$a – $b" } } } }
     var settingBudget by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
@@ -381,6 +384,14 @@ internal fun usualDays(rows: List<Row>): String {
                 }
                 Spacer(Modifier.height(14.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(ZColor.Card).padding(16.dp)) {
+                    // The whole name (the bar above may cut it), and the pencil to change it.
+                    Row(Modifier.clip(RoundedCornerShape(10.dp)).clickable { renaming = true }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.width(6.dp))
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Edit, stringResource(R.string.rename_word),
+                            tint = ZColor.Accent, modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Text(money(spent), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     if (budget > 0) {
                         MutedText(if (spent <= budget) stringResource(R.string.event_budget_left, money(budget), money(budget - spent))
@@ -416,9 +427,23 @@ internal fun usualDays(rows: List<Row>): String {
                 Spacer(Modifier.height(4.dp))
             }
             items(list, key = { it.id }) { r -> TxnRow(r, false, onRowClick) }
+            item {
+                Spacer(Modifier.height(18.dp))
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.5.dp, ZColor.Line, RoundedCornerShape(16.dp))
+                    .clickable { deleting = true }.padding(14.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.delete_event), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
     if (settingBudget) BudgetBox(budget) { settingBudget = false; if (it != null) onSetBudget(it) }
+    if (renaming) TextForAll(stringResource(R.string.rename_event), stringResource(R.string.new_event_hint), emptyList(),
+        onDismiss = { renaming = false }, initial = name) { renaming = false; onRename(it) }
+    if (deleting) androidx.compose.material3.AlertDialog(onDismissRequest = { deleting = false },
+        title = { Text(stringResource(R.string.delete_event_q, name)) },
+        text = { Text(stringResource(R.string.delete_event_sub)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { deleting = false; onDelete() }) { Text(stringResource(R.string.delete_word), color = ZColor.Warn) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } })
 }
 
 /** Your events on Spend, each with what it cost: one tap opens it. Nothing shows until you make one. */
@@ -437,7 +462,7 @@ internal fun usualDays(rows: List<Row>): String {
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 MutedText(stringResource(R.string.n_payments_short, rs.size), 12)
             }
             Text(money(spent), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)

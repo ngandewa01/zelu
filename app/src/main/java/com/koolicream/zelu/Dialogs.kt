@@ -71,6 +71,7 @@ import androidx.compose.ui.window.Dialog
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
+            Picking.bar?.invoke()
             // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
             var kindF by remember { mutableStateOf("all") }
             var catF by remember { mutableStateOf<String?>(null) }

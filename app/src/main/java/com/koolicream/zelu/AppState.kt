@@ -594,6 +594,33 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
+    /** A new name for an event: every payment in it, and its budget, follow. */
+    fun renameEvent(from: String, to: String) {
+        val name = to.trim()
+        if (name.isEmpty() || name == from) return
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            val ids = Events.byId.filterValues { it == from }.keys
+            withContext(Dispatchers.IO) {
+                ids.forEach { Storage.setEvent(context, it, name) }
+                Events.budgets[from]?.let { Storage.setEventBudget(context, name, it); Storage.setEventBudget(context, from, 0.0) }
+            }
+            refreshRows()
+            undo = context.getString(R.string.event_renamed, name) to snap
+        }
+    }
+
+    /** Ends an event: its payments stay as they are, only the event goes. */
+    fun deleteEvent(name: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            val ids = Events.byId.filterValues { it == name }.keys
+            withContext(Dispatchers.IO) { ids.forEach { Storage.setEvent(context, it, "") }; Storage.setEventBudget(context, name, 0.0) }
+            refreshRows()
+            undo = context.getString(R.string.event_deleted, name) to snap
+        }
+    }
+
     fun setEventBudget(event: String, rupees: Double) {
         scope.launch {
             withContext(Dispatchers.IO) { Storage.setEventBudget(context, event, rupees) }

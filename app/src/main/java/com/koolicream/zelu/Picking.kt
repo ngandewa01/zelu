@@ -54,6 +54,8 @@ object Picking {
     fun clear() = picked.clear()
     /** The payments on the page in view: what "Select all" ticks. Set by the page, cleared when it closes. */
     var shown: List<Row> = emptyList()
+    /** The bar as the main screen draws it; full-page lists draw it again in their own window. */
+    var bar: (@Composable () -> Unit)? = null
     fun selectAll() { shown.forEach { picked[it.id] = it } }
 }
 
@@ -210,8 +212,8 @@ object Picking {
 }
 
 /** A small box to type one text for all picked payments, with earlier words as one-tap chips. */
-@Composable private fun TextForAll(title: String, hint: String, chips: List<String>, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var draft by remember { mutableStateOf("") }
+@Composable internal fun TextForAll(title: String, hint: String, chips: List<String>, onDismiss: () -> Unit, initial: String = "", onSave: (String) -> Unit) {
+    var draft by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
             Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
