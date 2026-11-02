@@ -84,6 +84,7 @@ import androidx.compose.ui.window.Dialog
                     (q.isBlank() || listOf(r.counterparty ?: "", r.category, r.raw, Notes.of(r) ?: "").any { it.contains(q.trim(), ignoreCase = true) })
             }
             val on = kindF != "all" || catF != null
+            OfferForPicking(sorted)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 item {

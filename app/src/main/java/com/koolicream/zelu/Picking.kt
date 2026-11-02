@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +52,15 @@ object Picking {
     fun toggle(r: Row) { if (picked.containsKey(r.id)) picked.remove(r.id) else picked[r.id] = r }
     fun has(r: Row) = picked.containsKey(r.id)
     fun clear() = picked.clear()
+    /** The payments on the page in view: what "Select all" ticks. Set by the page, cleared when it closes. */
+    var shown: List<Row> = emptyList()
+    fun selectAll() { shown.forEach { picked[it.id] = it } }
+}
+
+/** Tells Picking which payments this page shows, so "Select all" ticks exactly those. */
+@Composable internal fun OfferForPicking(rows: List<Row>) {
+    SideEffect { Picking.shown = rows }
+    DisposableEffect(Unit) { onDispose { Picking.shown = emptyList() } }
 }
 
 /** The tick box shown in place of a payment's icon while picking. */
@@ -88,6 +99,7 @@ object Picking {
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PickAction(stringResource(R.string.select_all), ZColor.Paper, Modifier.weight(1f)) { Picking.selectAll() }
                 PickAction(stringResource(R.string.rename_word), ZColor.Paper, Modifier.weight(1f)) { naming = true }
                 PickAction(stringResource(R.string.note_word), ZColor.Paper, Modifier.weight(1f)) { noting = true }
                 PickAction(stringResource(R.string.event_word), ZColor.Paper, Modifier.weight(1f)) { eventing = true }

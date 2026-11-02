@@ -168,6 +168,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
     onRename: (String) -> Unit,
     income: Boolean = false,
 ) {
+    OfferForPicking(history)
     val months = remember(history) { Analytics.monthsUpTo(lastMonthOf(history), CHART_MONTHS) }
     // The chart counts what counts: a payment switched off is in the list below but not in the bars.
     val values = remember(history) { Analytics.monthlyTotals(history.filter { it.kind != Kind.IGNORE }, months) }
@@ -282,6 +283,7 @@ internal fun usualDays(rows: List<Row>): String {
     category: String, history: List<Row>, budget: Double, onSetBudget: () -> Unit,
     onBack: () -> Unit, onRowClick: (Row) -> Unit,
 ) {
+    OfferForPicking(history)
     val months = remember(history) { Analytics.monthsUpTo(lastMonthOf(history), CHART_MONTHS) }
     // The chart counts what counts: a payment switched off is in the list below but not in the bars.
     val values = remember(history) { Analytics.monthlyTotals(history.filter { it.kind != Kind.IGNORE }, months) }
@@ -314,6 +316,7 @@ internal fun usualDays(rows: List<Row>): String {
 /** One event (a wedding): what it cost, against its budget, by category, and every payment in it. */
 @Composable internal fun EventPage(name: String, history: List<Row>, budget: Double, onSetBudget: (Double) -> Unit,
     onBack: () -> Unit, onRowClick: (Row) -> Unit) {
+    OfferForPicking(history)
     // Money out counts; a refund back into the event takes it down.
     val spent = history.filter { it.kind != Kind.IGNORE }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
     val byCat = remember(history) { history.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE }

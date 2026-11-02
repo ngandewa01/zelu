@@ -575,6 +575,7 @@
     <string name="n_selected">%1$d selected</string>
     <string name="note_word">Note</string>
     <string name="rename_word">Rename</string>
+    <string name="select_all">All</string>
     <string name="event_word">Event</string>
     <string name="events_title">Events</string>
     <string name="add_n_to_event">Add %1$d payments to…</string>
