@@ -790,7 +790,9 @@ import androidx.compose.ui.window.Dialog
                                 add(stringResource(if (out) R.string.pick_not_spending else R.string.pick_not_income) to buildList {
                                     // Money back for something you bought: it nets against that spend once matched.
                                     if (!out) add(kindPick("refund", stringResource(R.string.refund), t.kind == Kind.REFUND) { pick(Kind.REFUND, "Refund") })
-                                    add(kindPick("transfer", stringResource(R.string.transfer), t.kind == Kind.TRANSFER) { pick(Kind.TRANSFER, "Transfer") })
+                                    add(kindPick("transfer", stringResource(R.string.transfer), t.kind == Kind.TRANSFER && t.category != "Card bill") { pick(Kind.TRANSFER, "Transfer") })
+                                    // Paying your card's bill: kept out of spending, since the card's own payments are counted already.
+                                    if (t.direction == Dir.DEBIT) add(catPick("Card bill", t.kind == Kind.TRANSFER && t.category == "Card bill") { pick(Kind.TRANSFER, "Card bill") })
                                     if (out) add(kindPick("lent", stringResource(R.string.lent), t.kind == Kind.LENT) { pick(Kind.LENT, "Lent") })
                                     if (!out) add(kindPick("borrowed", stringResource(R.string.borrowed), t.kind == Kind.BORROWED) { pick(Kind.BORROWED, "Borrowed") })
                                 })

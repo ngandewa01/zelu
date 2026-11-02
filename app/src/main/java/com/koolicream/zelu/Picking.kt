@@ -116,6 +116,7 @@ object Picking {
                         kindPick("income", stringResource(R.string.other_income), false) { pick(Kind.INCOME, "Income") }))
                     add(stringResource(R.string.pick_other) to buildList {
                         add(kindPick("transfer", stringResource(R.string.transfer), false) { pick(Kind.TRANSFER, "Transfer") })
+                        if (out && !inn) add(catPick("Card bill", false) { pick(Kind.TRANSFER, "Card bill") })
                         if (out && !inn) add(kindPick("lent", stringResource(R.string.lent), false) { pick(Kind.LENT, "Lent") })
                         if (inn && !out) add(kindPick("refund", stringResource(R.string.refund), false) { pick(Kind.REFUND, "Refund") })
                     })
