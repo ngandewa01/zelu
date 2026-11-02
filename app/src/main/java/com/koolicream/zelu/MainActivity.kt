@@ -688,7 +688,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             // Picking several payments: Back ends picking first; the bar moves them all to one category.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
             PickBar(onMove = { list, k, c, rem -> moveMany(list, k, c, rem) }, onNewCat = { cb -> newCatCallback = cb },
-                onNote = { list, n -> setNotes(list.map { it.id.substringBefore('#') }.distinct(), n) })
+                onNote = { list, n -> setNotes(list.map { it.id.substringBefore('#') }.distinct(), n) },
+                onRename = { list, n -> retitleAll(list.map { it.id }, n) })
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
             when (val p = page) {
                 is Page.Card -> {
