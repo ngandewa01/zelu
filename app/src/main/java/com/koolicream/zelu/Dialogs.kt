@@ -1,5 +1,8 @@
 package com.koolicream.zelu
 
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.Icons
@@ -65,8 +68,10 @@ import androidx.compose.ui.window.Dialog
 // A list of payments (all of them, a search, what needs a category) as a page: Back closes it, and a long list only draws
 // what is on screen.
 @Composable internal fun DrillDialog(title: String, rows: List<Row>, onRowClick: (Row) -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    // The page lifts above the keyboard, so what you type stays in sight.
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
+            Picking.bar?.invoke()
             // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
             var kindF by remember { mutableStateOf("all") }
             var catF by remember { mutableStateOf<String?>(null) }
@@ -80,8 +85,9 @@ import androidx.compose.ui.window.Dialog
                     (q.isBlank() || listOf(r.counterparty ?: "", r.category, r.raw, Notes.of(r) ?: "").any { it.contains(q.trim(), ignoreCase = true) })
             }
             val on = kindF != "all" || catF != null
+            OfferForPicking(sorted)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
+                start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
@@ -268,8 +274,9 @@ import androidx.compose.ui.window.Dialog
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    Dialog(onDismissRequest = { save() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    // The page lifts above the keyboard, so what you type stays in sight.
+    Dialog(onDismissRequest = { save() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
                     .verticalScroll(rememberScrollState())
@@ -447,6 +454,8 @@ import androidx.compose.ui.window.Dialog
             Spacer(Modifier.height(12.dp))
             MutedText(stringResource(R.string.icon), 12)
             Spacer(Modifier.height(6.dp))
+            // Many icons: a box of its own that scrolls, so Save stays in reach.
+            Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
             CatIcons.picker.keys.toList().chunked(6).forEach { rowKeys ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     rowKeys.forEach { k ->
@@ -461,6 +470,7 @@ import androidx.compose.ui.window.Dialog
                     }
                     repeat(6 - rowKeys.size) { Spacer(Modifier.size(42.dp)) }
                 }
+            }
             }
             Spacer(Modifier.height(10.dp))
             MutedText(stringResource(R.string.colour), 12)
@@ -583,15 +593,18 @@ import androidx.compose.ui.window.Dialog
     onLink: ((String) -> Unit)? = null, splitParts: List<Row> = emptyList(),
     onCount: (Boolean) -> Unit = {},
     note: String? = null, onNote: (String) -> Unit = {},
+    event: String? = null, onEvent: (String) -> Unit = {}, onOpenEvent: (String) -> Unit = {},
     onDismiss: () -> Unit) {
     val titleIdeas = remember(t.id) { Parser.suggestTitles(t.raw, t.counterparty) }
     val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
     val unsorted = t.kind == Kind.EXPENSE && t.category == "Unknown"
     var samePicking by remember { mutableStateOf(false) }
+    var eventPicking by remember { mutableStateOf(false) }
     // A page of its own, not a small box: it fills the screen and Back closes it.
-    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
+    // The page lifts above the keyboard, so what you type stays in sight.
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                     Spacer(Modifier.width(12.dp))
@@ -630,6 +643,10 @@ import androidx.compose.ui.window.Dialog
                                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.link_duplicate)) },
                                     onClick = { more = false; onLink("dup") })
                             }
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.add_to_event)) },
+                                onClick = { more = false; eventPicking = true })
+                            if (event != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_from_event, event)) },
+                                onClick = { more = false; onEvent("") })
                             if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
                                 onClick = { more = false; samePicking = true })
                             if (onDelete != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.delete_payment), color = ZColor.Warn) },
@@ -736,6 +753,13 @@ import androidx.compose.ui.window.Dialog
                             Text((if (income) stringResource(R.string.n_times, visits) else if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
+                    // The event it belongs to, beside its category: tap to see the whole event.
+                    if (event != null) Row(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(ZColor.Tile)
+                        .clickable { onOpenEvent(event) }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("$event ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
                     if (editing) {
                         // Picking a category saves it, closes the picker and says so; the payment above shows the new label.
                         // Your choice, every time: when this payee has other payments, ask whether they move too.
@@ -785,7 +809,9 @@ import androidx.compose.ui.window.Dialog
                                 add(stringResource(if (out) R.string.pick_not_spending else R.string.pick_not_income) to buildList {
                                     // Money back for something you bought: it nets against that spend once matched.
                                     if (!out) add(kindPick("refund", stringResource(R.string.refund), t.kind == Kind.REFUND) { pick(Kind.REFUND, "Refund") })
-                                    add(kindPick("transfer", stringResource(R.string.transfer), t.kind == Kind.TRANSFER) { pick(Kind.TRANSFER, "Transfer") })
+                                    add(kindPick("transfer", stringResource(R.string.transfer), t.kind == Kind.TRANSFER && t.category != "Card bill") { pick(Kind.TRANSFER, "Transfer") })
+                                    // Paying your card's bill: kept out of spending, since the card's own payments are counted already.
+                                    if (t.direction == Dir.DEBIT) add(catPick("Card bill", t.kind == Kind.TRANSFER && t.category == "Card bill") { pick(Kind.TRANSFER, "Card bill") })
                                     if (out) add(kindPick("lent", stringResource(R.string.lent), t.kind == Kind.LENT) { pick(Kind.LENT, "Lent") })
                                     if (!out) add(kindPick("borrowed", stringResource(R.string.borrowed), t.kind == Kind.BORROWED) { pick(Kind.BORROWED, "Borrowed") })
                                 })
@@ -833,6 +859,7 @@ import androidx.compose.ui.window.Dialog
                         }
                     }
                 }
+                if (eventPicking) EventChooser(stringResource(R.string.add_to_event), event, onDismiss = { eventPicking = false }) { eventPicking = false; onEvent(it) }
                 if (samePicking && onSame != null) Dialog(onDismissRequest = { samePicking = false }) {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
                         Text(stringResource(R.string.same_as_title), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -907,8 +934,10 @@ import androidx.compose.ui.window.Dialog
                     }
                 }
                 // The same message twice: the other one, and which it is.
+                // Tap it to read the other message, so you can tell whether it is a copy.
+                var showCopy by remember(copyOf?.id) { mutableStateOf(false) }
                 if (copyOf != null) Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card).padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { showCopy = !showCopy }, verticalAlignment = Alignment.CenterVertically) {
                         MerchantTile(copyOf.counterparty ?: copyOf.category, copyOf.category, 34.dp, kind = copyOf.kind)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -916,6 +945,13 @@ import androidx.compose.ui.window.Dialog
                             MutedText(prettyDate(copyOf.date) + (TxnTime.label(copyOf).let { if (it.isNotEmpty()) ", $it" else "" }), 12)
                         }
                         Text(money(copyOf.amount), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(if (showCopy) "  ▴" else "  ›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
+                    }
+                    if (showCopy) Column(Modifier.padding(top = 10.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp)).background(ZColor.Tile).padding(12.dp)) {
+                        MutedText(copyOf.source, 12)
+                        Spacer(Modifier.height(6.dp))
+                        Text(copyOf.raw, color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

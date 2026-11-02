@@ -5,7 +5,7 @@ object Classifier {
     // Category -> keywords, matched against counterparty + SMS text (lowercased).
     // Order matters: earlier entries win.
     // Old built-in names folded into the standard set (applied to stored rules/overrides too).
-    val ALIAS = mapOf("Milk & Dairy" to "Groceries", "FASTag" to "Transport", "Gym" to "Fitness", "Internet" to "Bills",
+    val ALIAS = mapOf("Milk & Dairy" to "Groceries", "Gym" to "Fitness", "Internet" to "Bills",
         "Mobile" to "Bills", "Laundry" to "Home services", "Maid" to "Domestic help")
 
     val CATEGORIES: LinkedHashMap<String, List<String>> = linkedMapOf(
@@ -37,7 +37,9 @@ object Classifier {
             "taxi", "cabs", "rickshaw", "auto rickshaw", "autorickshaw", "auto", "bmrcl", "namma metro", "driver", "meru", "gozo", "zoomcar", "vogo", "indrive", "local train", "metro card",
             "ola cabs", "olacabs", "blu smart", "bluesmart", "yulu", "delhi metro", "dmrc", "hmrl",
             "tsrtc", "ksrtc", "msrtc", "apsrtc", "abhibus", "parking", "cab", "uber", "ola", "rapido", "metro", "bmtc",
-            "redbus", "namma yatri", "toll", "toll plaza", "fastag", "fasttag", "netc"),
+            "redbus", "namma yatri"),
+        // Tolls on the highway, paid from the FASTag: a category of their own.
+        "FASTag" to listOf("toll", "toll plaza", "fastag", "fasttag", "fast tag", "netc", "nhai", "ihmcl", "toll collection"),
         "Shopping" to listOf("royal oak", "pictures", "framing", "photography", "photo studio", "photo frame", "cloth house", "cloth home", "cloth store", "clothing", "textiles", "cloth", "mobile shoppee", "shoppee", "mobile shop", "electronic mart", "electronic", "foxtale", "nyka", "minimalist", "minimilist",
             "stationary","stationaries","stationery", "books", "bookshop", "book shop", "gift", "gifts", "toys", "toy", "furniture", "mattress", "optical store", "mobile store", "accessories", "luggage", "handicraft", "handicrafts",
             "amazon", "flipkart", "myntra", "meesho", "ajio", "nykaa", "tatacliq", "croma",
@@ -315,6 +317,9 @@ object Classifier {
     private val TAX_REFUND = Regex("""\bitdtax\b|\bit refund\b|\bincome[- ]tax refund\b|\btax refund\b""", RegexOption.IGNORE_CASE)
     // "REV OF SMSCHG_JAS24": a charge the bank took back is money returned, not income.
     private val REFUND_WORD = Regex("""\brefund(?:ed)?\b|\brev(?:ersal)?\s+of\b""", RegexOption.IGNORE_CASE)
+    // Filling your FASTag ("recharge of HDFC Bank FASTag", "Rs 500 added to your FASTag"): money moved to the tag, not spent.
+    // The tolls taken from the tag later are the spend.
+    private val FASTAG_LOAD = Regex("""fast\s?t?ag.{0,60}\b(?:recharge[ds]?|top-?up|topped up|re-?load(?:ed)?|load(?:ed)?|added|credited)\b|\b(?:recharge[ds]?|top-?up|re-?load(?:ed)?|add(?:ed)? money)\b.{0,60}fast\s?t?ag""", RegexOption.IGNORE_CASE)
     private val WALLET_LOAD = Regex("""\badd(?:ed)? money\b|\bwallet (?:top-?up|load|recharge)\b|\b(?:top-?up|load(?:ed)?) (?:your |to )?wallet\b""", RegexOption.IGNORE_CASE)
     // "chargeback credit", "UPI/REV/": money given back for a disputed or reversed payment.
     private val CARD_REFUND = Regex("""\bchargeback\b|\bupi/rev/|\bdispute (?:ref|resolved|credit)\b""", RegexOption.IGNORE_CASE)
@@ -331,6 +336,7 @@ object Classifier {
         if (t.direction == Dir.DEBIT && (CARD_BILL.containsMatchIn(t.raw) || CARD_BILL_BBPS.containsMatchIn(t.raw) || CRED.containsMatchIn(t.raw) || BNPL.containsMatchIn(t.raw))) {
             return Result(Kind.TRANSFER, "Card bill")
         }
+        if (FASTAG_LOAD.containsMatchIn(t.raw)) return Result(Kind.TRANSFER, "Transfer")
 
         // A fee the bank or card took (annual fee, late payment, minimum balance, SMS, ATM charges) is its own spend;
         // "charges may apply" on an ordinary payment is not.

@@ -246,14 +246,14 @@ private fun MenuPage(s: AppState, v: Filtered) {
             if (dailyOn) add(Entry(ALERTS, "Daily summary time", "", Icons.Rounded.Schedule,
                 ZColor.Muted, "notification", value = NotifyPrefs.timeText(NotifyPrefs.dailyAt(context))) {
                 val at = NotifyPrefs.dailyAt(context)
-                android.app.TimePickerDialog(screen, { _, h, m -> NotifyPrefs.setDailyAt(context, h * 60 + m); tick++ }, at / 60, at % 60, false).show()
+                pickTime(at) { NotifyPrefs.setDailyAt(context, it); tick++ }
             })
             add(Entry(ALERTS, "Weekly summary", "Sundays: the week against the one before", Icons.Rounded.ViewWeek, ZColor.Accent,
                 "notification", on = weeklyOn) { NotifyPrefs.setWeeklyOn(context, !weeklyOn); tick++ })
             if (weeklyOn) add(Entry(ALERTS, "Weekly summary time", "Sundays",
                 Icons.Rounded.AccessTime, ZColor.Muted, "notification", value = "Sun " + NotifyPrefs.timeText(NotifyPrefs.weeklyAt(context))) {
                 val at = NotifyPrefs.weeklyAt(context)
-                android.app.TimePickerDialog(screen, { _, h, m -> NotifyPrefs.setWeeklyAt(context, h * 60 + m); tick++ }, at / 60, at % 60, false).show()
+                pickTime(at) { NotifyPrefs.setWeeklyAt(context, it); tick++ }
             })
             add(Entry(ALERTS, "Bill reminders", "Before a bill or card is due, around 9 AM", Icons.Rounded.Alarm, ZColor.Accent,
                 "dues notification", on = duesOn) { NotifyPrefs.setDuesOn(context, !duesOn); tick++ })

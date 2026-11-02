@@ -812,13 +812,83 @@ internal val LocalTabFit = androidx.compose.runtime.compositionLocalOf<TabFit?> 
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
-// The phone's own date picker, opened on [current] (YYYY-MM-DD).
+// A date picker in Zelu's own colours (whatever theme you chose), opened on [current] (YYYY-MM-DD). Asking only records
+// the request; DatePickHost, drawn once on the main screen, shows it, so it can be called from any click.
+@Suppress("UNUSED_PARAMETER")
 internal fun pickDate(context: android.content.Context, current: String, onPick: (String) -> Unit) {
-    val p = current.split("-")
-    val c = java.util.Calendar.getInstance()
-    try { c.set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) } catch (_: Exception) {}
-    android.app.DatePickerDialog(context, { _, y, m, d -> onPick("%04d-%02d-%02d".format(y, m + 1, d)) },
-        c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).show()
+    DatePick.request = current to onPick
+}
+
+/** The same for a time of day, in minutes after midnight (9:30 PM is 1290). */
+internal fun pickTime(minutes: Int, onPick: (Int) -> Unit) { TimePick.request = minutes to onPick }
+
+internal object TimePick {
+    var request: Pair<Int, (Int) -> Unit>? by mutableStateOf(null)
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable internal fun TimePickHost() {
+    val req = TimePick.request ?: return
+    val state = androidx.compose.material3.rememberTimePickerState(initialHour = req.first / 60, initialMinute = req.first % 60, is24Hour = false)
+    val colors = androidx.compose.material3.TimePickerDefaults.colors(
+        clockDialColor = ZColor.Tile, clockDialSelectedContentColor = ZColor.AccentInk, clockDialUnselectedContentColor = ZColor.Ink,
+        selectorColor = ZColor.Accent, containerColor = ZColor.Card,
+        periodSelectorBorderColor = ZColor.Line, periodSelectorSelectedContainerColor = ZColor.Accent,
+        periodSelectorUnselectedContainerColor = ZColor.Card, periodSelectorSelectedContentColor = ZColor.AccentInk,
+        periodSelectorUnselectedContentColor = ZColor.Ink,
+        timeSelectorSelectedContainerColor = ZColor.Accent, timeSelectorUnselectedContainerColor = ZColor.Tile,
+        timeSelectorSelectedContentColor = ZColor.AccentInk, timeSelectorUnselectedContentColor = ZColor.Ink,
+    )
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { TimePick.request = null },
+        containerColor = ZColor.Card,
+        confirmButton = { androidx.compose.material3.TextButton(onClick = {
+            val onPick = req.second; TimePick.request = null; onPick(state.hour * 60 + state.minute)
+        }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { TimePick.request = null }) { Text(stringResource(R.string.cancel), color = ZColor.Muted) } },
+        text = { androidx.compose.material3.TimePicker(state = state, colors = colors) },
+    )
+}
+
+internal object DatePick {
+    var request: Pair<String, (String) -> Unit>? by mutableStateOf(null)
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable internal fun DatePickHost() {
+    val req = DatePick.request ?: return
+    val utc = java.util.TimeZone.getTimeZone("UTC")
+    val start = remember(req) {
+        val p = req.first.split("-")
+        java.util.Calendar.getInstance(utc).apply {
+            clear()
+            try { set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) } catch (_: Exception) { timeInMillis = System.currentTimeMillis() }
+        }.timeInMillis
+    }
+    val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = start)
+    val colors = androidx.compose.material3.DatePickerDefaults.colors(
+        containerColor = ZColor.Card, titleContentColor = ZColor.Muted, headlineContentColor = ZColor.Ink,
+        weekdayContentColor = ZColor.Muted, subheadContentColor = ZColor.Muted, navigationContentColor = ZColor.Ink,
+        yearContentColor = ZColor.Ink, currentYearContentColor = ZColor.Accent,
+        selectedYearContentColor = ZColor.AccentInk, selectedYearContainerColor = ZColor.Accent,
+        dayContentColor = ZColor.Ink, selectedDayContentColor = ZColor.AccentInk, selectedDayContainerColor = ZColor.Accent,
+        todayContentColor = ZColor.Accent, todayDateBorderColor = ZColor.Accent, dividerColor = ZColor.Line,
+    )
+    fun done() {
+        val ms = state.selectedDateMillis
+        val onPick = req.second
+        DatePick.request = null
+        if (ms != null) {
+            val c = java.util.Calendar.getInstance(utc).apply { timeInMillis = ms }
+            onPick("%04d-%02d-%02d".format(c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH)))
+        }
+    }
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = { DatePick.request = null },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { done() }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { DatePick.request = null }) { Text(stringResource(R.string.cancel), color = ZColor.Muted) } },
+        colors = colors,
+    ) { androidx.compose.material3.DatePicker(state = state, colors = colors) }
 }
 
 // Opens another app's screen (email, share, settings) from any context. The AppState's context is the application,

@@ -18,6 +18,8 @@ object Storage {
     private const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
     private const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
     private const val MANDATE_STATUS_FILE = "mandate_status.json"   // autopays you marked ended (or active again) yourself
+    private const val EVENT_FILE = "events.json"   // payment id -> the event it belongs to ("Wedding")
+    private const val EVENT_BUDGET_FILE = "event_budgets.json"   // event -> its budget in rupees
     private const val NOTE_FILE = "notes.json"   // payment id -> your note ("Tea and samosa with team")
     private const val HIDDEN_ACCT_FILE = "hidden_accounts.json"   // accounts kept off Home; their payments still count
     private const val NOT_SAME_FILE = "not_same.json"   // pairs of payee names you said are different places
@@ -28,7 +30,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 87
+    const val PARSER_VERSION = 90
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -937,6 +939,14 @@ object Storage {
         doc(context, "custom_categories.json").writeKeepingBackup(o.toString())
     }
 
+    fun removeCustomCat(context: Context, name: String): Unit = synchronized(lock) {
+        val cur = loadCustomCats(context).toMutableMap()
+        cur.remove(name)
+        val o = JSONObject()
+        for ((k, v) in cur) o.put(k, JSONObject().put("e", v.first).put("c", v.second))
+        doc(context, "custom_categories.json").writeKeepingBackup(o.toString())
+    }
+
     // ---- fixed monthly outflow plan (name -> typical monthly amount) ----
     fun loadFixed(context: Context): Map<String, Double> = synchronized(lock) {
         val f = doc(context, "fixed_outflow.json")
@@ -1038,6 +1048,17 @@ object Storage {
         putKv(context, NOTE_FILE, id, note.trim().takeIf { it.isNotEmpty() }?.let { it to "" })
     }
 
+    fun events(context: Context): Map<String, String> = synchronized(lock) { readKv(context, EVENT_FILE).mapValues { it.value.first } }
+    fun setEvent(context: Context, id: String, event: String): Unit = synchronized(lock) {
+        putKv(context, EVENT_FILE, id, event.trim().takeIf { it.isNotEmpty() }?.let { it to "" })
+    }
+    fun eventBudgets(context: Context): Map<String, Double> = synchronized(lock) {
+        readKv(context, EVENT_BUDGET_FILE).mapNotNull { (k, v) -> v.first.toDoubleOrNull()?.let { k to it } }.toMap()
+    }
+    fun setEventBudget(context: Context, event: String, rupees: Double): Unit = synchronized(lock) {
+        putKv(context, EVENT_BUDGET_FILE, event, if (rupees > 0) rupees.toString() to "" else null)
+    }
+
     fun notSame(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_SAME_FILE).keys }
     fun setNotSame(context: Context, key: String): Unit = synchronized(lock) { putKv(context, NOT_SAME_FILE, key, "no" to "") }
 
@@ -1057,7 +1078,7 @@ object Storage {
     }
 
     // Undo support: a copy of everything a category / refund / rename decision can change.
-    private val UNDO_FILES = listOf(NOTE_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE)
+    private val UNDO_FILES = listOf(NOTE_FILE, EVENT_FILE, EVENT_BUDGET_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE)
 
     fun snapshot(context: Context): Map<String, String?> = synchronized(lock) {
         UNDO_FILES.associateWith { n -> exportText(context, n) }
@@ -1145,7 +1166,7 @@ object Storage {
     // ---- your decisions, in the database (kv and doc tables, see Db.kt) ----
     // Files whose every entry is "key -> a|b": one row per key in the kv table.
     private val KV_FILES = setOf(OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, ACCOUNTS_FILE, APART_FILE, TITLE_FILE, "card_networks.json",
-        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE, NOTE_FILE, MANDATE_STATUS_FILE)
+        "dup_ok.json", SENDER_FILE, SENDER_BANK_FILE, CLOSEDLOAN_FILE, CATOFF_FILE, HANDLED_FILE, GROUP_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, NOT_SAME_FILE, HIDDEN_ACCT_FILE, NOTE_FILE, MANDATE_STATUS_FILE, EVENT_FILE, EVENT_BUDGET_FILE)
     // Every other file Zelu keeps, as its whole text in the doc table.
     private val DOC_FILES = setOf(SPLIT_FILE, MANDATE_FILE, MANUAL_TXN_FILE, MANUAL_FILE, REPAID_FILE, BUDGET_FILE, REM_DONE_FILE,
         REMINDER_FILE, "balances.json", "limits.json", "refund_links.json", "plan.json", "card_prefs.json", "monthly_budget.txt",

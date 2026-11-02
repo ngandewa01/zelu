@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 
@@ -268,7 +269,13 @@ internal fun AddPaymentDialog(s: AppState) {
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(20.dp))
                         .clickable { pickDate(screen, day) { day = it } }.padding(horizontal = 16.dp, vertical = 9.dp)) {
-                        Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        // A calendar and a ▾, so it reads as something to tap to change the date.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.CalendarMonth, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text("  ▾", color = ZColor.Muted, fontSize = 11.sp)
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).checkRow(learnIt) { learnIt = !learnIt }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -398,7 +405,12 @@ internal fun AddTransactionDialog(s: AppState) {
                 Spacer(Modifier.height(10.dp))
                 Box(Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(20.dp))
                     .clickable { pickDate(screen, day) { day = it } }.padding(horizontal = 16.dp, vertical = 9.dp)) {
-                    Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.CalendarMonth, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("  ▾", color = ZColor.Muted, fontSize = 11.sp)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 Eyebrow(stringResource(R.string.account_label))

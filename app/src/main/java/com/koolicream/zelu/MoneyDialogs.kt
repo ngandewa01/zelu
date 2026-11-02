@@ -320,6 +320,8 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                 splitParts = splitParts,
                 onCount = { on -> setCounted(r, on) },
                 note = Notes.of(r), onNote = { n -> setNote(r.id.substringBefore('#'), n) },
+                event = Events.of(r), onEvent = { n -> setEvent(listOf(r.id.substringBefore('#')), n) },
+                onOpenEvent = { e -> detailRow = null; open(Page.Event(e)) },
                 onDismiss = { detailRow = null },
             )
         }

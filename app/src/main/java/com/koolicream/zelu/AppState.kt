@@ -200,6 +200,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }
         notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
         Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
+        Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
+        Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
         rows = r
         SplitMarks.update(r)
     }
@@ -244,6 +246,13 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             rows = l.rows.first
             SplitMarks.update(rows)
             scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
+            // Your notes, events and "not the same" answers: read on every load, not only after a change.
+            scope.launch {
+                Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
+                Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
+                Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
+                notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
+            }
         }
     }
 
@@ -582,6 +591,80 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
+    /** Puts payments in an event ("" takes them out), undone together. */
+    fun setEvent(ids: List<String>, event: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { ids.forEach { Storage.setEvent(context, it, event) } }
+            refreshRows()
+            undo = context.getString(if (event.isBlank()) R.string.event_removed else R.string.event_added, event) to snap
+        }
+    }
+
+    /** A new name for an event: every payment in it, and its budget, follow. */
+    fun renameEvent(from: String, to: String) {
+        val name = to.trim()
+        if (name.isEmpty() || name == from) return
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            val ids = Events.byId.filterValues { it == from }.keys
+            withContext(Dispatchers.IO) {
+                ids.forEach { Storage.setEvent(context, it, name) }
+                Events.budgets[from]?.let { Storage.setEventBudget(context, name, it); Storage.setEventBudget(context, from, 0.0) }
+            }
+            refreshRows()
+            undo = context.getString(R.string.event_renamed, name) to snap
+        }
+    }
+
+    /** Ends an event: its payments stay as they are, only the event goes. */
+    fun deleteEvent(name: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            val ids = Events.byId.filterValues { it == name }.keys
+            withContext(Dispatchers.IO) { ids.forEach { Storage.setEvent(context, it, "") }; Storage.setEventBudget(context, name, 0.0) }
+            refreshRows()
+            undo = context.getString(R.string.event_deleted, name) to snap
+        }
+    }
+
+    fun setEventBudget(event: String, rupees: Double) {
+        scope.launch {
+            withContext(Dispatchers.IO) { Storage.setEventBudget(context, event, rupees) }
+            Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
+        }
+    }
+
+    /** Deletes one of your own categories. Its payments, and the payees that were filed under it, move to [moveTo]. */
+    fun deleteCategory(name: String, moveTo: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            val inCat = rows.filter { it.category == name }
+            val kind = when { moveTo == "Investment" -> Kind.INVEST; moveTo in IncomeCats.all -> Kind.INCOME; else -> Kind.EXPENSE }
+            withContext(Dispatchers.IO) {
+                inCat.forEach { Storage.setOverride(context, it.id, kind, moveTo) }
+                inCat.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }.distinct()
+                    .forEach { Storage.setPayeeRule(context, it, kind, moveTo) }
+                Storage.setBudget(context, name, 0.0)
+                Storage.removeCustomCat(context, name)
+            }
+            CustomCats.map = withContext(Dispatchers.IO) { Storage.loadCustomCats(context) }
+            budgets = withContext(Dispatchers.IO) { Storage.loadBudgets(context) }
+            refreshRows()
+            undo = context.getString(R.string.category_deleted, customLabel(name)) to snap
+        }
+    }
+
+    /** The same note on several payments at once, undone together. */
+    fun setNotes(ids: List<String>, note: String) {
+        scope.launch {
+            val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+            withContext(Dispatchers.IO) { ids.forEach { Storage.setNote(context, it, note) } }
+            refreshRows()
+            undo = context.getString(R.string.note_saved) to snap
+        }
+    }
+
     fun markNotSame(a: String, b: String) {
         val k = PayeeMatch.pairKey(a, b)
         notSamePairs = notSamePairs + k
@@ -657,6 +740,8 @@ sealed class Page(val route: String) {
     /** Money that keeps coming from one place (salary, rent, interest): its months, usual amount and usual day. */
     data class Income(val name: String) : Page("income:$name")
     data class Category(val name: String) : Page("category:$name")
+    /** A wedding, a trip: its total, budget, split by category and payments. */
+    data class Event(val name: String) : Page("event:$name")
 
     companion object {
         fun of(route: String): Page? = when {
@@ -664,6 +749,7 @@ sealed class Page(val route: String) {
             route.startsWith("payee:") -> Payee(route.removePrefix("payee:"))
             route.startsWith("income:") -> Income(route.removePrefix("income:"))
             route.startsWith("category:") -> Category(route.removePrefix("category:"))
+            route.startsWith("event:") -> Event(route.removePrefix("event:"))
             else -> null
         }
     }

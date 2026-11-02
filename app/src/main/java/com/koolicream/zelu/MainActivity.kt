@@ -630,6 +630,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             prevLabel = Dates.monthLong(Dates.shiftMonth(month, -1)).let { prev ->
                                 if (month == Dates.todayMonth()) "the same days of $prev" else prev },
                         ) { title, rs -> drill = title to rs }
+                        EventsBlock(rows, shown) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
                         if (isMonth) {
                             wFrom = "$month-01"
@@ -687,7 +688,18 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             androidx.activity.compose.BackHandler(page != null) { back() }
             // Picking several payments: Back ends picking first; the bar moves them all to one category.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
-            PickBar(onMove = { list, k, c, rem -> moveMany(list, k, c, rem) }, onNewCat = { cb -> newCatCallback = cb })
+            // Kept in Picking too, so a full-page list opened over this screen (its own window) shows the same bar.
+            val bar: @Composable () -> Unit = {
+                PickBar(onMove = { list, k, c, rem -> moveMany(list, k, c, rem) }, onNewCat = { cb -> newCatCallback = cb },
+                    onNote = { list, n -> setNotes(list.map { it.id.substringBefore('#') }.distinct(), n) },
+                    onRename = { list, n -> retitleAll(list.map { it.id }, n) },
+                    onEvent = { list, n -> setEvent(list.map { it.id.substringBefore('#') }.distinct(), n) })
+            }
+            Picking.bar = bar
+            bar()
+            // Every date picker in the app, in the theme's colours.
+            DatePickHost()
+            TimePickHost()
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
             when (val p = page) {
                 is Page.Card -> {
@@ -735,7 +747,18 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         category = c, history = remember(rows, c) { rows.filter { (it.kind == Kind.EXPENSE || it.id in Analytics.notCounted) && it.category == c } },
                         budget = budgets[c] ?: 0.0, onSetBudget = { budgetFor = c },
                         onBack = { back() }, onRowClick = { detailRow = it },
+                        onDelete = { to -> back(); deleteCategory(c, to) }, allOpen = period != "month",
                     )
+                }
+                is Page.Event -> {
+                    val e = p.name
+                    val history = remember(rows, Events.byId, e) { rows.filter { Events.of(it) == e } }
+                    // An event with nothing left in it closes.
+                    if (history.isEmpty()) LaunchedEffect(e) { back() }
+                    else EventPage(e, history, Events.budgets[e] ?: 0.0, onSetBudget = { setEventBudget(e, it) },
+                        onBack = { back() }, onRowClick = { detailRow = it },
+                        onRename = { to -> back(); renameEvent(e, to) },
+                        onDelete = { back(); deleteEvent(e) })
                 }
                 null -> {}
             }
