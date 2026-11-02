@@ -196,12 +196,14 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
         // The tick: filled once paid (by a payment Zelu saw, or by you); tap it to mark this month paid yourself, or undo
         // your own tick. Only for a month the item is due in.
         val done = paid != null || (dueNow && ticked)
-        Box(Modifier.size(32.dp).clip(CircleShape).background(if (done) ZColor.Income else ZColor.Tile)
-            .border(1.5.dp, if (done) ZColor.Income else ZColor.Line, CircleShape)
+        Box(Modifier.size(32.dp).clip(CircleShape).background(if (done) ZColor.Income else if (dueNow) ZColor.Card else ZColor.Tile)
+            .border(2.dp, if (done) ZColor.Income else if (dueNow) ZColor.Muted.copy(alpha = 0.5f) else ZColor.Line, CircleShape)
             .clickable(enabled = dueNow && paid == null) { onTick() }
             .spoken(stringResource(if (done) R.string.fixed_marked_paid else R.string.fixed_mark_paid)),
             contentAlignment = Alignment.Center) {
+            // An empty ring with a faint tick reads as "tap to mark paid"; a month it isn't due shows the item's letter.
             if (done) Text("✓", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            else if (dueNow) Text("✓", color = ZColor.Line, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             else Text(i.name.take(1).uppercase(), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(10.dp))
