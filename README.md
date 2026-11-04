@@ -41,9 +41,10 @@ Native Android app written in Kotlin with Jetpack Compose.
   - `AppState.kt` — the main screen's ViewModel: data read from storage, the pages open over Home, dialogs and
     filters, and the actions that change them; where you are is in its saved state. What its actions decide is in
     `AppLogic.kt`, and the pages and their back stack in `Page.kt`, so both are tested on the JVM.
-  - `MenuDialog.kt`, `MoneyDialogs.kt`, `MessageDialogs.kt`, `SettingsDialogs.kt`, `Dialogs.kt` — dialogs.
+  - `MenuDialog.kt`, `MoneyDialogs.kt`, `MessageDialogs.kt`, `SettingsDialogs.kt`, `Dialogs.kt`, `BudgetDialogs.kt`,
+    `PaymentDialog.kt` (the payment page) — dialogs.
   - `LedgerView.kt`, `SpendViews.kt`, `TrendsScreen.kt`, `PayeesView.kt`, `RemindersView.kt`, `CardScreens.kt`,
-    `AccountsScreens.kt`, `Onboarding.kt` — pages; `UiKit.kt`, `Visuals.kt` — shared pieces.
+    `AccountsScreens.kt`, `Onboarding.kt` — pages; `UiKit.kt`, `UiPickers.kt` (tabs, picks, date and time pickers), `Visuals.kt` — shared pieces.
 - Background: `DueReminders.kt`, `DailySummary.kt`, `WeeklySummary.kt` (daily alarms set through `Alarms.kt`),
   `Notifier.kt`, `ZeluWidget.kt`.
 
