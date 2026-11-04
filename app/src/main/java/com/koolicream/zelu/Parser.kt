@@ -11,19 +11,22 @@ import kotlin.math.abs
 // Patterns are deliberately loose because bank SMS formats vary.
 object Parser {
 
-    // Hindi and Tamil alerts write the rupee as "रु." and "ரூ.".
-    private val AMOUNT = Regex("""(?:Rs\.?|INR\.?|₹|रु\.?|ரூ\.?)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
+    // A figure as banks write it: "1,25,000.50". It starts with a digit, so "INR, 500" never reads "," as the amount.
+    internal const val NUM = """\d[\d,]*(?:\.\d{1,2})?"""
+    // Hindi and Tamil alerts write the rupee as "रु." and "ரூ.". "Rs" and "INR" are not the end of a longer word
+    // ("2 years 3 months" is not Rs 3); a figure just before them ("500Rs") is fine.
+    internal val AMOUNT = Regex("""(?:(?<![A-Za-z])(?:Rs\.?|INR\.?)|₹|रु\.?|ரூ\.?)\s*:?\s*($NUM)""", RegexOption.IGNORE_CASE)
     // "Rs.1.5 lakh", "INR 2 crore": the figure is in lakhs or crores.
     private val SCALE = Regex("""^\s*(lakhs?|lacs?|crores?)\b""", RegexOption.IGNORE_CASE)
-    private fun valueOf(m: MatchResult, text: String): Double? {
+    internal fun valueOf(m: MatchResult, text: String): Double? {
         val v = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
         val unit = SCALE.find(text.substring(m.range.last + 1))?.groupValues?.get(1)?.lowercase() ?: return v
         return Math.round(v * (if (unit.startsWith("cr")) 1e7 else 1e5) * 100) / 100.0
     }
     // "Rs.499.00 + GST Rs.89.82 has been charged", "INR 2,104.18 and GST of INR 378.75": the fee and its tax are one payment.
     private val FEE_GST = Regex(
-        """(?:Rs\.?|INR\.?|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:\+|and|plus)\s*(?:[ics]gst|""" +
-            """gst)\s*(?:of\s*)?(?:Rs\.?|INR\.?|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""",
+        """(?:Rs\.?|INR\.?|₹)\s*:?\s*($NUM)\s*(?:\+|and|plus)\s*(?:[ics]gst|""" +
+            """gst)\s*(?:of\s*)?(?:Rs\.?|INR\.?|₹)\s*:?\s*($NUM)""",
         RegexOption.IGNORE_CASE,
     )
     // A bank fee, interest or tax that has been put on the account or card ("Late Payment Charges ... levied on").
@@ -47,7 +50,6 @@ object Parser {
     // "Charges Rs.5.90 will be debited separately": a note about a fee to come, inside a completed transfer.
     private val GLUED = Regex("""(\d)(debited|credited)\b""", RegexOption.IGNORE_CASE)
     private val ORIGINAL_AMT = Regex("""\b(?:original|orig\.?|actual|total order)\s*(?:amt|amount|value)?\s*:?\s*$""", RegexOption.IGNORE_CASE)
-    private val NOTHING_DUE = Regex("""\b(?:total\s*)?(?:amt|amount)\s*due\s*:?\s*(?:Rs\.?|INR|₹)\s*0(?:\.0+)?(?![\d.,]*[1-9])|\bno payment is required\b""", RegexOption.IGNORE_CASE)
     private val CHARGES_LATER = Regex("""\bcharges?\b(?:[^.]|\.(?=\d)|(?<=rs)\.){0,50}?\bwill be (?:debited|levied|charged|recovered) separately\b""", RegexOption.IGNORE_CASE)
     // A payment that did not happen or has not finished.
     private val NOT_DONE = Regex("""\bnot\s+(?:been\s+)?(?:debited|deducted|charged)\b|\bunder process\b|\bis pending\b|\bstatus will be updated\b""", RegexOption.IGNORE_CASE)
@@ -70,18 +72,7 @@ object Parser {
     private val DEBITED_AGAIN = Regex("""\bdebited again\b|\bre-?debited\b""", RegexOption.IGNORE_CASE)
     // "NEFT ... from your A/c ... has been credited to beneficiary NAME": your transfer reached them.
     private val TO_BENEFICIARY = Regex("""\bcredited to (?:the )?beneficiary\b""", RegexOption.IGNORE_CASE)
-    // Billers (electricity, telecom, insurers, lenders) text bill reminders, so their sender ids are let in. A biller's own
-    // "payment received" note repeats the debit your bank already sent, so from these senders only reminders are read.
-    private val BILLER_SENDERS = listOf("BESCOM", "MSEDCL", "TPDDL", "BSESRJ", "BSESYM", "TATAPW", "ADANIE", "LICIND", "BAJAJF", "JIOPAY", "JIOINF", "VFIDEA", "VIINFO", "ACTFBR", "HATHWY", "TATAPL", "MAHAGS", "IGLGAS")
-    private val BILLER_NAMES = mapOf("BESCOM" to "BESCOM", "MSEDCL" to "MSEDCL", "TPDDL" to "Tata Power DDL", "BSESRJ" to "BSES Rajdhani",
-        "BSESYM" to "BSES Yamuna", "TATAPW" to "Tata Power", "ADANIE" to "Adani Electricity", "LICIND" to "LIC", "BAJAJF" to "Bajaj Finance",
-        "JIOPAY" to "Jio", "JIOINF" to "Jio", "VFIDEA" to "Vi", "VIINFO" to "Vi", "ACTFBR" to "ACT Fibernet", "HATHWY" to "Hathway",
-        "TATAPL" to "Tata Play", "MAHAGS" to "Mahanagar Gas", "IGLGAS" to "IGL")
-    fun isBillerSender(address: String): Boolean {
-        val a = address.uppercase()
-        return BILLER_SENDERS.any { a.contains(it) }
-    }
-    private val AMOUNT_BARE = Regex("""\b(?:debited|credited)\s+(?:by|with|for|of)\s+([\d,]+(?:\.\d{1,2})?)(?=\s+on\b)""", RegexOption.IGNORE_CASE)
+    private val AMOUNT_BARE = Regex("""\b(?:debited|credited)\s+(?:by|with|for|of)\s+($NUM)(?=\s+on\b)""", RegexOption.IGNORE_CASE)
     // Bank statement style narration: "UPI/P2A/607222223333/LANDLORD" or "UPI/607111100002/SPOTIFY".
     // Also "IMPS/629445678901/RAVI ELECTRICALS" and "UPI-629523456789-MSEDCL"; the name may be several words, and may
     // start with digits ("UPI/P2M/628163353261/101society"). Axis follows the name with "WhatsApp BAL to <number>".
@@ -171,14 +162,14 @@ object Parser {
 
     // A debit that has NOT happened yet: a scheduled / future auto-debit, e.g.
     // "your EMI will be auto-debited on 5th". Money hasn't left the account.
-    private val FUTURE_DEBIT = Regex(
+    internal val FUTURE_DEBIT = Regex(
         """\b(will|shall|would|to|going to) be[a-z '-]{0,18}(debit|debited|deduct|deducted|charged)\b|\b(will|shall) (be )?(debit|deduct|charge)\b|""" +
             // "INSTALLMENT of RS.9731 NACH scheduled for debit on 05-apr-26 … Please maintain sufficient funds": not yet taken.
             """\bscheduled\s+(?:for\s+)?(?:debit|deduction|auto[- ]?debit|presentation|presentment)\b|\bmaintain\s+(?:sufficient|adequate|enough)\s+(?:funds|balance)\b""",
         RegexOption.IGNORE_CASE,
     )
     // A dues / reminder notice (bill due, amount payable) — not a completed payment.
-    private val DUES_NOTICE = Regex(
+    internal val DUES_NOTICE = Regex(
         """\b(is|are) due\b|\bdue (on|by|date)\b|payment (is )?due|amount due|amt due|\bpayable\b|""" +
             """please pay|kindly pay|do pay|\bpay (now|by|before|your)\b|\brepay\b|last date to pay|""" +
             """use this link\b.{0,120}\bto pay\b|\boverdue\b|\b(?:is|are|has been) scheduled\b""",
@@ -190,31 +181,7 @@ object Parser {
         RegexOption.IGNORE_CASE,
     )
 
-    // ---- Reminder / dues parsing (the Dues page) ----
-    // Promo / OTP / phishing text that must never become a bill reminder.
-    private val NOT_REMINDER = Regex(
-        """\b(otp|one[- ]time password|do not share|offer|pre-?approved|loan offer|cashback|""" +
-            """apply now|pre-?qualified|eligible for|lottery|lucky|have won|claim|kyc|vvip|astro|""" +
-            """bodhi|declined|failed|unsuccessful|up ?to rs|save \d{1,2}%|limit[^.]{0,25}(changed|revised|enhanced|increased)|""" +
-            """collect request|has requested|requested rs|converted into)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    // An amount to ignore when picking the bill amount (a balance, limit or min-due figure).
-    private val REM_SKIP_AMT = Regex(
-        """(min(?:imum)?(\s*(amt|amount|due))?|disburse(?:d|ment)?|avl|avbl|available|balance|\bbal\b|limit|o/s|outstanding)[^.]{0,10}$""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val MIN_AMT = Regex(
-        """min(?:imum)?\s*(?:amt|amount)?\s*(?:due)?\s*[:\-]?\s*(?:Rs\.?|INR|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val RECURRING = Regex(
-        """\b(emi|sip|auto ?pay|autopay|auto[- ]?debit|e-?mandate|nach|standing instruction|mandate|subscription|monthly|every month|recurring|renewal|renews)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val DUE_KW = Regex("""\b(due(?:\s*(?:on|date|by))?|pay(?:able)?\s*by|last date(?:\s*to pay)?)\b""", RegexOption.IGNORE_CASE)
-    private val DATE_NAMED = Regex("""\b(\d{1,2})[-/ ]([A-Za-z]{3,9})[-/ ]?(\d{2,4})?\b""")
-    private val MONTHS = mapOf(
+    internal val MONTHS = mapOf(
         "jan" to 1, "feb" to 2, "mar" to 3, "apr" to 4, "may" to 5, "jun" to 6,
         "jul" to 7, "aug" to 8, "sep" to 9, "oct" to 10, "nov" to 11, "dec" to 12,
     )
@@ -231,15 +198,15 @@ object Parser {
     // Amounts described as a balance / limit / due are NOT the transaction amount.
     private val BALANCE_LABEL = Regex("""(bal(ance)?|avbl|avl|available|limit|o/s|outstanding|due|mandate|min(imum)? (amt|amount|due))[^.]{0,12}$""", RegexOption.IGNORE_CASE)
 
-    private val REF = Regex("""\b(?:UPI\s*Ref(?:erence)?\.?(?:\s*No\.?)?|RRN|Ref\.?(?:\s*No\.?)?)\s*[:#-]?\s*(\d{6,})""", RegexOption.IGNORE_CASE)
-    private val BANK = Regex("""\b(HDFC|SBI|ICICI|AXIS|KOTAK|IDFC|YES ?BANK|PNB|BOB|CANARA|INDUSIND|RBL|AU ?BANK|BANDHAN|FEDERAL|IDBI|UNION|UCO|IOB|DBS|HSBC|CITI|AMEX|DCB|PAYTM|IPPB|EQUITAS|UJJIVAN|SARASWAT|""" + IndianBanks.namePattern + """)\b""", RegexOption.IGNORE_CASE)
+    internal val REF = Regex("""\b(?:UPI\s*Ref(?:erence)?\.?(?:\s*No\.?)?|RRN|Ref\.?(?:\s*No\.?)?)\s*[:#-]?\s*(\d{6,})""", RegexOption.IGNORE_CASE)
+    internal val BANK = Regex("""\b(HDFC|SBI|ICICI|AXIS|KOTAK|IDFC|YES ?BANK|PNB|BOB|CANARA|INDUSIND|RBL|AU ?BANK|BANDHAN|FEDERAL|IDBI|UNION|UCO|IOB|DBS|HSBC|CITI|AMEX|DCB|PAYTM|IPPB|EQUITAS|UJJIVAN|SARASWAT|""" + IndianBanks.namePattern + """)\b""", RegexOption.IGNORE_CASE)
 
     // A UPI address such as "paytm.s20uk16@pty" belongs to the other person, so a bank name inside one is not your bank.
     private val VIRTUAL_ADDR = Regex("""(?i)\b(?:virtual address|vpa)\s+([\w.\-]+)@[\w.\-]+""")
     private val VPA_TOKEN = Regex("""\S+@\S+""")
     // The text may name the bank only in full ("HDFC Bank", "Telangana Grameena Bank"). A short name on its own
     // ("MGB", "SBI") can be a shop, a payee or a signature, so it never decides the bank: the sender does.
-    private fun bankInText(text: String): String {
+    internal fun bankInText(text: String): String {
         val m = BANK.find(VPA_TOKEN.replace(text, " "))?.value ?: return ""
         val label = IndianBanks.labelFor(m)
         val at = text.indexOf(m, ignoreCase = true)
@@ -249,116 +216,14 @@ object Parser {
         return label ?: m.uppercase().replace(" ", "").removeSuffix("BANK").ifEmpty { m.uppercase() }
     }
 
-    /** The bank part of a sender id: "AX-MGBBNK-S" -> "MGBBNK". */
-    fun senderCore(source: String): String {
-        val p = source.uppercase().trim().split('-').filter { it.isNotEmpty() }
-        return when {
-            p.size >= 3 -> p[1]
-            p.size == 2 -> if (p[1].length <= 1) p[0] else p[1]
-            else -> p.firstOrNull() ?: ""
-        }
-    }
-
     /** Sender id -> bank label, learned from you when you tell Zelu which bank an account belongs to. */
     @Volatile var taughtBanks: Map<String, String> = emptyMap()
-
-    // Bank codes inside an SMS sender id (e.g. "AD-HDFCBK", "JX-UNIONB", "CBSSBI"), matched
-    // as a substring because the code runs into surrounding letters. Specific codes first.
-    private val SENDER_CODES: List<Pair<String, String>> = listOf(
-        "HDFC" to "HDFC", "ICIC" to "ICICI", "AXIS" to "AXIS", "KOTAK" to "KOTAK",
-        "UBOI" to "UNION", "UBIN" to "UNION", "UNION" to "UNION",
-        "CBSSBI" to "SBI", "ATMSBI" to "SBI", "SBIINB" to "SBI", "SBIPSG" to "SBI", "SBICRD" to "SBI", "SBI" to "SBI",
-        "PNB" to "PNB", "BARODA" to "BOB", "BOBTXN" to "BOB", "CANBNK" to "CANARA", "CANARA" to "CANARA",
-        "INDUS" to "INDUSIND", "RBLBNK" to "RBL", "AUBANK" to "AU", "BANDHAN" to "BANDHAN", "BANDAN" to "BANDHAN",
-        "FEDBNK" to "FEDERAL", "IDBI" to "IDBI", "IDFC" to "IDFC", "YESBNK" to "YES", "YESBK" to "YES",
-        "BOIIND" to "BOI", "INDBNK" to "INDIAN", "INDBK" to "INDIAN", "CENTBK" to "CENTRAL",
-        "UCOBNK" to "UCO", "IOBCHN" to "IOB", "PAYTM" to "PAYTM", "PYTM" to "PAYTM",
-        "DBS" to "DBS", "HSBC" to "HSBC", "CITI" to "CITI", "SCBANK" to "SCB", "AMEX" to "AMEX",
-        "ONECRD" to "ONECARD", "SARASB" to "SARASWAT", "SURYDY" to "SURYODAY", "UTKSFB" to "UTKARSH",
-        "KVBANK" to "KVB", "KARUR" to "KVB", "RBL" to "RBL", "BOB" to "BOB", "UCO" to "UCO", "IOB" to "IOB", "BOI" to "BOI",
-    ) + IndianBanks.senderCodes
-
-    // ---- Anti-phishing gate (Ingest calls these BEFORE a message is parsed) ----
-    // Step 1: is the sender a bank/financial sender ID? A genuine bank/UPI alert
-    // carries a bank code (HDFCBK, ICICIB, SBIINB…) or a financial token. Personal
-    // phone numbers and promo/scam senders (astrology apps, lotteries, fake KYC) do not.
-    // Matched as substrings because sender headers are smooshed (e.g. "VM-HDFCBK").
-    private val FIN_TOKEN = Regex(
-        """(BANK|BNK|BK|UPI|PAYTM|CARD|FINSERV|FINANC|NBFC|CRED|FINO|INB|MUDRA|EPF|EPFO|UAN|""" +
-            """NSDL|NPS|PFRDA|PRAN|CAMS|KFIN|CDSL|MFUT|DEPOS|INVEST|SEBI)""",
-        RegexOption.IGNORE_CASE,
-    )
 
     // Senders you told Zelu are your bank (Menu > Messages > Unrecognised senders). Loaded by Storage.loadTrust.
     @Volatile var trusted: Set<String> = emptySet()
     // Of those, the ones you said are wallets (their spends are not counted again) or something else.
     @Volatile var walletSenders: Set<String> = emptySet()
     @Volatile var otherSenders: Set<String> = emptySet()
-
-    // Depositories and stock exchanges (CDSL, NSDL, NSE, BSE) text about share holdings and tiny demat entries, not
-    // money in a bank account. Their messages are left out. (NSDL Payments Bank, "NSDLPB", is a real bank and stays in.)
-    private val DEMAT_SENDER = Regex("""^(CDSL|NSDL|NSE|BSE)[A-Z0-9]*$""")
-
-    fun isFinancialSender(address: String): Boolean {
-        val a = address.uppercase()
-        if (a in trusted) return true
-        if (a.split('-').any { it != "NSDLPB" && DEMAT_SENDER.matches(it) }) return false
-        if (a.none { it.isLetter() }) return false          // plain phone number -> personal
-        // Real bank alerts come from a 6-letter header ("AD-HDFCBK"), sometimes with "-S" (service) or "-T" (transaction).
-        // "-P" marks a promotion by rule, so offers sent from a bank's header are never read as payments.
-        if (a.endsWith("-P")) return false
-        if (bankLike(a)) return true
-        // Airtel also runs a payments bank, so its own sender is read in full, like a bank's.
-        return isBillerSender(a) || a.contains("AIRTEL")
-    }
-
-    /** A short code (IOB, BOB, UCO...) counts only at the start of the sender's name, so "JioBln" is not "IOB". */
-    private fun codeHit(src: String, code: String): Boolean =
-        if (code.length >= 4) src.contains(code)
-        else { val core = senderCore(src); core.startsWith(code) || src.split('-').any { it == code } }
-
-    private fun bankLike(a: String): Boolean =
-        SENDER_CODES.any { codeHit(a, it.first) } || BANK.containsMatchIn(a) || FIN_TOKEN.containsMatchIn(a)
-
-    /** A biller's own sender (BESCOM, LIC...): its bill reminders are read, but its payment notes are not payments. */
-    fun isBillerOnly(address: String): Boolean {
-        val a = address.uppercase()
-        return a !in trusted && isBillerSender(a) && !bankLike(a)
-    }
-
-    // Step 2: banks never send URL shorteners or throwaway short links. A message
-    // that carries one is spoofed / phishing even if the sender header looks bank-like.
-    private val SHORTENER = Regex(
-        """\b(bit\.ly|tinyurl|rb\.gy|cutt\.ly|ow\.ly|is\.gd|t\.me|wa\.me|t\.co|goo\.gl|tiny\.cc|""" +
-            """bit\.do|rebrand\.ly|shorturl|shrtsms|hdfcbk\.io|clck\.ru|short\.gy)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    // A generic short link: scheme + a very short host + a short path code (bit.ly/aB3x).
-    private val SHORT_LINK = Regex("""https?://[a-z0-9-]{1,8}\.[a-z]{2,4}/[A-Za-z0-9]{3,}""", RegexOption.IGNORE_CASE)
-
-    // Banks' own short-link domains. ICICI ends every card alert with an icici.co/... link,
-    // which SHORT_LINK would otherwise flag; links on these exact hosts are ignored.
-    // Also the big banks' and card issuers' own domains, and any *.bank.in address (RBI reserves .bank.in for banks).
-    private val TRUSTED_LINK = Regex(
-        """https?://(?:www\.)?(?:icici\.co|icicibank\.com|sbicard\.com|sbi\.co\.in|onlinesbi\.sbi|""" +
-            """hdfcbank\.com|axisbank\.com|kotak\.com|yesbank\.in|airtel\.in|idfcfirstbank\.com|""" +
-            """indusind\.com|aubank\.in|federalbank\.co\.in|pnbindia\.in|bankofbaroda\.in|unionbankofindia\.co\.in|""" +
-            """canarabank\.com|americanexpress\.com|[a-z0-9-]+\.bank\.in)/\S*""",
-        RegexOption.IGNORE_CASE,
-    )
-    // Any other bank's own link is fine too when its name is part of the sender ID (hdfcbk.io from
-    // HDFCBK, axisbk.com from AXISBK). Those are removed before the shortener check.
-    private val ANY_LINK = Regex("""(?:https?://)?(?:www\.)?([a-z0-9-]+)\.[a-z]{2,4}/\S*""", RegexOption.IGNORE_CASE)
-
-    fun hasSuspiciousLink(body: String, address: String = ""): Boolean {
-        val sender = address.uppercase().filter { it.isLetterOrDigit() }
-        var rest = TRUSTED_LINK.replace(body, " ")
-        if (sender.isNotEmpty()) rest = ANY_LINK.replace(rest) { m ->
-            val label = m.groupValues[1].uppercase().replace("-", "")
-            if (label.length >= 4 && sender.contains(label)) " " else m.value
-        }
-        return SHORTENER.containsMatchIn(rest) || SHORT_LINK.containsMatchIn(rest)
-    }
 
     // A real account/card tail: exactly 4 digits anchored to a mask (XX5997, ****9065)
     // or an explicit a/c|account|card keyword. Avoids grabbing stray 3-digit numbers.
@@ -387,35 +252,24 @@ object Parser {
     private val ATM_MACHINE = Regex("""\batm\b""", RegexOption.IGNORE_CASE)
     private val MICRO_ATM = Regex("""\b(?:micro\s*atm|aeps)\b""", RegexOption.IGNORE_CASE)
     private val AC_KEYWORD = Regex("""\b(a/?c|acct|account)\b""", RegexOption.IGNORE_CASE)
-    private val DATE = Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b""")
+    internal val DATE = Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b""")
     private val DATE_ISO = Regex("""\b(20\d{2})-(\d{1,2})-(\d{1,2})\b""")
-    private val CP = Regex(
+    internal val CP = Regex(
         """\b(?:to|from|by|at)\s+(?:VPA\s+)?(?:M/S\.?\s*)?([\w.\-]+@[\w.\-]+|[A-Za-z][A-Za-z0-9 .&'\-*]{1,40}?)(?=\s*\(|\s+(?:on|upi|ref|refno|via|of|rs|inr)\b|[.,;]|$)""",
         RegexOption.IGNORE_CASE,
     )
     // Fallback merchant: NAME right after the amount, e.g. "INR2100.76 TOIT BREWPUB."
     private val MERCHANT_AFTER = Regex("""(?:Rs\.?|INR|₹)\s*:?\s*[\d,]+(?:\.\d{1,2})?\s+(?:to\s+|at\s+)?([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\s+(?:on|upi|ref|via|avbl|available|bal)\b|[.,;]|$)""", RegexOption.IGNORE_CASE)
 
-    // Promotional / instructional phrases that must never be treated as a payee.
-    private val CP_JUNK = Regex(
-        """^(register|continue|enjoy|enjoying|setup|set|click|share|download|restart|your|is|""" +
-            """was|will|now|pay|visit|call|the|update|info|dear|team|please|to|thank|get|go|use|""" +
-            """tap|view|check|received|debited|credited|payment|paid|spent|sent|txn|transaction|""" +
-            """amount|rs|inr|bal|balance|avl|available|successful|successfully|a/c|acct|account|""" +
-            """report|block|dispute|verify|helpline|sms|transfer|transferred|a year|a month|year|""" +
-            """month|months|annual|debit|debited|vide|clearing|has|have|we|hi|dear|avoid|mob bk|mob|ref|charges)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-
     // Union Bank style: "... by Mob Bk ref no 1896..., Fvg: RAHUL S Avl Bal ..." names the payee after Fvg.
-    private val FVG_PAYEE = Regex("""\b(?:fvg|favou?ring)\s*:?\s*([A-Za-z][A-Za-z .]{1,30}?)(?=\s+(?:avl|bal|not|ref|on)\b|[.,;]|$)""", RegexOption.IGNORE_CASE)
+    internal val FVG_PAYEE = Regex("""\b(?:fvg|favou?ring)\s*:?\s*([A-Za-z][A-Za-z .]{1,30}?)(?=\s+(?:avl|bal|not|ref|on)\b|[.,;]|$)""", RegexOption.IGNORE_CASE)
 
     // ICICI account alerts name the payee between a semicolon and "credited": "...on 11-Oct-26; Akshay Medical credited."
-    private val SEMI_PAYEE = Regex("""[;:]\s*([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)\s+credited\b""", RegexOption.IGNORE_CASE)
+    internal val SEMI_PAYEE = Regex("""[;:]\s*([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)\s+credited\b""", RegexOption.IGNORE_CASE)
     // Bill-desk style narration: "InfoBIL*INFT*FJ27" is a bill paid through BillDesk.
-    private val BILLDESK = Regex("""\b(?:infobil|billdesk|billdk)\b""", RegexOption.IGNORE_CASE)
+    internal val BILLDESK = Regex("""\b(?:infobil|billdesk|billdk)\b""", RegexOption.IGNORE_CASE)
     // A date is never a payee ("on 11-Oct-26").
-    private val DATE_LIKE = Regex("""^(?:on\s+)?\d{1,2}[-/ ][A-Za-z0-9]{2,9}[-/ ]\d{2,4}$""", RegexOption.IGNORE_CASE)
+    internal val DATE_LIKE = Regex("""^(?:on\s+)?\d{1,2}[-/ ][A-Za-z0-9]{2,9}[-/ ]\d{2,4}$""", RegexOption.IGNORE_CASE)
 
     // ACH / NACH mandate debits name the biller after "ACH D-" or "ACH/".
     // An auto-debit names who it went to after "towards", then its mandate number: "deducted from HDFC Bank A/C No 5997
@@ -423,10 +277,10 @@ object Parser {
     private val CODE_SLASH_NAME = Regex("""\b(?:[Rr][Ee][Ff]\s*:?|[Ff][Rr][Oo][Mm])\s*[A-Z]{3,}[A-Z0-9]{6,}/([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\.\s|\.$|\.[A-Z]|\s+(?:avl|aval|charges)\b|$)""")
     private val DEPOSIT_FROM = Regex("""\b(?:deposit|credit)\s+by\s+transfer\s+from\s+([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\.\s|\.$|\s+avl\b|$)""", RegexOption.IGNORE_CASE)
     private val AFTER_DATE_SHOP = Regex("""\bon\s+\d{1,2}[-/ ](?:[A-Za-z]{3}|\d{1,2})[-/ ]\d{2,4}\s+(?:at|on)\s+([A-Za-z][A-Za-z0-9 .&'\-*]{1,40}?)(?=\s*\.(?:\s|$)|\s*,|\s+(?:avl|available|if|ref)\b|$)""", RegexOption.IGNORE_CASE)
-    private val TOWARDS_PAYEE = Regex("""\btowards\s+([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\s*(?:umrn|mandate|ref|on\s+\d|for\s+(?:umrn|mandate|loan))\b|\s*[.,;:]|$)""", RegexOption.IGNORE_CASE)
-    private val ACH_PAYEE = Regex("""ACH[ /]?D?[-/ ]+([A-Za-z][A-Za-z .&]{2,40}?)[-/]""", RegexOption.IGNORE_CASE)
+    internal val TOWARDS_PAYEE = Regex("""\btowards\s+([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\s*(?:umrn|mandate|ref|on\s+\d|for\s+(?:umrn|mandate|loan))\b|\s*[.,;:]|$)""", RegexOption.IGNORE_CASE)
+    internal val ACH_PAYEE = Regex("""ACH[ /]?D?[-/ ]+([A-Za-z][A-Za-z .&]{2,40}?)[-/]""", RegexOption.IGNORE_CASE)
     // NEFT/IMPS/RTGS strings name the sender after the bank code: "NEFT Cr-BOFA0CN6215-ACME TECHNOLOGIES PVT LTD-…".
-    private val NEFT_SENDER = Regex("""(?:NEFT|IMPS|RTGS)[^-]{0,12}[-:]\s*[A-Za-z0-9]{6,}\s*[-]\s*([A-Za-z][A-Za-z .&]{2,40}?)\s*[-]""", RegexOption.IGNORE_CASE)
+    internal val NEFT_SENDER = Regex("""(?:NEFT|IMPS|RTGS)[^-]{0,12}[-:]\s*[A-Za-z0-9]{6,}\s*[-]\s*([A-Za-z][A-Za-z .&]{2,40}?)\s*[-]""", RegexOption.IGNORE_CASE)
 
     // A loan EMI debit notice (NACH / ACH / e-mandate / installment). Captured as a real
     // monthly expense even though it reads like a reminder; de-duplicated to once a month.
@@ -437,8 +291,8 @@ object Parser {
     )
     // "Your Loan A/c *0126 Credited for Rs:72894.00 ... by BRANCH": the bank took the EMI from your own
     // account and the loan account received it. That is an EMI paid (money out), never money in.
-    private val LOAN_CREDIT = Regex("""loan\s*a/?c.{0,40}\b(credited|credit)\b""", RegexOption.IGNORE_CASE)
-    private val LOAN_AC = Regex("""loan\s*a(?:/c|c{1,2}(?:ount)?)(?:\s*(?:no|number|num)\.?)?\s*:?\s*(?:\d{0,4}[xX*#]+)?\s*\d*?(\d{3,4})\b""", RegexOption.IGNORE_CASE)
+    internal val LOAN_CREDIT = Regex("""loan\s*a/?c.{0,40}\b(credited|credit)\b""", RegexOption.IGNORE_CASE)
+    internal val LOAN_AC = Regex("""loan\s*a(?:/c|c{1,2}(?:ount)?)(?:\s*(?:no|number|num)\.?)?\s*:?\s*(?:\d{0,4}[xX*#]+)?\s*\d*?(\d{3,4})\b""", RegexOption.IGNORE_CASE)
 
     // Canonical merchant names, so "ZOMATO LTD" / "Zomato Media Pvt Ltd" group as one payee.
     private val MERCHANT_MAP: List<Pair<Regex, String>> = listOf(
@@ -446,7 +300,8 @@ object Parser {
         Regex("""\bjio\b""", RegexOption.IGNORE_CASE) to "Jio",
         Regex("""zomato""", RegexOption.IGNORE_CASE) to "Zomato",
         Regex("""instamart""", RegexOption.IGNORE_CASE) to "Swiggy Instamart",
-        Regex("""swiggy|bundl""", RegexOption.IGNORE_CASE) to "Swiggy",
+        // Swiggy's company is Bundl Technologies; "bundle" is not Swiggy.
+        Regex("""swiggy|\bbundl\b""", RegexOption.IGNORE_CASE) to "Swiggy",
         Regex("""blinkit|grofers|blink\s*commerce""", RegexOption.IGNORE_CASE) to "Blinkit",
         Regex("""zepto""", RegexOption.IGNORE_CASE) to "Zepto",
         Regex("""bigbasket|big ?basket|bbnow|innovative retail""", RegexOption.IGNORE_CASE) to "BigBasket",
@@ -482,9 +337,9 @@ object Parser {
     // Canonical names, used to collapse duplicate biller confirmation SMS.
     val CANON_NAMES: Set<String> = MERCHANT_MAP.map { it.second }.toSet()
 
-    private val WS = Regex("""\s+""")
+    internal val WS = Regex("""\s+""")
 
-    private val IST: TimeZone = TimeZone.getTimeZone("Asia/Kolkata")
+    internal val IST: TimeZone = TimeZone.getTimeZone("Asia/Kolkata")
 
     /** Added to a reference-based ID when the money came in ("ref-629112345678-cr"). */
     const val CREDIT_ID_SUFFIX = "-cr"
@@ -596,7 +451,7 @@ object Parser {
     // "Service charges for A/c no. XX7865 for May 24: … Total: INR 1103.54": the bank listing the charges it took.
     // One payment of the total, named for what it is (the separate figures inside are parts of it, never income).
     private val SERVICE_NOTICE = Regex("""(?i)^\s*service\s+charges?\s+for\s+a/?c""")
-    private val TOTAL_AMT = Regex("""(?i)\btotal\s*:?\s*(?:inr|rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)""")
+    private val TOTAL_AMT = Regex("""(?i)\btotal\s*:?\s*(?:inr|rs\.?|₹)\s*($NUM)""")
     // Fees a bank or card takes, named plainly so they stand out: "Dr Card Charges ANNUAL" is a card's annual fee.
     private val CHARGE_NAMES = listOf(
         Regex("""(?i)\b(?:dr|debit)\s+card\s+charges?\b|\bannual\s+maintenance\s+charges?\b[^.]{0,40}\bdebit\s+card\b""") to "Debit card charges",
@@ -611,7 +466,7 @@ object Parser {
     )
 
     // Airtel Payments Bank: "Your transaction of amount 2000.0 against AEPS Cash Withdrawal … is successful" (no "Rs").
-    private val AEPS_AMOUNT = Regex("""(?i)\btransaction\s+of\s+amount\s+([\d,]+(?:\.\d{1,2})?)\s+against\s+(AEPS\s+cash\s+withdrawal)""")
+    private val AEPS_AMOUNT = Regex("""(?i)\btransaction\s+of\s+amount\s+($NUM)\s+against\s+(AEPS\s+cash\s+withdrawal)""")
 
     fun parseSms(body: String, receivedMs: Long?, source: String): Txn? {
         val text = normalize(body).let { t -> AEPS_AMOUNT.replace(t) { m -> "Rs " + m.groupValues[1] + " debited for " + m.groupValues[2] } }
@@ -765,196 +620,8 @@ object Parser {
     fun accountFor(body: String, source: String, direction: Dir): String =
         accountOf(WS.replace(body, " ").trim(), source, direction)
 
-    // ---- UPI AutoPay / mandates ----
-    private val M_WORD = Regex("""\b(upi[- ]?(?:auto ?pay|mandate)|auto ?pay|e-?mandate|mandate)\b""", RegexOption.IGNORE_CASE)
-    private val M_END = Regex("""\b(revok(?:ed|e)|cancel+ed|deleted|removed|expired|terminated|declined|rejected|failed|unsuccessful|closed)\b""", RegexOption.IGNORE_CASE)
-    private val M_PAUSE = Regex("""\bpaus(?:ed|e)\b""", RegexOption.IGNORE_CASE)
-    private val M_NEW = Regex("""\b(created|registered|activated|approved|set ?up|successfully|resumed|modified|accepted)\b""", RegexOption.IGNORE_CASE)
-    private val M_SCHED = Regex("""\b(scheduled|will be debited|pre-?debit|upcoming)\b""", RegexOption.IGNORE_CASE)
-    private val M_OTP = Regex("""\b(otp|one[- ]time password|offer|cashback|click|apply now)\b""", RegexOption.IGNORE_CASE)
-    private val M_NAME = listOf(
-        Regex("""towards\s+(.+?)\s*(?:auto ?pay\b|from\b|for\b|of\b|\.|,|$)""", RegexOption.IGNORE_CASE),
-        Regex("""auto ?pay\s+for\s+(.+?)\s+(?:debit|of|is|has|for|from)\b""", RegexOption.IGNORE_CASE),
-        Regex("""mandate\s+(?:on|for|with|to|towards)\s+(.+?)\s+(?:for|of|from|is|has|worth|rs|inr|₹)\b""", RegexOption.IGNORE_CASE),
-        Regex("""merchant\s*(?:name)?\s*[:\-]\s*(.+?)(?:\.|,|\s{2}|$)""", RegexOption.IGNORE_CASE),
-    )
-    private val M_ON = Regex("""\bon\s*\.?\s*(\d{1,2})[-/](\d{1,2})[-/](\d{2}|\d{4})\b""", RegexOption.IGNORE_CASE)
-
-    fun parseMandate(body: String, receivedMs: Long?, source: String): Mandate? {
-        val text = WS.replace(body, " ").trim()
-        if (text.isEmpty() || !M_WORD.containsMatchIn(text) || M_OTP.containsMatchIn(text)) return null
-        val status = when {
-            M_END.containsMatchIn(text) -> "ended"
-            M_PAUSE.containsMatchIn(text) -> "paused"
-            M_SCHED.containsMatchIn(text) -> "scheduled"
-            M_NEW.containsMatchIn(text) -> "active"
-            else -> return null
-        }
-        var name: String? = null
-        for (r in M_NAME) {
-            val g = r.find(text)?.groupValues?.get(1)?.replace("<", "")?.replace(">", "")?.trim(' ', '.', ',', ':', '-') ?: continue
-            if (g.length in 2..90 && !g.equals("upi", true)) { name = g; break }
-        }
-        name ?: return null
-        val merchant = if (name == name.uppercase()) titleCase(name) else name
-        val amount = AMOUNT.find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-        val next = if (status == "scheduled") M_ON.find(text)?.let { m ->
-            try {
-                val dd = m.groupValues[1].toInt(); val mm = m.groupValues[2].toInt()
-                var yy = m.groupValues[3].toInt(); if (yy < 100) yy += 2000
-                val cal = GregorianCalendar(IST); cal.isLenient = false; cal.clear(); cal.set(yy, mm - 1, dd)
-                fmt(cal.timeInMillis)
-            } catch (_: Exception) { null }
-        } else null
-        val ms = receivedMs ?: System.currentTimeMillis()
-        val account = accountOf(text, source, Dir.DEBIT)
-        return Mandate(merchant.lowercase().replace(Regex("[^a-z0-9]"), ""), merchant, amount, account, if (status == "scheduled" && next == null) "active" else status, next, ms, ms, text, source)
-    }
-
-    // "EMI of Rs.10,000 ... has been debited ... Next EMI of Rs.10,000 will be debited on 05-11-26": the payment is read
-    // by parseSms, and the line about the next one is a reminder for the Dues page.
-    private val NEXT_EMI = Regex("""\bnext\s+(?:emi|instal?ment)\b(?:[^.]|\.(?=\d)|(?<=rs)\.)*""", RegexOption.IGNORE_CASE)
-
-    /** The reminder in a completed payment's "Next EMI ... will be debited on ..." line, if it has one. */
-    fun nextReminder(body: String, receivedMs: Long?, source: String): Reminder? {
-        val text = WS.replace(body, " ").trim()
-        val next = NEXT_EMI.find(text)?.value ?: return null
-        val loan = LOAN_AC.find(text)?.value?.let { " for $it" } ?: ""
-        val r = parseReminder("$next$loan.", receivedMs, source) ?: return null
-        return r.copy(raw = text)
-    }
-
-    // Parse a bill / payment reminder (a "due" or "will be debited" notice) into a Reminder.
-    // Called by Ingest only when parseSms returned null, so a completed payment is never a reminder.
-    fun parseReminder(body: String, receivedMs: Long?, source: String): Reminder? {
-        // "Total amount due: INR Dr. 13028.96": the "Dr." between the currency and the figure is a label, not text.
-        val text = Regex("""(?i)\b(INR|Rs\.?|₹)\s*Dr\.?\s*(?=\d)""").replace(WS.replace(body, " ").trim(), "$1 ")
-        if (text.isEmpty() || NOT_REMINDER.containsMatchIn(text)) return null
-        // Must read like an upcoming / due payment.
-        if (!FUTURE_DEBIT.containsMatchIn(text) && !DUES_NOTICE.containsMatchIn(text)) return null
-        // A statement with nothing to pay ("Total Amt Due: Rs.0.00 ... No payment is required").
-        if (NOTHING_DUE.containsMatchIn(text)) return null
-
-        val amounts = AMOUNT.findAll(text).toList()
-        if (amounts.isEmpty()) return null
-        val loanNo = LOAN_AC.find(text)?.groupValues?.get(1)
-        // The bill amount: the first figure that isn't a balance / limit / min-due.
-        val billAmt = amounts.firstOrNull { m ->
-            !REM_SKIP_AMT.containsMatchIn(text.substring(0, m.range.first))
-        } ?: (if (loanNo != null) return null else amounts.first())
-        val amount = valueOf(billAmt, text)?.takeIf { it > 0.0 } ?: return null
-        val minAmount = MIN_AMT.find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-        val dueDate = parseDueDate(text) ?: parseDate(text, receivedMs)
-        val recurring = RECURRING.containsMatchIn(text)
-
-        var cp = canonicalMerchant(text)
-            ?: ACH_PAYEE.find(text)?.groupValues?.get(1)?.let { titleCase(it.trim()) }
-            ?: CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
-        // A message about a loan names the loan, never a savings account of yours.
-        if (loanNo != null) {
-            val bk = accountOf(text, source, Dir.DEBIT).substringBefore(' ').takeIf { it.isNotBlank() && !it.all { c -> c.isDigit() } } ?: bankInText(text)
-            cp = (if (bk.isNotEmpty()) "$bk " else "") + "Loan $loanNo"
-        }
-        val account = if (loanNo != null) accountOf(text, source, Dir.DEBIT).substringBefore(' ') else accountOf(text, source, Dir.DEBIT)
-        val ref = REF.find(text)?.groupValues?.get(1)
-        val id = if (ref != null) "rem-$ref" else "rem-" + hash("$dueDate|$amount|$text")
-        return Reminder(id, dueDate, amount, minAmount, cp, account, recurring, text, source)
-    }
-
-    // The date following a "due on / due by / payable by / last date" keyword — numeric
-    // (02/11/26) or named-month (02 Nov 26). Null if none found.
-    // "Total Amt Due Rs 119; … Payable by 10/08/2024": the first "due" has no date after it, so every one is tried.
-    private fun parseDueDate(text: String): String? =
-        DUE_KW.findAll(text).firstNotNullOfOrNull { dueDateAfter(text, it) }
-
-    private fun dueDateAfter(text: String, kw: MatchResult): String? {
-        val after = text.substring((kw.range.last + 1).coerceAtMost(text.length)).take(32)
-        DATE.find(after)?.let { m ->
-            return try {
-                val dd = m.groupValues[1].toInt(); val mm = m.groupValues[2].toInt()
-                var yy = m.groupValues[3].toInt(); if (yy < 100) yy += 2000
-                val cal = GregorianCalendar(IST); cal.isLenient = false; cal.clear(); cal.set(yy, mm - 1, dd)
-                fmt(cal.timeInMillis)
-            } catch (_: Exception) { null }
-        }
-        DATE_NAMED.find(after)?.let { m ->
-            val mm = MONTHS[m.groupValues[2].lowercase().take(3)] ?: return null
-            val dd = m.groupValues[1].toInt()
-            var yy = m.groupValues[3].toIntOrNull() ?: fmt(System.currentTimeMillis()).substring(0, 4).toInt()
-            if (yy < 100) yy += 2000
-            return try {
-                val cal = GregorianCalendar(IST); cal.isLenient = false; cal.clear(); cal.set(yy, mm - 1, dd)
-                fmt(cal.timeInMillis)
-            } catch (_: Exception) { null }
-        }
-        return null
-    }
-
-    // Balance-only alerts ("Available Bal in HDFC Bank A/c XX5997 ... is INR 77,617.50").
-    // Returns (account label, balance, received ms) or null if this isn't a balance message.
-    private val BAL_WORD = Regex("""\b(avail(?:able)?\.?\s*bal(?:ance)?|a/?c\s*bal(?:ance)?|current\s*balance|bal(?:ance)?\s*(?:is|:))""", RegexOption.IGNORE_CASE)
-    private val BAL_AMT = Regex("""bal(?:ance)?.{0,90}?(?:Rs\.?|INR|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
-    private val TXN_WORD = Regex("""\b(debited|credited|spent|withdrawn|paid|sent|received|purchase|txn|transaction)\b""", RegexOption.IGNORE_CASE)
-
-    private val TXN_BAL = Regex("""(?:avl|avail(?:able)?|current|curr|closing)\.?\s*bal(?:ance)?\.?\s*(?:is|:|-)?\s*(?:Rs\.?|INR|₹)?\s*:?\s*([\d,]+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
-
-    // "Avl Bal Rs 32,855.00" tail on a debit/credit alert (for banks with no daily balance SMS).
-    fun balanceFromTxn(body: String): Double? =
-        TXN_BAL.find(body.replace("\n", " "))?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-
-    private val TXN_LIMIT = Regex("""(?:avl|avbl|available)\.?\s*(?:cr(?:edit)?\.?\s*)?(?:lmt|limit)\.?\s*(?:is|:|-)?\s*(?:Rs\.?|INR|₹)?\s*:?\s*([\d,]+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
-
-    // "Avl Lmt Rs 1,20,000" on a credit-card alert.
-    fun limitFromTxn(body: String): Double? =
-        TXN_LIMIT.find(body.replace("\n", " "))?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-
-    private val CARD_DIGITS = Regex("""(?:card|ending(?:\s*with)?)\s*(?:no\.?\s*)?[\dXx*]*?(\d{4})\b""", RegexOption.IGNORE_CASE)
-    private val CARD_TOTAL_LIMIT = Regex("""credit\s*limit.{0,80}?changed\s+from\s+(?:INR|Rs\.?|₹)?\s*[\d,]+(?:\.\d+)?\s+to\s+(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)""", RegexOption.IGNORE_CASE)
-
-    // Any bank SMS (payment received, limit change, enquiry reply...) that states a card's limit.
-    // Returns (account label, amount, isTotalLimit). Available limit beats total limit in the UI.
-    fun cardLimit(body: String, source: String): Triple<String, Double, Boolean>? {
-        val text = body.replace("\n", " ")
-        val avail = TXN_LIMIT.find(text)?.groupValues?.get(1)
-        val total = if (avail == null) CARD_TOTAL_LIMIT.find(text)?.groupValues?.get(1) else null
-        val amt = (avail ?: total)?.replace(",", "")?.toDoubleOrNull() ?: return null
-        val last4 = CARD_DIGITS.find(text)?.groupValues?.get(1) ?: return null
-        var bank = bankInText(text)
-        if (bank == "YESBANK") bank = "YES"
-        if (bank.isEmpty()) {
-            val src = source.uppercase()
-            bank = SENDER_CODES.firstOrNull { codeHit(src, it.first) }?.second ?: ""
-        }
-        if (bank.isEmpty()) return null
-        return Triple("$bank CC $last4", amt, avail == null)
-    }
-
-    // A message about a LOAN account ("Your Loan A/c *0126 Credited ... Avl Bal Rs:32855"): its balance is what is
-    // left of the loan, not money in any account of yours, so it must never become an account balance.
-    fun isLoanAccountText(body: String): Boolean {
-        val t = body.replace("\n", " ")
-        return LOAN_CREDIT.containsMatchIn(t) || LOAN_AC.containsMatchIn(t)
-    }
-
-    fun parseBalance(body: String, receivedMs: Long?, source: String): Triple<String, Double, Long>? {
-        val text = body.replace("\n", " ").trim()
-        if (isLoanAccountText(text) || TELECOM_ALERT.containsMatchIn(text)) return null
-        if (!BAL_WORD.containsMatchIn(text) || TXN_WORD.containsMatchIn(text)) return null
-        val amt = BAL_AMT.find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull() ?: return null
-        val acct = accountOf(text, source, null)
-        if (acct.isEmpty()) return null
-        return Triple(acct, amt, receivedMs ?: 0L)
-    }
-
-    // Mobile / broadband usage alerts (voice, data, plan, recharge balance) are not a bank balance.
-    private val TELECOM_ALERT = Regex(
-        """\b(voice call|data (?:used|balance|left|pack)|daily data|sms pack|plan (?:validity|expires?)|""" +
-            """validity|talktime|main balance|recharge (?:now|pack))\b""",
-        RegexOption.IGNORE_CASE,
-    )
-
     // Best-effort account label, e.g. "HDFC 5997" or "HDFC CC 1291".
-    private fun accountOf(rawText: String, source: String, direction: Dir?): String {
+    internal fun accountOf(rawText: String, source: String, direction: Dir?): String {
         // "Do not share your card details" is the bank's warning: it says nothing about which account paid.
         val text = REF_NOISE.replace(PHONE_NOISE.replace(SAFETY_LINE.replace(rawText, " "), " "), " ")
         // The sender id names the bank first; only when it doesn't, the message text does.
@@ -1006,7 +673,7 @@ object Parser {
         }
     }
 
-    private fun canonicalMerchant(text: String): String? {
+    internal fun canonicalMerchant(text: String): String? {
         val t = withoutPaymentsBank(text)
         return MERCHANT_MAP.firstOrNull { it.first.containsMatchIn(t) }?.second
     }
@@ -1016,74 +683,7 @@ object Parser {
     private val PAYMENTS_BANK = Regex("""\b(?:airtel|jio|paytm|fino|nsdl|india\s+post)\s+payments?\s+bank\b""", RegexOption.IGNORE_CASE)
     fun withoutPaymentsBank(text: String): String = PAYMENTS_BANK.replace(text, " ")
 
-    private val SALUTATION = Regex("""^(m/?s|mr|mrs|ms|dr|shri|smt|sri)\.?\s+""", RegexOption.IGNORE_CASE)
-
-    private val UPI_REF_ONLY = Regex("""(?i)^(?:upi|imps|neft)[-/ ]?[\w-]*\d{6,}$""")
-    private val NOT_A_PAYEE = setOf("cr", "dr", "upi", "imps", "neft", "rtgs", "you", "your", "us", "me", "self", "user")
-    // "towards NACH-DR-BAJAJ FINANCE LTD" -> "BAJAJ FINANCE LTD": how it was paid, not who.
-    private val CP_LEAD = Regex("""^(?:(?:towards|for)\s+)?(?:(?:NACH|ACH)[- ]?(?:DR|D)?[- /]+)?(?:(?:POS|UPI|IMPS|NEFT|RTGS)(?:\s+(?:from|to|txn at|at))?\s+(?=[A-Za-z]))?""", RegexOption.IGNORE_CASE)
-
-    private fun cleanCp(raw: String?): String? {
-        val s = (raw?.trim()?.trim('.', ',', ';', ':')?.trim() ?: return null).replace(SALUTATION, "").replace(CP_LEAD, "").trim()
-            // "To The Belgian Waffle Co": a capitalised "The" starts a shop's name; keep the name, drop the article.
-            .replace(Regex("""^The\s+(?=[A-Z])"""), "").trim()
-            // "GOOGLE *Bigo": a card network's marker between the gateway and the shop.
-            .replace(Regex("""\s*\*\s*"""), " ").trim()
-        if (s.length < 2) return null
-        if (s.startsWith("through ", ignoreCase = true)) return null     // "through By Transfer", "through BULK POSTING": how, not who
-        if (s.lowercase() in NOT_A_PAYEE || UPI_REF_ONLY.matches(s)) return null
-        if (DATE_LIKE.matches(s) || s.matches(Regex("""(?i)^on\s+\d.*"""))) return null
-        if (CP_JUNK.containsMatchIn(s)) return null
-        // "mobile XXXXXXX288", "a/c XXXX1234": a masked number, not a name.
-        if (Regex("""(?i)\b(?:mobile|a/?c|account|card)\b.*[x*]{3,}""").containsMatchIn(s) || Regex("""[Xx*]{4,}\d""").containsMatchIn(s)) return null
-        // A bank/account/card string (bank name plus digits) is your own account, not a payee.
-        if (BANK.containsMatchIn(s) && s.any { it.isDigit() }) return null
-        return s
-    }
-
-    private val SUG_JUNK = setOf("rs", "inr", "upi", "call", "sms", "block", "acct", "acc", "account", "bank", "avl", "bal", "available",
-        "balance", "debited", "credited", "dispute", "not", "you", "your", "info", "ref", "refund", "dear", "customer", "card", "txn",
-        "transaction", "payment", "paid", "sent", "received", "transfer", "thru", "through", "via", "vide", "the", "for", "from", "with",
-        "and", "total", "limit", "lmt", "convert", "missed", "know", "more", "emi", "conversion", "mob", "bk", "dont", "share", "pin", "cvv",
-        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "xx", "to", "on", "at", "by", "umrn", "mandate", "alert")
-    private val CAP_SEQ = Regex("""\b([A-Z][A-Za-z]{2,}(?: [A-Z][A-Za-z]{2,}){0,3})\b""")
-    private val CAMEL = Regex("""\b([a-z]+[A-Z][A-Za-z]+)\b""")
-    private val VPA = Regex("""\b([A-Za-z][\w.\-]{2,})@[A-Za-z][\w.\-]*\b""")
-
-    // Names that could be the payee, read out of the SMS, best guesses first. Offered when a title looks wrong.
-    fun suggestTitles(body: String, current: String?): List<String> {
-        val text = WS.replace(body, " ").trim()
-        val found = ArrayList<String>()
-        fun add(raw: String?) {
-            var s = cleanCp(raw) ?: return
-            s = s.split("*").first().trim()
-            if (s.length < 3 || DATE_LIKE.matches(s)) return
-            // "HDFC LTD UMRN": drop the filler words at the end and keep the name before them.
-            val words = s.split(" ").filter { it.isNotBlank() }.dropLastWhile { it.lowercase().trim(':', '.', ',') in SUG_JUNK }
-            if (words.isEmpty() || words.any { it.lowercase() in SUG_JUNK } || BANK.matches(s)) return
-            s = words.joinToString(" ")
-            if (s == s.uppercase() && s.any { it.isLetter() }) s = titleCase(s)
-            if (found.none { it.equals(s, ignoreCase = true) } && !s.equals(current?.trim(), ignoreCase = true)) found.add(s)
-        }
-        if (BILLDESK.containsMatchIn(text)) add("BillDesk")
-        SEMI_PAYEE.find(text)?.let { add(it.groupValues[1]) }
-        FVG_PAYEE.find(text)?.let { add(it.groupValues[1]) }
-        ACH_PAYEE.find(text)?.let { add(it.groupValues[1]) }
-        TOWARDS_PAYEE.find(text)?.let { add(it.groupValues[1]) }
-        NEFT_SENDER.find(text)?.let { add(it.groupValues[1]) }
-        CP.findAll(text).forEach { add(it.groupValues[1]) }
-        VPA.findAll(text).forEach { add(it.groupValues[1]) }
-        CAP_SEQ.findAll(text).forEach { add(it.groupValues[1]) }
-        CAMEL.findAll(text).forEach { add(it.groupValues[1]) }
-        return found.take(6)
-    }
-
-    private fun titleCase(s: String): String =
-        s.lowercase().split(" ").joinToString(" ") { w ->
-            if (w.isEmpty()) w else w.replaceFirstChar { it.uppercase() }
-        }
-
-    private val DATE_MON = Regex("""\b(\d{1,2})[-/ ]?([A-Za-z]{3})[a-z]*[-/ ]?(\d{2}|\d{4})\b""")
+    private val DATE_MON = Regex("""\b(\d{1,2})[-/ ]?([A-Za-z]{3})[A-Za-z]*[-/ ]?(\d{2}|\d{4})\b""")
 
     // The earliest date written in the message, as numbers (14-03-26) or with a month name (11-Mar-26, 12Mar26).
     private fun firstDate(text: String): Triple<Int, Int, Int>? {
@@ -1107,7 +707,7 @@ object Parser {
         return if (parsed.take(7) > arrived.take(7)) arrived else parsed
     }
 
-    private fun parseDate(text: String, receivedMs: Long?): String {
+    internal fun parseDate(text: String, receivedMs: Long?): String {
         val m = firstDate(text)
         if (m != null) {
             val dd = m.first
@@ -1120,7 +720,7 @@ object Parser {
                 cal.clear()
                 cal.set(yy, mm - 1, dd)
                 return fmt(cal.timeInMillis)
-            } catch (_: Exception) {
+            } catch (_: IllegalArgumentException) {
                 // invalid date, fall through to received time
             }
         }
@@ -1128,14 +728,14 @@ object Parser {
         return fmt(base)
     }
 
-    private fun fmt(ms: Long): String {
+    internal fun fmt(ms: Long): String {
         val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         f.timeZone = IST
         return f.format(Date(ms))
     }
 
     // Non-cryptographic 32-bit string hash (cyrb53-style) to dedupe SMS without a ref.
-    private fun hash(s: String): String {
+    internal fun hash(s: String): String {
         var h1 = 0xdeadbeef.toInt()
         var h2 = 0x41c6ce57
         for (ch in s) {

@@ -556,7 +556,7 @@ object Storage {
     private fun loansFromNotices(context: Context, rows: List<Row>): Map<String, AccountBook.Stat> {
         val have = rows.mapNotNull { it.counterparty }.toSet()
         return readReminderMap(context).values
-            .filter { r -> r.counterparty != null && r.counterparty !in have && Regex(""".*\bLoan \d{3,4}$""").matches(r.counterparty) }
+            .filter { r -> r.counterparty != null && r.counterparty !in have && LoanLink.isLoanName(r.counterparty) }
             .groupBy { it.counterparty!! }
             .mapValues { e -> val l = e.value.maxByOrNull { it.dueDate }!!; AccountBook.Stat(0, l.dueDate, l.amount, l.raw) }
     }

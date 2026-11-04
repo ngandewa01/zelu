@@ -448,7 +448,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         accounts.filter { typed(it, "card") && !(it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) }
     val cardsShown = cardAccounts.filter { it !in hiddenAccts }
     // Loans: EMI payments named after a loan ("HDFC Loan 529"), plus accounts you marked as a loan.
-    val loanGroups = allRows.filter { it.category == "EMI" && Regex(".*\\bLoan \\d{3,4}$").matches(it.counterparty ?: "") }
+    val loanGroups = allRows.filter { it.category == "EMI" && LoanLink.isLoanName(it.counterparty) }
         .groupBy { it.counterparty!! } +
         accounts.filter { typed(it, "loan") }.associateWith { a -> allRows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
     var moneyTab by remember { mutableStateOf("accounts") }
@@ -633,8 +633,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             // Open loans as cards: the EMI is the one big number. Closed ones fold into a line each underneath.
             val byLatest = loanGroups.entries.sortedByDescending { e -> e.value.maxOf { it.date } }
             fun loanTitle(name: String): Pair<String, String> {
-                val m = Regex("(.*)\\bLoan (\\d{3,4})$").find(name)
-                return if (m == null) niceName(name) to "Loan" else (niceName(m.groupValues[1].trim()) + " loan") to ("•• " + m.groupValues[2])
+                val p = LoanLink.parts(name)
+                return if (p == null) niceName(name) to "Loan" else (niceName(p.first) + " loan") to ("•• " + p.second)
             }
             val openLoans = byLatest.filter { it.key !in closedLoans }
             if (openLoans.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

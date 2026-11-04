@@ -1,6 +1,8 @@
 package com.koolicream.zelu
 
 object Classifier {
+    // "SwiggyInstamart" -> "Swiggy Instamart": the gap between a small letter and a capital, so run-together names read as words.
+    private val CAMEL_GAP = Regex("(?<=[a-z])(?=[A-Z])")
 
     // Category -> keywords, matched against counterparty + SMS text (lowercased).
     // Order matters: earlier entries win.
@@ -267,7 +269,7 @@ object Classifier {
 
     // A plain-language reason for why a transaction got its label — shown in the detail dialog.
     fun explain(counterparty: String?, raw: String, kind: Kind, category: String): String {
-        val hay = ("${counterparty ?: ""} ${EMI_OFFER.replace(Parser.withoutPaymentsBank(raw), " ")}".replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")).lowercase()
+        val hay = ("${counterparty ?: ""} ${EMI_OFFER.replace(Parser.withoutPaymentsBank(raw), " ")}".replace(CAMEL_GAP, " ")).lowercase()
         return when (kind) {
             Kind.INCOME -> "Counted as money in — a credit to your account."
             Kind.REFUND -> "A refund credited back to you."
@@ -398,7 +400,7 @@ object Classifier {
         // words split at each lower->UPPER change, so "hospital", "medical"... are found.
         // The bank the money left from ("Airtel Payments Bank") says nothing about what it paid for.
         val raw = HELPLINE.replace(EMI_OFFER.replace(Parser.withoutPaymentsBank(t.raw), " "), " ")
-        val spaced = ((t.counterparty ?: "") + " " + raw).replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
+        val spaced = ((t.counterparty ?: "") + " " + raw).replace(CAMEL_GAP, " ")
         val hay = ("$cp $raw $spaced").lowercase()
         val joined = hay.replace("*", " ")
         // A bank fee or its tax ("towards Debit Card Annual Maint Chgs", "towards IGST on DC Annual Fee") is a bill.
