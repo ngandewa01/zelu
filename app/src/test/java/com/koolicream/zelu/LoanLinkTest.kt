@@ -17,4 +17,12 @@ class LoanLinkTest {
         org.junit.Assert.assertEquals(listOf("Union Loan 0126"), LoanLink.maybeLoans(r, listOf("Union Loan 0126", "HDFC Loan 448", "Zepto")))
         org.junit.Assert.assertEquals(emptyList<String>(), LoanLink.maybeLoans(r.copy(category = "Shopping"), listOf("Union Loan 0126")))
     }
+
+    @org.junit.Test fun loanNamesSplitIntoBankAndNumber() {
+        org.junit.Assert.assertEquals("HDFC" to "448", LoanLink.parts("HDFC Loan 448"))
+        org.junit.Assert.assertEquals("Union Bank" to "0126", LoanLink.parts("Union Bank Loan 0126"))
+        org.junit.Assert.assertEquals("" to "529", LoanLink.parts("Loan 529"))
+        org.junit.Assert.assertNull(LoanLink.parts("Zepto"))
+        org.junit.Assert.assertNull(LoanLink.parts("HDFC Loan 12345"))
+    }
 }

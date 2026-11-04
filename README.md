@@ -13,8 +13,10 @@ Native Android app written in Kotlin with Jetpack Compose.
 - Reading messages
   - `SmsReader.kt` — reads the SMS inbox.
   - `SmsReceiver.kt` — captures new SMS as they arrive, even when the app is closed.
-  - `Parser.kt` — turns bank/UPI SMS into transactions (amount, debit/credit, date, payee, account, reference),
-    bill reminders, AutoPay mandates and balances.
+  - `Parser.kt` — turns bank/UPI SMS into transactions (amount, debit/credit, date, payee, account, reference).
+    Its other readings are in their own files: `ParserSenders.kt` (which senders and links are trusted),
+    `ParserReminders.kt` (bill reminders), `ParserMandates.kt` (AutoPay mandates), `ParserBalances.kt` (balances and
+    card limits) and `ParserPayees.kt` (cleaning payee names).
   - `Classifier.kt`, `Brands.kt` — income / expense / transfer / refund, and the category.
   - `Ingest.kt` — sender and link checks, parse, classify, store; `rebuild` re-reads everything after a parser change.
   - `Rebuild.kt` — keeps payments whose SMS has left the inbox when everything is read again.
@@ -30,12 +32,15 @@ Native Android app written in Kotlin with Jetpack Compose.
     files earlier versions kept, found in app storage (from an update, or written by a restored backup), is taken into
     the database and kept as `<name>.imported`; backups and undo still use those file names and contents. Payments are
     worked out in three cached stages, each redone only when something it reads changes.
+    `StorageAccounts.kt` (accounts, balances, limits), `StorageDues.kt` (reminders, mandates, the fixed plan) and
+    `StorageMoney.kt` (budgets, splits, lending) hold the rest of Storage's reads and writes.
   - `SafeFile.kt` — atomic saves that keep the previous version, and reads that fall back to it.
   - `Backup.kt`, `BackupCrypto.kt` — password-locked backup files in Downloads/Zelu.
 - Screens
   - `MainActivity.kt` — the activity, app lock, and `ZeluApp`: start-up, onboarding, and the home pages.
-  - `AppState.kt` — the main screen's ViewModel: data read from storage, the pages open over Home (a typed back
-    stack), dialogs and filters, and the actions that change them; where you are is in its saved state.
+  - `AppState.kt` — the main screen's ViewModel: data read from storage, the pages open over Home, dialogs and
+    filters, and the actions that change them; where you are is in its saved state. What its actions decide is in
+    `AppLogic.kt`, and the pages and their back stack in `Page.kt`, so both are tested on the JVM.
   - `MenuDialog.kt`, `MoneyDialogs.kt`, `MessageDialogs.kt`, `SettingsDialogs.kt`, `Dialogs.kt` — dialogs.
   - `LedgerView.kt`, `SpendViews.kt`, `TrendsScreen.kt`, `PayeesView.kt`, `RemindersView.kt`, `CardScreens.kt`,
     `AccountsScreens.kt`, `Onboarding.kt` — pages; `UiKit.kt`, `Visuals.kt` — shared pieces.
@@ -44,7 +49,8 @@ Native Android app written in Kotlin with Jetpack Compose.
 
 ## Tests
 
-`app/src/test` runs on the JVM with every build (parser, classifier, reconcile, the 200-message set). `app/src/androidTest`
+`app/src/test` runs on the JVM with every build (parser and its pattern edge cases, classifier, reconcile, the
+200-message set, and the main screen's decisions in `AppLogicTest`). `app/src/androidTest`
 runs on an emulator (`.github/workflows/device-tests.yml`, on pull requests to main and by hand): the database migration,
 taking in older files, and a screen. Lint runs weekly (`lint.yml`).
 

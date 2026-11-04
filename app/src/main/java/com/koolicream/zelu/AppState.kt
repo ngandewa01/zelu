@@ -141,12 +141,10 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     // Pages opened over Home (a card, a payee, a category), newest last; Back closes the top one. Saved as their routes.
     private var pageRoutes by saved("pages", "")
-    val page: Page? get() = pageRoutes.lines().lastOrNull { it.isNotEmpty() }?.let { Page.of(it) }
-    fun open(p: Page) { pageRoutes = (pageRoutes.lines().filter { it.isNotEmpty() } + p.route).joinToString("\n") }
+    val page: Page? get() = PageStack.top(pageRoutes)
+    fun open(p: Page) { pageRoutes = PageStack.push(pageRoutes, p) }
     fun back(): Boolean {
-        val open = pageRoutes.lines().filter { it.isNotEmpty() }
-        if (open.isEmpty()) return false
-        pageRoutes = open.dropLast(1).joinToString("\n")
+        pageRoutes = PageStack.pop(pageRoutes) ?: return false
         return true
     }
 
@@ -275,8 +273,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     /** Adds or changes one item of the fixed plan (matched by id). */
     fun saveFixedItem(item: FixedItem) {
-        val isNew = fixedPlan.none { it.id == item.id }
-        val next = fixedPlan.filter { it.id != item.id } + item
+        val (next, isNew) = AppLogic.withFixedItem(fixedPlan, item)
         fixedPlan = next
         scope.launch {
             val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
@@ -288,9 +285,9 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     /** Your own tick on a fixed item for a month: paid in cash, from another account, or a payee Zelu can't see. */
     fun toggleFixedPaid(id: String, month: String) {
-        val key = "$id|$month"
-        val on = key !in fixedPaid
-        fixedPaid = if (on) fixedPaid + key else fixedPaid - key
+        val key = AppLogic.fixedPaidKey(id, month)
+        val (next, on) = AppLogic.toggleFixedPaid(fixedPaid, id, month)
+        fixedPaid = next
         scope.launch(Dispatchers.IO) { Storage.setFixedPaid(context, key, on) }
     }
 
@@ -324,8 +321,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     // Two messages for one payment: hide the one that says less (it is the same payment), or keep both (they are two).
     fun hideDuplicate(a: Row, b: Row) {
-        fun info(r: Row) = (if (!r.counterparty.isNullOrBlank()) 1 else 0) + (if (!r.ref.isNullOrBlank()) 1 else 0)
-        val drop = if (info(b) > info(a)) a else b
+        val drop = AppLogic.duplicateToHide(a, b)
         decide(drop.id, Kind.IGNORE, "Duplicate", null, false)
     }
 
@@ -378,9 +374,9 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     /** Saves a split with people: your share keeps the payment's category, each person's share is money lent to them. */
     fun savePeopleSplit(t: Row, yours: Double, shares: List<Pair<String, Double>>, group: String?) {
         scope.launch {
-            val parts = listOf(yours to t.category) + shares.map { (who, amt) -> amt to Storage.PERSON_PART + who }
+            val parts = AppLogic.peopleSplitParts(t.category, yours, shares, Storage.PERSON_PART)
             withContext(Dispatchers.IO) {
-                Storage.setSplit(context, t.id, parts.filter { it.first > 0.004 })
+                Storage.setSplit(context, t.id, parts)
                 Storage.setGroupOfSplit(context, t.id, group)
             }
             refreshRows()
@@ -443,8 +439,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             withContext(Dispatchers.IO) {
                 Storage.setNotCounted(context, r.id, !counted)
                 // Switched off before this mark existed (it was turned into "Ignore"): count it again as spending or income.
-                if (counted && r.kind == Kind.IGNORE && Storage.overrideOf(context, r.id)?.first == Kind.IGNORE.key)
-                    Storage.setOverride(context, r.id, if (r.direction == Dir.DEBIT) Kind.EXPENSE else Kind.INCOME, r.category.takeIf { it != "Ignore" } ?: "Unknown")
+                if (counted) AppLogic.recountAs(r, true, Storage.overrideOf(context, r.id)?.first)
+                    ?.let { (kind, category) -> Storage.setOverride(context, r.id, kind, category) }
             }
             refreshRows()
             undo = context.getString(if (counted) R.string.counted_again else R.string.not_counted_now) to snap
@@ -477,11 +473,10 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             var missed = 0
             var fresh = false
             withContext(Dispatchers.IO) {
-                fresh = full || Storage.dataVersion(context) < Storage.PARSER_VERSION
-                val since = Storage.lastRead(context)
-                val inbox = if (quick && !fresh && since > 0L)
-                    SmsReader.readInboxBetween(context, since - 2L * 86_400_000L, System.currentTimeMillis()).take(depth)
-                else SmsReader.readInbox(context, if (fresh) maxOf(depth, 20_000) else depth)
+                fresh = AppLogic.readsEverything(full, Storage.dataVersion(context), Storage.PARSER_VERSION)
+                val from = AppLogic.quickReadFrom(quick, fresh, Storage.lastRead(context))
+                val inbox = if (from != null) SmsReader.readInboxBetween(context, from, System.currentTimeMillis()).take(depth)
+                else SmsReader.readInbox(context, AppLogic.readDepth(fresh, depth))
                 val firstRun = stage == Stage.SCAN
                 val onProgress: ((Int, Int) -> Unit)? = if (firstRun) ({ done, total -> scanDone = done; scanTotal = total }) else null
                 if (firstRun) { scanDone = 0; scanTotal = inbox.size }
@@ -498,7 +493,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 missedCount = missed
             }
             if (stage == Stage.SCAN) finishFirstRun()
-            if (notify) Toast.makeText(context, if (full) "Read everything again" else if (added == 0) "Nothing new in your messages" else plural(added, "new payment", "new payments") + " found", Toast.LENGTH_LONG).show()
+            if (notify) Toast.makeText(context, AppLogic.readMessage(full, added), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -567,7 +562,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     private fun askSimilar(id: String, shape: String?, kind: Kind?, category: String?, title: String?) {
         if (shape == null) return
-        val others = rows.filter { it.id != id && !it.id.contains('#') && MessageShape.key(it.raw, it.source) == shape }
+        val others = AppLogic.similarTo(rows, id, shape)
         if (others.isEmpty()) {
             // Nothing else yet: remember it quietly for new messages like this one.
             scope.launch(Dispatchers.IO) {
@@ -611,9 +606,10 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             withContext(Dispatchers.IO) {
                 list.forEach { r ->
                     Storage.setOverride(context, r.id, kind, category)
-                    if (remember && kind != Kind.INCOME && kind != Kind.IGNORE) {
-                        if (!r.counterparty.isNullOrBlank()) Storage.setPayeeRule(context, r.counterparty, kind, category)
-                        else MessageShape.key(r.raw, r.source)?.let { Storage.setShapeRule(context, it, kind, category) }
+                    when (val learn = AppLogic.learnFrom(r, kind, remember)) {
+                        is AppLogic.Learn.Payee -> Storage.setPayeeRule(context, learn.name, kind, category)
+                        is AppLogic.Learn.Shape -> Storage.setShapeRule(context, learn.key, kind, category)
+                        null -> {}
                     }
                 }
             }
@@ -623,8 +619,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     }
 
     /** The message shape of a payment that has no payee name of its own, or null. */
-    private fun shapeOf(id: String): String? = rows.firstOrNull { it.id == id }
-        ?.takeIf { it.counterparty.isNullOrBlank() }?.let { MessageShape.key(it.raw, it.source) }
+    private fun shapeOf(id: String): String? = AppLogic.shapeOf(rows, id)
 
     /** Payee name pairs you said are different places; Zelu won't ask about them again. */
     var notSamePairs by mutableStateOf<Set<String>>(emptySet())
@@ -651,8 +646,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     /** A new name for an event: every payment in it, and its budget, follow. */
     fun renameEvent(from: String, to: String) {
-        val name = to.trim()
-        if (name.isEmpty() || name == from) return
+        val name = AppLogic.eventRename(from, to) ?: return
         scope.launch {
             val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
             val ids = Events.byId.filterValues { it == from }.keys
@@ -688,7 +682,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         scope.launch {
             val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
             val inCat = rows.filter { it.category == name }
-            val kind = when { moveTo == "Investment" -> Kind.INVEST; moveTo in IncomeCats.all -> Kind.INCOME; else -> Kind.EXPENSE }
+            val kind = AppLogic.kindForCategory(moveTo, IncomeCats.all)
             withContext(Dispatchers.IO) {
                 inCat.forEach { Storage.setOverride(context, it.id, kind, moveTo) }
                 inCat.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }.distinct()
@@ -782,31 +776,6 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     fun declineAcct(key: String, type: String) = relink("Removed " + AccountBook.displayName(key)) { Storage.declineAccount(context, key, type) }
     fun restoreAcct(key: String) = relink("Brought back " + AccountBook.displayName(key)) { Storage.restoreAccount(context, key) }
 
-}
-
-// A page opened over Home. [route] is how it is kept in the saved state.
-sealed class Page(val route: String) {
-    data class Card(val account: String) : Page("card:$account")
-    data class Payee(val name: String) : Page("payee:$name")
-    /** Money that keeps coming from one place (salary, rent, interest): its months, usual amount and usual day. */
-    data class Income(val name: String) : Page("income:$name")
-    data class Category(val name: String) : Page("category:$name")
-    /** A wedding, a trip: its total, budget, split by category and payments. */
-    data class Event(val name: String) : Page("event:$name")
-    /** The fixed plan: monthly, quarterly and yearly money-outs, and what to set aside for them. */
-    object Fixed : Page("fixed")
-
-    companion object {
-        fun of(route: String): Page? = when {
-            route.startsWith("card:") -> Card(route.removePrefix("card:"))
-            route.startsWith("payee:") -> Payee(route.removePrefix("payee:"))
-            route.startsWith("income:") -> Income(route.removePrefix("income:"))
-            route.startsWith("category:") -> Category(route.removePrefix("category:"))
-            route.startsWith("event:") -> Event(route.removePrefix("event:"))
-            route == "fixed" -> Fixed
-            else -> null
-        }
-    }
 }
 
 // The payments the filters pick out, worked out each time the screen is drawn.
