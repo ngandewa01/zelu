@@ -3,47 +3,26 @@
 package com.koolicream.zelu
 
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.testTag
 
-import androidx.compose.material.icons.rounded.MoveToInbox
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.RealEstateAgent
 import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.People
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.automirrored.rounded.CallSplit
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -55,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,11 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,71 +53,6 @@ import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Calendar
-import java.util.Locale
-
-// A payment's name: the payee in readable case, or, when the message names none, what kind of payment it was
-// (so a row never says its category twice).
-internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank() }?.let { niceName(it) } ?: when {
-    t.kind == Kind.EXPENSE && (t.account.contains(" CC ") || t.account.endsWith(" CC")) -> "Card payment"
-    t.kind == Kind.EXPENSE -> "Payment"
-    t.kind == Kind.INCOME -> "Money in"
-    else -> t.category
-}
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable internal fun TxnRow(t: Row, highlight: Boolean, onClick: (Row) -> Unit) {
-    // Hold a payment to start picking several (see Picking); while picking, a tap ticks or unticks it.
-    val picking = Picking.active
-    val on = picking && Picking.has(t)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Card else androidx.compose.ui.graphics.Color.Transparent)
-        .combinedClickable(onClick = { if (picking) Picking.toggle(t) else onClick(t) }, onLongClick = { Picking.toggle(t) })
-        .padding(vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (picking) PickBox(on) else MerchantTile(t.counterparty ?: t.category, t.category, kind = t.kind)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val at = TxnTime.label(t)
-            // A foreign-currency card spend shows what was actually charged ("USD 25.00").
-            val fx = remember(t.raw) { Parser.foreign(t.raw) }
-            // A part of a split shows a small mark: people for a split with people, a fork for one split into categories.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (t.id.contains('#')) {
-                    val withPeople = t.id.substringBefore('#') in SplitMarks.people
-                    androidx.compose.material3.Icon(if (withPeople) Icons.Rounded.Group else Icons.AutoMirrored.Rounded.CallSplit,
-                        stringResource(if (withPeople) R.string.split_with_people else R.string.split_into_categories),
-                        tint = ZColor.Muted, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                }
-                val whole = SplitMarks.wholeOf(t)
-                val nt = Notes.of(t)
-                MutedText(prettyDate(t.date) + (if (at.isNotEmpty()) ", $at" else "") + " · " + (if (nt != null) "📝 $nt" else if (t.category == "Bank charges") "⚠️ " + subtitleFor(t) else subtitleFor(t)) +
-                    (if (whole != null) " · " + stringResource(R.string.yours_amount, money(t.amount)) else "") +
-                    (if (fx != null) " · " + Fx.label(fx) else ""), 12)
-            }
-        }
-        Spacer(Modifier.width(10.dp))
-        // Your share of a split with people: the row shows the whole payment, your part is in the line under the name.
-        AmountText(SplitMarks.wholeOf(t)?.let { t.copy(paise = it) } ?: t, highlight)
-    }
-}
-
-@Composable internal fun AmountText(t: Row, highlight: Boolean) {
-    when (t.kind) {
-        Kind.TRANSFER -> Text(stringResource(R.string.transfer), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Kind.INVEST -> Text(money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        // Switched off on its page: the amount, struck through. Other ignored rows (duplicates and such) show a dash.
-        Kind.IGNORE -> if (t.id in Analytics.notCounted) Text(money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else Text("—", color = ZColor.Muted, fontSize = 14.sp)
-        Kind.INCOME, Kind.REFUND, Kind.BORROWED ->
-            Text("+" + money(t.amount), color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        else -> Text("−" + money(t.amount),
-            color = if (highlight && t.kind == Kind.EXPENSE) ZColor.Accent else ZColor.Ink,   // spending is normal: not red
-            fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
 
 // ---------- Ledger ----------
 
@@ -183,45 +92,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 
     // Heads up — budgets nearly used or exceeded, and cards running low (current month only).
     // They show as chips on the Home card.
-    val glanceAlerts = ArrayList<Triple<String, Boolean, () -> Unit>>()   // (what, over?, open)
-    val glanceAlertPct = ArrayList<Int>()
-    run {
-        if (f.period == "month" && f.month == Dates.todayMonth()) {
-            // (over?, ratio, icon, title, detail, onClick)
-            data class Alert(val over: Boolean, val ratio: Double, val icon: androidx.compose.ui.graphics.vector.ImageVector,
-                             val title: String, val detail: String, val go: () -> Unit)
-            val alerts = ArrayList<Alert>()
-            val totals = Analytics.categoryTotals(allRows, f.month, "All")
-            val dayNow = Dates.dayOfMonth(); val dimNow = Dates.daysInMonth(f.month)
-            budgets.forEach { (c, b) ->
-                val v = totals[c] ?: 0.0
-                if (b > 0 && v < b * 0.8 && dayNow >= 5 && v / b > dayNow.toDouble() / dimNow + 0.2) {
-                    alerts.add(Alert(false, v / b, CatIcons.forCategory(c) ?: Icons.Rounded.Warning, c,
-                        "Running ahead: " + (v / b * 100).toInt() + "% of the budget gone, " + (dayNow * 100 / dimNow) + "% of the month passed",
-                    ) { onDrill(c, allRows.filter { it.kind == Kind.EXPENSE && it.category == c && it.date.startsWith(f.month) }) })
-                }
-                if (b > 0 && v >= b * 0.8) {
-                    val over = v > b
-                    alerts.add(Alert(over, v / b, CatIcons.forCategory(c) ?: Icons.Rounded.Warning,
-                        c,
-                        if (over) money(v - b) + " over your " + money(b) + " budget"
-                        else money(b - v) + " left of your " + money(b) + " budget",
-                    ) { onDrill(c, allRows.filter { it.kind == Kind.EXPENSE && it.category == c && it.date.startsWith(f.month) }) })
-                }
-            }
-            accounts.filter { it.contains(" CC ") }.forEach { a ->
-                val avail = limits[a]?.let { it.first - Analytics.cardUsedSince(allRows, a, it) }
-                val total = limits["$a#total"]?.first
-                if (avail != null && total != null && total > 0 && avail < total * 0.2) {
-                    val used = 1.0 - avail / total
-                    alerts.add(Alert(avail < total * 0.1, used, Icons.Rounded.CreditCard,
-                        a + " is " + (used * 100).toInt() + "% used", money(avail) + " of " + money(total) + " left") { onOpenCard(a) })
-                }
-            }
-            val shownAlerts = alerts.sortedByDescending { it.ratio }.take(3)
-            shownAlerts.forEach { a -> glanceAlerts.add(Triple(a.title, a.over, a.go)); glanceAlertPct.add((a.ratio * 100).toInt()) }
-        }
-    }
+    val glance = homeAlerts(f, allRows, accounts, budgets, limits, onDrill, onOpenCard)
+    val glanceAlerts = ArrayList(glance.map { Triple(it.title, it.over, it.go) })   // (what, over?, open)
+    val glanceAlertPct = ArrayList(glance.map { it.pct })
 
     // Home looks ahead: what you can still spend, what's due and where the month will end.
     // Where the money went is on the Spend tab, so it isn't repeated here.
@@ -355,75 +228,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }
     }
 
-    // Recent — horizontal strip
-    Panel {
-        val recent = SplitMarks.forDisplay(list.filter { it.kind != Kind.INVEST }).newestFirst()
-        // A payment that wants a look wears a small mark on its card (red: nothing sorted it; amber: a refund or a message
-        // twice to check). Tapping the card opens the payment, where it is settled. The cards stay in date and time order.
-        val strip = recent.take(10)
-        Row(Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow(stringResource(R.string.recent))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { onAdd() }.testTag("add-transaction").padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Icon(Icons.Rounded.Add, null, tint = ZColor.Paper, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.add), color = ZColor.Paper, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.see_all), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { onDrill("All transactions", recent) })
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        if (recent.isEmpty()) MutedText(stringResource(R.string.no_transactions_here))
-        else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            strip.forEach { t ->
-                Column(
-                    Modifier.width(150.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Paper)
-                        .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
-                        .clickable { onRowClick(t) }.padding(12.dp),
-                ) {
-                    // Like a bank app's card: icon, which way the money went, name, amount and when.
-                    val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        val mark = attention[t.id]
-                        MerchantTile(t.counterparty ?: "", if (mark == Attention.UNKNOWN) "" else t.category, 36.dp, t.kind)
-                        Spacer(Modifier.weight(1f))
-                        if (mark != null) {
-                            Box(Modifier.size(22.dp).clip(CircleShape).background(if (mark == Attention.UNKNOWN) ZColor.WarnSoft else ZColor.AmberSoft)
-                                .spoken(stringResource(when (mark) { Attention.UNKNOWN -> R.string.mark_unsorted; Attention.REFUND -> R.string.mark_refund; Attention.DUPLICATE -> R.string.mark_duplicate })),
-                                contentAlignment = Alignment.Center) {
-                                Text(when (mark) { Attention.UNKNOWN -> "!"; Attention.REFUND -> "?"; Attention.DUPLICATE -> "=" },
-                                    color = if (mark == Attention.UNKNOWN) ZColor.Warn else ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Unspoken)
-                            }
-                        } else androidx.compose.material3.Icon(if (moneyIn) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast,
-                            if (moneyIn) "Money in" else "Spent", tint = if (moneyIn) ZColor.Income else ZColor.Muted,
-                            modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(rowTitle(t), color = ZColor.Ink, fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), color = if (moneyIn) ZColor.Income else ZColor.Ink,
-                        fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    val at = TxnTime.label(t)
-                    // A split shows its mark here too: people for a split with people, a fork for categories.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (t.id.contains('#')) {
-                            val withPeople = t.id.substringBefore('#') in SplitMarks.people
-                            androidx.compose.material3.Icon(if (withPeople) Icons.Rounded.Group else Icons.AutoMirrored.Rounded.CallSplit,
-                                stringResource(if (withPeople) R.string.split_with_people else R.string.split_into_categories),
-                                tint = ZColor.Muted, modifier = Modifier.size(13.dp))
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        MutedText(if (t.category == "Unknown" && t.kind == Kind.EXPENSE) stringResource(R.string.unknown_label) else (if (at.isNotEmpty()) "$at · " else "") + prettyDay(t.date), 11)
-                    }
-                }
-            }
-        }
-    }
-    
+    RecentPanel(list, attention, onAdd, onDrill, onRowClick)
+
     // Accounts — latest balance + spend this period per account, swipeable
     val spentBy = Analytics.spentByAccount(list, accounts).toMap()
     val acctCtx = LocalContext.current
@@ -626,162 +432,12 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     }
 
     // Loans — found from EMI payments named after the loan ("HDFC Loan 529"), all-time.
-    if (loanGroups.isNotEmpty() && moneyTabNow == "loans") {
-        Panel {
-            MoneyTabs()
-            Spacer(Modifier.height(10.dp))
-            // Open loans as cards: the EMI is the one big number. Closed ones fold into a line each underneath.
-            val byLatest = loanGroups.entries.sortedByDescending { e -> e.value.maxOf { it.date } }
-            fun loanTitle(name: String): Pair<String, String> {
-                val p = LoanLink.parts(name)
-                return if (p == null) niceName(name) to "Loan" else (niceName(p.first) + " loan") to ("•• " + p.second)
-            }
-            val openLoans = byLatest.filter { it.key !in closedLoans }
-            if (openLoans.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                openLoans.forEach { (name, rs) ->
-                    val last = rs.maxByOrNull { it.date }!!
-                    val logo = bankLogoRes(name)
-                    val (title, sub) = loanTitle(name)
-                    ClosableFrame(false, 16.dp, Modifier.width(260.dp), onToggle = {
-                        Storage.setLoanClosed(acctCtx, name, true); closedLoans = Storage.closedLoans(acctCtx)
-                    }) {
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
-                            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { onDrill(name, rs.newestFirst()) }.padding(14.dp)) {
-                            Row(Modifier.padding(end = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color.White).border(1.dp, ZColor.Line, RoundedCornerShape(11.dp)),
-                                    contentAlignment = Alignment.Center) {
-                                    if (logo != null) androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo),
-                                        contentDescription = null, modifier = Modifier.size(26.dp))
-                                    else BankMark(name)
-                                }
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(sub, color = ZColor.Muted, fontSize = 12.sp)
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Text(stringResource(R.string.emi_every_month), color = ZColor.Muted, fontSize = 12.sp)
-                            Text(privateMoney(last.amount), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(6.dp))
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.paid, rs.size), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(" · " + privateMoney(rs.rupees()), color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                Text(stringResource(R.string.last) + prettyDay(last.date), color = ZColor.Muted, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            }
-            byLatest.filter { it.key in closedLoans }.forEach { (name, rs) ->
-                val ice = Color(0xFF6FA8D6)
-                val (title, sub) = loanTitle(name)
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
-                    .clickable { onDrill(name, rs.newestFirst()) }.padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("❄", color = ice, fontSize = 14.sp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("$title $sub · closed · ${plural(rs.size, "EMI", "EMIs")}", color = ZColor.Muted, fontSize = 13.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.reopen), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { Storage.setLoanClosed(acctCtx, name, false); closedLoans = Storage.closedLoans(acctCtx) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp))
-                }
-            }
-        }
-    }
+    if (loanGroups.isNotEmpty() && moneyTabNow == "loans") LoansPanel(loanGroups, closedLoans, onDrill, onSetClosed = { name, closed ->
+        Storage.setLoanClosed(acctCtx, name, closed); closedLoans = Storage.closedLoans(acctCtx)
+    }) { MoneyTabs() }
 
-    // People: one line with what you are owed and what you owe; the people themselves are on Dues › People.
-    val peopleBal = remember(allRows, repaid) { personBalances(allRows, repaid) }
-    if (peopleBal.isNotEmpty()) {
-        val get = peopleBal.sumOf { it.net.coerceAtLeast(0.0) }
-        val pay = peopleBal.sumOf { (-it.net).coerceAtLeast(0.0) }
-        Panel {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpenPeople() }, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Eyebrow(stringResource(R.string.people_card))
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.people_card_sub, money(get), money(pay)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Text("›", color = ZColor.Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
+    PeoplePanel(allRows, repaid, onOpenPeople)
 
-}
-
-@Composable internal fun DailyCalendarBlock(
-    allRows: List<Row>, list: List<Row>, f: Analytics.Filter, month: String, account: String,
-    daySel: Int, onDay: (Int) -> Unit, onRowClick: (Row) -> Unit,
-    showCal: Boolean = true, showList: Boolean = true, excludeEmi: Boolean = false,
-) {
-    val bigIds = Analytics.bigSpendIds(list)
-    // The days follow "Exclude EMI" like the rest of the page.
-    val daily = Analytics.dailyTotals(if (excludeEmi) allRows.filter { it.category != "EMI" } else allRows, month, account)
-    if (showCal) Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow(stringResource(R.string.daily_spend))
-            InfoDot(stringResource(R.string.darker_days_cost_more_tap))
-        }
-        Spacer(Modifier.height(8.dp))
-        Calendar(month, daily, daySel, onDay)
-    }
-    if (showList && daySel > 0) {
-        val dayStr = "%s-%02d".format(month, daySel)
-        val dayRows = SplitMarks.forDisplay(list.filter { it.date == dayStr }).sortedByDescending { it.amount }
-        val dtot = dayRows.filter { it.kind == Kind.EXPENSE }.rupees()
-        Panel {
-            Eyebrow(stringResource(R.string.spent, daySel, Dates.monthLong(month), money(dtot)))
-            if (dayRows.isEmpty()) { Spacer(Modifier.height(6.dp)); MutedText(stringResource(R.string.no_transactions_on_this_day)) }
-            else dayRows.forEach { TxnRow(it, bigIds.contains(it.id), onRowClick) }
-        }
-    }
-}
-
-@Composable internal fun Calendar(month: String, daily: DoubleArray, daySel: Int, onDay: (Int) -> Unit) {
-    val dim = Dates.daysInMonth(month)
-    val max = (daily.maxOrNull() ?: 1.0).coerceAtLeast(1.0)
-    val (y, mo) = month.split("-").map { it.toInt() }
-    val cal = java.util.GregorianCalendar(Dates.IST); cal.clear(); cal.set(y, mo - 1, 1)
-    val firstWeekday = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 // Mon=0
-    val cells = ArrayList<Int>() // 0 = blank
-    repeat(firstWeekday) { cells.add(0) }
-    for (d in 1..dim) cells.add(d)
-    while (cells.size % 7 != 0) cells.add(0)
-
-    Row(Modifier.fillMaxWidth()) {
-        listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { MutedText(it, 10) }
-        }
-    }
-    cells.chunked(7).forEach { week ->
-        Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            week.forEach { d ->
-                if (d == 0) {
-                    Box(Modifier.weight(1f).aspectRatio(0.8f))
-                } else {
-                    val v = daily[d]
-                    val alpha = if (v <= 0) 0f else (0.18f + (v / max).toFloat() * 0.72f)
-                    val bg = if (alpha == 0f) Color.Transparent else ZColor.Accent.copy(alpha = alpha)
-                    Box(
-                        Modifier.weight(1f).aspectRatio(0.8f).clip(RoundedCornerShape(9.dp))
-                            .background(bg)
-                            .border(if (daySel == d) 2.dp else 0.dp, if (daySel == d) ZColor.Ink else Color.Transparent, RoundedCornerShape(9.dp))
-                            .clickable { onDay(d) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        // The day and what it cost; on a dark (heavy) day the text turns light so it stays readable.
-                        val ink = if (alpha > 0.55f) ZColor.Paper else ZColor.InkSoft
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$d", color = ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.Bold else FontWeight.Normal)
-                            if (v > 0) Text("₹" + shortAmt(v), color = ink, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 // ---------- Buckets ----------
