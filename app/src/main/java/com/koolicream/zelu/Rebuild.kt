@@ -31,7 +31,7 @@ object Rebuild {
         return Plan(messages.sortedByDescending { it.date }, keep)
     }
 
-    private fun noonOf(date: String): Long = try { Dates.parse(date).timeInMillis + 12 * 3_600_000L } catch (_: Exception) { 0L }
+    private fun noonOf(date: String): Long = try { Dates.parse(date).timeInMillis + 12 * 3_600_000L } catch (_: java.text.ParseException) { 0L }
 
     private val OLD_CREDIT_ID = Regex("""^ref-\d+$""")
 

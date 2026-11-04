@@ -1,6 +1,7 @@
 package com.koolicream.zelu
 
 import android.content.Context
+import org.json.JSONException
 import org.json.JSONObject
 
 // One-file backup of everything you have taught or saved in Zelu (transactions, categories, payee rules,
@@ -35,7 +36,7 @@ object Backup {
     // Checks the file and, if needed, decrypts it; changes nothing on the phone.
     fun open(text: String, password: String?): Pair<Result, String?> {
         if (!BackupCrypto.isEncrypted(text)) {
-            val ok = try { JSONObject(text).optString("app") == "zelu" } catch (_: Exception) { false }
+            val ok = try { JSONObject(text).optString("app") == "zelu" } catch (_: JSONException) { false }
             return if (ok) Result.OK to text else Result.NOT_A_BACKUP to null
         }
         if (password.isNullOrEmpty()) return Result.NEEDS_PASSWORD to null
@@ -61,7 +62,7 @@ object Backup {
 
     // Returns false (and changes nothing) when the file isn't a Zelu backup.
     fun restore(context: Context, text: String): Boolean {
-        val root = try { JSONObject(text) } catch (_: Exception) { return false }
+        val root = try { JSONObject(text) } catch (_: JSONException) { return false }
         if (root.optString("app") != "zelu") return false
         val files = root.optJSONObject("files") ?: return false
         val names = files.keys().asSequence().toList()
@@ -89,7 +90,9 @@ object Backup {
                 e.apply()
             }
             return true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // A backup that is a Zelu file but cannot be put back: leave a trace, the screen says it failed.
+            CrashLog.warn("Backup.restore", e)
             return false
         }
     }

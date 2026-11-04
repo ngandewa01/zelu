@@ -4,7 +4,9 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import org.json.JSONException
 import org.json.JSONObject
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -26,7 +28,7 @@ object BackupCrypto {
 
     internal fun roundsFrom(stored: Int): Int? = stored.takeIf { it in MIN_ITER..MAX_ITER }
 
-    fun isEncrypted(text: String): Boolean = try { JSONObject(text).optInt("enc", 0) == 1 } catch (_: Exception) { false }
+    fun isEncrypted(text: String): Boolean = try { JSONObject(text).optInt("enc", 0) == 1 } catch (_: JSONException) { false }
 
     // PBKDF2 with HMAC-SHA256, written out so it works on every Android version Zelu supports.
     internal fun pbkdf2(password: CharArray, salt: ByteArray, iterations: Int, bytes: Int): ByteArray {
@@ -77,7 +79,9 @@ object BackupCrypto {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
         String(c.doFinal(data), Charsets.UTF_8)
-    } catch (_: Exception) { null }
+    } catch (_: GeneralSecurityException) { null }   // the wrong password (the tag does not match) or a damaged file
+    catch (_: JSONException) { null }
+    catch (_: IllegalArgumentException) { null }       // not Base64
 }
 
 // Keeps the backup password on this phone, locked by the Android Keystore, so the weekly backup can be
@@ -118,5 +122,5 @@ object BackupVault {
             c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
             String(c.doFinal(Base64.decode(data, Base64.NO_WRAP)), Charsets.UTF_8)
         }
-    } catch (_: Exception) { null }
+    } catch (e: Exception) { CrashLog.warn("BackupCrypto.load", e); null }   // the saved password is asked for again
 }

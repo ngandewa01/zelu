@@ -92,7 +92,7 @@ internal fun SendersDialog(s: AppState) {
                                             .putExtra(android.content.Intent.EXTRA_SUBJECT, "Zelu: please add this bank")
                                             .putExtra(android.content.Intent.EXTRA_TEXT, "Sender id: " + u.address + "\nBank name: (please type it here)\n\nNo message text is included.")
                                         try { context.startScreen(android.content.Intent.createChooser(mail, "Tell Zelu")) }
-                                        catch (_: Exception) { Toast.makeText(context, context.getString(R.string.no_email_app_found_on), Toast.LENGTH_LONG).show() }
+                                        catch (_: android.content.ActivityNotFoundException) { Toast.makeText(context, context.getString(R.string.no_email_app_found_on), Toast.LENGTH_LONG).show() }
                                     })
                                 }
                             }

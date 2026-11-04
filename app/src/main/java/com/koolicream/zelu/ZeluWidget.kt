@@ -138,7 +138,7 @@ class ZeluWidget : AppWidgetProvider() {
         private fun shortDate(ymd: String): String = try {
             val d = ymd.substring(8, 10).toInt()
             "$d " + Dates.monthLong(ymd.take(7)).take(3)
-        } catch (_: Exception) { ymd }
+        } catch (_: NumberFormatException) { ymd } catch (_: IndexOutOfBoundsException) { ymd }
 
         /** Running spend this month (solid, up to today) over last month (dashed), and the budget as a line. */
         private fun chart(cur: DoubleArray, prev: DoubleArray, day: Int, budget: Double, set: PalSet): Bitmap {

@@ -991,7 +991,7 @@ import androidx.compose.ui.window.Dialog
 // "23 Oct 2026" from "2026-10-23".
 private fun fullDate(iso: String): String = try {
     iso.substring(8, 10).toInt().toString() + " " + MONTH_ABBR[iso.substring(5, 7).toInt() - 1] + " " + iso.take(4)
-} catch (_: Exception) { iso }
+} catch (_: NumberFormatException) { iso } catch (_: IndexOutOfBoundsException) { iso }
 
 // One action on the payment page: an icon over a short word, on a tile.
 @Composable private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {

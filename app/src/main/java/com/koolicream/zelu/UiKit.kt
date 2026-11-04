@@ -862,7 +862,9 @@ internal object DatePick {
         val p = req.first.split("-")
         java.util.Calendar.getInstance(utc).apply {
             clear()
-            try { set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) } catch (_: Exception) { timeInMillis = System.currentTimeMillis() }
+            try { set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt()) }
+            catch (_: NumberFormatException) { timeInMillis = System.currentTimeMillis() }
+            catch (_: IndexOutOfBoundsException) { timeInMillis = System.currentTimeMillis() }
         }.timeInMillis
     }
     val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = start)

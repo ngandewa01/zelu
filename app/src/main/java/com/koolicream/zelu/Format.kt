@@ -114,7 +114,7 @@ internal val MONTH_ABBR = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"
 internal fun prettyDate(iso: String): String = try {
     val p = iso.split("-")
     "${p[2].toInt()} ${MONTH_ABBR[p[1].toInt() - 1]}" + if (p[0] != Dates.todayMonth().take(4)) " ${p[0]}" else ""
-} catch (_: Exception) { iso }
+} catch (_: NumberFormatException) { iso } catch (_: IndexOutOfBoundsException) { iso }
 
 // Names written in capitals by banks ("CHAI WORLD", "SHIVPRAKASH ARUN GANDEWAR") read as "Chai World". Names that
 // already have small letters keep them, and so are short codes and bank names (HDFC, SBI, UPI, LIC).

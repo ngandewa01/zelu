@@ -326,7 +326,7 @@ internal fun ReportDialog(s: AppState) {
                             scope.launch {
                                 val sb = StringBuilder(what.trim()).append("\n\n")
                                 if (withInfo) {
-                                    val ver = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { "?" }
+                                    val ver = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: android.content.pm.PackageManager.NameNotFoundException) { "?" }
                                     sb.append("--\nZelu ").append(ver).append(" · parser ").append(Storage.PARSER_VERSION)
                                         .append("\nAndroid ").append(Build.VERSION.RELEASE).append(" · ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                                         .append("\n").append(rows.size).append(" payments · ").append(reminders.size).append(" dues · ")
@@ -342,7 +342,7 @@ internal fun ReportDialog(s: AppState) {
                                     .putExtra(android.content.Intent.EXTRA_SUBJECT, "Zelu problem report")
                                     .putExtra(android.content.Intent.EXTRA_TEXT, sb.toString())
                                 try { context.startScreen(android.content.Intent.createChooser(mail, "Send report")); reportOpen = false }
-                                catch (_: Exception) { Toast.makeText(context, context.getString(R.string.no_email_app_found_on), Toast.LENGTH_LONG).show() }
+                                catch (_: android.content.ActivityNotFoundException) { Toast.makeText(context, context.getString(R.string.no_email_app_found_on), Toast.LENGTH_LONG).show() }
                             }
                         }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.write_email), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
                     }
@@ -424,7 +424,7 @@ internal fun RestoreDialog(s: AppState) {
                                     try {
                                         val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                                         if (text == null) Backup.Result.NOT_A_BACKUP else Backup.restoreFrom(context, text, pw)
-                                    } catch (_: Exception) { Backup.Result.NOT_A_BACKUP }
+                                    } catch (e: Exception) { CrashLog.warn("Restore: read the chosen file", e); Backup.Result.NOT_A_BACKUP }
                                 }
                                 when (r) {
                                     Backup.Result.NEEDS_PASSWORD -> needPw = true

@@ -6,30 +6,37 @@ import java.io.File
 
 object Storage {
 
-    private val lock = Any()
-    private const val PREFS = "zelu_prefs"
+    internal val lock = Any()
+    internal const val PREFS = "zelu_prefs"
     private const val KEY_SENDERS = "bank_senders"
     private const val KEY_OWN = "own_accounts"
     private const val KEY_DATA_VERSION = "data_version"
     private const val TXN_FILE = "transactions.json"
     private const val OVERRIDE_FILE = "overrides.json"   // per-transaction decisions
     private const val RULE_FILE = "payee_rules.json"     // learned payee -> kind/category
-    private const val REMINDER_FILE = "reminders.json"   // parsed bill/payment reminders
-    private const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
-    private const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
-    private const val MANDATE_STATUS_FILE = "mandate_status.json"   // autopays you marked ended (or active again) yourself
-    private const val FIXED_PAID_FILE = "fixed_paid.json"   // "<item id>|<YYYY-MM>" -> "yes": ticked as paid by you
-    private const val NOT_FIXED_FILE = "not_fixed.json"   // payee -> "no": not to be offered for the fixed plan
+    internal const val REMINDER_FILE = "reminders.json"   // parsed bill/payment reminders
+    internal const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
+    internal const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
+    internal const val MANDATE_STATUS_FILE = "mandate_status.json"   // autopays you marked ended (or active again) yourself
+    internal const val FIXED_PAID_FILE = "fixed_paid.json"   // "<item id>|<YYYY-MM>" -> "yes": ticked as paid by you
+    internal const val NOT_FIXED_FILE = "not_fixed.json"   // payee -> "no": not to be offered for the fixed plan
     private const val EVENT_FILE = "events.json"   // payment id -> the event it belongs to ("Wedding")
     private const val EVENT_BUDGET_FILE = "event_budgets.json"   // event -> its budget in rupees
     private const val NOTE_FILE = "notes.json"   // payment id -> your note ("Tea and samosa with team")
-    private const val HIDDEN_ACCT_FILE = "hidden_accounts.json"   // accounts kept off Home; their payments still count
+    internal const val HIDDEN_ACCT_FILE = "hidden_accounts.json"   // accounts kept off Home; their payments still count
     private const val NOT_SAME_FILE = "not_same.json"   // pairs of payee names you said are different places
     private const val ALIAS_FILE = "payee_alias.json"   // payee name -> the name you renamed / merged it into
-    private const val ACCOUNTS_FILE = "accounts.json"   // account / loan -> accepted, declined or joined into another ("duplicate"), and its type
-    private const val APART_FILE = "apart.json"         // accounts you separated: Zelu does not join them by itself again
+    internal const val ACCOUNTS_FILE = "accounts.json"   // account / loan -> accepted, declined or joined into another ("duplicate"), and its type
+    internal const val APART_FILE = "apart.json"         // accounts you separated: Zelu does not join them by itself again
     private const val TITLE_FILE = "title_overrides.json" // transaction id -> the title you gave it
-    private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
+    internal const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
+    internal const val CLOSEDLOAN_FILE = "closed_loans.json"
+    internal const val MANUAL_FILE = "manual_reminders.json"   // bills you added yourself
+    internal const val SPLIT_FILE = "splits.json"
+    internal const val GROUP_FILE = "split_groups.json"
+    internal const val GROUP_OF_FILE = "split_group_of.json"
+    internal const val CATOFF_FILE = "category_off.json"
+    internal const val NOT_COUNTED_FILE = "not_counted.json"
 
     // Bump when parser/classifier changes so history rebuilds on next open.
     const val PARSER_VERSION = 90
@@ -59,10 +66,10 @@ object Storage {
     // (3) accounts joined, repeats counted once, refunds and transfers matched. Moving one payment to another category
     // redoes (2) and (3) without reading every payment again; answering a refund question redoes only (3).
     // Each saved name has a version that every write to it raises; [epoch] covers a restore or erase.
-    private val versions = HashMap<String, Long>()
+    internal val versions = HashMap<String, Long>()
     private var epoch = 0L
     private fun bump(name: String) { versions[name] = (versions[name] ?: 0L) + 1; SafeFileStats.writes++ }
-    private fun v(vararg names: String) = names.joinToString(",") { (versions[it] ?: 0L).toString() }
+    internal fun v(vararg names: String) = names.joinToString(",") { (versions[it] ?: 0L).toString() }
 
     private class Decided(
         val rows: List<Row>, val overrides: Map<String, Pair<String, String>>, val rules: Map<String, Pair<String, String>>,
@@ -220,35 +227,7 @@ object Storage {
 
     // ---- accounts you confirmed (or turned down) ----  key -> (status, type)
     // The network (Visa, Mastercard, RuPay...) of each credit card: read from its messages, and what you picked wins.
-    @Volatile private var cardNetAuto: Map<String, String> = emptyMap()
-    fun cardNetworks(context: Context): Map<String, String> = synchronized(lock) { cardNetAuto + readKv(context, "card_networks.json").mapValues { it.value.first } }
-    fun setCardNetwork(context: Context, account: String, network: String?) = synchronized(lock) {
-        val kv = readKv(context, "card_networks.json").toMutableMap()
-        if (network == null) kv.remove(account) else kv[account] = network to ""
-        writeKv(context, "card_networks.json", kv)
-    }
-
-    fun accountRegistry(context: Context): Map<String, Pair<String, String>> = synchronized(lock) { readKv(context, ACCOUNTS_FILE) }
-
-    fun declinedKeys(context: Context): Set<String> =
-        accountRegistry(context).filter { it.value.first == "declined" }.keys
-
-    // Declined and duplicate accounts both disappear from balances and limits.
-    private fun hiddenKeys(context: Context): Set<String> =
-        accountRegistry(context).filter { it.value.first != "accepted" }.keys
-
-    fun setAccountStatuses(context: Context, decisions: Map<String, Pair<String, String>>): Unit = synchronized(lock) {
-        val kv = readKv(context, ACCOUNTS_FILE).toMutableMap()
-        kv.putAll(decisions)
-        writeKv(context, ACCOUNTS_FILE, kv)
-    }
-
-    fun accountsConfirmed(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("accounts_confirmed", false)
-
-    fun setAccountsConfirmed(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("accounts_confirmed", true).apply()
-    }
+    @Volatile internal var cardNetAuto: Map<String, String> = emptyMap()
 
     // Adds payments not stored yet; with replace (a rebuild) the stored list becomes exactly these. Returns how many
     // were not stored before. Payments that can't be read are never overwritten by an ordinary save.
@@ -309,7 +288,7 @@ object Storage {
         applyTrust(readKv(context, SENDER_FILE))
         Parser.taughtBanks = readKv(context, SENDER_BANK_FILE).mapValues { it.value.first }
     }
-    private const val SENDER_BANK_FILE = "sender_banks.json"   // sender id -> the bank you told Zelu it belongs to
+    internal const val SENDER_BANK_FILE = "sender_banks.json"   // sender id -> the bank you told Zelu it belongs to
     private fun applyTrust(kv: Map<String, Pair<String, String>>) {
         Parser.trusted = kv.keys.toSet()
         Parser.walletSenders = kv.filter { it.value.first == "wallet" }.keys.toSet()
@@ -323,77 +302,10 @@ object Storage {
         applyTrust(kv)
     }
 
-    // ---- categories you don't want counted as spending ----
-    // Loans you have paid off: name -> the day you marked it closed. They stay on Home, frozen.
-    private const val CLOSEDLOAN_FILE = "closed_loans.json"
-    fun closedLoans(context: Context): Map<String, String> = synchronized(lock) { readKv(context, CLOSEDLOAN_FILE).mapValues { it.value.first } }
-    fun setLoanClosed(context: Context, name: String, closed: Boolean) = synchronized(lock) {
-        val kv = readKv(context, CLOSEDLOAN_FILE).toMutableMap()
-        if (closed) kv[name] = Dates.today() to "" else kv.remove(name)
-        writeKv(context, CLOSEDLOAN_FILE, kv)
-    }
-    private const val CATOFF_FILE = "category_off.json"
-    fun categoriesOff(context: Context): Set<String> = synchronized(lock) { readKv(context, CATOFF_FILE).keys }
-    fun setCategoryCounts(context: Context, category: String, counts: Boolean): Unit = synchronized(lock) {
-        val kv = readKv(context, CATOFF_FILE).toMutableMap()
-        if (counts) kv.remove(category) else kv[category] = "off" to ""
-        writeKv(context, CATOFF_FILE, kv)
-    }
-
     // ---- one payment split across categories ----  id -> [(amount, category)]; a category "@Name" is that person's share
     const val PERSON_PART = "@"
     // The category a payment you deleted is kept under, so the message is not read in again and undo can bring it back.
     const val DELETED = "Deleted"
-    private const val SPLIT_FILE = "splits.json"
-    fun loadSplits(context: Context): Map<String, List<Pair<Double, String>>> = synchronized(lock) {
-        val f = doc(context, SPLIT_FILE)
-        if (!f.exists()) emptyMap() else try {
-            val obj = f.readWithBackup { JSONObject(it) }; val out = HashMap<String, List<Pair<Double, String>>>()
-            for (k in obj.keys()) {
-                val arr = obj.getJSONArray(k)
-                out[k] = (0 until arr.length()).map { i -> arr.getJSONObject(i).let { it.getDouble("a") to it.getString("c") } }
-            }
-            out
-        } catch (e: Exception) { CrashLog.warn("Storage.loadSplits", e); emptyMap() }
-    }
-    fun setSplit(context: Context, id: String, parts: List<Pair<Double, String>>?): Unit = synchronized(lock) {
-        val cur = loadSplits(context).toMutableMap()
-        if (parts == null) cur.remove(id) else cur[id] = parts
-        writeSplits(context, cur)
-    }
-
-    private fun writeSplits(context: Context, splits: Map<String, List<Pair<Double, String>>>) {
-        val obj = JSONObject()
-        for ((k, v) in splits) obj.put(k, org.json.JSONArray().also { arr -> v.forEach { arr.put(JSONObject().put("a", it.first).put("c", it.second)) } })
-        doc(context, SPLIT_FILE).writeKeepingBackup(obj.toString())
-    }
-
-    // ---- payments switched off on their page: not counted, but their type and category are kept ----
-    private const val NOT_COUNTED_FILE = "not_counted.json"
-    fun notCounted(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_COUNTED_FILE).keys }
-    fun setNotCounted(context: Context, id: String, off: Boolean): Unit = synchronized(lock) {
-        val kv = readKv(context, NOT_COUNTED_FILE).toMutableMap()
-        if (off) kv[id] = "1" to "" else kv.remove(id)
-        writeKv(context, NOT_COUNTED_FILE, kv)
-    }
-
-    // ---- groups of people to split with, and which split was with which group ----
-    private const val GROUP_FILE = "split_groups.json"
-    private const val GROUP_OF_FILE = "split_group_of.json"
-    fun loadGroups(context: Context): Map<String, List<String>> = synchronized(lock) {
-        readKv(context, GROUP_FILE).mapValues { it.value.first.split('\n').filter { n -> n.isNotBlank() } }
-    }
-    fun saveGroup(context: Context, name: String, members: List<String>?): Unit = synchronized(lock) {
-        val kv = readKv(context, GROUP_FILE).toMutableMap()
-        if (members == null) kv.remove(name) else kv[name] = members.joinToString("\n") to ""
-        writeKv(context, GROUP_FILE, kv)
-    }
-    fun groupOfSplits(context: Context): Map<String, String> = synchronized(lock) { readKv(context, GROUP_OF_FILE).mapValues { it.value.first } }
-    fun setGroupOfSplit(context: Context, id: String, group: String?): Unit = synchronized(lock) {
-        val kv = readKv(context, GROUP_OF_FILE).toMutableMap()
-        if (group == null) kv.remove(id) else kv[id] = group to ""
-        writeKv(context, GROUP_OF_FILE, kv)
-    }
 
     // Pairs of payments you said are really two payments ("Keep both"), so they are not flagged again.
     fun dupOk(context: Context): Set<String> = synchronized(lock) { readKv(context, "dup_ok.json").keys }
@@ -466,54 +378,9 @@ object Storage {
     }
 
     // ---- UPI AutoPay / mandates (Dues page) ----
-    private const val MANDATE_FILE = "mandates.json"
+    internal const val MANDATE_FILE = "mandates.json"
     private const val MANUAL_TXN_FILE = "manual_txns.json"
     private const val HANDLED_FILE = "handled_sms.json"
-
-    private fun mandateToJson(m: Mandate) = JSONObject().put("key", m.key).put("merchant", m.merchant)
-        .put("amount", m.amount ?: JSONObject.NULL).put("account", m.account).put("status", m.status)
-        .put("next", m.nextDate ?: JSONObject.NULL).put("since", m.since).put("last", m.lastMs)
-        .put("raw", m.raw).put("source", m.source)
-
-    private fun mandateFromJson(o: JSONObject) = Mandate(
-        o.getString("key"), o.getString("merchant"), if (o.isNull("amount")) null else o.getDouble("amount"),
-        o.optString("account"), o.getString("status"), if (o.isNull("next")) null else o.getString("next"),
-        o.optLong("since"), o.optLong("last"), o.optString("raw"), o.optString("source"))
-
-    fun loadMandates(context: Context): List<Mandate> = synchronized(lock) {
-        val f = doc(context, MANDATE_FILE)
-        if (!f.exists()) emptyList() else try {
-            val obj = f.readWithBackup { JSONObject(it) }; val out = ArrayList<Mandate>()
-            // Your word beats the messages: a mandate you cancelled in your UPI app shows as ended here too.
-            val mine = readKv(context, MANDATE_STATUS_FILE)
-            for (k in obj.keys()) out.add(mandateFromJson(obj.getJSONObject(k)).let { m -> mine[m.key]?.first?.let { st -> m.copy(status = st) } ?: m })
-            out.sortedByDescending { it.lastMs }
-        } catch (e: Exception) { CrashLog.warn("Storage.loadMandates", e); emptyList() }
-    }
-
-    // The newest message about a mandate decides its status; older ones only fill in what is missing.
-    fun setMandateStatus(context: Context, key: String, status: String?): Unit = synchronized(lock) {
-        putKv(context, MANDATE_STATUS_FILE, key, status?.let { it to "" })
-    }
-    fun endedMandateKeys(context: Context): Set<String> = synchronized(lock) {
-        readKv(context, MANDATE_STATUS_FILE).filterValues { it.first == "ended" }.keys
-    }
-
-    fun saveMandates(context: Context, found: List<Mandate>, replace: Boolean = false): Unit = synchronized(lock) {
-        val cur = if (replace) HashMap<String, Mandate>() else loadMandates(context).associateBy { it.key }.toMutableMap()
-        for (m in found.sortedBy { it.lastMs }) {
-            val e = cur[m.key]
-            cur[m.key] = if (e == null) m else if (m.lastMs >= e.lastMs) m.copy(
-                amount = m.amount ?: e.amount, account = m.account.ifBlank { e.account }, since = minOf(e.since, m.since),
-                nextDate = if (m.status == "scheduled" || m.status == "active") (m.nextDate ?: e.nextDate) else null)
-            else e.copy(amount = e.amount ?: m.amount, account = e.account.ifBlank { m.account }, since = minOf(e.since, m.since))
-        }
-        if (found.isNotEmpty() || replace) {
-            val obj = JSONObject()
-            for ((k, v) in cur) obj.put(k, mandateToJson(v))
-            doc(context, MANDATE_FILE).writeKeepingBackup(obj.toString())
-        }
-    }
 
     // ---- payments you added by hand from a message Zelu couldn't read ----
     fun addManualTxn(context: Context, row: Row, smsKey: String?): Unit = synchronized(lock) {
@@ -543,314 +410,13 @@ object Storage {
 
     fun handledSms(context: Context): Set<String> = synchronized(lock) { readKv(context, HANDLED_FILE).keys }
 
-    // ---- reminders (Dues page) ----
-    fun saveReminders(context: Context, newOnes: List<Reminder>, replace: Boolean = false): Int = synchronized(lock) {
-        val map = if (replace) HashMap<String, Reminder>() else readReminderMap(context).toMutableMap()
-        var added = 0
-        for (r in newOnes) if (!map.containsKey(r.id)) { map[r.id] = r; added++ }
-        writeReminderMap(context, map)
-        added
-    }
-
-    // A loan that only has payment notices (a "pay your dues" link) and no EMI debit yet is still a loan of yours.
-    private fun loansFromNotices(context: Context, rows: List<Row>): Map<String, AccountBook.Stat> {
-        val have = rows.mapNotNull { it.counterparty }.toSet()
-        return readReminderMap(context).values
-            .filter { r -> r.counterparty != null && r.counterparty !in have && LoanLink.isLoanName(r.counterparty) }
-            .groupBy { it.counterparty!! }
-            .mapValues { e -> val l = e.value.maxByOrNull { it.dueDate }!!; AccountBook.Stat(0, l.dueDate, l.amount, l.raw) }
-    }
-
-    fun loadReminders(context: Context): List<Reminder> = synchronized(lock) {
-        val state = loadReminderState(context)
-        // A bill you haven't ticked counts as paid when a payment clearly matches it (Reconcile.paidBy); yours always wins.
-        val rows by lazy { loadRows(context) }
-        val ended = endedMandateKeys(context)
-        val sorted = (readReminderMap(context).values + manualReminders(context))
-            // An autopay you marked ended has no upcoming debits.
-            .filter { r -> ended.none { k -> r.id.startsWith("mand-$k-") } }
-            .map { it.copy(done = state[it.id] ?: (Reconcile.paidBy(it, rows) != null)) }
-            .sortedBy { it.dueDate }
-        // Collapse true duplicates: same payee + amount whose due dates are within 3 days
-        // (the same bill arriving as two SMS). Keeps the earliest.
-        val out = ArrayList<Reminder>()
-        for (r in sorted) {
-            val key = (r.counterparty ?: "").lowercase().trim()
-            val dup = out.any { d ->
-                (d.counterparty ?: "").lowercase().trim() == key &&
-                    kotlin.math.abs(d.amount - r.amount) < 1.0 &&
-                    (-3..3).any { Dates.shiftDays(d.dueDate, it) == r.dueDate }
-            }
-            if (!dup) out.add(r)
-        }
-        out
-    }
-
-    // ---- bills you add yourself (rent, school fee...) — kept apart so an SMS re-read never removes them ----
-    private const val MANUAL_FILE = "manual_reminders.json"
-
-    private fun readManual(context: Context): org.json.JSONArray = try {
-        val f = doc(context, MANUAL_FILE)
-        if (f.exists()) f.readWithBackup { org.json.JSONArray(it) } else org.json.JSONArray()
-    } catch (e: Exception) { CrashLog.warn("Storage.readManual", e); org.json.JSONArray() }
-
-    fun addManualReminder(context: Context, name: String, amount: Double, dueDate: String, recurring: Boolean) = synchronized(lock) {
-        val arr = readManual(context)
-        arr.put(JSONObject().put("id", System.currentTimeMillis().toString()).put("name", name).put("amount", amount)
-            .put("due", dueDate).put("recurring", recurring))
-        doc(context, MANUAL_FILE).writeKeepingBackup(arr.toString())
-    }
-
-    // id is a reminder id ("man-<id>" or "man-<id>-<yyyy-MM>").
-    fun removeManualReminder(context: Context, reminderId: String) = synchronized(lock) {
-        val base = reminderId.removePrefix("man-").substringBefore("-")
-        val arr = readManual(context); val keep = org.json.JSONArray()
-        for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") != base) keep.put(arr.getJSONObject(i))
-        doc(context, MANUAL_FILE).writeKeepingBackup(keep.toString())
-    }
-
-    private fun manualReminders(context: Context): List<Reminder> {
-        val arr = readManual(context)
-        val out = ArrayList<Reminder>()
-        val thisMonth = Dates.todayMonth()
-        val lastMonth = Dates.shiftMonth(thisMonth, 1)
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val id = o.getString("id"); val due = o.getString("due"); val name = o.getString("name")
-            val amt = o.getDouble("amount"); val rec = o.optBoolean("recurring", false)
-            fun make(rid: String, d: String) = Reminder(rid, d, amt, null, name, "", rec, "Added by you", "manual")
-            if (!rec) { out.add(make("man-$id", due)); continue }
-            val day = due.substring(8, 10).toIntOrNull() ?: 1
-            var ym = due.take(7)
-            var guard = 0
-            while (ym <= lastMonth && guard++ < 60) {
-                if (ym >= Dates.shiftMonth(thisMonth, -3)) {
-                    val d = minOf(day, Dates.daysInMonth(ym))
-                    out.add(make("man-$id-$ym", "$ym-" + d.toString().padStart(2, '0')))
-                }
-                ym = Dates.shiftMonth(ym, 1)
-            }
-        }
-        return out
-    }
-
-    // ---- lending repayments ----  person key (lowercased counterparty) -> amount repaid
-    fun loadRepaid(context: Context): Map<String, Double> = synchronized(lock) {
-        val f = doc(context, REPAID_FILE)
-        if (!f.exists()) return emptyMap()
-        try {
-            val o = f.readWithBackup { JSONObject(it) }
-            val m = HashMap<String, Double>()
-            val ks = o.keys()
-            while (ks.hasNext()) { val k = ks.next(); m[k] = o.getDouble(k) }
-            m
-        } catch (e: Exception) { CrashLog.warn("Storage.loadRepaid", e); emptyMap() }
-    }
-
-    fun setRepaid(context: Context, personKey: String, amount: Double) = synchronized(lock) {
-        val cur = loadRepaid(context).toMutableMap()
-        if (amount <= 0.0) cur.remove(personKey) else cur[personKey] = amount
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, v)
-        doc(context, REPAID_FILE).writeKeepingBackup(o.toString())
-    }
-
-    // ---- per-category budgets ----
-    fun loadBudgets(context: Context): Map<String, Double> = synchronized(lock) {
-        val f = doc(context, BUDGET_FILE)
-        if (!f.exists()) return emptyMap()
-        try {
-            val o = f.readWithBackup { JSONObject(it) }
-            val m = HashMap<String, Double>()
-            val ks = o.keys()
-            while (ks.hasNext()) { val k = ks.next(); m[k] = o.getDouble(k) }
-            m
-        } catch (e: Exception) { CrashLog.warn("Storage.loadBudgets", e); emptyMap() }
-    }
-
-    fun setBudget(context: Context, category: String, amount: Double) = synchronized(lock) {
-        val cur = loadBudgets(context).toMutableMap()
-        if (amount <= 0.0) cur.remove(category) else cur[category] = amount
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, v)
-        doc(context, BUDGET_FILE).writeKeepingBackup(o.toString())
-    }
-
-    // ---- latest known bank balance per account (account -> amount, receivedMs) ----
-    // Source "b" = a balance-only alert (authoritative); "t" = tail of a debit/credit alert,
-    // used only for accounts that never send a balance-only alert.
-    private fun readBalFile(context: Context): MutableMap<String, Triple<Double, Long, String>> {
-        val f = doc(context, "balances.json")
-        val m = LinkedHashMap<String, Triple<Double, Long, String>>()
-        if (!f.exists()) return m
-        try {
-            val o = f.readWithBackup { JSONObject(it) }
-            val ks = o.keys()
-            while (ks.hasNext()) {
-                val k = ks.next(); val e = o.getJSONObject(k)
-                m[k] = Triple(e.getDouble("a"), e.getLong("d"), e.optString("s", "b"))
-            }
-        } catch (e: Exception) { CrashLog.warn("Storage.readBalFile", e) }
-        return m
-    }
-
     // Old account label -> the account it was joined to (see Analytics.autoMerge). Set whenever the rows are computed.
-    @Volatile private var autoMap: Map<String, String> = emptyMap()
+    @Volatile internal var autoMap: Map<String, String> = emptyMap()
     // Set whenever the rows are computed, for the Your accounts screen: Zelu's own joins (old label -> main, its payments),
     // payments per label before your joins, and EMIs per loan.
-    @Volatile private var autoPartCache: Map<String, Pair<String, AccountBook.Stat>> = emptyMap()
-    @Volatile private var labelStatsCache: Map<String, AccountBook.Stat> = emptyMap()
-    @Volatile private var loanStatsCache: Map<String, AccountBook.Stat> = emptyMap()
-
-    /** Every account for the Your accounts screen, with what is joined into each. */
-    fun accountBook(context: Context): List<AccountBook.Acct> {
-        loadRows(context)                                   // makes sure the caches below are current
-        return AccountBook.build(labelStatsCache, autoPartCache, loanStatsCache, accountRegistry(context),
-            loadBalances(context), loadLimits(context))
-    }
-
-    /** Save on an account's sheet (see [AccountBook.plan]). */
-    fun applyAccountPlan(context: Context, plan: AccountBook.Plan): Unit = synchronized(lock) {
-        val kv = readKv(context, ACCOUNTS_FILE).toMutableMap()
-        kv.putAll(plan.registry)
-        writeKv(context, ACCOUNTS_FILE, kv)
-        val apart = readKv(context, APART_FILE).toMutableMap()
-        plan.apartAdd.forEach { apart[it] = "1" to "" }
-        plan.apartRemove.forEach { apart.remove(it) }
-        writeKv(context, APART_FILE, apart)
-        learnSenderBanks(context, plan.registry)
-    }
-
-    // A number with no bank name that you join to an account of a bank: its sender belongs to that bank, so the next
-    // messages from it are read under that bank without asking.
-    private fun learnSenderBanks(context: Context, reg: Map<String, Pair<String, String>>) {
-        val joins = reg.filter { it.value.first == "duplicate" && AccountBook.bankOf(it.key) == null && AccountBook.bankOf(it.value.second) != null }
-        if (joins.isEmpty()) return
-        val rows = readMap(context).values
-        val learned = readKv(context, SENDER_BANK_FILE).toMutableMap()
-        for ((label, v) in joins) {
-            val bank = AccountBook.bankOf(v.second)!!.uppercase()
-            val cores = rows.filter { it.account == label && it.source.isNotBlank() }.map { Parser.senderCore(it.source) }.filter { it.length >= 3 }.toSet()
-            for (c in cores) learned[c] = bank to ""
-        }
-        writeKv(context, SENDER_BANK_FILE, learned)
-        Parser.taughtBanks = learned.mapValues { it.value.first }
-    }
-
-    /** Continue on the screen: accounts shown and not removed are yours. */
-    fun confirmShownAccounts(context: Context): Unit = synchronized(lock) {
-        val plan = AccountBook.confirmPlan(accountBook(context), accountRegistry(context))
-        if (plan.isNotEmpty()) setAccountStatuses(context, plan)
-    }
-
-    /** "Not my account": removes the account and its payments from Zelu (the screen asks first). */
-    fun declineAccount(context: Context, key: String, type: String): Unit = synchronized(lock) {
-        val kv = readKv(context, ACCOUNTS_FILE).toMutableMap()
-        kv[key] = "declined" to type
-        // What was joined into it comes back as its own accounts.
-        for ((k, v) in kv.toMap()) if (v.first == "duplicate" && v.second == key) kv[k] = "accepted" to AccountBook.guessType(k)
-        writeKv(context, ACCOUNTS_FILE, kv)
-    }
-
-    /** "This is my account" on a removed account. */
-    fun restoreAccount(context: Context, key: String): Unit = synchronized(lock) {
-        val kv = readKv(context, ACCOUNTS_FILE).toMutableMap()
-        kv[key] = "accepted" to (kv[key]?.second?.takeIf { it.isNotBlank() } ?: AccountBook.guessType(key))
-        writeKv(context, ACCOUNTS_FILE, kv)
-    }
-
-    fun loadBalances(context: Context): Map<String, Pair<Double, Long>> {
-        loadRows(context)                                   // makes sure autoMap is current
-        val auto = autoMap
-        val raw = loadBalancesRaw(context)
-        val m = if (auto.isEmpty()) raw else {
-            val joined = LinkedHashMap<String, Pair<Double, Long>>()
-            for ((k, v) in raw) {
-                val t = auto[k] ?: k
-                val cur = joined[t]
-                if (cur == null || v.second >= cur.second) joined[t] = v
-            }
-            joined
-        }
-        val joined = accountRegistry(context).filter { it.value.first == "duplicate" && !it.value.second.contains(" Loan ") }
-        val withJoined = if (joined.isEmpty()) m else {
-            val out = LinkedHashMap(m)
-            for ((k, v) in joined) {
-                val b = m[k] ?: continue
-                var t = v.second; var hops = 0
-                while (hops++ < 8) { val n = joined[t]?.second ?: break; if (n == t) break; t = n }
-                val cur = out[t]
-                if (cur == null || b.second > cur.second) out[t] = b
-                if (t != k) out.remove(k)   // a joined label is no longer an account of its own
-            }
-            out
-        }
-        val d = hiddenKeys(context)
-        return if (d.isEmpty()) withJoined else withJoined.filterKeys { it !in d }
-    }
-
-    private fun loadBalancesRaw(context: Context): Map<String, Pair<Double, Long>> = synchronized(lock) {
-        readBalFile(context).mapValues { it.value.first to it.value.second }
-    }
-
-    // alerts: from balance-only messages; tails: from the end of payment messages. With replace (a rebuild) only what
-    // these messages say is kept, so a balance that no message produces any more does not linger.
-    fun saveBalances(context: Context, alerts: Map<String, Pair<Double, Long>>, tails: Map<String, Pair<Double, Long>>,
-                     replace: Boolean = false): Unit = synchronized(lock) {
-        if (alerts.isEmpty() && tails.isEmpty() && !replace) return@synchronized
-        val cur = if (replace) LinkedHashMap<String, Triple<Double, Long, String>>() else readBalFile(context)
-        for ((fresh, source) in listOf(alerts to "b", tails to "t")) for ((k, v) in fresh) {
-            val c = cur[k]
-            // The newest figure wins, whichever kind of SMS it came from.
-            val take = c == null || v.second >= c.second
-            if (take) cur[k] = Triple(v.first, v.second, source)
-        }
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, JSONObject().put("a", v.first).put("d", v.second).put("s", v.third))
-        doc(context, "balances.json").writeKeepingBackup(o.toString())
-    }
-
-    // ---- latest available credit limit per card account ----
-    fun loadLimits(context: Context): Map<String, Pair<Double, Long>> = loadLimitsRaw(context).let { m ->
-        val d = hiddenKeys(context); if (d.isEmpty()) m else m.filterKeys { k -> k.substringBefore("#total") !in d }
-    }
-
-    private fun loadLimitsRaw(context: Context): Map<String, Pair<Double, Long>> = synchronized(lock) {
-        val f = doc(context, "limits.json")
-        if (!f.exists()) return emptyMap()
-        try {
-            val o = f.readWithBackup { JSONObject(it) }
-            val m = LinkedHashMap<String, Pair<Double, Long>>()
-            val ks = o.keys()
-            while (ks.hasNext()) { val k = ks.next(); val e = o.getJSONObject(k); m[k] = e.getDouble("a") to e.getLong("d") }
-            m
-        } catch (e: Exception) { CrashLog.warn("Storage.loadLimitsRaw", e); emptyMap() }
-    }
-
-    // A limit you typed in because no SMS states it. A later SMS that does state it replaces it.
-    fun manualLimitKeys(context: Context): Set<String> =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("manual_limits", emptySet()) ?: emptySet()
-
-    fun setManualLimit(context: Context, account: String, amount: Double): Unit = synchronized(lock) {
-        val cur = loadLimits(context).toMutableMap()
-        cur[account] = amount to System.currentTimeMillis()
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, JSONObject().put("a", v.first).put("d", v.second))
-        doc(context, "limits.json").writeKeepingBackup(o.toString())
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("manual_limits", manualLimitKeys(context) + account).apply()
-    }
-
-    fun saveLimits(context: Context, fresh: Map<String, Pair<Double, Long>>): Unit = synchronized(lock) {
-        if (fresh.isEmpty()) return@synchronized
-        val cur = loadLimits(context).toMutableMap()
-        val man = manualLimitKeys(context).toMutableSet()
-        var manChanged = false
-        for ((k, v) in fresh) { val c = cur[k]; if (c == null || v.second >= c.second) { cur[k] = v; if (man.remove(k)) manChanged = true } }
-        if (manChanged) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("manual_limits", man).apply()
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, JSONObject().put("a", v.first).put("d", v.second))
-        doc(context, "limits.json").writeKeepingBackup(o.toString())
-    }
+    @Volatile internal var autoPartCache: Map<String, Pair<String, AccountBook.Stat>> = emptyMap()
+    @Volatile internal var labelStatsCache: Map<String, AccountBook.Stat> = emptyMap()
+    @Volatile internal var loanStatsCache: Map<String, AccountBook.Stat> = emptyMap()
 
     // ---- refund links: refund id -> true (same spend, net it) / false (not related) ----
     fun loadRefundLinks(context: Context): Map<String, Boolean> = synchronized(lock) {
@@ -872,205 +438,6 @@ object Storage {
         val o = JSONObject(); for ((k, v) in links) o.put(k, v)
         doc(context, "refund_links.json").writeKeepingBackup(o.toString())
     }
-
-    // ---- savings plan inputs (SIP, EMI, goal...) ----
-    fun loadPlan(context: Context): Map<String, String> = synchronized(lock) {
-        val f = doc(context, "plan.json")
-        if (!f.exists()) return emptyMap()
-        try {
-            val o = f.readWithBackup { JSONObject(it) }; val m = HashMap<String, String>()
-            val ks = o.keys(); while (ks.hasNext()) { val k = ks.next(); m[k] = o.getString(k) }
-            m
-        } catch (e: Exception) { CrashLog.warn("Storage.loadPlan", e); emptyMap() }
-    }
-
-    fun savePlan(context: Context, m: Map<String, String>): Unit = synchronized(lock) {
-        val o = JSONObject(); for ((k, v) in m) o.put(k, v)
-        doc(context, "plan.json").writeKeepingBackup(o.toString())
-    }
-
-    // ---- per-card preferences: billing cycle day + monthly budget ----
-    fun loadCardPrefs(context: Context): Map<String, Pair<Int, Double>> = synchronized(lock) {
-        val f = doc(context, "card_prefs.json")
-        if (!f.exists()) return emptyMap()
-        try {
-            val o = f.readWithBackup { JSONObject(it) }
-            val m = HashMap<String, Pair<Int, Double>>()
-            val ks = o.keys()
-            while (ks.hasNext()) { val k = ks.next(); val e = o.getJSONObject(k); m[k] = e.optInt("d", 1) to e.optDouble("b", 0.0) }
-            m
-        } catch (e: Exception) { CrashLog.warn("Storage.loadCardPrefs", e); emptyMap() }
-    }
-
-    fun setCardPref(context: Context, account: String, day: Int, budget: Double): Unit = synchronized(lock) {
-        val cur = loadCardPrefs(context).toMutableMap()
-        cur[account] = day to budget
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, JSONObject().put("d", v.first).put("b", v.second))
-        doc(context, "card_prefs.json").writeKeepingBackup(o.toString())
-    }
-
-    // ---- overall monthly spending budget ----
-    fun loadMonthlyBudget(context: Context): Double = synchronized(lock) {
-        val f = doc(context, "monthly_budget.txt")
-        if (!f.exists()) 0.0 else f.readText().trim().toDoubleOrNull()?.takeIf { it >= 0 } ?: 0.0
-    }
-
-    fun saveMonthlyBudget(context: Context, amount: Double): Unit = synchronized(lock) {
-        doc(context, "monthly_budget.txt").writeKeepingBackup(amount.toString())
-    }
-
-    // ---- user-made categories (name -> emoji + colour) ----
-    fun loadCustomCats(context: Context): Map<String, Pair<String, Long>> = synchronized(lock) {
-        val f = doc(context, "custom_categories.json")
-        if (!f.exists()) return emptyMap()
-        try {
-            val o = f.readWithBackup { JSONObject(it) }
-            val m = LinkedHashMap<String, Pair<String, Long>>()
-            val ks = o.keys()
-            while (ks.hasNext()) { val k = ks.next(); val e = o.getJSONObject(k); m[k] = e.getString("e") to e.getLong("c") }
-            m
-        } catch (e: Exception) { CrashLog.warn("Storage.loadCustomCats", e); emptyMap() }
-    }
-
-    fun addCustomCat(context: Context, name: String, emoji: String, color: Long): Unit = synchronized(lock) {
-        val cur = loadCustomCats(context).toMutableMap()
-        cur[name] = emoji to color
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, JSONObject().put("e", v.first).put("c", v.second))
-        doc(context, "custom_categories.json").writeKeepingBackup(o.toString())
-    }
-
-    fun removeCustomCat(context: Context, name: String): Unit = synchronized(lock) {
-        val cur = loadCustomCats(context).toMutableMap()
-        cur.remove(name)
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, JSONObject().put("e", v.first).put("c", v.second))
-        doc(context, "custom_categories.json").writeKeepingBackup(o.toString())
-    }
-
-    // ---- the fixed plan: monthly, quarterly and yearly money-outs (see FixedPlan) ----
-    fun loadFixedPlan(context: Context): List<FixedItem> = synchronized(lock) {
-        val f = doc(context, "fixed_plan.json")
-        if (!f.exists()) return emptyList()
-        try {
-            val a = f.readWithBackup { org.json.JSONArray(it) }
-            (0 until a.length()).map { k ->
-                val o = a.getJSONObject(k)
-                val ms = o.optJSONArray("m")
-                FixedItem(o.getString("id"), o.getString("n"), o.getDouble("a"), o.optInt("e", 1),
-                    if (ms == null) emptySet() else (0 until ms.length()).map { ms.getInt(it) }.toSet(), o.optInt("d", 1), o.optString("p", ""))
-            }
-        } catch (e: Exception) { CrashLog.warn("Storage.loadFixedPlan", e); emptyList() }
-    }
-
-    /** Fixed items you ticked as paid yourself, as "<id>|<month>". */
-    fun fixedPaid(context: Context): Set<String> = synchronized(lock) { readKv(context, FIXED_PAID_FILE).keys }
-    fun setFixedPaid(context: Context, key: String, paid: Boolean): Unit = synchronized(lock) {
-        putKv(context, FIXED_PAID_FILE, key, if (paid) "yes" to "" else null)
-    }
-
-    /** Payees you said are not fixed: never offered for the plan again. */
-    fun notFixed(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_FIXED_FILE).keys }
-    fun setNotFixed(context: Context, payee: String): Unit = synchronized(lock) { putKv(context, NOT_FIXED_FILE, payee.lowercase().trim(), "no" to "") }
-
-    fun saveFixedPlan(context: Context, items: List<FixedItem>): Unit = synchronized(lock) {
-        val a = org.json.JSONArray()
-        items.forEach { i ->
-            a.put(JSONObject().put("id", i.id).put("n", i.name).put("a", i.amount).put("e", i.every)
-                .put("m", org.json.JSONArray(i.months.sorted())).put("d", i.day).put("p", i.payee))
-        }
-        doc(context, "fixed_plan.json").writeKeepingBackup(a.toString())
-    }
-
-    // ---- fixed monthly outflow plan (name -> typical monthly amount) ----
-    fun loadFixed(context: Context): Map<String, Double> = synchronized(lock) {
-        val f = doc(context, "fixed_outflow.json")
-        if (!f.exists()) return emptyMap()
-        try {
-            val o = f.readWithBackup { JSONObject(it) }
-            val m = LinkedHashMap<String, Double>()
-            val ks = o.keys()
-            while (ks.hasNext()) { val k = ks.next(); m[k] = o.getDouble(k) }
-            m
-        } catch (e: Exception) { CrashLog.warn("Storage.loadFixed", e); emptyMap() }
-    }
-
-    fun setFixed(context: Context, name: String, amount: Double) = synchronized(lock) {
-        val cur = loadFixed(context).toMutableMap()
-        if (amount <= 0.0) cur.remove(name) else cur[name] = amount
-        val o = JSONObject()
-        for ((k, v) in cur) o.put(k, v)
-        doc(context, "fixed_outflow.json").writeKeepingBackup(o.toString())
-    }
-
-    // Explicit paid(true)/unpaid(false) override per reminder. An explicit entry always
-    // wins over the auto rules (past-month / matched-debit), so unmark works from any state.
-    fun setReminderDone(context: Context, id: String, done: Boolean) = synchronized(lock) {
-        val m = loadReminderState(context).toMutableMap()
-        m[id] = done
-        val o = JSONObject()
-        for ((k, v) in m) o.put(k, v)
-        doc(context, REM_DONE_FILE).writeKeepingBackup(o.toString())
-    }
-
-    fun loadReminderState(context: Context): Map<String, Boolean> = synchronized(lock) {
-        val f = doc(context, REM_DONE_FILE)
-        if (!f.exists()) return emptyMap()
-        return try {
-            f.readWithBackup { txt ->
-                if (txt.trimStart().startsWith("[")) {
-                    // legacy format: a JSON array of paid ids
-                    val arr = org.json.JSONArray(txt)
-                    (0 until arr.length()).associate { arr.getString(it) to true }
-                } else {
-                    val o = JSONObject(txt)
-                    val m = HashMap<String, Boolean>()
-                    val ks = o.keys()
-                    while (ks.hasNext()) { val k = ks.next(); m[k] = o.getBoolean(k) }
-                    m
-                }
-            }
-        } catch (e: Exception) { CrashLog.warn("Storage.loadReminderState", e); emptyMap() }
-    }
-
-    private fun readReminderMap(context: Context): Map<String, Reminder> {
-        val f = doc(context, REMINDER_FILE)
-        if (!f.exists()) return emptyMap()
-        return try {
-            val obj = f.readWithBackup { JSONObject(it) }
-            val out = HashMap<String, Reminder>()
-            val keys = obj.keys()
-            while (keys.hasNext()) { val k = keys.next(); out[k] = reminderFromJson(obj.getJSONObject(k)) }
-            out
-        } catch (e: Exception) { CrashLog.warn("Storage.readReminderMap", e); emptyMap() }
-    }
-
-    private fun writeReminderMap(context: Context, map: Map<String, Reminder>) {
-        val obj = JSONObject()
-        for ((k, r) in map) obj.put(k, reminderToJson(r))
-        doc(context, REMINDER_FILE).writeKeepingBackup(obj.toString())
-    }
-
-    private fun reminderToJson(r: Reminder): JSONObject = JSONObject().apply {
-        put("id", r.id); put("dueDate", r.dueDate); put("amount", r.amount)
-        put("minAmount", r.minAmount ?: JSONObject.NULL)
-        put("counterparty", r.counterparty ?: JSONObject.NULL)
-        put("account", r.account); put("recurring", r.recurring)
-        put("raw", r.raw); put("source", r.source)
-    }
-
-    private fun reminderFromJson(o: JSONObject): Reminder = Reminder(
-        id = o.getString("id"),
-        dueDate = o.getString("dueDate"),
-        amount = o.getDouble("amount"),
-        minAmount = if (o.isNull("minAmount")) null else o.getDouble("minAmount"),
-        counterparty = if (o.isNull("counterparty")) null else o.getString("counterparty"),
-        account = o.optString("account", ""),
-        recurring = o.optBoolean("recurring", false),
-        raw = o.optString("raw", ""),
-        source = o.optString("source", ""),
-    )
 
     fun overrideOf(context: Context, id: String): Pair<String, String>? = synchronized(lock) { readKv(context, OVERRIDE_FILE)[id] }
 
@@ -1146,23 +513,8 @@ object Storage {
     fun splitList(s: String): List<String> =
         s.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
-    // Accounts you chose not to show on Home.
-    // Kept in a file that backups carry; ones hidden by older versions (phone settings) are still read.
-    fun hiddenAccounts(context: Context): Set<String> = synchronized(lock) {
-        readKv(context, HIDDEN_ACCT_FILE).keys +
-            splitList(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("hidden_accounts", "") ?: "")
-    }
-
-    fun setAccountHidden(context: Context, account: String, hidden: Boolean): Unit = synchronized(lock) {
-        putKv(context, HIDDEN_ACCT_FILE, account, if (hidden) "hidden" to "" else null)
-        if (!hidden) {
-            val old = splitList(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("hidden_accounts", "") ?: "") - account
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("hidden_accounts", old.joinToString(",")).apply()
-        }
-    }
-
     // ---- payments (in the database, see Db.kt) ----
-    private fun file(context: Context, name: String) = File(context.filesDir, name)
+    internal fun file(context: Context, name: String) = File(context.filesDir, name)
 
     // A transactions.json among the app's files holds payments to take in: the file every version before the database
     // kept (taken in once, on the first open after the update), or one a restored backup just wrote. Its payments
@@ -1197,7 +549,7 @@ object Storage {
         null
     }
 
-    private fun readMap(context: Context): Map<String, Row> = readMapOrNull(context) ?: emptyMap()
+    internal fun readMap(context: Context): Map<String, Row> = readMapOrNull(context) ?: emptyMap()
 
     // ---- your decisions, in the database (kv and doc tables, see Db.kt) ----
     // Files whose every entry is "key -> a|b": one row per key in the kv table.
@@ -1291,20 +643,20 @@ object Storage {
 
     // A saved document, read and written like the file it was (exists / readWithBackup / writeKeepingBackup), so each
     // reader below kept its parsing as it was.
-    private class Doc(val context: Context, val name: String) {
+    internal class Doc(val context: Context, val name: String) {
         private val text: String? by lazy { Storage.store(context).doc(name) }
         fun exists(): Boolean = text != null
         fun readText(): String = text ?: throw java.io.FileNotFoundException(name)
         fun <T> readWithBackup(parse: (String) -> T): T = parse(readText())
         fun writeKeepingBackup(body: String) { Storage.store(context).putDoc(DocEntity(name, body)); Storage.bump(name) }
     }
-    private fun doc(context: Context, name: String) = Doc(context, name)
+    internal fun doc(context: Context, name: String) = Doc(context, name)
 
-    private fun readKv(context: Context, name: String): Map<String, Pair<String, String>> = try {
+    internal fun readKv(context: Context, name: String): Map<String, Pair<String, String>> = try {
         store(context).kv(name).associate { it.k to (it.a to it.b) }
     } catch (e: Exception) { CrashLog.warn("Read $name", e); emptyMap() }
 
-    private fun writeKv(context: Context, name: String, kv: Map<String, Pair<String, String>>) {
+    internal fun writeKv(context: Context, name: String, kv: Map<String, Pair<String, String>>) {
         val db = ZeluDb.get(context)
         val dao = store(context)
         db.runInTransaction(Runnable { dao.clearKv(name); dao.putKv(kv.map { (k, v) -> KvEntity(name, k, v.first, v.second) }) })
@@ -1312,7 +664,7 @@ object Storage {
     }
 
     // One decision: writes (or, with null, removes) a single row.
-    private fun putKv(context: Context, name: String, key: String, value: Pair<String, String>?) {
+    internal fun putKv(context: Context, name: String, key: String, value: Pair<String, String>?) {
         val dao = store(context)
         if (value == null) dao.removeKv(name, key) else dao.putKv(listOf(KvEntity(name, key, value.first, value.second)))
         bump(name)

@@ -529,7 +529,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         }
                     }
                 }
-                val version = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { null }
+                val version = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: android.content.pm.PackageManager.NameNotFoundException) { null }
                 if (version != null) Text(stringResource(R.string.zelu_nothing_leaves_your_phone, version), color = ZColor.Muted, fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 18.dp))
             }
