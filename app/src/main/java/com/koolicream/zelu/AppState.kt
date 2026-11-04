@@ -246,16 +246,15 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             rows = l.rows.first
             SplitMarks.update(rows)
             scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
-            // Your notes, events and "not the same" answers: read on every load, not only after a change.
-            scope.launch {
-                fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
-                notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
-                fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
-                Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
-                Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
-                Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
-                notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
-            }
+            // Your notes, events and "not the same" answers: read on every load, not only after a change. Read here, after
+            // the payments are shown, and not in a job of their own: a late read could undo a tick made just after loading.
+            fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
+            notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
+            fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
+            Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
+            Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
+            Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
+            notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
         }
     }
 
