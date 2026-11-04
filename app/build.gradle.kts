@@ -71,6 +71,8 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // AppStateTest runs the real ViewModel on Robolectric, which reads the app's strings.
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -82,6 +84,9 @@ ksp {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // The main screen's ViewModel (AppState) with its real storage, on the JVM (AppStateTest).
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     // Tests that run on a phone or emulator (app/src/androidTest; .github/workflows/device-tests.yml).
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
