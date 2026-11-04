@@ -51,4 +51,14 @@ class ParserRegexTest {
         assertNotNull(r)
         assertEquals(13028.96, r!!.amount, 0.001)
     }
+
+    @Test fun aReferenceWrittenInFullIsRead() {
+        val body = "Rs.1,500.00 debited from A/c XX1234 on 10-03-26 to ACME STORES. Reference No 629112345678."
+        val t = Parser.parseSms(body, received, "AD-HDFCBK")!!
+        assertEquals("629112345678", t.ref)
+        // The ID is made the way it always was, so a payment saved before keeps its ID (and your decisions on it).
+        assertEquals(false, t.id.startsWith("ref-"))
+        val upi = Parser.parseSms("Rs.200.00 debited from A/c XX1234 on 10-03-26 to ACME. UPI Ref No 629112345679.", received, "AD-HDFCBK")!!
+        assertEquals("ref-629112345679", upi.id)
+    }
 }

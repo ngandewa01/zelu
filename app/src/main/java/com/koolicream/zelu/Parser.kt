@@ -198,7 +198,11 @@ object Parser {
     // Amounts described as a balance / limit / due are NOT the transaction amount.
     private val BALANCE_LABEL = Regex("""(bal(ance)?|avbl|avl|available|limit|o/s|outstanding|due|mandate|min(imum)? (amt|amount|due))[^.]{0,12}$""", RegexOption.IGNORE_CASE)
 
-    internal val REF = Regex("""\b(?:UPI\s*Ref(?:erence)?\.?(?:\s*No\.?)?|RRN|Ref\.?(?:\s*No\.?)?)\s*[:#-]?\s*(\d{6,})""", RegexOption.IGNORE_CASE)
+    // The payment's reference number. "Reference No 123456" is read too (it once was missed), but a payment's ID
+    // still comes from REF_ID, the pattern IDs were always made with, so payments saved before keep their IDs and
+    // everything you decided about them.
+    internal val REF = Regex("""\b(?:UPI\s*Ref(?:erence)?\.?(?:\s*No\.?)?|RRN|Ref(?:erence)?\.?(?:\s*No\.?)?)\s*[:#-]?\s*(\d{6,})""", RegexOption.IGNORE_CASE)
+    internal val REF_ID = Regex("""\b(?:UPI\s*Ref(?:erence)?\.?(?:\s*No\.?)?|RRN|Ref\.?(?:\s*No\.?)?)\s*[:#-]?\s*(\d{6,})""", RegexOption.IGNORE_CASE)
     internal val BANK = Regex("""\b(HDFC|SBI|ICICI|AXIS|KOTAK|IDFC|YES ?BANK|PNB|BOB|CANARA|INDUSIND|RBL|AU ?BANK|BANDHAN|FEDERAL|IDBI|UNION|UCO|IOB|DBS|HSBC|CITI|AMEX|DCB|PAYTM|IPPB|EQUITAS|UJJIVAN|SARASWAT|""" + IndianBanks.namePattern + """)\b""", RegexOption.IGNORE_CASE)
 
     // A UPI address such as "paytm.s20uk16@pty" belongs to the other person, so a bank name inside one is not your bank.
@@ -535,6 +539,7 @@ object Parser {
 
         val date = paymentDate(parseDate(text, receivedMs), receivedMs)
         val ref = REF.find(text)?.groupValues?.get(1)
+        val idRef = REF_ID.find(text)?.groupValues?.get(1)
         // Prefer a known merchant (clean, groups duplicates); then the ACH biller name;
         // then the generic "to/at NAME" and "after-amount NAME" fallbacks, junk filtered out.
         var counterparty = canonicalMerchant(text)
@@ -607,7 +612,7 @@ object Parser {
 
         // A refund or reversal often quotes the reference of the payment it undoes, and a transfer between your own accounts
         // carries one reference on both banks' messages: the money coming in gets its own ID, so neither replaces the other.
-        val id = if (ref != null) "ref-$ref" + (if (direction == Dir.CREDIT) CREDIT_ID_SUFFIX else "")
+        val id = if (idRef != null) "ref-$idRef" + (if (direction == Dir.CREDIT) CREDIT_ID_SUFFIX else "")
         else "sms-" + hash("$date|$amount|${direction.key}|$text")   // .key: the same ids as before the enum
 
         return Txn(id, date, paiseOf(amount), direction, counterparty, ref, text, source, account, receivedMs ?: 0L)

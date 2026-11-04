@@ -84,7 +84,7 @@ fun Parser.parseReminder(body: String, receivedMs: Long?, source: String): Remin
         cp = (if (bk.isNotEmpty()) "$bk " else "") + "Loan $loanNo"
     }
     val account = if (loanNo != null) accountOf(text, source, Dir.DEBIT).substringBefore(' ') else accountOf(text, source, Dir.DEBIT)
-    val ref = REF.find(text)?.groupValues?.get(1)
+    val ref = REF_ID.find(text)?.groupValues?.get(1)   // the ID pattern, so saved reminders keep their IDs
     val id = if (ref != null) "rem-$ref" else "rem-" + hash("$dueDate|$amount|$text")
     return Reminder(id, dueDate, amount, minAmount, cp, account, recurring, text, source)
 }
