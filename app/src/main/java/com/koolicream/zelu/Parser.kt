@@ -192,7 +192,12 @@ object Parser {
     )
     // "Your Loan A/c *0126 Credited for Rs:72894.00 ... by BRANCH": the bank took the EMI from your own
     // account and the loan account received it. That is an EMI paid (money out), never money in.
-    internal val LOAN_CREDIT = Regex("""loan\s*a/?c.{0,40}\b(credited|credit)\b""", RegexOption.IGNORE_CASE)
+    // Bank of India writes the same as "Rs 25535.00 Credited(TRF)Loan Coll. From4313...223 in your Ac XX0081": the loan
+    // account XX0081 collected the EMI from savings. Its "Avl Bal-1764614.00" is what is left of the loan.
+    internal val LOAN_CREDIT = Regex("""loan\s*a/?c.{0,40}\b(credited|credit)\b|\bcredited\b[^.]{0,20}?\bloan\s+coll(?:ection)?\b""", RegexOption.IGNORE_CASE)
+    private val LOAN_COLL = Regex("""\bloan\s+coll(?:ection)?\b""", RegexOption.IGNORE_CASE)
+    // The savings side of that EMI: "Debited(TRF) Loan Rec/1375110000081/MIRJA A": the loan's number ends the same (0081).
+    private val LOAN_REC = Regex("""\bloan\s+rec(?:overy)?\s*/\s*\d*?(\d{4})(?!\d)""", RegexOption.IGNORE_CASE)
     internal val LOAN_AC = Regex("""loan\s*a(?:/c|c{1,2}(?:ount)?)(?:\s*(?:no|number|num)\.?)?\s*:?\s*(?:\d{0,4}[xX*#]+)?\s*\d*?(\d{3,4})\b""", RegexOption.IGNORE_CASE)
 
     // Canonical names, used to collapse duplicate biller confirmation SMS.
@@ -257,7 +262,8 @@ object Parser {
         Regex("""(?i)\bcard\s+charges?\b|\bannual\s+(?:fee|charges?)\b""") to "Card charges",
         Regex("""(?i)\bsms\s+(?:alert\s+)?charges?\b""") to "SMS charges",
         Regex("""(?i)\b(?:min(?:imum)?\s+bal(?:ance)?|non[- ]?maintenance)\b[^.]{0,20}\b(?:charges?|chrgs?|chgs?)\b""") to "Minimum balance charges",
-        Regex("""(?i)\bsms\s*(?:chg|chrg|charge)s?\b""") to "SMS charges",
+        // "SMSChrgsOCT-DEC25": the quarter runs straight on, so no word boundary after "Chrgs".
+        Regex("""(?i)\bsms\s*(?:chg|chrg|charge)s?""") to "SMS charges",
         Regex("""(?i)\b(?:nach|ecs|cheque|chq)\s*(?:/\s*ecs)?\s+return\b""") to "Return charges",
         Regex("""(?i)\blate\s+(?:payment\s+)?(?:fee|charges?)\b""") to "Late payment fee",
     )
@@ -379,6 +385,14 @@ object Parser {
                 counterparty = (if (bk.isNotEmpty()) "$bk " else "") + "Loan $ln"
             }
         }
+        // "Loan Rec/1375110000081" (the EMI leaving savings) and "Loan Coll." (the loan account receiving it) name the loan by
+        // the bank that sent them and the loan's last four digits, so both sides are the same loan.
+        val loanBank = accountOf(text, source, Dir.CREDIT).substringBefore(' ')
+        val collNo = if (loanCredit && LOAN_COLL.containsMatchIn(text) && LOAN_AC.find(text) == null)
+            accountOf(text, source, Dir.CREDIT).substringAfterLast(' ').takeIf { it.length == 4 && it.all(Char::isDigit) } else null
+        if (collNo != null && loanBank.isNotEmpty()) counterparty = "$loanBank Loan $collNo"
+        if (isEmiDebit && LOAN_AC.find(text) == null && loanBank.isNotEmpty())
+            LOAN_REC.find(text)?.groupValues?.get(1)?.let { counterparty = "$loanBank Loan $it" }
         // A loan account's own message ("Loan Account XXXXX48453 has been Debited ...") is named after the loan.
         if (counterparty == null || counterparty == "CR" || counterparty == "DR") {
             LOAN_AC.find(text)?.groupValues?.get(1)?.let { ln ->
@@ -399,6 +413,7 @@ object Parser {
         // savings so the loan shows under Loans. Without a loan number it falls back to the bank alone.
         // The number in a biller's note is your customer ID with that biller, not a bank account.
         val account = if (billerOnly || epfo) ""
+        else if (collNo != null && loanBank.isNotEmpty()) "$loanBank Loan $collNo"
         else if (loanCredit) LOAN_AC.find(text)?.groupValues?.get(1)?.let { n -> accountOf(text, source, direction).substringBefore(' ') + " Loan " + n }
             ?: accountOf(text, source, direction).substringBefore(' ')
         else accountOf(text, source, direction)

@@ -293,6 +293,8 @@ object Classifier {
         }
     }
 
+    // Bank of India's quarterly SMS fee, written as one word: "SMSChrgsOCT-DEC25 GST".
+    private val SMS_CHARGES = Regex("""\bsms\s*(?:chgs?|chrgs?)""", RegexOption.IGNORE_CASE)
     private val BANK_CHARGE = Regex(
         """\b(?:annual|joining|renewal|membership|late(?: payment)?|sms(?: alert)?|alert|atm(?: transaction)?|""" +
             """maintenance|non[- ]maintenance|minimum(?: average)? balance|min(?:imum)? bal|amb|""" +
@@ -342,7 +344,7 @@ object Classifier {
 
         // A fee the bank or card took (annual fee, late payment, minimum balance, SMS, ATM charges) is its own spend;
         // "charges may apply" on an ordinary payment is not.
-        if (t.direction == Dir.DEBIT && BANK_CHARGE.containsMatchIn(t.raw) && !CHARGE_MAYBE.containsMatchIn(t.raw))
+        if (t.direction == Dir.DEBIT && (BANK_CHARGE.containsMatchIn(t.raw) || SMS_CHARGES.containsMatchIn(t.raw)) && !CHARGE_MAYBE.containsMatchIn(t.raw))
             return Result(Kind.EXPENSE, "Bank charges")
 
         // Money moving between your own accounts is not income or spending.

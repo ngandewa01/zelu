@@ -39,7 +39,7 @@ object Storage {
     internal const val NOT_COUNTED_FILE = "not_counted.json"
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 91
+    const val PARSER_VERSION = 92
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 

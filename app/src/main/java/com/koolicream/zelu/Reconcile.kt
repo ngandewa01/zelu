@@ -303,12 +303,15 @@ object Reconcile {
     fun dedupBillers(rows: List<Row>): List<Row> {
         val seenBrand = HashSet<String>()
         // One EMI per (month, amount) — the real bank debit and the lender's "payment
-        // received" confirmation are the same installment. Prefer the row that has an account.
+        // received" confirmation are the same installment. Prefer the row that has an account, and your own account
+        // over the loan account's note of the same EMI.
         val emiBest = HashMap<String, Row>()
         for (r in rows) if (r.category == "EMI") {
             val k = "${r.date.take(7)}|${r.amount}"
             val cur = emiBest[k]
-            if (cur == null || (cur.account.isBlank() && r.account.isNotBlank())) emiBest[k] = r
+            // The account the money left beats the loan account that received it ("BOI Loan 0081" for BOI's "Loan Coll.").
+            fun rank(x: Row) = when { x.account.isBlank() -> 0; x.account.contains(" Loan ") -> 1; else -> 2 }
+            if (cur == null || rank(r) > rank(cur)) emiBest[k] = r
         }
         val emiKeep = emiBest.values.map { it.id }.toHashSet()
         // A biller's own "payment received" note (no account) is the same payment as your bank's debit of that
