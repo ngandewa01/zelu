@@ -71,6 +71,8 @@ class AppStateTest {
         waitFor("the move") { s.payment("Zomato").category == target }
         // Saved: a fresh screen reads it back the same.
         assertEquals(target, loaded().payment("Zomato").category)
+        // The list changes a moment before Undo is offered, as on screen: press it once it is there.
+        waitFor("Undo to be offered") { s.undo != null }
         assertNotNull(s.undo)
         s.undoLast()
         waitFor("the undo") { s.payment("Zomato").category == before }
@@ -85,6 +87,7 @@ class AppStateTest {
         fun counted() = s.rows.any { it.id == zomato.id && it.kind != Kind.IGNORE }
         waitFor("the delete") { !counted() }
         assertEquals(Kind.IGNORE.key to Storage.DELETED, Storage.overrideOf(app, zomato.id))
+        waitFor("Undo to be offered") { s.undo != null }
         s.undoLast()
         waitFor("the undo") { counted() }
     }
