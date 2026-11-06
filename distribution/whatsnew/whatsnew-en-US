@@ -1,6 +1,7 @@
-Simpler Zelu:
-- Home keeps one steady Spent card; setting a budget fills a pill, nothing jumps
-- Payments that need a look are marked on their card. Tap one to sort it, settle a refund or a duplicate
-- Faster first start: a real count, no extra pages, and a notification when it is ready
-- ATM cash is linked to your debit card and savings account
-- Linked accounts in Menu: short list, fix in one tap
+New in Zelu:
+- Fixed plan (Dues): EMI, fees, bills; one amount to set aside each month; ticks off when paid
+- Zelu spots repeating payments and asks to add them
+- Events: tag a wedding or trip; see its total by category
+- Pick many payments: rename, note, event or category in one go
+- FASTag is its own category; recharges count as transfers
+- Theme-coloured calendar, delete your own categories, more icons
