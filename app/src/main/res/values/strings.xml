@@ -618,6 +618,13 @@
     <string name="fixed_remove">Remove %1$s</string>
     <string name="fixed_share_hint">Set aside %1$s a month for this.</string>
     <string name="ok_word">OK</string>
+    <string name="month_everyday">%1$s · everyday</string>
+    <string name="everyday_tile">Everyday</string>
+    <string name="fixed_tile">Fixed · rent, EMI, insurance</string>
+    <string name="budget_low_say">Your budget %1$s is below what you spent in %2$d of %3$d months (usually %4$s).</string>
+    <string name="budget_set_suggest">Set %1$s</string>
+    <string name="budget_keep">Keep %1$s</string>
+    <string name="pattern_excl"> · excl. rent, EMI</string>
     <string name="estimate_title">≈ %1$s by month end</string>
     <string name="estimate_spent">Spent, %1$d days</string>
     <string name="estimate_bills">Bills still due</string>

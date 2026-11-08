@@ -1,7 +1,7 @@
 New in Zelu:
+- Spend shows everyday spending first, with fixed costs (rent, EMI, insurance) beside it
+- Tells you when your budget is below what you usually spend, with a one-tap fix
+- Patterns wait for 3 weeks of data and say what they leave out
 - Fairer comparisons: this month vs the same days of last month
-- Month-end estimate by weekday; tap the chart to see how it's worked out
-- Spend and Home now show the same total
-- One Travel category (cabs, metro, flights, hotels) and a new Insurance category
-- More food and grocery spends sorted automatically; "Uncategorised" instead of "Unknown"
-- Day list in time order, clearer calendar, smoother tab switches
+- One Travel category and a new Insurance category
+- Month-end estimate by weekday; tap the chart to see the working
