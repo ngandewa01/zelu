@@ -622,7 +622,7 @@
     <string name="everyday_tile">Everyday</string>
     <string name="fixed_tile">Fixed · rent, EMI, insurance</string>
     <string name="budget_low_say">Your budget %1$s is below what you spent in %2$d of %3$d months (usually %4$s).</string>
-    <string name="budget_set_to">Set %1$s</string>
+    <string name="budget_set_suggest">Set %1$s</string>
     <string name="budget_keep">Keep %1$s</string>
     <string name="pattern_excl"> · excl. rent, EMI</string>
     <string name="estimate_title">≈ %1$s by month end</string>

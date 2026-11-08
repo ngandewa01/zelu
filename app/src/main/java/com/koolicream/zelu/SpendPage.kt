@@ -95,7 +95,7 @@ import androidx.compose.ui.unit.sp
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.WarnSoft).padding(12.dp)) {
                     Text(stringResource(R.string.budget_low_say, money(budget), over, others.size, money(usual)), color = ZColor.Ink, fontSize = 13.sp, lineHeight = 18.sp)
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(stringResource(R.string.budget_set_to, money(suggest)), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        Text(stringResource(R.string.budget_set_suggest, money(suggest)), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSetBudget(suggest) }.padding(vertical = 4.dp))
                         Text(stringResource(R.string.budget_keep, money(budget)), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { prefs.edit().putLong("budget_kept", budget.toLong()).apply(); kept = true }.padding(vertical = 4.dp))
