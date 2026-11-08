@@ -618,6 +618,13 @@
     <string name="fixed_remove">Remove %1$s</string>
     <string name="fixed_share_hint">Set aside %1$s a month for this.</string>
     <string name="ok_word">OK</string>
+    <string name="estimate_title">≈ %1$s by month end</string>
+    <string name="estimate_spent">Spent so far (%1$d days)</string>
+    <string name="estimate_bills">Bills still due this month</string>
+    <string name="estimate_usual">A usual day, %1$s × %2$d days left</string>
+    <string name="estimate_note">A usual day is your everyday spending over the last 30 days. EMI, rent, investments and the biggest one-off payments are left out, since they don\'t repeat every day.</string>
+    <string name="estimate_pace">At this month\'s pace so far it would be %1$s; one-off payments early in the month make that higher.</string>
+    <string name="estimate_change_budget">Change budget</string>
     <string name="rename_event">Event name</string>
     <string name="event_renamed">Renamed to %1$s</string>
     <string name="delete_event">Delete event</string>

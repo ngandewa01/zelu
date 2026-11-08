@@ -166,14 +166,21 @@ object Analytics {
 
     // What a normal day costs lately: the last 30 days of spending, without the big one-offs (rent, EMI,
     // a large purchase), which are judged against your own typical payment, not a fixed number.
+    /**
+     * A normal day's spending, from the last 30 days: everyday payments only. EMI, rent and investments (fixed, already
+     * counted when due) and the biggest 5% of payments (one-offs like a laptop or a deposit) are left out. Leaving out
+     * everything above three times the typical payment, as before, dropped groceries and bills too and made month-end
+     * estimates far too low.
+     */
     fun typicalDaily(list: List<Row>, today: String): Double {
         val from = Dates.shiftDays(today, -30)
-        val amts = list.filter { it.kind == Kind.EXPENSE && it.date >= from && it.date <= today }.map { it.amount }
+        val amts = list.filter { it.kind == Kind.EXPENSE && it.date >= from && it.date <= today && it.category !in FIXED_CATS }
+            .map { it.amount }.sorted()
         if (amts.isEmpty()) return 0.0
-        val med = amts.sorted()[amts.size / 2]
-        val cap = (med * 3).coerceAtLeast(1.0)
-        return amts.filter { it <= cap }.sum() / 30.0
+        val cut = if (amts.size >= 20) amts[(amts.size * 0.95).toInt().coerceAtMost(amts.size - 1)] else amts.last()
+        return amts.filter { it <= cut }.sum() / 30.0
     }
+    private val FIXED_CATS = setOf("EMI", "Rent", "Investment")
 
     // Many card SMS don't state the available limit. The last SMS that did is the anchor; what the card has
     // spent (or been paid back) on later days, in messages that carry no limit of their own, is applied on top,
