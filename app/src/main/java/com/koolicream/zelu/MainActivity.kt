@@ -647,7 +647,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             val ds = shown.filter { it.kind == Kind.EXPENSE }.map { it.date }
                             wFrom = ds.minOrNull() ?: Dates.today(); wTo = (ds.maxOrNull() ?: Dates.today()).coerceAtMost(Dates.today())
                         }
-                        PatternsBlock(remember(flexShown, wFrom, wTo) { spendPatterns(flexShown, wFrom, wTo) }) { detailRow = it }
+                        PatternsBlock(spendPatterns(flexShown, wFrom, wTo)) { detailRow = it }
                         if (isMonth) DailyCalendarBlock(rows, shown, f, month, account, daySel,
                             { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI")
                     }
