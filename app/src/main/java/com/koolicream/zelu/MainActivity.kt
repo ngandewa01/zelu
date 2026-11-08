@@ -638,6 +638,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 if (isMonth) MonthCard(spendRows, month, total, if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0, { month = it; daySel = 0 },
                                     fixedPayees = fixedPlan.map { it.payee },
                                     onSetBudget = { v -> if (cat == "All") scope.launch { withContext(Dispatchers.IO) { Storage.saveMonthlyBudget(context, v) }; monthlyBudget = v } else setBudget(cat, v) })
+                                else if (f.period in setOf("3m", "6m", "year", "all")) PeriodCard(spendRows, f.period, total,
+                                    { m -> period = "month"; month = m; daySel = 0 },
+                                    { y -> if (y == Dates.todayMonth().take(4)) period = "year" else { customFrom = "$y-01-01"; customTo = "$y-12-31"; period = "custom" }; daySel = 0 })
                             },
                             prevLabel = sameDaysLabel(month),
                         ) { title, rs -> drill = title to rs }

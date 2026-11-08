@@ -712,4 +712,9 @@
     <string name="move_all_q">Move the other %1$d %2$s payments to %3$s too?</string>
     <string name="only_this_payment">Only this one</string>
     <string name="all_of_them">All of them</string>
+    <string name="spent_range">Spent · %1$s</string>
+    <string name="all_time_label">all time</string>
+    <string name="about_a_month">≈ %1$s a month</string>
+    <string name="about_a_year">≈ %1$s a year</string>
+    <string name="legend_average">Average ₹%1$s</string>
 </resources>
