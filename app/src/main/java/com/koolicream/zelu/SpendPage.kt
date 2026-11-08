@@ -113,7 +113,7 @@ internal class Pattern(val title: String, val short: String, val head: String, v
                        val top: Int, val rowsFor: (Int) -> List<Row>)
 
 // Three small cards in a row; tapping one opens its chart below, and tapping a bar there lists just those payments.
-@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit, waiting: Boolean = false) {
+@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit) {
     if (patterns.isEmpty()) return
     var open by remember { mutableStateOf<Int?>(null) }
     var pick by remember { mutableStateOf<Int?>(null) }
