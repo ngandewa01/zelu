@@ -308,7 +308,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
                     Modifier.clip(RoundedCornerShape(12.dp)).clickable { if (liveMonth && forecast > 0) explain = true else onEditBudget() })
                 if (explain) {
-                    val pace = s.spent / Dates.dayOfMonth().coerceAtLeast(1) * dim
                     androidx.compose.material3.AlertDialog(onDismissRequest = { explain = false }, containerColor = ZColor.Card,
                         title = { Text(stringResource(R.string.estimate_title, money(forecast)), color = ZColor.Ink, fontWeight = FontWeight.Bold) },
                         text = { Column {
@@ -318,10 +317,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                             line(stringResource(R.string.estimate_spent, Dates.dayOfMonth()), money(s.spent))
                             if (billsLeft > 0) line(stringResource(R.string.estimate_bills), "+ " + money(billsLeft))
                             line(stringResource(R.string.estimate_usual, money(usualDay), restDays), "+ " + money(usualDay * restDays))
-                            Spacer(Modifier.height(10.dp))
+                            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(ZColor.Line))
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Text(stringResource(R.string.estimate_total), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text("≈ " + money(forecast), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.height(8.dp))
                             MutedText(stringResource(R.string.estimate_note), 12)
-                            Spacer(Modifier.height(6.dp))
-                            MutedText(stringResource(R.string.estimate_pace, money(pace)), 12)
                         } },
                         confirmButton = { androidx.compose.material3.TextButton(onClick = { explain = false }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
                         dismissButton = { androidx.compose.material3.TextButton(onClick = { explain = false; onEditBudget() }) {
