@@ -294,7 +294,8 @@ object Analytics {
     fun monthlyTotals(rows: List<Row>, months: List<String>): List<Double> {
         val byMonth = rows.groupBy { it.date.take(7) }
         // A refund linked to a purchase takes that spend back, the same way Home counts it.
-        return months.map { m -> byMonth[m]?.sumOf { if (isPairedRefund(it)) -it.amount else it.amount } ?: 0.0 }
+        // Any refund in the list (a linked one, or money back from the payee being shown) is taken off.
+        return months.map { m -> (byMonth[m]?.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount } ?: 0.0).coerceAtLeast(0.0) }
     }
 
     /** Money back for a purchase you linked it to: it reduces spending (a stand-alone "Refund" counts as money in). */

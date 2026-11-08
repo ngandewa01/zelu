@@ -1,7 +1,7 @@
 New in Zelu:
+- Bar charts for 3 months, 6 months and the year; all time shows one bar per year. Tap a bar to open it
+- Refunds from a payee show as money back and come off their totals
 - Patterns now look at your last 4 weeks, with a switch to this month only
 - Fairer comparisons: this month vs the same days of last month
-- Month-end estimate by weekday; tap the chart to see the working
+- Month-end estimate by weekday; tap ⓘ to see the working
 - Spend and Home show the same total
-- One Travel category and a new Insurance category
-- "Uncategorised" instead of "Unknown"; day list in time order

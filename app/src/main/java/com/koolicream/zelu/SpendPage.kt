@@ -22,6 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +79,76 @@ import androidx.compose.ui.unit.sp
             verticalAlignment = Alignment.CenterVertically) {
             if (usual > 0) LegendLine(floatArrayOf(3f, 5f), ZColor.Accent, stringResource(R.string.legend_usual, shortAmt(usual)))
             if (budget > 0) LegendLine(floatArrayOf(10f, 6f), ZColor.Muted, stringResource(R.string.legend_budget, shortAmt(budget)))
+        }
+    }
+}
+
+// The top of Spend for the longer views: one bar per month (last 3 or 6 months, this year) or per year (all time), with
+// the total, a usual month (or year) and its dotted line. Tapping a bar opens that month, or that year.
+@Composable internal fun PeriodCard(spendRows: List<Row>, period: String, total: Double, onPickMonth: (String) -> Unit, onPickYear: (String) -> Unit) {
+    val nowM = Dates.todayMonth(); val nowY = nowM.take(4)
+    val byYear = period == "all"
+    val keys = remember(spendRows, period) { when (period) {
+        "3m" -> Analytics.monthsUpTo(nowM, 3)
+        "6m" -> Analytics.monthsUpTo(nowM, 6)
+        "year" -> (1..12).map { "$nowY-%02d".format(it) }
+        else -> {
+            val first = (spendRows.minOfOrNull { it.date.take(4) } ?: nowY).toIntOrNull() ?: nowY.toInt()
+            (first..nowY.toInt()).map { it.toString() }
+        }
+    } }
+    val values = remember(spendRows, keys) {
+        if (byYear) keys.map { y -> spendRows.filter { it.date.startsWith(y) }.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0) }
+        else Analytics.monthlyTotals(spendRows, keys)
+    }
+    // The average counts the months (or years) so far, not the ones still to come.
+    val counted = keys.indices.filter { keys[it] <= (if (byYear) nowY else nowM) }
+    val avg = if (counted.isEmpty()) 0.0 else counted.sumOf { values[it] } / counted.size
+    val sel = keys.indexOf(if (byYear) nowY else nowM)
+    val head = when (period) {
+        "3m", "6m" -> MONTH_ABBR[keys.first().substring(5, 7).toInt() - 1] + " – " + MONTH_ABBR[keys.last().substring(5, 7).toInt() - 1]
+        "year" -> nowY
+        else -> stringResource(R.string.all_time_label)
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(ZColor.Card)
+        .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
+        Eyebrow(stringResource(R.string.spent_range, head))
+        Text(money(total), color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        if (avg > 0) MutedText(stringResource(if (byYear) R.string.about_a_year else R.string.about_a_month, money(avg)), 13)
+        Spacer(Modifier.height(10.dp))
+        val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
+        val plot = 112.dp; val tagH = 18.dp; val labelH = 22.dp
+        val showAmt = keys.size <= 6
+        val color = ZColor.Accent
+        Row(Modifier.fillMaxWidth().height(tagH + plot + 4.dp + labelH).drawBehind {
+            if (avg > 0) {
+                val y = size.height - labelH.toPx() - 4.dp.toPx() - (avg / max).toFloat() * plot.toPx()
+                drawLine(color.copy(alpha = 0.9f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 5f)))
+            }
+        }, horizontalArrangement = Arrangement.spacedBy(if (keys.size > 6) 4.dp else 8.dp)) {
+            keys.forEachIndexed { i, k ->
+                val v = values[i]; val on = i == sel
+                Column(Modifier.weight(1f).fillMaxHeight().clickable { if (byYear) onPickYear(k) else onPickMonth(k) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Box(Modifier.height(tagH), contentAlignment = Alignment.BottomCenter) {
+                        if (showAmt && v > 0) Text(shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = 10.sp,
+                            fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                    }
+                    val h = if (v > 0) (plot * (v / max).toFloat()).coerceAtLeast(6.dp) else 5.dp
+                    Box(Modifier.fillMaxWidth(if (keys.size > 6) 0.8f else 0.7f).height(h)
+                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                        .background(if (v > 0) color.copy(alpha = if (on) 1f else 0.38f) else ZColor.Line))
+                    Spacer(Modifier.height(4.dp))
+                    Box(Modifier.height(labelH), contentAlignment = Alignment.Center) {
+                        val label = if (byYear) k else MONTH_ABBR[k.substring(5, 7).toInt() - 1].let { if (keys.size > 6) it.take(1) else it }
+                        Text(label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                }
+            }
+        }
+        if (avg > 0) Row(Modifier.padding(top = 4.dp)) {
+            LegendLine(floatArrayOf(3f, 5f), color, stringResource(R.string.legend_average, shortAmt(avg)))
         }
     }
 }

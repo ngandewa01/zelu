@@ -32,7 +32,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 92
+    const val PARSER_VERSION = 93
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -138,7 +138,13 @@ object Storage {
             val payeeKey = (row.counterparty ?: "").lowercase().trim()
             if (payeeKey.isNotEmpty() && rules.containsKey(payeeKey)) {
                 val (k, c) = rules.getValue(payeeKey)
-                row = row.copy(kind = Kind.of(k), category = c)
+                val kind = Kind.of(k)
+                // A payee's rule is about money going to them. Money coming back from a place you pay (Apple, Amazon)
+                // is a refund, not a "Bills" payment, and never spending.
+                row = if (r.direction == Dir.CREDIT && (kind == Kind.EXPENSE || kind == Kind.INVEST || kind == Kind.LENT))
+                    row.copy(kind = Kind.REFUND, category = "Refund")
+                else if (r.direction == Dir.DEBIT && (kind == Kind.INCOME || kind == Kind.BORROWED)) row
+                else row.copy(kind = kind, category = c)
             }
             if (payeeKey.isEmpty() || !rules.containsKey(payeeKey)) shape?.let { rules[it] }?.let { (k, c) -> row = row.copy(kind = Kind.of(k), category = c) }
             overrides[r.id]?.let { (k, c) -> row = row.copy(kind = Kind.of(k), category = c) }
