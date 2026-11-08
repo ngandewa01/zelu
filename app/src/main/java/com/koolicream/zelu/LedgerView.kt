@@ -273,6 +273,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val rest = left.sumOf { (wd, n) -> n * (usual[wd] ?: 0.0) }
         val forecast = if (!liveMonth || s.spent <= 0) 0.0 else s.spent + billsLeft + rest
         var openDays by remember { mutableStateOf(false) }
+        var howOpen by remember { mutableStateOf(false) }
         var explain by remember { mutableStateOf(false) }
         Column(if (hero == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
@@ -315,7 +316,15 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Modifier.clip(RoundedCornerShape(12.dp)).clickable { if (liveMonth && forecast > 0) explain = true else onEditBudget() })
                 if (explain) {
                     androidx.compose.material3.AlertDialog(onDismissRequest = { explain = false }, containerColor = ZColor.Card,
-                        title = { Text(stringResource(R.string.estimate_title, money(forecast)), color = ZColor.Ink, fontWeight = FontWeight.Bold) },
+                        // ⓘ beside the title opens how the numbers are worked out, in a box of its own.
+                        title = { Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.estimate_title, money(forecast)), color = ZColor.Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                            Spacer(Modifier.width(8.dp))
+                            Box(Modifier.size(24.dp).clip(CircleShape).border(1.5.dp, ZColor.Accent, CircleShape).clickable { howOpen = true }
+                                .spoken(stringResource(R.string.estimate_how_title)), contentAlignment = Alignment.Center) {
+                                Text("i", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                            }
+                        } },
                         text = { Column {
                             @Composable fun line(k: String, v: String) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                 Text(k, color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(v, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -349,6 +358,42 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         confirmButton = { androidx.compose.material3.TextButton(onClick = { explain = false }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
                         dismissButton = { androidx.compose.material3.TextButton(onClick = { explain = false; onEditBudget() }) {
                             Text(stringResource(if (hasBudget) R.string.estimate_change_budget else R.string.set_budget_action), color = ZColor.Muted) } })
+                }
+                if (howOpen) {
+                    // The steps, then one weekday worked out with real dates: the first weekday in the list above.
+                    val wd = left.firstOrNull()?.first
+                    val working = remember(wd, allRows, today) {
+                        if (wd == null) emptyList() else Analytics.weekdayWorking(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }, today, wd)
+                    }
+                    val longNames = java.text.DateFormatSymbols.getInstance().weekdays
+                    androidx.compose.material3.AlertDialog(onDismissRequest = { howOpen = false }, containerColor = ZColor.Card,
+                        title = { Text(stringResource(R.string.estimate_how_title), color = ZColor.Ink, fontWeight = FontWeight.Bold) },
+                        text = { Column {
+                            listOf(R.string.estimate_how_1, R.string.estimate_how_2, R.string.estimate_how_3).forEachIndexed { i, res ->
+                                Row(Modifier.padding(vertical = 3.dp)) {
+                                    Text("${i + 1}.", color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.width(18.dp))
+                                    Text(stringResource(res), color = ZColor.Ink, fontSize = 13.sp, lineHeight = 18.sp)
+                                }
+                            }
+                            if (wd != null && working.isNotEmpty()) {
+                                Spacer(Modifier.height(10.dp))
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                    val dayName = java.text.DateFormatSymbols.getInstance().shortWeekdays[wd]
+                                    working.forEach { (d, amt, w) ->
+                                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                                            Text("$dayName ${prettyDate(d)} · ${money(amt)} × ${Math.round(w * 100)}%", color = ZColor.Ink, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                            Text(money(amt * w), color = ZColor.Ink, fontSize = 12.sp)
+                                        }
+                                    }
+                                    Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(1.dp).background(ZColor.Line))
+                                    Row(Modifier.fillMaxWidth()) {
+                                        Text(stringResource(R.string.estimate_how_usual, longNames[wd]), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                        Text(money(usual[wd] ?: 0.0), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        } },
+                        confirmButton = { androidx.compose.material3.TextButton(onClick = { howOpen = false }) { Text(stringResource(R.string.estimate_how_ok), color = ZColor.Accent, fontWeight = FontWeight.Bold) } })
                 }
             }
             // One row below: a link to set a budget when there is none, and the EMI switch at the other end.
