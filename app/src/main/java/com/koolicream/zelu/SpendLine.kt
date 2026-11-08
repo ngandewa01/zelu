@@ -44,8 +44,11 @@ import androidx.compose.ui.unit.sp
             val by = y(budget)
             drawLine(muted, Offset(left, by), Offset(left + pw + 4.dp.toPx(), by), strokeWidth = 1.5.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 9f)))
-            drawText(measurer, budgetWord, Offset(left + pw + 8.dp.toPx(), by - 14.dp.toPx()), small)
-            drawText(measurer, money(budget), Offset(left + pw + 8.dp.toPx(), by - 2.dp.toPx()), bold)
+            // On the left, just above the line, so the right side is free for the month-end estimate.
+            val tag = measurer.measure("$budgetWord ", small)
+            val ly = (by - 15.dp.toPx()).coerceAtLeast(0f)
+            drawText(tag, topLeft = Offset(left, ly))
+            drawText(measurer, money(budget), Offset(left + tag.size.width, ly), bold)
         }
         if (spentByDay.isNotEmpty()) {
             val path = Path()
@@ -55,14 +58,9 @@ import androidx.compose.ui.unit.sp
                 drawLine(color.copy(alpha = 0.8f), Offset(x(today), y(end)), Offset(x(days), y(expected)), strokeWidth = 2.dp.toPx(),
                     cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 12f)))
                 drawCircle(color, 3.5.dp.toPx(), Offset(x(days), y(expected)), style = Stroke(2.dp.toPx()))
-                // Near the budget line the two labels would sit on top of each other: the estimate moves just below
-                // (or above) the budget's two lines instead.
                 val ye = y(expected)
-                val by = if (budget > 0) y(budget) else Float.NaN
-                // Below the budget's two lines when they are close (above would run off the top of the chart),
-                // and always kept inside the chart.
-                val labelY = (if (budget > 0 && kotlin.math.abs(ye - by) < 28.dp.toPx()) by + 16.dp.toPx() else ye - 7.dp.toPx())
-                    .coerceIn(0f, size.height - 26.dp.toPx())
+                // Beside its dot on the right (the budget label is on the left), kept inside the chart.
+                val labelY = (ye - 7.dp.toPx()).coerceIn(0f, size.height - 26.dp.toPx())
                 drawText(measurer, "≈ " + money(expected), Offset(x(days) + 8.dp.toPx(), labelY),
                     TextStyle(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
