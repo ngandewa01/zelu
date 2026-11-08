@@ -635,6 +635,12 @@
     <string name="estimate_total">Month end</string>
     <string name="estimate_note">A day leaves out EMI, rent and one-offs.</string>
     <string name="estimate_change_budget">Change budget</string>
+    <string name="estimate_how_title">How Zelu works this out</string>
+    <string name="estimate_how_1">Spent so far this month, from your messages.</string>
+    <string name="estimate_how_2">Bills still due this month that aren\'t paid yet.</string>
+    <string name="estimate_how_3" formatted="false">Each day left at the usual amount for its weekday: your last 4 of that weekday, the latest counted most (40%, 30%, 20%, 10%). EMI, rent, investments and the biggest one-off payments are left out.</string>
+    <string name="estimate_how_usual">A usual %1$s</string>
+    <string name="estimate_how_ok">Got it</string>
     <string name="rename_event">Event name</string>
     <string name="event_renamed">Renamed to %1$s</string>
     <string name="delete_event">Delete event</string>

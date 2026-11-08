@@ -210,6 +210,24 @@ object Analytics {
         return out
     }
 
+    /**
+     * The working behind one weekday's usual amount, for the "How Zelu works this out" box: the last 4 of that weekday
+     * before [today] (newest first), what was spent on each (everyday spending only) and the weight it counts with.
+     */
+    fun weekdayWorking(list: List<Row>, today: String, weekday: Int): List<Triple<String, Double, Double>> {
+        val from = Dates.shiftDays(today, -28)
+        val everyday = list.filter { it.kind == Kind.EXPENSE && it.date >= from && it.date < today && it.category !in FIXED_CATS }
+        val amts = everyday.map { it.amount }.sorted()
+        val cut = if (amts.size >= 20) amts[(amts.size * 0.95).toInt().coerceAtMost(amts.size - 1)] else Double.MAX_VALUE
+        val byDay = everyday.filter { it.amount <= cut }.groupBy { it.date }.mapValues { (_, v) -> v.sumOf { it.amount } }
+        val first = list.filter { it.kind == Kind.EXPENSE }.minOfOrNull { it.date } ?: return emptyList()
+        val d0 = (1..7).map { Dates.shiftDays(today, -it) }.first { Dates.parse(it).get(Calendar.DAY_OF_WEEK) == weekday }
+        val weights = listOf(0.4, 0.3, 0.2, 0.1)
+        return (0..3).map { k -> Dates.shiftDays(d0, -7 * k) }.mapIndexedNotNull { k, d ->
+            if (d < first) null else Triple(d, byDay[d] ?: 0.0, weights[k])
+        }
+    }
+
     /** How many of each weekday are left in [month] after [today]: (Calendar weekday, count), Monday first. */
     fun daysLeftByWeekday(month: String, today: String): List<Pair<Int, Int>> {
         val end = "$month-%02d".format(Dates.daysInMonth(month))
