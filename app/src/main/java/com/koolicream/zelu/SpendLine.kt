@@ -55,7 +55,14 @@ import androidx.compose.ui.unit.sp
                 drawLine(color.copy(alpha = 0.8f), Offset(x(today), y(end)), Offset(x(days), y(expected)), strokeWidth = 2.dp.toPx(),
                     cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 12f)))
                 drawCircle(color, 3.5.dp.toPx(), Offset(x(days), y(expected)), style = Stroke(2.dp.toPx()))
-                drawText(measurer, "≈ " + money(expected), Offset(x(days) + 8.dp.toPx(), y(expected) - 7.dp.toPx()),
+                // Near the budget line the two labels would sit on top of each other: the estimate moves just below
+                // (or above) the budget's two lines instead.
+                val ye = y(expected)
+                val by = if (budget > 0) y(budget) else Float.NaN
+                val labelY = if (budget > 0 && kotlin.math.abs(ye - by) < 28.dp.toPx()) {
+                    if (ye >= by) by + 16.dp.toPx() else by - 30.dp.toPx()
+                } else ye - 7.dp.toPx()
+                drawText(measurer, "≈ " + money(expected), Offset(x(days) + 8.dp.toPx(), labelY),
                     TextStyle(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
             drawCircle(color, 4.dp.toPx(), Offset(x(today), y(end)))
