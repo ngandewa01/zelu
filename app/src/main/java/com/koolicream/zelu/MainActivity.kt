@@ -155,6 +155,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CatNames.uncategorised = getString(R.string.unknown_label)
         super.onCreate(savedInstanceState)
         prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = unlocked()
@@ -293,18 +294,19 @@ fun ZeluApp() {
         // The account filter lists bank accounts only; credit cards are reached via their card tile.
         val bankAccounts = remember(accounts, registry) { accounts.filter { !it.contains(" CC") && (registry[it]?.first ?: "accepted") == "accepted" } }
         val f = Analytics.Filter(period, month, customFrom, customTo, account, type, cat)
-        val list = Analytics.filter(rows, f)
+        // Worked out once per change of payments or filters, not on every redraw: tab switches stay smooth.
+        val list = remember(rows, f) { Analytics.filter(rows, f) }
         // "Exclude EMI" gives spend-after-EMI: drop EMI rows from the spend views
         // (but not when you're explicitly looking at the EMI category).
         val q = query.trim().lowercase()
-        val shown = (if (excludeEmi && cat != "EMI") list.filter { it.category != "EMI" } else list)
+        val shown = remember(list, excludeEmi, cat, q) { (if (excludeEmi && cat != "EMI") list.filter { it.category != "EMI" } else list)
             .let { base ->
                 if (q.isBlank()) base else base.filter { r ->
                     (r.counterparty ?: "").lowercase().contains(q) ||
                         r.category.lowercase().contains(q) ||
                         r.amount.toLong().toString().contains(q)
                 }
-            }
+            } }
         val v = Filtered(accounts, bankAccounts, f, list, shown)
 
         // First time (or first time after this update): once messages are read, you confirm which accounts are yours.
@@ -396,6 +398,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         val screen = androidx.compose.ui.platform.LocalContext.current
         val pageScroll = rememberScrollState()
         val pageAlpha = remember { Animatable(1f) }
+        val pageShift = remember { Animatable(0f) }
+        var lastTab by remember { mutableStateOf(view) }
         // After the first read, Home is not simply there: it rises into view.
         val intro = remember { Animatable(if (homeIntro) 0f else 1f) }
         LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(900)); homeIntro = false } }
@@ -403,7 +407,12 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         val attention = remember(rows, refundSuggestions, dupOk) { Analytics.attention(rows, refundSuggestions, Analytics.possibleDuplicates(rows, dupOk)) }
         LaunchedEffect(view) {                              // each tab opens at its top and fades in
             pageScroll.scrollTo(0)
-            pageAlpha.snapTo(0.35f); pageAlpha.animateTo(1f, tween(180))
+            // From the side of the tab you tapped: right for one further along, left for one before.
+            val dir = (Tab.values().indexOf(view) - Tab.values().indexOf(lastTab)).let { if (it > 0) 1f else if (it < 0) -1f else 0f }
+            lastTab = view
+            pageAlpha.snapTo(0.6f); pageShift.snapTo(dir)
+            launch { pageShift.animateTo(0f, tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            pageAlpha.animateTo(1f, tween(200))
         }
         Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
             // Page colour behind the status bar, drawn on top, so scrolled content never runs under the clock.
@@ -585,7 +594,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     Text(stringResource(R.string.turn_on), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
-                Column(Modifier.fillMaxWidth().graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx() }) {
+                Column(Modifier.fillMaxWidth().graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx(); translationX = pageShift.value * 24.dp.toPx() }) {
                 val pageView = view
                 when (pageView) {
                     Tab.LEDGER -> LedgerView(rows, shown, f, accounts, month, account, daySel,
@@ -604,22 +613,23 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         // Last month, compared fairly: only up to today's date while this month is running, and without EMI
                         // when this month's view leaves it out. (Comparing part of this month with all of last month showed
                         // "▼10%" right above a same-days "▲112%".)
-                        val prevByCat = if (period == "month") {
+                        val prevByCat = remember(rows, period, month, account, excludeEmi, cat) { if (period == "month") {
                             val cutDay = if (month == Dates.todayMonth()) Dates.dayOfMonth() else 99
                             Analytics.categoryTotals(rows.filter { (it.date.drop(8).toIntOrNull() ?: 99) <= cutDay }, Dates.shiftMonth(month, -1), account)
                                 .let { m -> if (excludeEmi && cat != "EMI") m - "EMI" else m }
-                        } else emptyMap()
+                        } else emptyMap() }
                         val isMonth = f.period == "month"
                         // Patterns are about everyday spending: EMI and rent land on one fixed day and would make that
                         // weekday look the heaviest, so they are left out (unless that is the filter).
                         val fixedCats = setOf("EMI", "Rent")
-                        val flexShown = if (cat in fixedCats) shown else shown.filter { it.category !in fixedCats }
+                        val flexShown = remember(shown, cat) { if (cat in fixedCats) shown else shown.filter { it.category !in fixedCats } }
                         // Every month's spending under the same filters, for the twelve-month strip.
                         val spendRows = remember(rows, account, excludeEmi, cat) {
-                            rows.filter { it.kind == Kind.EXPENSE && (account == "All" || it.account == account) &&
+                            rows.filter { (it.kind == Kind.EXPENSE || Analytics.isPairedRefund(it)) && (account == "All" || it.account == account) &&
                                 !(excludeEmi && it.category == "EMI") && (cat == "All" || it.category == cat) }
                         }
-                        val total = shown.filter { it.kind == Kind.EXPENSE }.rupees()
+                        // The same number as Home: spending less refunds linked to it.
+                        val total = remember(shown) { Analytics.summarize(shown).spent }
                         // One page: the month and its strip, the categories, three patterns, and the days.
                         BucketsView(shown, prevByCat, budgets, { budgetsOpen = true },
                             monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) },
@@ -627,8 +637,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             slot = {
                                 if (isMonth) MonthCard(spendRows, month, total, if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0) { month = it; daySel = 0 }
                             },
-                            prevLabel = Dates.monthLong(Dates.shiftMonth(month, -1)).let { prev ->
-                                if (month == Dates.todayMonth()) "the same days of $prev" else prev },
+                            prevLabel = sameDaysLabel(month),
                         ) { title, rs -> drill = title to rs }
                         EventsBlock(rows, shown) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
@@ -644,10 +653,14 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI")
                     }
                     Tab.BUCKETS -> {
-                        val prevByCat = if (period == "month")
-                            Analytics.categoryTotals(rows, Dates.shiftMonth(month, -1), account) else emptyMap()
+                        // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.
+                        val prevByCat = remember(rows, period, month, account) { if (period == "month") {
+                            val cutDay = if (month == Dates.todayMonth()) Dates.dayOfMonth() else 99
+                            Analytics.categoryTotals(rows.filter { (it.date.drop(8).toIntOrNull() ?: 99) <= cutDay }, Dates.shiftMonth(month, -1), account)
+                        } else emptyMap() }
                         BucketsView(shown, prevByCat, budgets, { budgetsOpen = true },
-                            monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) }) { title, rows -> drill = title to rows }
+                            monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) },
+                            prevLabel = sameDaysLabel(month)) { title, rows -> drill = title to rows }
                     }
                     Tab.PAYEES -> PayeesView(shown, { title, rows -> drill = title to rows },
                         remember(rows, fixed) { Analytics.fixedSet(rows, Dates.todayMonth(), fixed) }, rows,

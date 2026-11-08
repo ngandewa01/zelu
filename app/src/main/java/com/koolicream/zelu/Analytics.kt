@@ -139,7 +139,7 @@ object Analytics {
         for (t in list) when (t.kind) {
             Kind.EXPENSE -> { spent += t.amount; if (t.category == "Unknown") pending++ }
             Kind.INCOME -> income += t.amount
-            Kind.REFUND -> if (t.category == "Refund") income += t.amount else spent -= t.amount  // paired refund nets the spend
+            Kind.REFUND -> if (!isPairedRefund(t)) income += t.amount else spent -= t.amount  // paired refund nets the spend
             else -> {}
         }
         return Summary(spent, income, income - spent, pending)
@@ -166,13 +166,58 @@ object Analytics {
 
     // What a normal day costs lately: the last 30 days of spending, without the big one-offs (rent, EMI,
     // a large purchase), which are judged against your own typical payment, not a fixed number.
+    /**
+     * A normal day's spending, from the last 30 days: everyday payments only. EMI, rent and investments (fixed, already
+     * counted when due) and the biggest 5% of payments (one-offs like a laptop or a deposit) are left out. Leaving out
+     * everything above three times the typical payment, as before, dropped groceries and bills too and made month-end
+     * estimates far too low.
+     */
     fun typicalDaily(list: List<Row>, today: String): Double {
         val from = Dates.shiftDays(today, -30)
-        val amts = list.filter { it.kind == Kind.EXPENSE && it.date >= from && it.date <= today }.map { it.amount }
+        val amts = list.filter { it.kind == Kind.EXPENSE && it.date >= from && it.date <= today && it.category !in FIXED_CATS }
+            .map { it.amount }.sorted()
         if (amts.isEmpty()) return 0.0
-        val med = amts.sorted()[amts.size / 2]
-        val cap = (med * 3).coerceAtLeast(1.0)
-        return amts.filter { it <= cap }.sum() / 30.0
+        val cut = if (amts.size >= 20) amts[(amts.size * 0.95).toInt().coerceAtMost(amts.size - 1)] else amts.last()
+        return amts.filter { it <= cut }.sum() / 30.0
+    }
+    private val FIXED_CATS = setOf("EMI", "Rent", "Investment")
+
+    /**
+     * A usual day for each weekday (Calendar.SUNDAY..SATURDAY), from the last 4 weeks before [today]: everyday spending
+     * only (no EMI, rent, investments or the biggest 5% of payments), the latest week counting most (40/30/20/10%).
+     * Weeks before your first payment are left out, so a short history isn't dragged down by empty weeks.
+     */
+    fun weekdayUsual(list: List<Row>, today: String): Map<Int, Double> {
+        val from = Dates.shiftDays(today, -28)
+        val everyday = list.filter { it.kind == Kind.EXPENSE && it.date >= from && it.date < today && it.category !in FIXED_CATS }
+        val amts = everyday.map { it.amount }.sorted()
+        val cut = if (amts.size >= 20) amts[(amts.size * 0.95).toInt().coerceAtMost(amts.size - 1)] else Double.MAX_VALUE
+        val byDay = everyday.filter { it.amount <= cut }.groupBy { it.date }.mapValues { (_, v) -> v.sumOf { it.amount } }
+        val first = list.filter { it.kind == Kind.EXPENSE }.minOfOrNull { it.date } ?: return emptyMap()
+        val weights = listOf(0.4, 0.3, 0.2, 0.1)
+        val out = HashMap<Int, Double>()
+        for (back in 1..7) {
+            val d0 = Dates.shiftDays(today, -back)
+            val wd = Dates.parse(d0).get(Calendar.DAY_OF_WEEK)
+            var sum = 0.0; var w = 0.0
+            for (k in 0..3) {
+                val d = Dates.shiftDays(d0, -7 * k)
+                if (d < first) continue
+                sum += weights[k] * (byDay[d] ?: 0.0); w += weights[k]
+            }
+            out[wd] = if (w > 0) sum / w else 0.0
+        }
+        return out
+    }
+
+    /** How many of each weekday are left in [month] after [today]: (Calendar weekday, count), Monday first. */
+    fun daysLeftByWeekday(month: String, today: String): List<Pair<Int, Int>> {
+        val end = "$month-%02d".format(Dates.daysInMonth(month))
+        val counts = HashMap<Int, Int>()
+        var d = Dates.shiftDays(today, 1)
+        while (d <= end) { val wd = Dates.parse(d).get(Calendar.DAY_OF_WEEK); counts[wd] = (counts[wd] ?: 0) + 1; d = Dates.shiftDays(d, 1) }
+        val order = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY)
+        return order.mapNotNull { wd -> counts[wd]?.let { wd to it } }
     }
 
     // Many card SMS don't state the available limit. The last SMS that did is the anchor; what the card has
@@ -230,8 +275,12 @@ object Analytics {
     /** What was spent in each of [months] ("2026-10"): a month with no payments is 0.0, so quiet months still show. */
     fun monthlyTotals(rows: List<Row>, months: List<String>): List<Double> {
         val byMonth = rows.groupBy { it.date.take(7) }
-        return months.map { m -> byMonth[m]?.sumOf { it.amount } ?: 0.0 }
+        // A refund linked to a purchase takes that spend back, the same way Home counts it.
+        return months.map { m -> byMonth[m]?.sumOf { if (isPairedRefund(it)) -it.amount else it.amount } ?: 0.0 }
     }
+
+    /** Money back for a purchase you linked it to: it reduces spending (a stand-alone "Refund" counts as money in). */
+    fun isPairedRefund(r: Row): Boolean = r.kind == Kind.REFUND && r.category != "Refund"
 
     /** The payments that want a look, and why. Both payments of a possible duplicate are marked; a duplicate outranks a refund, a refund an unsorted one. */
     fun attention(rows: List<Row>, refunds: List<Pair<Row, Row>>, duplicates: List<Pair<Row, Row>>): Map<String, Attention> {

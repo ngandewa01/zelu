@@ -298,7 +298,7 @@ internal fun usualDays(rows: List<Row>): String {
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
-                PageBar(category, monthName(months[sel]), onBack) {
+                PageBar(if (category in CustomCats.names) customLabel(category) else catName(category), monthName(months[sel]), onBack) {
                     Text(if (budget > 0) stringResource(R.string.budget_amount, money(budget)) else stringResource(R.string.set_budget_action),
                         color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         modifier = Modifier.clip(RoundedCornerShape(20.dp)).border(1.5.dp, ZColor.Accent, RoundedCornerShape(20.dp))

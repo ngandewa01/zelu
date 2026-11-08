@@ -1,6 +1,7 @@
 package com.koolicream.zelu
 
 import androidx.compose.material.icons.rounded.HomeWork
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Diamond
@@ -187,8 +188,8 @@ object CatIcons {
         "Unknown" to Icons.Rounded.PriorityHigh,
         "Food" to Icons.Rounded.Restaurant, "Groceries" to Icons.Rounded.ShoppingBasket,
         "Shopping" to Icons.Rounded.ShoppingCart, "Fuel" to Icons.Rounded.LocalGasStation,
-        "Transport" to Icons.Rounded.DirectionsCar, "Travel" to Icons.Rounded.Flight,
-        "Bills" to Icons.Rounded.Receipt, "Entertainment" to Icons.Rounded.Movie,
+        "Travel" to Icons.Rounded.Flight,
+        "Bills" to Icons.Rounded.Receipt, "Insurance" to Icons.Rounded.HealthAndSafety, "Entertainment" to Icons.Rounded.Movie,
         "Health" to Icons.Rounded.Favorite, "Fitness" to Icons.Rounded.FitnessCenter, "Education" to Icons.Rounded.School,
         "Rent" to Icons.Rounded.Home, "EMI" to Icons.Rounded.RealEstateAgent,
         "Investment" to Icons.AutoMirrored.Rounded.ShowChart, "Subscriptions" to Icons.Rounded.Autorenew,

@@ -25,7 +25,7 @@ class DemoDataTest {
         }
         println("Sample categories: $cats")
         assertEquals(problems.joinToString("\n"), 0, problems.size)
-        for (c in listOf("Food", "Groceries", "Transport", "Shopping", "Fuel", "Bills", "Income", "Card bill", "Refund"))
+        for (c in listOf("Food", "Groceries", "Shopping", "Fuel", "Bills", "Income", "Card bill", "Refund"))
             assertTrue("sample shows $c", (cats[c] ?: 0) > 0)
     }
 }

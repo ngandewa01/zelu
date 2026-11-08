@@ -40,11 +40,18 @@ import androidx.compose.ui.unit.sp
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.month_spent, Dates.monthLong(month))) }
-            if (usual > 0 && total > 0) {
-                val d = Math.round((total - usual) / usual * 100).toInt()
+            // While the month runs, against the same days of last month ("vs 1–8 Oct"); a finished month, against a usual one.
+            val live = month == Dates.todayMonth()
+            val against = if (live) remember(spendRows, month) {
+                val prev = Dates.shiftMonth(month, -1); val cut = Dates.dayOfMonth()
+                spendRows.filter { it.date.startsWith(prev) && it.date.substring(8, 10).toInt() <= cut }
+                    .sumOf { if (Analytics.isPairedRefund(it)) -it.amount else it.amount }
+            } else usual
+            if (against > 0 && total > 0) {
+                val d = Math.round((total - against) / against * 100).toInt()
                 if (d != 0) Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if (d > 0) ZColor.WarnSoft else ZColor.IncomeSoft)
                     .padding(horizontal = 9.dp, vertical = 4.dp)) {
-                    Text((if (d > 0) "▲ " else "▼ ") + kotlin.math.abs(d) + "% " + stringResource(R.string.vs_usual),
+                    Text((if (d > 0) "▲ " else "▼ ") + kotlin.math.abs(d) + "% " + (if (live) "vs " + sameDaysLabel(month) else stringResource(R.string.vs_usual)),
                         color = if (d > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
@@ -167,4 +174,11 @@ internal class Pattern(val title: String, val short: String, val head: String, v
         Spacer(Modifier.width(6.dp))
         Text(label, color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
     }
+}
+
+/** "1–8 Oct" while [month] is running (the same days of last month), else last month's name. */
+internal fun sameDaysLabel(month: String): String {
+    val prev = Dates.shiftMonth(month, -1)
+    val m = MONTH_ABBR[prev.substring(5, 7).toInt() - 1]
+    return if (month == Dates.todayMonth()) "1–${Dates.dayOfMonth()} $m" else Dates.monthLong(prev)
 }

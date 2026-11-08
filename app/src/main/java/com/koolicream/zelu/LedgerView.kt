@@ -263,10 +263,17 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             .filter { it.kind == Kind.EXPENSE && it.date.substring(8, 10).toInt() <= cutDay && !(excludeEmi && it.category == "EMI") }.rupees()
         // Month-end estimate from the same numbers as above: spent, bills still due, and a normal day's spending
         // (last 30 days, big one-offs left out) for the days still to come.
-        val forecast = if (!liveMonth || s.spent <= 0) 0.0 else {
-            val base = allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }
-            s.spent + billsLeft + Analytics.typicalDaily(base, today) * (daysLeft - 1).coerceAtLeast(0)
+        // The rest of the month, day by day: each remaining day counts at the usual amount for its weekday.
+        val usual = remember(allRows, account, excludeEmi, today, liveMonth) {
+            if (!liveMonth) emptyMap()
+            else Analytics.weekdayUsual(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }, today)
         }
+        val left = remember(f.month, today, liveMonth) { if (!liveMonth) emptyList() else Analytics.daysLeftByWeekday(f.month, today) }
+        val restDays = left.sumOf { it.second }
+        val rest = left.sumOf { (wd, n) -> n * (usual[wd] ?: 0.0) }
+        val forecast = if (!liveMonth || s.spent <= 0) 0.0 else s.spent + billsLeft + rest
+        var openDays by remember { mutableStateOf(false) }
+        var explain by remember { mutableStateOf(false) }
         Column(if (hero == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -279,7 +286,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     val down = diff <= 0
                     Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if (down) ZColor.IncomeSoft else ZColor.WarnSoft)
                         .padding(horizontal = 9.dp, vertical = 4.dp)) {
-                        Text((if (down) "↓ " else "↑ ") + Math.abs(diff) + "% vs " + Dates.monthLabel(prevMonth).take(3),
+                        // Says which days it compares: while the month runs, the same days of last month ("vs 1–8 Oct").
+                        val vs = Dates.monthLabel(prevMonth).take(3).let { m -> if (liveMonth) "1–$cutDay $m" else m }
+                        Text((if (down) "↓ " else "↑ ") + Math.abs(diff) + "% vs " + vs,
                             color = if (down) ZColor.Income else ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
@@ -302,7 +311,45 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Spacer(Modifier.height(10.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
                     if (onHero) heroInk else ZColor.Ink, soft, if (onHero) heroInk.copy(alpha = 0.18f) else ZColor.Line,
-                    Modifier.clip(RoundedCornerShape(12.dp)).clickable { onEditBudget() })
+                    // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
+                    Modifier.clip(RoundedCornerShape(12.dp)).clickable { if (liveMonth && forecast > 0) explain = true else onEditBudget() })
+                if (explain) {
+                    androidx.compose.material3.AlertDialog(onDismissRequest = { explain = false }, containerColor = ZColor.Card,
+                        title = { Text(stringResource(R.string.estimate_title, money(forecast)), color = ZColor.Ink, fontWeight = FontWeight.Bold) },
+                        text = { Column {
+                            @Composable fun line(k: String, v: String) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Text(k, color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(v, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            line(stringResource(R.string.estimate_spent, Dates.dayOfMonth()), money(s.spent))
+                            if (billsLeft > 0) line(stringResource(R.string.estimate_bills), "+ " + money(billsLeft))
+                            // "Next 22 days ▾": tap to see the weekdays it was built from.
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { openDays = !openDays }.padding(vertical = 3.dp)) {
+                                Text(stringResource(R.string.estimate_next, restDays) + if (openDays) "  ▴" else "  ▾", color = ZColor.Accent, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                Text("+ " + money(rest), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            if (openDays) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Tile)
+                                .padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                val names = java.text.DateFormatSymbols.getInstance().shortWeekdays
+                                left.forEach { (wd, n) ->
+                                    val u = usual[wd] ?: 0.0
+                                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                                        Text(stringResource(R.string.estimate_weekday, n, names[wd], money(u)), color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                        Text(money(n * u), color = ZColor.Ink, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+                            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(ZColor.Line))
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Text(stringResource(R.string.estimate_total), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text("≈ " + money(forecast), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            MutedText(stringResource(R.string.estimate_note), 12)
+                        } },
+                        confirmButton = { androidx.compose.material3.TextButton(onClick = { explain = false }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
+                        dismissButton = { androidx.compose.material3.TextButton(onClick = { explain = false; onEditBudget() }) {
+                            Text(stringResource(if (hasBudget) R.string.estimate_change_budget else R.string.set_budget_action), color = ZColor.Muted) } })
+                }
             }
             // One row below: a link to set a budget when there is none, and the EMI switch at the other end.
             val showEmi = emiAmt > 0 || excludeEmi
@@ -729,7 +776,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     }
     if (showList && daySel > 0) {
         val dayStr = "%s-%02d".format(month, daySel)
-        val dayRows = SplitMarks.forDisplay(list.filter { it.date == dayStr }).sortedByDescending { it.amount }
+        val dayRows = SplitMarks.forDisplay(list.filter { it.date == dayStr }).sortedByDescending { it.ms }   // a timeline: latest first, as you read a day
         val dtot = dayRows.filter { it.kind == Kind.EXPENSE }.rupees()
         Panel {
             Eyebrow(stringResource(R.string.spent, daySel, Dates.monthLong(month), money(dtot)))
@@ -762,17 +809,19 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Box(Modifier.weight(1f).aspectRatio(0.8f))
                 } else {
                     val v = daily[d]
-                    val alpha = if (v <= 0) 0f else (0.18f + (v / max).toFloat() * 0.72f)
+                    // The heaviest day stops short of solid, so it never looks like the picked day (that one has a ring).
+                    val alpha = if (v <= 0) 0f else (0.15f + (v / max).toFloat() * 0.6f)
                     val bg = if (alpha == 0f) Color.Transparent else ZColor.Accent.copy(alpha = alpha)
                     Box(
                         Modifier.weight(1f).aspectRatio(0.8f).clip(RoundedCornerShape(9.dp))
                             .background(bg)
-                            .border(if (daySel == d) 2.dp else 0.dp, if (daySel == d) ZColor.Ink else Color.Transparent, RoundedCornerShape(9.dp))
+                            .border(if (daySel == d) 3.dp else 0.dp, if (daySel == d) ZColor.Ink else Color.Transparent, RoundedCornerShape(9.dp))
+                            .padding(if (daySel == d) 2.dp else 0.dp)
                             .clickable { onDay(d) },
                         contentAlignment = Alignment.Center,
                     ) {
                         // The day and what it cost; on a dark (heavy) day the text turns light so it stays readable.
-                        val ink = if (alpha > 0.55f) ZColor.Paper else ZColor.InkSoft
+                        val ink = if (alpha > 0.5f) ZColor.Paper else ZColor.InkSoft
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("$d", color = ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.Bold else FontWeight.Normal)
                             if (v > 0) Text("₹" + shortAmt(v), color = ink, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
