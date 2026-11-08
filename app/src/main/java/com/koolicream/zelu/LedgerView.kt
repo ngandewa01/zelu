@@ -263,10 +263,16 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             .filter { it.kind == Kind.EXPENSE && it.date.substring(8, 10).toInt() <= cutDay && !(excludeEmi && it.category == "EMI") }.rupees()
         // Month-end estimate from the same numbers as above: spent, bills still due, and a normal day's spending
         // (last 30 days, big one-offs left out) for the days still to come.
-        val usualDay = if (!liveMonth || s.spent <= 0) 0.0 else
-            Analytics.typicalDaily(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }, today)
-        val restDays = (daysLeft - 1).coerceAtLeast(0)
-        val forecast = if (!liveMonth || s.spent <= 0) 0.0 else s.spent + billsLeft + usualDay * restDays
+        // The rest of the month, day by day: each remaining day counts at the usual amount for its weekday.
+        val usual = remember(allRows, account, excludeEmi, today, liveMonth) {
+            if (!liveMonth) emptyMap()
+            else Analytics.weekdayUsual(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }, today)
+        }
+        val left = remember(f.month, today, liveMonth) { if (!liveMonth) emptyList() else Analytics.daysLeftByWeekday(f.month, today) }
+        val restDays = left.sumOf { it.second }
+        val rest = left.sumOf { (wd, n) -> n * (usual[wd] ?: 0.0) }
+        val forecast = if (!liveMonth || s.spent <= 0) 0.0 else s.spent + billsLeft + rest
+        var openDays by remember { mutableStateOf(false) }
         var explain by remember { mutableStateOf(false) }
         Column(if (hero == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
@@ -316,7 +322,22 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                             }
                             line(stringResource(R.string.estimate_spent, Dates.dayOfMonth()), money(s.spent))
                             if (billsLeft > 0) line(stringResource(R.string.estimate_bills), "+ " + money(billsLeft))
-                            line(stringResource(R.string.estimate_usual, money(usualDay), restDays), "+ " + money(usualDay * restDays))
+                            // "Next 22 days ▾": tap to see the weekdays it was built from.
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { openDays = !openDays }.padding(vertical = 3.dp)) {
+                                Text(stringResource(R.string.estimate_next, restDays) + if (openDays) "  ▴" else "  ▾", color = ZColor.Accent, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                Text("+ " + money(rest), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            if (openDays) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Tile)
+                                .padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                val names = java.text.DateFormatSymbols.getInstance().shortWeekdays
+                                left.forEach { (wd, n) ->
+                                    val u = usual[wd] ?: 0.0
+                                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                                        Text(stringResource(R.string.estimate_weekday, n, names[wd], money(u)), color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                        Text(money(n * u), color = ZColor.Ink, fontSize = 13.sp)
+                                    }
+                                }
+                            }
                             Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(ZColor.Line))
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                 Text(stringResource(R.string.estimate_total), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

@@ -182,6 +182,44 @@ object Analytics {
     }
     private val FIXED_CATS = setOf("EMI", "Rent", "Investment")
 
+    /**
+     * A usual day for each weekday (Calendar.SUNDAY..SATURDAY), from the last 4 weeks before [today]: everyday spending
+     * only (no EMI, rent, investments or the biggest 5% of payments), the latest week counting most (40/30/20/10%).
+     * Weeks before your first payment are left out, so a short history isn't dragged down by empty weeks.
+     */
+    fun weekdayUsual(list: List<Row>, today: String): Map<Int, Double> {
+        val from = Dates.shiftDays(today, -28)
+        val everyday = list.filter { it.kind == Kind.EXPENSE && it.date >= from && it.date < today && it.category !in FIXED_CATS }
+        val amts = everyday.map { it.amount }.sorted()
+        val cut = if (amts.size >= 20) amts[(amts.size * 0.95).toInt().coerceAtMost(amts.size - 1)] else Double.MAX_VALUE
+        val byDay = everyday.filter { it.amount <= cut }.groupBy { it.date }.mapValues { (_, v) -> v.sumOf { it.amount } }
+        val first = list.filter { it.kind == Kind.EXPENSE }.minOfOrNull { it.date } ?: return emptyMap()
+        val weights = listOf(0.4, 0.3, 0.2, 0.1)
+        val out = HashMap<Int, Double>()
+        for (back in 1..7) {
+            val d0 = Dates.shiftDays(today, -back)
+            val wd = Dates.parse(d0).get(Calendar.DAY_OF_WEEK)
+            var sum = 0.0; var w = 0.0
+            for (k in 0..3) {
+                val d = Dates.shiftDays(d0, -7 * k)
+                if (d < first) continue
+                sum += weights[k] * (byDay[d] ?: 0.0); w += weights[k]
+            }
+            out[wd] = if (w > 0) sum / w else 0.0
+        }
+        return out
+    }
+
+    /** How many of each weekday are left in [month] after [today]: (Calendar weekday, count), Monday first. */
+    fun daysLeftByWeekday(month: String, today: String): List<Pair<Int, Int>> {
+        val end = "$month-%02d".format(Dates.daysInMonth(month))
+        val counts = HashMap<Int, Int>()
+        var d = Dates.shiftDays(today, 1)
+        while (d <= end) { val wd = Dates.parse(d).get(Calendar.DAY_OF_WEEK); counts[wd] = (counts[wd] ?: 0) + 1; d = Dates.shiftDays(d, 1) }
+        val order = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY)
+        return order.mapNotNull { wd -> counts[wd]?.let { wd to it } }
+    }
+
     // Many card SMS don't state the available limit. The last SMS that did is the anchor; what the card has
     // spent (or been paid back) on later days, in messages that carry no limit of their own, is applied on top,
     // so the available credit keeps falling as you spend. Returns net spent since the anchor (can be negative).

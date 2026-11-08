@@ -621,7 +621,8 @@
     <string name="estimate_title">≈ %1$s by month end</string>
     <string name="estimate_spent">Spent, %1$d days</string>
     <string name="estimate_bills">Bills still due</string>
-    <string name="estimate_usual">%1$s a day × %2$d</string>
+    <string name="estimate_next">Next %1$d days</string>
+    <string name="estimate_weekday">%1$d %2$s × %3$s</string>
     <string name="estimate_total">Month end</string>
     <string name="estimate_note">A day leaves out EMI, rent and one-offs.</string>
     <string name="estimate_change_budget">Change budget</string>
