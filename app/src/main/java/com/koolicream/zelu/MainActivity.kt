@@ -624,10 +624,11 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         val flexShown = remember(shown, cat) { if (cat in fixedCats) shown else shown.filter { it.category !in fixedCats } }
                         // Every month's spending under the same filters, for the twelve-month strip.
                         val spendRows = remember(rows, account, excludeEmi, cat) {
-                            rows.filter { it.kind == Kind.EXPENSE && (account == "All" || it.account == account) &&
+                            rows.filter { (it.kind == Kind.EXPENSE || Analytics.isPairedRefund(it)) && (account == "All" || it.account == account) &&
                                 !(excludeEmi && it.category == "EMI") && (cat == "All" || it.category == cat) }
                         }
-                        val total = remember(shown) { shown.filter { it.kind == Kind.EXPENSE }.rupees() }
+                        // The same number as Home: spending less refunds linked to it.
+                        val total = remember(shown) { Analytics.summarize(shown).spent }
                         // One page: the month and its strip, the categories, three patterns, and the days.
                         BucketsView(shown, prevByCat, budgets, { budgetsOpen = true },
                             monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) },

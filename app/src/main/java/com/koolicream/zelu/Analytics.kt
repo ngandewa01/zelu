@@ -139,7 +139,7 @@ object Analytics {
         for (t in list) when (t.kind) {
             Kind.EXPENSE -> { spent += t.amount; if (t.category == "Unknown") pending++ }
             Kind.INCOME -> income += t.amount
-            Kind.REFUND -> if (t.category == "Refund") income += t.amount else spent -= t.amount  // paired refund nets the spend
+            Kind.REFUND -> if (!isPairedRefund(t)) income += t.amount else spent -= t.amount  // paired refund nets the spend
             else -> {}
         }
         return Summary(spent, income, income - spent, pending)
@@ -275,8 +275,12 @@ object Analytics {
     /** What was spent in each of [months] ("2026-10"): a month with no payments is 0.0, so quiet months still show. */
     fun monthlyTotals(rows: List<Row>, months: List<String>): List<Double> {
         val byMonth = rows.groupBy { it.date.take(7) }
-        return months.map { m -> byMonth[m]?.sumOf { it.amount } ?: 0.0 }
+        // A refund linked to a purchase takes that spend back, the same way Home counts it.
+        return months.map { m -> byMonth[m]?.sumOf { if (isPairedRefund(it)) -it.amount else it.amount } ?: 0.0 }
     }
+
+    /** Money back for a purchase you linked it to: it reduces spending (a stand-alone "Refund" counts as money in). */
+    fun isPairedRefund(r: Row): Boolean = r.kind == Kind.REFUND && r.category != "Refund"
 
     /** The payments that want a look, and why. Both payments of a possible duplicate are marked; a duplicate outranks a refund, a refund an unsorted one. */
     fun attention(rows: List<Row>, refunds: List<Pair<Row, Row>>, duplicates: List<Pair<Row, Row>>): Map<String, Attention> {
