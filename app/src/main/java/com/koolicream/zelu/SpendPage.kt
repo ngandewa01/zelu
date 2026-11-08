@@ -30,25 +30,35 @@ import androidx.compose.ui.unit.sp
 
 // The top of Spend: what the month cost, how that sits against a usual month, and twelve months as bars. Tapping a bar
 // switches the whole page to that month, so there is no separate Trends page.
-@Composable internal fun MonthCard(spendRows: List<Row>, month: String, total: Double, budget: Double, onPickMonth: (String) -> Unit) {
+@Composable internal fun MonthCard(spendRows: List<Row>, month: String, total: Double, budget: Double, onPickMonth: (String) -> Unit,
+    fixedPayees: List<String> = emptyList(), onSetBudget: (Double) -> Unit = {}) {
     val months = remember(month) { Analytics.monthsUpTo(Dates.todayMonth(), 12) }
     val values = remember(spendRows, months) { Analytics.monthlyTotals(spendRows, months) }
     val sel = months.indexOf(month)
     val others = values.filterIndexed { i, v -> i != sel && v > 0 }
     val usual = PatternMath.median(others)
+    val live = month == Dates.todayMonth()
+    // Fixed costs you can't change this month (rent, EMI, insurance, items in your fixed plan) are shown apart, so the
+    // number up top is the everyday spending you can still do something about.
+    fun isFixed(r: Row) = r.category in FIXED_CATS || fixedPayees.any { p -> p.isNotBlank() && (r.counterparty ?: "").contains(p, ignoreCase = true) }
+    fun signed(r: Row) = if (Analytics.isPairedRefund(r)) -r.amount else r.amount
+    val inMonth = spendRows.filter { it.date.startsWith(month) }
+    val fixedAmt = remember(spendRows, month, fixedPayees) { inMonth.filter { isFixed(it) }.sumOf { signed(it) } }
+    val split = fixedAmt > 0.5 && total > fixedAmt
+    val headline = if (split) (total - fixedAmt).coerceAtLeast(0.0) else total
     Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(ZColor.Card)
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.month_spent, Dates.monthLong(month))) }
+            Box(Modifier.weight(1f)) { Eyebrow(if (split) stringResource(R.string.month_everyday, Dates.monthLong(month)) else stringResource(R.string.month_spent, Dates.monthLong(month))) }
             // While the month runs, against the same days of last month ("vs 1–8 Oct"); a finished month, against a usual one.
-            val live = month == Dates.todayMonth()
-            val against = if (live) remember(spendRows, month) {
+            // With fixed costs (rent, EMI, insurance) in the month, both sides are everyday spending only.
+            val against = if (live) remember(spendRows, month, fixedPayees) {
                 val prev = Dates.shiftMonth(month, -1); val cut = Dates.dayOfMonth()
-                spendRows.filter { it.date.startsWith(prev) && it.date.substring(8, 10).toInt() <= cut }
-                    .sumOf { if (Analytics.isPairedRefund(it)) -it.amount else it.amount }
+                spendRows.filter { it.date.startsWith(prev) && it.date.substring(8, 10).toInt() <= cut && (!split || !isFixed(it)) }
+                    .sumOf { signed(it) }
             } else usual
-            if (against > 0 && total > 0) {
-                val d = Math.round((total - against) / against * 100).toInt()
+            if (against > 0 && headline > 0) {
+                val d = Math.round((headline - against) / against * 100).toInt()
                 if (d != 0) Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if (d > 0) ZColor.WarnSoft else ZColor.IncomeSoft)
                     .padding(horizontal = 9.dp, vertical = 4.dp)) {
                     Text((if (d > 0) "▲ " else "▼ ") + kotlin.math.abs(d) + "% " + (if (live) "vs " + sameDaysLabel(month) else stringResource(R.string.vs_usual)),
@@ -56,8 +66,16 @@ import androidx.compose.ui.unit.sp
                 }
             }
         }
-        Text(money(total), color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        Text(money(headline), color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
         if (usual > 0) MutedText(stringResource(R.string.usual_month_is, money(usual)), 13)
+        if (split) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @Composable fun tile(k: String, v: Double, m: Modifier) = Column(m.clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Text(k, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
+                Text(money(v), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            tile(stringResource(R.string.everyday_tile), headline, Modifier.weight(1f))
+            tile(stringResource(R.string.fixed_tile), fixedAmt, Modifier.weight(1f))
+        }
         Spacer(Modifier.height(10.dp))
         MonthChart(months, values, ZColor.Accent, sel, { onPickMonth(months[it]) }, budget, fit = true)
         // A small legend in one line: each line's look, its name and its amount.
@@ -66,15 +84,36 @@ import androidx.compose.ui.unit.sp
             if (usual > 0) LegendLine(floatArrayOf(3f, 5f), ZColor.Accent, stringResource(R.string.legend_usual, shortAmt(usual)))
             if (budget > 0) LegendLine(floatArrayOf(10f, 6f), ZColor.Muted, stringResource(R.string.legend_budget, shortAmt(budget)))
         }
+        // A budget below what you spend most months is said in words, with the two ways out, instead of only two lines.
+        if (budget > 0 && others.size >= 6) {
+            val over = others.count { it > budget }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val prefs = remember { ctx.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE) }
+            var kept by remember(budget) { mutableStateOf(prefs.getLong("budget_kept", -1L) == budget.toLong()) }
+            if (over * 3 >= others.size * 2 && !kept) {
+                val suggest = (Math.ceil(usual / 5000.0) * 5000.0)
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.WarnSoft).padding(12.dp)) {
+                    Text(stringResource(R.string.budget_low_say, money(budget), over, others.size, money(usual)), color = ZColor.Ink, fontSize = 13.sp, lineHeight = 18.sp)
+                    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(stringResource(R.string.budget_set_to, money(suggest)), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSetBudget(suggest) }.padding(vertical = 4.dp))
+                        Text(stringResource(R.string.budget_keep, money(budget)), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { prefs.edit().putLong("budget_kept", budget.toLong()).apply(); kept = true }.padding(vertical = 4.dp))
+                    }
+                }
+            }
+        }
     }
 }
+
+private val FIXED_CATS = setOf("EMI", "Rent", "Insurance")
 
 // One pattern: a short headline for its small card, and bars that each list their own payments.
 internal class Pattern(val title: String, val short: String, val head: String, val sub: String, val labels: List<String>, val values: List<Double>,
                        val top: Int, val rowsFor: (Int) -> List<Row>)
 
 // Three small cards in a row; tapping one opens its chart below, and tapping a bar there lists just those payments.
-@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit) {
+@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit, waiting: Boolean = false) {
     if (patterns.isEmpty()) return
     var open by remember { mutableStateOf<Int?>(null) }
     var pick by remember { mutableStateOf<Int?>(null) }
@@ -94,6 +133,10 @@ internal class Pattern(val title: String, val short: String, val head: String, v
                 Text(p.sub, color = ZColor.Muted, fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
                 Spacer(Modifier.height(6.dp))
                 MiniBars(p.values, p.top, 26)
+                // Each bar named underneath (M T W…, or the part of the day), so the little chart reads on its own.
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    p.labels.forEach { l -> Text(l.take(1), color = ZColor.Muted, fontSize = 8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -144,16 +187,19 @@ internal class Pattern(val title: String, val short: String, val head: String, v
     if (spend.isEmpty()) return out
     val dayShort = listOf(R.string.d_mon, R.string.d_tue, R.string.d_wed, R.string.d_thu, R.string.d_fri, R.string.d_sat, R.string.d_sun).map { stringResource(it) }
     val dayLong = listOf(R.string.dp_mon, R.string.dp_tue, R.string.dp_wed, R.string.dp_thu, R.string.dp_fri, R.string.dp_sat, R.string.dp_sun).map { stringResource(it) }
+    // A weekday or time-of-day "pattern" needs a few weeks to mean anything; until then only small spends show.
+    val enough = Dates.parse(to).timeInMillis - Dates.parse(from).timeInMillis >= 20L * 86_400_000L
+    val excl = stringResource(R.string.pattern_excl)
     val avg = Analytics.weekdayAverages(spend, from, to).toList()
-    if (avg.any { it > 0 }) {
+    if (enough && avg.any { it > 0 }) {
         val t = avg.indices.maxByOrNull { avg[it] } ?: 0
-        out.add(Pattern(stringResource(R.string.weekday_pattern), stringResource(R.string.weekday_short), dayLong[t], stringResource(R.string.heaviest_day_sub, money(avg[t])), dayShort, avg, t) { i -> PatternMath.forWeekday(spend, i) })
+        out.add(Pattern(stringResource(R.string.weekday_pattern), stringResource(R.string.weekday_short), dayLong[t], stringResource(R.string.heaviest_day_sub, money(avg[t])) + excl, dayShort, avg, t) { i -> PatternMath.forWeekday(spend, i) })
     }
     val tod = PatternMath.timeOfDay(spend).toList()
-    if (tod.any { it > 0 }) {
+    if (enough && tod.any { it > 0 }) {
         val t = tod.indices.maxByOrNull { tod[it] } ?: 0
         val names = listOf(R.string.tod_morning, R.string.tod_afternoon, R.string.tod_evening, R.string.tod_night).map { stringResource(it) }
-        out.add(Pattern(stringResource(R.string.time_of_day), stringResource(R.string.time_of_day), names[t], stringResource(R.string.busiest_time_sub, money(tod[t])), names, tod, t) { i -> PatternMath.forPartOfDay(spend, i) })
+        out.add(Pattern(stringResource(R.string.time_of_day), stringResource(R.string.time_of_day), names[t], stringResource(R.string.busiest_time_sub, money(tod[t])) + excl, names, tod, t) { i -> PatternMath.forPartOfDay(spend, i) })
     }
     val small = spend.filter { it.paise < PatternMath.SMALL_LIMIT * 100 }
     if (small.isNotEmpty()) {

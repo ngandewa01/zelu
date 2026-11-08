@@ -635,7 +635,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) },
                             showSummary = false, showCategories = true,
                             slot = {
-                                if (isMonth) MonthCard(spendRows, month, total, if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0) { month = it; daySel = 0 }
+                                if (isMonth) MonthCard(spendRows, month, total, if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0, { month = it; daySel = 0 },
+                                    fixedPayees = fixedPlan.map { it.payee },
+                                    onSetBudget = { v -> if (cat == "All") scope.launch { withContext(Dispatchers.IO) { Storage.saveMonthlyBudget(context, v) }; monthlyBudget = v } else setBudget(cat, v) })
                             },
                             prevLabel = sameDaysLabel(month),
                         ) { title, rs -> drill = title to rs }
