@@ -106,6 +106,8 @@ dependencies {
     // The daily check's slow parts (weekly backup, recap, widget) run as background work.
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Installs the libraries' own startup profiles on any install (Play or a shared APK), so screens and scrolling run pre-optimised.
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
     implementation(platform("androidx.compose:compose-bom:2025.01.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
