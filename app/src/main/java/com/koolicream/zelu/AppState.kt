@@ -94,6 +94,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var groups by mutableStateOf<Map<String, List<String>>>(emptyMap())
     var groupOf by mutableStateOf<Map<String, String>>(emptyMap())
     var duesTab by saved("duesTab", 0)
+    /** Patterns on Spend: the last 4 weeks (steady from the 1st) or this month only. */
+    var patternsLast4 by saved("patternsLast4", true)
     var smsOk by mutableStateOf(true)
     var lastScan by saved("lastScan", 0L)
     var restoreUri by mutableStateOf<android.net.Uri?>(null)

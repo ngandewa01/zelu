@@ -86,12 +86,23 @@ internal class Pattern(val title: String, val short: String, val head: String, v
                        val top: Int, val rowsFor: (Int) -> List<Row>)
 
 // Three small cards in a row; tapping one opens its chart below, and tapping a bar there lists just those payments.
-@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit) {
-    if (patterns.isEmpty()) return
+@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit, last4: Boolean? = null, onLast4: (Boolean) -> Unit = {}) {
+    if (patterns.isEmpty() && last4 == null) return
     var open by remember { mutableStateOf<Int?>(null) }
     var pick by remember { mutableStateOf<Int?>(null) }
     Spacer(Modifier.height(16.dp))
-    Eyebrow(stringResource(R.string.patterns_title))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.patterns_title)) }
+        // The two windows, side by side: Last 4 weeks | This month (only for a month view).
+        if (last4 != null) Row(Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(2.dp)) {
+            listOf(true to R.string.patterns_last4, false to R.string.patterns_this_month).forEach { (v, label) ->
+                val on = last4 == v
+                Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) ZColor.Card else ZColor.Tile)
+                        .clickable { if (!on) { onLast4(v); open = null; pick = null } }.padding(horizontal = 9.dp, vertical = 5.dp))
+            }
+        }
+    }
     Spacer(Modifier.height(8.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         patterns.forEachIndexed { i, p ->

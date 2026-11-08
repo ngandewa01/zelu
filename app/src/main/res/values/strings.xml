@@ -618,6 +618,8 @@
     <string name="fixed_remove">Remove %1$s</string>
     <string name="fixed_share_hint">Set aside %1$s a month for this.</string>
     <string name="ok_word">OK</string>
+    <string name="patterns_last4">Last 4 weeks</string>
+    <string name="patterns_this_month">This month</string>
     <string name="month_everyday">%1$s · everyday</string>
     <string name="everyday_tile">Everyday</string>
     <string name="fixed_tile">Fixed · rent, EMI, insurance</string>
