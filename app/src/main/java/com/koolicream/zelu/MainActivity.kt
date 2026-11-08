@@ -636,8 +636,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             slot = {
                                 if (isMonth) MonthCard(spendRows, month, total, if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0) { month = it; daySel = 0 }
                             },
-                            prevLabel = Dates.monthLong(Dates.shiftMonth(month, -1)).let { prev ->
-                                if (month == Dates.todayMonth()) "the same days of $prev" else prev },
+                            prevLabel = sameDaysLabel(month),
                         ) { title, rs -> drill = title to rs }
                         EventsBlock(rows, shown) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
@@ -653,10 +652,14 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI")
                     }
                     Tab.BUCKETS -> {
-                        val prevByCat = remember(rows, period, month, account) { if (period == "month")
-                            Analytics.categoryTotals(rows, Dates.shiftMonth(month, -1), account) else emptyMap() }
+                        // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.
+                        val prevByCat = remember(rows, period, month, account) { if (period == "month") {
+                            val cutDay = if (month == Dates.todayMonth()) Dates.dayOfMonth() else 99
+                            Analytics.categoryTotals(rows.filter { (it.date.drop(8).toIntOrNull() ?: 99) <= cutDay }, Dates.shiftMonth(month, -1), account)
+                        } else emptyMap() }
                         BucketsView(shown, prevByCat, budgets, { budgetsOpen = true },
-                            monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) }) { title, rows -> drill = title to rows }
+                            monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) },
+                            prevLabel = sameDaysLabel(month)) { title, rows -> drill = title to rows }
                     }
                     Tab.PAYEES -> PayeesView(shown, { title, rows -> drill = title to rows },
                         remember(rows, fixed) { Analytics.fixedSet(rows, Dates.todayMonth(), fixed) }, rows,
