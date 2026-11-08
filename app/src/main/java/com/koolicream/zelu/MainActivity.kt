@@ -650,7 +650,15 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             val ds = shown.filter { it.kind == Kind.EXPENSE }.map { it.date }
                             wFrom = ds.minOrNull() ?: Dates.today(); wTo = (ds.maxOrNull() ?: Dates.today()).coerceAtMost(Dates.today())
                         }
-                        PatternsBlock(spendPatterns(flexShown, wFrom, wTo)) { detailRow = it }
+                        // A month's patterns: by default the last 4 weeks up to today (or to that month's end), so each weekday
+                        // counts four times and the cards are steady from the 1st; or this month only, with the switch.
+                        val pFrom: String; val pTo: String; val pRows: List<Row>
+                        if (isMonth && patternsLast4) {
+                            pTo = wTo; pFrom = Dates.shiftDays(wTo, -27)
+                            pRows = spendRows.filter { it.kind == Kind.EXPENSE && (cat in fixedCats || it.category !in fixedCats) }
+                        } else { pFrom = wFrom; pTo = wTo; pRows = flexShown }
+                        PatternsBlock(spendPatterns(pRows, pFrom, pTo), { detailRow = it },
+                            last4 = if (isMonth) patternsLast4 else null, onLast4 = { patternsLast4 = it })
                         if (isMonth) DailyCalendarBlock(rows, shown, f, month, account, daySel,
                             { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI")
                     }

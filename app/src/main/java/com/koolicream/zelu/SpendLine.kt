@@ -59,9 +59,10 @@ import androidx.compose.ui.unit.sp
                 // (or above) the budget's two lines instead.
                 val ye = y(expected)
                 val by = if (budget > 0) y(budget) else Float.NaN
-                val labelY = if (budget > 0 && kotlin.math.abs(ye - by) < 28.dp.toPx()) {
-                    if (ye >= by) by + 16.dp.toPx() else by - 30.dp.toPx()
-                } else ye - 7.dp.toPx()
+                // Below the budget's two lines when they are close (above would run off the top of the chart),
+                // and always kept inside the chart.
+                val labelY = (if (budget > 0 && kotlin.math.abs(ye - by) < 28.dp.toPx()) by + 16.dp.toPx() else ye - 7.dp.toPx())
+                    .coerceIn(0f, size.height - 26.dp.toPx())
                 drawText(measurer, "≈ " + money(expected), Offset(x(days) + 8.dp.toPx(), labelY),
                     TextStyle(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
