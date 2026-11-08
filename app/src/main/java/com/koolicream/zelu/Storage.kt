@@ -32,7 +32,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 91
+    const val PARSER_VERSION = 92
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -642,7 +642,8 @@ object Storage {
             val o = f.readWithBackup { JSONObject(it) }
             val m = HashMap<String, Double>()
             val ks = o.keys()
-            while (ks.hasNext()) { val k = ks.next(); m[k] = o.getDouble(k) }
+            // A category folded into another (Transport into Travel) brings its budget along.
+            while (ks.hasNext()) { val k = ks.next(); val to = Classifier.ALIAS[k] ?: k; m[to] = (m[to] ?: 0.0) + o.getDouble(k) }
             m
         } catch (e: Exception) { CrashLog.warn("Storage.loadRepaid", e); emptyMap() }
     }

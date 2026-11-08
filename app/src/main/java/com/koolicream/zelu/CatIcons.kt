@@ -188,7 +188,7 @@ object CatIcons {
         "Unknown" to Icons.Rounded.PriorityHigh,
         "Food" to Icons.Rounded.Restaurant, "Groceries" to Icons.Rounded.ShoppingBasket,
         "Shopping" to Icons.Rounded.ShoppingCart, "Fuel" to Icons.Rounded.LocalGasStation,
-        "Transport" to Icons.Rounded.DirectionsCar, "Travel" to Icons.Rounded.Flight,
+        "Travel" to Icons.Rounded.Luggage,
         "Bills" to Icons.Rounded.Receipt, "Insurance" to Icons.Rounded.HealthAndSafety, "Entertainment" to Icons.Rounded.Movie,
         "Health" to Icons.Rounded.Favorite, "Fitness" to Icons.Rounded.FitnessCenter, "Education" to Icons.Rounded.School,
         "Rent" to Icons.Rounded.Home, "EMI" to Icons.Rounded.RealEstateAgent,

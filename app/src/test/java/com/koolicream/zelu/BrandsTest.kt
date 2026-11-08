@@ -10,7 +10,7 @@ class BrandsTest {
     @Test fun spacedNamesFindTheBrand() {
         assertEquals("Food", cat("MC DONALDS", "ICICI Bank Acct XX1234 debited for Rs 54.60 on 17-Oct-26; MC DONALDS credited. UPI:1"))
         assertEquals("Food", cat("Domino's Pizza"))
-        assertEquals("Transport", cat("Red Bus"))
+        assertEquals("Travel", cat("Red Bus"))
     }
 
     @Test fun bakeriesAndCaterersAreFood() {
@@ -51,11 +51,11 @@ class BrandsTest {
             "City CNG Station" to "Fuel",
             "Essar" to "Fuel",
             "Sri Service Station" to "Fuel",
-            "City Taxi" to "Transport",
-            "Rapido" to "Transport",
-            "Namma Yatri" to "Transport",
-            "Auto Rickshaw Ravi" to "Transport",
-            "BMRCL" to "Transport",
+            "City Taxi" to "Travel",
+            "Rapido" to "Travel",
+            "Namma Yatri" to "Travel",
+            "Auto Rickshaw Ravi" to "Travel",
+            "BMRCL" to "Travel",
             "Pothys Stationery" to "Shopping",
             "Sapna Book Store" to "Education",
             "Gift Gallery" to "Shopping",
@@ -92,12 +92,12 @@ class BrandsTest {
             "Ram Filling" to "Fuel",
             "Ram Diesel" to "Fuel",
             "HP Filling Station" to "Fuel",
-            "Royal Enfield" to "Transport",
-            "Honda Motor" to "Transport",
-            "Kia Motor" to "Transport",
-            "Hyundai Motor" to "Transport",
-            "Sri Balaji Motors" to "Transport",
-            "Maruti Suzuki" to "Transport",
+            "Royal Enfield" to "Travel",
+            "Honda Motor" to "Travel",
+            "Kia Motor" to "Travel",
+            "Hyundai Motor" to "Travel",
+            "Sri Balaji Motors" to "Travel",
+            "Maruti Suzuki" to "Travel",
             "Royal Oak" to "Shopping",
             "Sri Photography" to "Shopping",
             "Pictures and Framing" to "Shopping",
@@ -214,8 +214,8 @@ class BrandsTest {
     @Test fun appsAndOwners() {
         assertEquals("Home services", cat("Snabbit"))
         assertEquals("Home services", cat("PRONTO"))
-        assertEquals("Transport", cat("inDrive"))
-        assertEquals("Transport", cat("Bharat Taxi"))
+        assertEquals("Travel", cat("inDrive"))
+        assertEquals("Travel", cat("Bharat Taxi"))
         assertEquals("Shopping", cat("Peter England"))
         assertEquals("Shopping", cat("ABFRL"))
         assertEquals("Shopping", cat("Aditya Birla Fashion and Retail Ltd"))

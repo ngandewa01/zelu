@@ -5,7 +5,7 @@ object Classifier {
     // Category -> keywords, matched against counterparty + SMS text (lowercased).
     // Order matters: earlier entries win.
     // Old built-in names folded into the standard set (applied to stored rules/overrides too).
-    val ALIAS = mapOf("Milk & Dairy" to "Groceries", "Gym" to "Fitness", "Internet" to "Bills",
+    val ALIAS = mapOf("Milk & Dairy" to "Groceries", "Transport" to "Travel", "Gym" to "Fitness", "Internet" to "Bills",
         "Mobile" to "Bills", "Laundry" to "Home services", "Maid" to "Domestic help")
 
     val CATEGORIES: LinkedHashMap<String, List<String>> = linkedMapOf(
@@ -33,11 +33,6 @@ object Classifier {
             "cng", "gas bank", "ev charging", "ev charge", "tata power ez", "ezcharge", "statiq", "ather grid", "service station", "petrol and diesel", "diesel", "essar",
             "bharat petroleum", "bharatpetroleum", "hindustan pet", "indianoil", "indian oil corp", "ioc", "hp pay", "hp petrol", "jio oil", "jiooil", "nayara energy", "reliance petro", "petrol pump", "petrol bunk", "filling station", "bpcl", "hpcl", "iocl", "hindustan petroleum", "nayara", "reliance bp", "jio-bp", "jio bp",
             "petrol", "fuel", "hpcl", "iocl", "bpcl", "indian oil", "shell", "fuel station"),
-        "Transport" to listOf("royal enfield", "honda motor", "honda cars", "kia motor", "kia india", "hyundai motor", "maruti suzuki", "nexa", "arena", "tata motors", "mahindra", "toyota", "mg motor", "skoda", "volkswagen", "renault", "nissan", "bajaj auto", "tvs motor", "hero motocorp", "yamaha", "suzuki motor", "ather energy", "ola electric", "ktm", "jawa", "harley", "bmw", "mercedes", "motors", "motor", "showroom", "automobiles", "automotive",
-            "taxi", "cabs", "rickshaw", "auto rickshaw", "autorickshaw", "auto", "bmrcl", "namma metro", "driver", "meru", "gozo", "zoomcar", "vogo", "indrive", "local train", "metro card",
-            "ola cabs", "olacabs", "blu smart", "bluesmart", "yulu", "delhi metro", "dmrc", "hmrl",
-            "tsrtc", "ksrtc", "msrtc", "apsrtc", "abhibus", "parking", "cab", "uber", "ola", "rapido", "metro", "bmtc",
-            "redbus", "namma yatri"),
         // Tolls on the highway, paid from the FASTag: a category of their own.
         "FASTag" to listOf("toll", "toll plaza", "fastag", "fasttag", "fast tag", "netc", "nhai", "ihmcl", "toll collection"),
         "Shopping" to listOf("royal oak", "pictures", "framing", "photography", "photo studio", "photo frame", "cloth house", "cloth home", "cloth store", "clothing", "textiles", "cloth", "mobile shoppee", "shoppee", "mobile shop", "electronic mart", "electronic", "foxtale", "nyka", "minimalist", "minimilist",
@@ -123,7 +118,13 @@ object Classifier {
             "hostel", "homestay", "home stay", "visa", "forex", "passport", "vfs", "cox & kings", "cox and kings", "sotc", "kesari", "veena world", "club mahindra", "sterling holidays", "trivago", "expedia", "hotels.com", "marriott", "hyatt", "hilton", "radisson", "lemon tree", "ihg", "oberoi",
             "easemytrip", "yatra", "agoda", "booking.com", "spicejet", "akasa", "air asia", "airasia",
             "treebo", "fabhotels", "zostel", "thomas cook", "lodge", "guest house", "irctc", "makemytrip", "goibibo",
-            "cleartrip", "indigo", "vistara", "air india", "oyo", "airbnb", "ixigo"),
+            "cleartrip", "indigo", "vistara", "air india", "oyo", "airbnb", "ixigo",
+            // Getting around town counts as travel too (one category, not two).
+            "royal enfield", "honda motor", "honda cars", "kia motor", "kia india", "hyundai motor", "maruti suzuki", "nexa", "arena", "tata motors", "mahindra", "toyota", "mg motor", "skoda", "volkswagen", "renault", "nissan", "bajaj auto", "tvs motor", "hero motocorp", "yamaha", "suzuki motor", "ather energy", "ola electric", "ktm", "jawa", "harley", "bmw", "mercedes", "motors", "motor", "showroom", "automobiles", "automotive",
+            "taxi", "cabs", "rickshaw", "auto rickshaw", "autorickshaw", "auto", "bmrcl", "namma metro", "driver", "meru", "gozo", "zoomcar", "vogo", "indrive", "local train", "metro card",
+            "ola cabs", "olacabs", "blu smart", "bluesmart", "yulu", "delhi metro", "dmrc", "hmrl",
+            "tsrtc", "ksrtc", "msrtc", "apsrtc", "abhibus", "parking", "cab", "uber", "ola", "rapido", "metro", "bmtc",
+            "redbus", "namma yatri"),
         "Donation" to listOf("charity", "charitable trust", "charitable", "ngo", "orphanage", "orphan", "anathalaya", "anathashram", "old age home", "vridhashram",
             "mandir", "church", "mosque", "masjid", "dargah", "gurudwara", "gurdwara", "hundi", "ashram", "charitable",
             "donation", "donate", "charity", "giveindia", "give india", "ketto", "milaap", "iskcon",
@@ -234,7 +235,7 @@ object Classifier {
         Regex("""\b(namkeen|creamery|cream\s?-?stone|pure\s+veg(?:etarian)?|veg\s+restaurant)\b""", RegexOption.IGNORE_CASE) to "Food",
         Regex("""\b(airports?)\b""", RegexOption.IGNORE_CASE) to "Travel",
         Regex("""\b(educational\s+society|education\s+society)\b""", RegexOption.IGNORE_CASE) to "Education",
-        Regex("""\b(motors?|automobiles?|automotive|showrooms?|taxi|cabs?|rickshaw|autorickshaw|parking|toll)\b""", RegexOption.IGNORE_CASE) to "Transport",
+        Regex("""\b(motors?|automobiles?|automotive|showrooms?|taxi|cabs?|rickshaw|autorickshaw|parking|toll)\b""", RegexOption.IGNORE_CASE) to "Travel",
         Regex("""\b(cinemas?|theatres?|theaters?|multiplex|amusement|water\s?park|gaming|game\s?zone|bowling|stadium|night\s?club|entertainment)\b""", RegexOption.IGNORE_CASE) to "Entertainment",
         Regex("""\b(maid|house\s?maid|cook|nanny|babysitter|ayah|kaamwali|kamwali)\b""", RegexOption.IGNORE_CASE) to "Domestic help",
         Regex("""\b(plumber|electrician|carpenter|painter|pest\s+control|laundry|dry\s?clean|car\s?wash|housekeeping|cleaning)\b""", RegexOption.IGNORE_CASE) to "Home services",

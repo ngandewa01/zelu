@@ -53,7 +53,7 @@ class SmsHardFormatsTest {
         c("au-upi-swiggy", "VM-AUBANK-S", "Rs 2,500.00 debited from your AU Bank A/c XX1100 on 18-10-26 via UPI to swiggy@icici. UPI Ref 629456789012",
             Exp("debit", 2500.0, "AU 1100", "swiggy", "2026-10-18", "629456789012", "expense", "Food")),
         c("equitas-ola", "VM-EQUTAS-S", "INR 600.00 debited from A/c XX4455 on 18-10-2026 towards UPI/629467890123/OLA. Equitas Small Finance Bank",
-            Exp("debit", 600.0, "EQUITAS 4455", "ola", "2026-10-18", kind = "expense", cat = "Transport")),
+            Exp("debit", 600.0, "EQUITAS 4455", "ola", "2026-10-18", kind = "expense", cat = "Travel")),
         c("ujjivan-jio", "VM-UJJIVN-S", "Your Ujjivan SFB A/c XX7781 is debited for Rs.1,000.00 on 18/10/2026 by UPI-629478901234-JIO PREPAID. Bal Rs.3,200.00",
             Exp("debit", 1000.0, "*7781", "jio", "2026-10-18", kind = "expense", cat = "Bills")),
         c("ippb-pm-kisan", "VM-IPBMSG-S", "Your IPPB A/c XXXXXX3342 has been credited with Rs.2,000.00 on 18-10-2026 towards PM KISAN. Avl Bal Rs.2,450.00",
@@ -64,7 +64,7 @@ class SmsHardFormatsTest {
             Exp("credit", 4200.0, "JANA 5110", "anil kumar", "2026-10-18", kind = "transfer")),
         // ===== Regional private banks =====
         c("karnataka-bank", "VM-KBLBNK-S", "Your A/c XX1234 debited Rs.320.00 on 18-10-26 via UPI to rapido@ybl Ref 629489012345. -Karnataka Bank",
-            Exp("debit", 320.0, "*1234", "rapido", "2026-10-18", "629489012345", "expense", "Transport")),
+            Exp("debit", 320.0, "*1234", "rapido", "2026-10-18", "629489012345", "expense", "Travel")),
         c("south-indian-bank", "VM-SIBSMS-S", "Your A/c X7788 is debited for Rs.1,050.00 on 18-10-26 towards UPI/629490123456/BIGBASKET. Bal: Rs.9,950.00 -South Indian Bank",
             Exp("debit", 1050.0, "*7788", "bigbasket", "2026-10-18", kind = "expense", cat = "Groceries")),
         c("kvb-rent", "VM-KVBANK-S", "Rs.12,200.00 debited from your KVB A/c XX6655 on 18/10/2026 for NEFT to LANDLORD RENT OCT. Avl Bal Rs.18,000.00",
