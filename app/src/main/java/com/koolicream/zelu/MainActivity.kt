@@ -756,7 +756,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 is Page.Payee -> {
                     val name = p.name
                     fun nameOf(r: Row) = r.counterparty?.takeIf { it.isNotBlank() } ?: r.category
-                    val history = remember(rows, name) { rows.filter { (it.kind == Kind.EXPENSE || it.id in Analytics.notCounted) && nameOf(it) == name } }
+                    // Refunds from this payee are part of its story: shown as money back (+) and taken off its totals.
+                    val history = remember(rows, name) { rows.filter { (it.kind == Kind.EXPENSE || it.kind == Kind.REFUND || it.id in Analytics.notCounted) && nameOf(it) == name } }
                     // A payee renamed or merged away, or all of whose payments moved elsewhere, has nothing left to show here.
                     if (history.isEmpty()) LaunchedEffect(name) { back() }
                     else PayeePage(

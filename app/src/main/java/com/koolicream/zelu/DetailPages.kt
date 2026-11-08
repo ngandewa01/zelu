@@ -203,9 +203,9 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                 // Money in keeps to the chart and its list; the usual day is in the line under the name.
                 if (!income) Spacer(Modifier.height(14.dp))
                 if (!income) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FactCard(stringResource(R.string.visits_label), history.size.toString(), Modifier.weight(1f))
+                    FactCard(stringResource(R.string.visits_label), history.count { it.kind != Kind.REFUND }.toString(), Modifier.weight(1f))
                     // All-time total of what counts (switched-off payments left out); the chart already shows the usual month.
-                    FactCard(stringResource(R.string.total_label), money(history.filter { it.kind != Kind.IGNORE }.sumOf { it.amount }), Modifier.weight(1f))
+                    FactCard(stringResource(R.string.total_label), money(history.filter { it.kind != Kind.IGNORE }.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }), Modifier.weight(1f))
                     FactCard(stringResource(R.string.last_paid), prettyDate(history.maxOf { it.date }).replace(Regex(""" (\d{2})(\d{2})$"""), " '$2"), Modifier.weight(1f))
                 }
                 if (renaming) {
