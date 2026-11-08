@@ -776,7 +776,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     }
     if (showList && daySel > 0) {
         val dayStr = "%s-%02d".format(month, daySel)
-        val dayRows = SplitMarks.forDisplay(list.filter { it.date == dayStr }).sortedByDescending { it.amount }
+        val dayRows = SplitMarks.forDisplay(list.filter { it.date == dayStr }).sortedByDescending { it.ms }   // a timeline: latest first, as you read a day
         val dtot = dayRows.filter { it.kind == Kind.EXPENSE }.rupees()
         Panel {
             Eyebrow(stringResource(R.string.spent, daySel, Dates.monthLong(month), money(dtot)))
@@ -809,17 +809,19 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Box(Modifier.weight(1f).aspectRatio(0.8f))
                 } else {
                     val v = daily[d]
-                    val alpha = if (v <= 0) 0f else (0.18f + (v / max).toFloat() * 0.72f)
+                    // The heaviest day stops short of solid, so it never looks like the picked day (that one has a ring).
+                    val alpha = if (v <= 0) 0f else (0.15f + (v / max).toFloat() * 0.6f)
                     val bg = if (alpha == 0f) Color.Transparent else ZColor.Accent.copy(alpha = alpha)
                     Box(
                         Modifier.weight(1f).aspectRatio(0.8f).clip(RoundedCornerShape(9.dp))
                             .background(bg)
-                            .border(if (daySel == d) 2.dp else 0.dp, if (daySel == d) ZColor.Ink else Color.Transparent, RoundedCornerShape(9.dp))
+                            .border(if (daySel == d) 3.dp else 0.dp, if (daySel == d) ZColor.Ink else Color.Transparent, RoundedCornerShape(9.dp))
+                            .padding(if (daySel == d) 2.dp else 0.dp)
                             .clickable { onDay(d) },
                         contentAlignment = Alignment.Center,
                     ) {
                         // The day and what it cost; on a dark (heavy) day the text turns light so it stays readable.
-                        val ink = if (alpha > 0.55f) ZColor.Paper else ZColor.InkSoft
+                        val ink = if (alpha > 0.5f) ZColor.Paper else ZColor.InkSoft
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("$d", color = ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.Bold else FontWeight.Normal)
                             if (v > 0) Text("₹" + shortAmt(v), color = ink, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)

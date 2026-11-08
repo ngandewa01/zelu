@@ -134,7 +134,7 @@ class SmsHardFormatsTest {
         c("central-recharge", "VM-CENTBK-S", "Rs.600.00 debited from a/c **5544 on 18-10-26 by UPI to PHONEPE RECHARGE (Ref 629545678901). Central Bank of India",
             Exp("debit", 600.0, "CENTRAL 5544", date = "2026-10-18", ref = "629545678901", kind = "expense", cat = "Bills")),
         c("uco-dr-abbrev", "VM-UCOBNK-S", "A/c XX9988 Dr INR 1,100.00 on 18-10-26 Info: UPI/629556789012/LIC OF INDIA. Bal INR 2,345.00 -UCO Bank",
-            Exp("debit", 1100.0, "UCO 9988", "lic", "2026-10-18", kind = "expense", cat = "Bills")),
+            Exp("debit", 1100.0, "UCO 9988", "lic", "2026-10-18", kind = "expense", cat = "Insurance")),
         c("iob-cr-abbrev", "VM-IOBCHN-S", "Your A/c XXXX3322 is Cr with Rs.7,500.00 on 18-10-26 by NEFT from ARUN KUMAR. Bal Rs.9,800.00 -IOB",
             Exp("credit", 7500.0, "IOB 3322", "arun", "2026-10-18", kind = "transfer")),
         c("psb-debit", "VM-PSBANK-S", "Punjab & Sind Bank: A/c XX2211 debited INR 2,750.00 on 18-10-2026 for UPI/629567890124/DOMINOS PIZZA. Bal INR 5,000.00",

@@ -378,7 +378,7 @@
     <string name="mark_unsorted">Not sorted</string>
     <string name="mark_refund">Refund to check</string>
     <string name="mark_duplicate">Possible duplicate</string>
-    <string name="unknown_label">Unknown</string>
+    <string name="unknown_label">Uncategorised</string>
     <string name="message_label">Message</string>
     <string name="dup_same">Same</string>
     <string name="dup_two">Two payments</string>

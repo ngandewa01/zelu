@@ -119,7 +119,7 @@ import androidx.compose.ui.unit.sp
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(12.dp))
-        CategoryChips(groups.map { Triple(it.first, it.third, (it.second / total * 100).toInt()) }) { name -> onDrill(name, rowsForGroup(name)) }
+        CategoryChips(groups.map { Triple(catName(it.first), it.third, Math.round(it.second / total * 100).toInt()) }) { name -> onDrill(name, rowsForGroup(name)) }
     }
 
     if (showSummary) afterSummary()
@@ -146,10 +146,10 @@ import androidx.compose.ui.unit.sp
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MerchantTile("", c, 34.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text(c, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    Text(if (c in CustomCats.names) customLabel(c) else catName(c), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(money(v), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(" ${(v / total * 100).toInt()}%", color = ZColor.Muted, fontSize = 12.sp,
+                    Text(" ${Math.round(v / total * 100)}%", color = ZColor.Muted, fontSize = 12.sp,
                         modifier = Modifier.width(42.dp), textAlign = TextAlign.End)
                 }
                 Spacer(Modifier.height(6.dp))
@@ -158,9 +158,10 @@ import androidx.compose.ui.unit.sp
                     if (dayLabel != null) {
                     } else if (prev != null && prev > 0) {
                         val ch = ((v - prev) / prev * 100).toInt()
-                        if (ch > 0) TonePill("▲ $ch% vs last month", ZColor.InkSoft, ZColor.Paper)
-                        else if (ch < 0) TonePill("▼ ${kotlin.math.abs(ch)}% vs last month", ZColor.Income, ZColor.IncomeSoft)
-                        else TonePill("• same as last month", ZColor.Muted, ZColor.Paper)
+                        // Against the same days of last month while it runs ("vs 1–8 Oct"), as the label says.
+                        if (ch > 0) TonePill("▲ $ch% vs $prevLabel", ZColor.InkSoft, ZColor.Paper)
+                        else if (ch < 0) TonePill("▼ ${kotlin.math.abs(ch)}% vs $prevLabel", ZColor.Income, ZColor.IncomeSoft)
+                        else TonePill("• same as $prevLabel", ZColor.Muted, ZColor.Paper)
                     } else {
                         TonePill("new this month", ZColor.Muted, ZColor.Paper)
                     }
@@ -169,14 +170,11 @@ import androidx.compose.ui.unit.sp
                         if (v > budget) TonePill("Over by " + money(v - budget), ZColor.Warn, ZColor.WarnSoft)
                         else TonePill(money(v) + " of " + money(budget), ZColor.InkSoft, ZColor.Paper)
                     }
-                    // One button at the end of the row: sort what nothing could, or set (and change) this category's budget.
-                    if (dayLabel == null) {
+                    // A button only where it says something: sort what nothing could, or change a budget already set. A new
+                    // budget is set on the category's own page, so "Set budget" isn't repeated on every row.
+                    if (dayLabel == null && (c == "Unknown" || (budget != null && budget > 0))) {
                         Spacer(Modifier.weight(1f))
-                        val label = when {
-                            c == "Unknown" -> stringResource(R.string.categorise_action)
-                            budget != null && budget > 0 -> stringResource(R.string.budget_action)
-                            else -> stringResource(R.string.set_budget_action)
-                        }
+                        val label = if (c == "Unknown") stringResource(R.string.categorise_action) else stringResource(R.string.budget_action)
                         Text(label, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp))
                                 .clickable { if (c == "Unknown") onDrill(c, rowsFor(c)) else onSetBudget(c) }
@@ -186,7 +184,8 @@ import androidx.compose.ui.unit.sp
                 val budget = if (dayLabel == null) budgets[c] else null
                 Spacer(Modifier.height(8.dp))
                 if (budget != null && budget > 0) Meter((v / budget).toFloat().coerceIn(0f, 1f), if (v > budget) ZColor.Warn else ZColor.Income)
-                else Meter((v / top).toFloat(), catColor(c))
+                // No budget: a quiet bar for its share, never red, so it can't read as a warning.
+                else Meter((v / top).toFloat(), ZColor.Muted.copy(alpha = 0.45f))
             }
         }
     }
