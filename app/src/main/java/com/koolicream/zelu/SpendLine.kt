@@ -50,13 +50,15 @@ import androidx.compose.ui.unit.sp
             drawText(tag, topLeft = Offset(left, ly))
             drawText(measurer, money(budget), Offset(left + tag.size.width, ly), bold)
         }
+        // The steady pace from ₹0 on day 1 to the month-end estimate, drawn first so your real spending sits on top:
+        // above the dots is ahead of pace, below is behind.
+        if (spentByDay.isNotEmpty() && expected > 0 && today < days) drawLine(color.copy(alpha = 0.7f), Offset(x(1), y(0.0)), Offset(x(days), y(expected)),
+            strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 12f)))
         if (spentByDay.isNotEmpty()) {
             val path = Path()
             spentByDay.forEachIndexed { i, v -> if (i == 0) path.moveTo(x(1), y(v)) else path.lineTo(x(i + 1), y(v)) }
             drawPath(path, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             if (expected > 0 && today < days) {
-                drawLine(color.copy(alpha = 0.8f), Offset(x(today), y(end)), Offset(x(days), y(expected)), strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 12f)))
                 drawCircle(color, 3.5.dp.toPx(), Offset(x(days), y(expected)), style = Stroke(2.dp.toPx()))
                 val ye = y(expected)
                 // Beside its dot on the right (the budget label is on the left), kept inside the chart.
