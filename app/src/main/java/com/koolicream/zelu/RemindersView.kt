@@ -314,7 +314,8 @@ import java.util.Calendar
                 // upcoming debits leave your dues; you can make it active again.
                 val ended = md.status == "ended"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(if (ended) R.string.mark_active else R.string.mark_ended), color = if (ended) ZColor.Accent else ZColor.Warn,
+                    // Ending is the row's End button; the box only offers to make an ended one active again.
+                    if (ended) Text(stringResource(R.string.mark_active), color = ZColor.Accent,
                         fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
                             Storage.setMandateStatus(ctxAdd, md.key, if (ended) "active" else "ended")
                             mandates = Storage.loadMandates(ctxAdd); mandateOpen = null; onMandatesChanged()
