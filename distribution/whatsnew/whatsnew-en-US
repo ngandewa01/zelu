@@ -1,7 +1,7 @@
 New in Zelu:
-- Bar charts for 3 months, 6 months and the year; all time shows one bar per year. Tap a bar to open it
-- Refunds from a payee show as money back and come off their totals
-- Patterns now look at your last 4 weeks, with a switch to this month only
-- Fairer comparisons: this month vs the same days of last month
+- Autopays: End in one tap, and Zelu asks if one stopped when no debit comes
+- Dues shows each bill once; autopay bills get an Autopay tag
+- Bar charts for 3 months, 6 months and the year; all time shows one bar per year
+- Refunds from a payee show as money back
+- Patterns look at your last 4 weeks, with a switch to this month
 - Month-end estimate by weekday; tap ⓘ to see the working
-- Spend and Home show the same total
