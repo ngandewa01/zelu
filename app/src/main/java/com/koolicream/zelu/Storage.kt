@@ -501,6 +501,13 @@ object Storage {
     fun setMandateStatus(context: Context, key: String, status: String?): Unit = synchronized(lock) {
         putKv(context, MANDATE_STATUS_FILE, key, status?.let { it to "" })
     }
+    /** You said an autopay is still on after Zelu asked about a missed debit: kept per due date, so the next miss asks again. */
+    fun markMandateStillOn(context: Context, key: String, due: String): Unit = synchronized(lock) {
+        putKv(context, MANDATE_STATUS_FILE, "ok:$key", due to "")
+    }
+    fun mandateStillOn(context: Context): Map<String, String> = synchronized(lock) {
+        readKv(context, MANDATE_STATUS_FILE).filterKeys { it.startsWith("ok:") }.map { (k, v) -> k.removePrefix("ok:") to v.first }.toMap()
+    }
     fun endedMandateKeys(context: Context): Set<String> = synchronized(lock) {
         readKv(context, MANDATE_STATUS_FILE).filterValues { it.first == "ended" }.keys
     }

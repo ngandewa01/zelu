@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
@@ -72,6 +73,15 @@ import java.util.Calendar
     fun settled(r: Reminder) = state[r.id] ?: (r.dueDate.take(7) < curMonth || r.id in autoSet || r.done)
 
     val pending = reminders.filter { !settled(it) }.sortedBy { it.dueDate }
+    // A live autopay that is also a bill in the list: the bill shows once, with an Autopay tag, and opens the autopay.
+    fun isLive(md: Mandate) = md.status == "active" || md.status == "scheduled"
+    fun mandateFor(r: Reminder): Mandate? = if (!r.recurring) null else
+        mandates.firstOrNull { isLive(it) && (r.counterparty ?: "").equals(it.merchant, ignoreCase = true) }
+    // An autopay whose debit didn't come: its date passed 10 days ago with no matching payment. Zelu asks if it was cancelled.
+    var stillOn by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(mandates) { stillOn = withContext(Dispatchers.IO) { Storage.mandateStillOn(ctxAdd) } }
+    val missed = remember(mandates, rows, stillOn) { mandates.filter { isLive(it) }.mapNotNull { md -> missedDebit(md, rows, today)?.let { md.key to it } }
+        .filter { (k, v) -> stillOn[k] != v.first }.toMap() }
     val paid = reminders.filter { settled(it) }.sortedByDescending { it.dueDate }
     // Dues page tabs: what is coming (with the autopay set-ups under it), what is paid, and people you share money with.
     val duesTab = tab.coerceIn(0, 2)
@@ -97,7 +107,9 @@ import java.util.Calendar
     val overdueList = pending.filter { it.dueDate < today }
     val weekList = pending.filter { it.dueDate >= today && it.dueDate <= weekEnd }
     val laterList = pending.filter { it.dueDate > weekEnd }
-    if (duesTab == 0 && pending.isNotEmpty()) Panel {
+    val stripHas = pending.any { it.dueDate >= today && it.dueDate <= Dates.shiftDays(today, 29) }
+    val groupsUsed = listOf(overdueList, weekList, laterList).count { it.isNotEmpty() }
+    if (duesTab == 0 && pending.isNotEmpty() && (groupsUsed >= 2 || stripHas)) Panel {
         run {
         // Only the totals that have something in them: a "₹0" box says nothing.
         val od = overdueList.sumOf { it.amount }
@@ -153,7 +165,8 @@ import java.util.Calendar
             Spacer(Modifier.height(14.dp))
             // The total for each group is already in the summary above, so the heading is just its name.
             Text(label.uppercase(), color = if (overdue) ZColor.Warn else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            list.forEach { r -> ReminderCard(r, overdue = overdue, onOpen = { detail = r }) { onMark(r.id, true) } }
+            list.forEach { r -> val md = mandateFor(r)
+                ReminderCard(r, overdue = overdue, autopay = md != null, onOpen = { if (md != null) mandateOpen = md else detail = r }) { onMark(r.id, true) } }
         }
         group("Overdue", overdueList, true)
         group("This week", weekList, false)
@@ -174,7 +187,15 @@ import java.util.Calendar
     }
     if (duesTab == 2) people()
     // Autopay set-ups sit under the bills to pay, since each is a bill that pays itself.
-    if (duesTab == 0 && mandates.isNotEmpty()) {
+    val inBills = pending.mapNotNull { mandateFor(it)?.key }.toSet() + reminders.filter { it.recurring }.mapNotNull { mandateFor(it)?.key }
+    val listed = mandates.filter { !isLive(it) || it.key !in inBills || it.key in missed }
+    var endedUndo by remember { mutableStateOf<Mandate?>(null) }
+    endedUndo?.let { u -> LaunchedEffect(u) { delay(6000); if (endedUndo === u) endedUndo = null } }
+    fun setEnded(md: Mandate, ended: Boolean) {
+        Storage.setMandateStatus(ctxAdd, md.key, if (ended) "ended" else null)
+        mandates = Storage.loadMandates(ctxAdd); onMandatesChanged()
+    }
+    if (duesTab == 0 && (listed.isNotEmpty() || endedUndo != null)) {
         var autopayOpen by remember { mutableStateOf(true) }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -183,7 +204,7 @@ import java.util.Calendar
                 InfoDot(stringResource(R.string.upi_autopay_set_up_from))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MutedText("${mandates.count { it.status == "active" || it.status == "scheduled" }} active", 12)
+                MutedText("${listed.count { isLive(it) }} active", 12)
                 FoldArrow(autopayOpen, Modifier.clip(CircleShape).clickable { autopayOpen = !autopayOpen })
             }
         }
@@ -191,14 +212,15 @@ import java.util.Calendar
         Spacer(Modifier.height(6.dp))
         // Ended or paused set-ups are history: folded away under one line unless you open them.
         var showEnded by remember { mutableStateOf(false) }
-        val liveMandates = mandates.filter { it.status == "active" || it.status == "scheduled" }
-        val endedMandates = mandates.filter { it !in liveMandates }
+        val liveMandates = listed.filter { isLive(it) }
+        val endedMandates = listed.filter { it !in liveMandates }
         @Composable fun mandateRow(md: Mandate) {
             val live = md.status == "active" || md.status == "scheduled"
             val tone = when (md.status) { "paused" -> ZColor.Warn; "ended" -> ZColor.Muted; else -> ZColor.Income }
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Card)
-                .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)).clickable { mandateOpen = md }.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            val miss = missed[md.key]
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Card)
+                .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)).clickable { mandateOpen = md }.padding(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile(md.merchant, "Bills", 38.dp, Kind.EXPENSE)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -220,8 +242,44 @@ import java.util.Calendar
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     if (md.amount != null) Text(money(md.amount), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(when (md.status) { "paused" -> "PAUSED"; "ended" -> "ENDED"; else -> "ACTIVE" }, color = tone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    if (!live || miss != null) Text(when (md.status) { "paused" -> "PAUSED"; "ended" -> "ENDED"; else -> "ACTIVE" }, color = tone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
+                // Cancelled in your UPI app and no message came: end it right here, with Undo.
+                if (live && miss == null) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.end_autopay), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).border(1.5.dp, ZColor.Line, RoundedCornerShape(10.dp))
+                            .clickable { setEnded(md, true); endedUndo = md }.padding(horizontal = 10.dp, vertical = 5.dp))
+                }
+            }
+            if (miss != null) {
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.WarnSoft).padding(10.dp)) {
+                    Text(if (miss.second != null) stringResource(R.string.autopay_no_debit_since, money(md.amount ?: 0.0), prettyDate(miss.second!!))
+                        else stringResource(R.string.autopay_no_debit_seen), color = ZColor.Ink, fontSize = 12.5.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(ZColor.Accent)
+                                .clickable { setEnded(md, true); endedUndo = md }.padding(vertical = 8.dp))
+                        Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(ZColor.Card)
+                                .border(1.dp, ZColor.Line, RoundedCornerShape(10.dp))
+                                .clickable { Storage.markMandateStillOn(ctxAdd, md.key, miss.first); stillOn = stillOn + (md.key to miss.first) }
+                                .padding(vertical = 8.dp))
+                    }
+                }
+            }
+            }
+        }
+        endedUndo?.let { u ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.Ink).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.autopay_moved_ended, u.merchant), color = ZColor.Paper, fontSize = 12.5.sp, modifier = Modifier.weight(1f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { setEnded(u, false); endedUndo = null }.padding(start = 12.dp))
             }
         }
         if (autopayOpen) {
@@ -352,7 +410,7 @@ import java.util.Calendar
 }
 
 // One bill on one compact line: name with "Due 2 Oct · Monthly" under it, the amount, and the ✓ to mark it paid.
-@Composable internal fun ReminderCard(r: Reminder, overdue: Boolean, paid: Boolean = false, onOpen: () -> Unit = {}, onTick: () -> Unit) {
+@Composable internal fun ReminderCard(r: Reminder, overdue: Boolean, paid: Boolean = false, autopay: Boolean = false, onOpen: () -> Unit = {}, onTick: () -> Unit) {
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" })
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp))
@@ -365,8 +423,12 @@ import java.util.Calendar
         Column(Modifier.weight(1f)) {
             Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val acct = r.account.takeIf { it.isNotBlank() && !it.equals(r.counterparty ?: "", ignoreCase = true) }
-            MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
-                r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f, fill = false)) { MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
+                    r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12) }
+                if (autopay) Text(stringResource(R.string.autopay_tag), color = ZColor.Income, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(ZColor.IncomeSoft).padding(horizontal = 7.dp, vertical = 2.dp))
+            }
         }
         Spacer(Modifier.width(8.dp))
         Text(money(r.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -412,4 +474,25 @@ internal fun autoSettledReminders(reminders: List<Reminder>, rows: List<Row>): S
         bills.filter { it.dueDate < latest }.forEach { matched.add(it.id) }
     }
     return matched
+}
+
+/** A live monthly autopay whose debit didn't come: the latest due date at least 10 days ago with no payment to that
+ *  merchant (up to its amount) from 5 days before it, and no newer message about it. Gives that date and the last debit seen. */
+internal fun missedDebit(md: Mandate, rows: List<Row>, today: String): Pair<String, String?>? {
+    val d0 = md.nextDate ?: return null
+    val cutoff = Dates.shiftDays(today, -10)
+    if (d0 > cutoff) return null
+    var due = d0; var g = 0
+    while (g++ < 36) {
+        val ym = Dates.shiftMonth(due.take(7), 1)
+        val nxt = ym + "-" + minOf(d0.substring(8, 10).toInt(), Dates.daysInMonth(ym)).toString().padStart(2, '0')
+        if (nxt > cutoff) break
+        due = nxt
+    }
+    if (Dates.fmtMs(md.lastMs) >= due) return null
+    val word = md.merchant.lowercase().split(Regex("[^a-z0-9]+")).firstOrNull { it.length >= 3 } ?: return null
+    val cap = (md.amount ?: Double.MAX_VALUE) + 1.0
+    val hits = rows.filter { it.kind == Kind.EXPENSE && it.amount <= cap && (it.counterparty ?: "").lowercase().contains(word) }
+    if (hits.any { it.date >= Dates.shiftDays(due, -5) }) return null
+    return due to hits.maxOfOrNull { it.date }
 }

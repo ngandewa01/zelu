@@ -717,4 +717,11 @@
     <string name="about_a_month">≈ %1$s a month</string>
     <string name="about_a_year">≈ %1$s a year</string>
     <string name="legend_average">Average ₹%1$s</string>
+    <string name="end_autopay">End</string>
+    <string name="autopay_tag">Autopay</string>
+    <string name="autopay_no_debit_since">No %1$s debit since %2$s. Did you cancel it?</string>
+    <string name="autopay_no_debit_seen">No debit has come for this. Did you cancel it?</string>
+    <string name="autopay_yes_ended">Yes, ended</string>
+    <string name="autopay_still_on">Still on</string>
+    <string name="autopay_moved_ended">%1$s moved to Ended</string>
 </resources>
