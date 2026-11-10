@@ -140,7 +140,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
             textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else Text("—", color = ZColor.Muted, fontSize = 14.sp)
         Kind.INCOME, Kind.REFUND, Kind.BORROWED ->
             Text("+" + money(t.amount), color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        else -> Text("−" + money(t.amount),
+        else -> Text(money(t.amount),   // spending as a plain amount; only money in gets a +
             color = if (highlight && t.kind == Kind.EXPENSE) ZColor.Accent else ZColor.Ink,   // spending is normal: not red
             fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
@@ -498,7 +498,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Spacer(Modifier.height(8.dp))
                     Text(rowTitle(t), color = ZColor.Ink, fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text((if (moneyIn) "+" else "−") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), color = if (moneyIn) ZColor.Income else ZColor.Ink,
+                    Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), color = if (moneyIn) ZColor.Income else ZColor.Ink,
                         fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     val at = TxnTime.label(t)
                     // A split shows its mark here too: people for a split with people, a fork for categories.
