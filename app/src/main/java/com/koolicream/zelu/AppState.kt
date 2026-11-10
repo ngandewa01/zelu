@@ -471,6 +471,13 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
      * Reads the inbox again. [quick] (coming back to the app) reads only what arrived since the last read, with two days'
      * overlap for messages the phone delivered late, and leaves the Missed count as it was.
      */
+    // The first read stops at a number of messages. When it did, the oldest one read (ms), so Home can offer the rest.
+    var olderSkippedFrom by mutableStateOf(context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).getLong("older_from", 0L))
+    fun dismissOlder() {
+        olderSkippedFrom = 0L
+        context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).edit().putLong("older_from", -1L).apply()
+    }
+
     fun rescan(full: Boolean = false, notify: Boolean = false, depth: Int = 5000, quick: Boolean = false) {
         scope.launch {
             loading = true
@@ -484,6 +491,15 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 val inbox = if (quick && !fresh && since > 0L)
                     SmsReader.readInboxBetween(context, since - 2L * 86_400_000L, System.currentTimeMillis()).take(depth)
                 else SmsReader.readInbox(context, if (fresh) maxOf(depth, 20_000) else depth)
+                if (!quick) {
+                    val limit = if (fresh) maxOf(depth, 20_000) else depth
+                    val sp = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
+                    val from = if (inbox.size >= limit && depth < 100_000) (inbox.minOfOrNull { it.date } ?: 0L) else 0L
+                    // A whole-inbox read clears it; a dismissed note stays dismissed.
+                    if (sp.getLong("older_from", 0L) != -1L || depth >= 100_000) {
+                        sp.edit().putLong("older_from", from).apply(); olderSkippedFrom = from
+                    }
+                }
                 val firstRun = stage == Stage.SCAN
                 val onProgress: ((Int, Int) -> Unit)? = if (firstRun) ({ done, total -> scanDone = done; scanTotal = total }) else null
                 if (firstRun) { scanDone = 0; scanTotal = inbox.size }

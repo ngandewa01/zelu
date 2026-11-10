@@ -613,6 +613,17 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
                 Column(Modifier.fillMaxWidth().graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx(); translationX = pageShift.value * 24.dp.toPx() }) {
                 val pageView = view
+                // The first read stopped before the oldest messages: say from when, and offer the rest.
+                if (pageView == Tab.LEDGER && olderSkippedFrom > 0L && !loading) Row(Modifier.fillMaxWidth().padding(top = 10.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
+                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.payments_from, prettyDate(Dates.fmtMs(olderSkippedFrom))), color = ZColor.InkSoft, fontSize = 13.sp,
+                        modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.read_older) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { rescan(notify = true, depth = 100_000) }.padding(10.dp))
+                    Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                        .clickable { dismissOlder() }.padding(10.dp))
+                }
                 when (pageView) {
                     Tab.LEDGER -> LedgerView(rows, shown, f, accounts, month, account, daySel,
                         { daySel = if (daySel == it) 0 else it },
@@ -694,6 +705,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                     Tab.PAYEES -> PayeesView(shown, { title, rows -> drill = title to rows },
                         remember(rows, fixed) { Analytics.fixedSet(rows, Dates.todayMonth(), fixed) }, rows,
+                        periodLabel = rangeLabel,
                         onOpenPayee = { open(Page.Payee(it)) })
                     Tab.INVEST -> InvestView(rows) { title, r -> drill = title to r }
                     Tab.DUES -> RemindersView(reminders, rows, reminderState, s::markReminder,

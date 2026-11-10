@@ -50,6 +50,7 @@ import androidx.compose.ui.window.Dialog
     list: List<Row>, onDrill: (String, List<Row>) -> Unit,
     fixedSet: Analytics.FixedSet,
     allRows: List<Row> = emptyList(),
+    periodLabel: String = "",   // the picker's range, so Top payees says which window it covers
     onOpenPayee: (String) -> Unit = {},
 ) {
     // Only payments with a name are payees: ones Zelu could not name would otherwise pile up under their category
@@ -108,7 +109,7 @@ import androidx.compose.ui.window.Dialog
 
     // Top this month: the five everyday payees that took the most, and the loans as one line.
     Panel {
-        Eyebrow(stringResource(R.string.top_this_month))
+        Eyebrow(stringResource(R.string.top_this_month) + if (periodLabel.isNotBlank()) " · $periodLabel" else "")
         ranked.take(5).forEach { payeeRow(it) }
         if (loanPayees.isNotEmpty()) {
             val loanRows = spend.filter { r -> r.category == "EMI" && loanPayees.any { it.name == nameOf(r) } }
@@ -160,7 +161,7 @@ import androidx.compose.ui.window.Dialog
         Spacer(Modifier.height(12.dp))
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.new_this_month)) }
+                Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.new_in_month, Dates.monthLong(viewMonth))) }
                 Text(fresh.size.toString(), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             fresh.take(6).forEach { payeeRow(it) }

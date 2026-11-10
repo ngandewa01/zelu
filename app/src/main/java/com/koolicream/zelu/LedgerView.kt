@@ -132,7 +132,8 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
 
 @Composable internal fun AmountText(t: Row, highlight: Boolean) {
     when (t.kind) {
-        Kind.TRANSFER -> Text(stringResource(R.string.transfer), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        // Money between your own accounts: its amount in grey with ⇄, so every row has an amount to scan.
+        Kind.TRANSFER -> Text("⇄ " + money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Kind.INVEST -> Text(money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         // Switched off on its page: the amount, struck through. Other ignored rows (duplicates and such) show a dash.
         Kind.IGNORE -> if (t.id in Analytics.notCounted) Text(money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
@@ -289,7 +290,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         .padding(horizontal = 9.dp, vertical = 4.dp)) {
                         // Says which days it compares: while the month runs, the same days of last month ("vs 1–8 Oct").
                         val vs = Dates.monthLabel(prevMonth).take(3).let { m -> if (liveMonth) "1–$cutDay $m" else m }
-                        Text((if (down) "↓ " else "↑ ") + Math.abs(diff) + "% vs " + vs,
+                        Text((if (down) "▼ " else "▲ ") + Math.abs(diff) + "% vs " + vs,
                             color = if (down) ZColor.Income else ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
@@ -465,7 +466,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(R.string.see_all), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { onDrill("All transactions", recent) })
+                    modifier = Modifier.clickable { onDrill("All payments", recent) })
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -497,7 +498,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Spacer(Modifier.height(8.dp))
                     Text(rowTitle(t), color = ZColor.Ink, fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), color = if (moneyIn) ZColor.Income else ZColor.Ink,
+                    Text((if (moneyIn) "+" else "−") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), color = if (moneyIn) ZColor.Income else ZColor.Ink,
                         fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     val at = TxnTime.label(t)
                     // A split shows its mark here too: people for a split with people, a fork for categories.

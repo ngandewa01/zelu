@@ -289,7 +289,7 @@ object Classifier {
                 val kw = CATEGORIES[category]?.firstOrNull { has(hay, it) }
                 when {
                     kw != null -> "Categorised as $category because \"$kw\" appeared in the message."
-                    category == "Unknown" -> "No known merchant matched — tag it and Zelu will remember this payee."
+                    category == "Unknown" -> "No known payee matched — tag it and Zelu will remember this payee."
                     else -> "Categorised as $category from the payee name."
                 }
             }
