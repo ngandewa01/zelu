@@ -1,8 +1,8 @@
 New in Zelu:
-- Clearer SMS screen: what Zelu reads, and a sample-data option
-- Autopays: End in one tap, and Zelu asks if one stopped when no debit comes
-- Dues shows each bill once; autopay bills get an Autopay tag
-- Bar charts for 3 months, 6 months and the year; all time shows one bar per year
-- Refunds from a payee show as money back
-- Patterns look at your last 4 weeks, with a switch to this month
-- Month-end estimate by weekday; tap ⓘ to see the working
+- Clearer SMS screen, plus a sample-data option
+- Alerts open the right place: bills open Dues, payments open the payment
+- Categorise from a payment alert opens the full list
+- Home says how far back payments were read, with Read older
+- Same words and arrows on every screen
+- Autopays: End in one tap; Zelu asks if one stopped
+- Bar charts for 3 months, 6 months, the year and all time
