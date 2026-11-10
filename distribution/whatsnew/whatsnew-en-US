@@ -1,4 +1,5 @@
 New in Zelu:
+- Clearer SMS screen: what Zelu reads, and a sample-data option
 - Autopays: End in one tap, and Zelu asks if one stopped when no debit comes
 - Dues shows each bill once; autopay bills get an Autopay tag
 - Bar charts for 3 months, 6 months and the year; all time shows one bar per year

@@ -724,4 +724,9 @@
     <string name="autopay_yes_ended">Yes, ended</string>
     <string name="autopay_still_on">Still on</string>
     <string name="autopay_moved_ended">%1$s moved to Ended</string>
+    <string name="sms_why_1">Zelu reads bank and UPI SMS only, to show your payments, bills and balances.</string>
+    <string name="sms_why_2">Messages stay on this phone. Nothing is uploaded or shared.</string>
+    <string name="sms_why_3">Personal chats and OTPs are ignored.</string>
+    <string name="allow_sms_access">Allow SMS access</string>
+    <string name="try_sample_data">Try with sample data</string>
 </resources>

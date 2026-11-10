@@ -341,6 +341,7 @@ fun ZeluApp() {
                     smsGiven = onbSms, notifGiven = onbNotif,
                     onBack = { stage = when (stage) { Stage.BACKUP -> Stage.NOTIF; Stage.NOTIF -> Stage.PERM; else -> Stage.PRIVACY } },
                     onRestore = { restoreLauncher?.launch(arrayOf("*/*")) },
+                    onDemo = { Demo.set(context, true) },
                     onNext = { stage = when (stage) { Stage.WELCOME -> Stage.PRIVACY; Stage.PRIVACY -> Stage.PERM; Stage.PERM -> Stage.NOTIF; Stage.NOTIF -> Stage.BACKUP; Stage.BACKUP -> Stage.SCAN; else -> stage } },
                     onSavePassword = { pw -> Backup.setPassword(context, pw); stage = Stage.SCAN },
                     onAllow = { sms, notif ->
