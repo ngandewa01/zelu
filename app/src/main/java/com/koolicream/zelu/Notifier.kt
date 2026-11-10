@@ -23,6 +23,14 @@ object Notifier {
     private const val READY_CHANNEL = "zelu_ready"
     private const val READY_ID = 1002
 
+    /** Opens Zelu on a given place: "dues", or one payment by its id. The app reads these in MainActivity. */
+    fun openIntent(context: Context, open: String? = null, rowId: String? = null): android.content.Intent? =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            open?.let { putExtra(DeepLink.EXTRA_OPEN, it) }
+            rowId?.let { putExtra(DeepLink.EXTRA_ROW, it) }
+        }
+
     fun notifyDueSoon(context: Context, count: Int, line: String) {
         if (context is DemoContext) return
         if (count <= 0) return
@@ -33,10 +41,10 @@ object Notifier {
                     NotificationChannel(CHANNEL, "Bill reminders", NotificationManager.IMPORTANCE_DEFAULT),
                 )
             }
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val launch = openIntent(context, open = DeepLink.DUES)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-            val pi = PendingIntent.getActivity(context, 0, launch, flags)
+            val pi = PendingIntent.getActivity(context, 3, launch, flags)
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(context)
             builder.setSmallIcon(R.drawable.ic_stat_zelu).setColor(accentInt(context))
@@ -216,10 +224,11 @@ object Notifier {
                     NotificationChannel("zelu_txn_hi", "Payments", NotificationManager.IMPORTANCE_HIGH),
                 )
             }
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val launch = openIntent(context, rowId = r.id)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-            val pi = PendingIntent.getActivity(context, 1, launch, flags)
+            // Each payment's alert opens that payment, so each gets its own request code.
+            val pi = PendingIntent.getActivity(context, 100 + (r.id.hashCode() and 0xffff), launch, flags)
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 Notification.Builder(context, "zelu_txn_hi") else @Suppress("DEPRECATION") Notification.Builder(context).setPriority(Notification.PRIORITY_HIGH)
             val amt = money(r.amount)

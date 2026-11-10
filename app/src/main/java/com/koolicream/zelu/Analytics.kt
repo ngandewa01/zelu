@@ -101,7 +101,7 @@ object Analytics {
         "6m" -> "the last 6 months"
         "year" -> Dates.today().take(4)
         "all" -> "all time"
-        "custom" -> "${f.customFrom} to ${f.customTo}"
+        "custom" -> prettyDate(f.customFrom) + " – " + prettyDate(f.customTo)
         else -> Dates.monthLong(f.month)
     }
 

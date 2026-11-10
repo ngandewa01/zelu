@@ -47,7 +47,7 @@ object DueReminders {
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val launch = Notifier.openIntent(context, open = DeepLink.DUES)
         for (r in reminders) {
             val d = daysLeft(r.dueDate)
             if (d !in leads) continue

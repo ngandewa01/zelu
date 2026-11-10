@@ -154,9 +154,16 @@ class MainActivity : FragmentActivity() {
         super.onDestroy()
     }
 
+    // A tapped notification while Zelu is open: go where it points (Dues, or that payment).
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        DeepLink.read(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         CatNames.uncategorised = getString(R.string.unknown_label)
         super.onCreate(savedInstanceState)
+        DeepLink.read(intent)
         prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = unlocked()
             // Cancelled or failed for good: stay on the lock screen, whose Unlock button asks again.
@@ -220,6 +227,15 @@ fun ZeluApp() {
     DisposableEffect(s) { onDispose { s.restoreLauncher = null; s.notifLauncher = null; s.storageLauncher = null } }
     with(s) {
         LaunchedEffect(Unit) { crashAsk = withContext(Dispatchers.IO) { CrashLog.isNew(context) } }
+        // From a notification: a bill alert opens Dues; a payment alert opens that payment once it is loaded.
+        LaunchedEffect(DeepLink.open) {
+            if (DeepLink.open == DeepLink.DUES) { duesTab = 0; view = Tab.DUES }
+            DeepLink.open = null
+        }
+        LaunchedEffect(DeepLink.rowId, rows) {
+            val id = DeepLink.rowId ?: return@LaunchedEffect
+            rows.firstOrNull { it.id == id }?.let { detailRow = it; DeepLink.rowId = null }
+        }
         val links = androidx.compose.runtime.remember(registry) {
             registry.filter { it.value.first == "duplicate" }.entries.groupBy({ it.value.second }, { it.key })
         }
@@ -341,6 +357,7 @@ fun ZeluApp() {
                     smsGiven = onbSms, notifGiven = onbNotif,
                     onBack = { stage = when (stage) { Stage.BACKUP -> Stage.NOTIF; Stage.NOTIF -> Stage.PERM; else -> Stage.PRIVACY } },
                     onRestore = { restoreLauncher?.launch(arrayOf("*/*")) },
+                    onDemo = { Demo.set(context, true) },
                     onNext = { stage = when (stage) { Stage.WELCOME -> Stage.PRIVACY; Stage.PRIVACY -> Stage.PERM; Stage.PERM -> Stage.NOTIF; Stage.NOTIF -> Stage.BACKUP; Stage.BACKUP -> Stage.SCAN; else -> stage } },
                     onSavePassword = { pw -> Backup.setPassword(context, pw); stage = Stage.SCAN },
                     onAllow = { sms, notif ->
@@ -470,7 +487,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     "week" -> "Last 7 days"; "month" -> Dates.monthLabel(month)
                     "3m" -> "Last 3 months"; "6m" -> "Last 6 months"
                     "year" -> Dates.today().take(4); "all" -> "All time"
-                    "custom" -> "$customFrom → $customTo"; else -> ""
+                    "custom" -> prettyDate(customFrom) + " – " + prettyDate(customTo); else -> ""
                 }
                 val advActive = type != "all" || cat != "All" || query.isNotBlank()
                 val summary = rangeLabel

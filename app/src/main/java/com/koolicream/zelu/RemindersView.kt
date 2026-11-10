@@ -231,8 +231,10 @@ import java.util.Calendar
                     val nxt = md.nextDate?.let { d0 -> var d = d0; var g = 0
                         while (d < today && g++ < 24) { val ym = Dates.shiftMonth(d.take(7), 1); d = ym + "-" + minOf(d.substring(8, 10).toInt(), Dates.daysInMonth(ym)).toString().padStart(2, '0') }
                         d }
+                    // With the End pill on the right, the amount moves into this line.
+                    val pill = live && miss == null
                     MutedText((if (live2 && nxt != null) "Monthly · next " + prettyDate(nxt) else "Set up " + prettyDate(Dates.fmtMs(md.since))) +
-                        (if (md.account.isNotBlank()) " · " + md.account else ""), 12)
+                        (if (md.account.isNotBlank()) " · " + md.account else "") + (if (pill && md.amount != null) " · " + money(md.amount) else ""), 12)
                     val inDues = reminders.any { it.recurring && (it.counterparty ?: "").equals(md.merchant, ignoreCase = true) }
                     if (live2 && md.amount != null) {
                         if (inDues) Text(stringResource(R.string.in_your_dues), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -241,15 +243,20 @@ import java.util.Calendar
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    if (md.amount != null) Text(money(md.amount), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    if (md.amount != null && !(live && miss == null)) Text(money(md.amount), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     if (!live || miss != null) Text(when (md.status) { "paused" -> "PAUSED"; "ended" -> "ENDED"; else -> "ACTIVE" }, color = tone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 // Cancelled in your UPI app and no message came: end it right here, with Undo.
                 if (live && miss == null) {
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.end_autopay), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).border(1.5.dp, ZColor.Line, RoundedCornerShape(10.dp))
-                            .clickable { setEnded(md, true); endedUndo = md }.padding(horizontal = 10.dp, vertical = 5.dp))
+                    // A soft red pill with a small stop sign.
+                    Row(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.WarnSoft)
+                        .clickable { setEnded(md, true); endedUndo = md }.padding(start = 9.dp, end = 11.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(ZColor.Warn))
+                        Spacer(Modifier.width(5.dp))
+                        Text(stringResource(R.string.end_autopay), color = ZColor.Warn, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             if (miss != null) {
@@ -314,7 +321,8 @@ import java.util.Calendar
                 // upcoming debits leave your dues; you can make it active again.
                 val ended = md.status == "ended"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(if (ended) R.string.mark_active else R.string.mark_ended), color = if (ended) ZColor.Accent else ZColor.Warn,
+                    // Ending is the row's End button; the box only offers to make an ended one active again.
+                    if (ended) Text(stringResource(R.string.mark_active), color = ZColor.Accent,
                         fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
                             Storage.setMandateStatus(ctxAdd, md.key, if (ended) "active" else "ended")
                             mandates = Storage.loadMandates(ctxAdd); mandateOpen = null; onMandatesChanged()

@@ -334,7 +334,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.Card)
             .border(1.dp, ZColor.Line, RoundedCornerShape(10.dp)).clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 9.dp),
-    ) { Text(value, color = ZColor.Ink, fontSize = 13.sp) }
+    ) { Text(prettyDate(value), color = ZColor.Ink, fontSize = 13.sp) }
 }
 
 @Composable internal fun DropdownField(

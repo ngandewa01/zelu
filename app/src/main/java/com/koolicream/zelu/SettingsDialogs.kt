@@ -87,23 +87,23 @@ internal fun HelpDialog(s: AppState) {
             // Four fix-it tiles with numbered steps, small chips for everything else, and one answer shown at the top.
             class Fix(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val steps: List<String>)
             val fixes = listOf(
-                Fix("pay", Icons.Rounded.Receipt, "A payment is wrong", listOf("Open the payment from Home or Spend.", "Tap Change category.",
+                Fix("pay", Icons.Rounded.Receipt, "A payment is wrong", listOf("Open the payment from Home or Spend.", "Tap its category.",
                     "Pick a category, or Transfer, Lent, Borrowed, Ignore.", "Zelu remembers it for the same payee.")),
-                Fix("bank", Icons.Rounded.AccountBalance, "A bank is not read", listOf("Open Menu, then Messages.", "Tap Unrecognised senders.",
+                Fix("bank", Icons.Rounded.AccountBalance, "A bank is not read", listOf("Open Menu, then Bank messages.", "Tap Banks Zelu doesn't know.",
                     "Say whether the sender is a bank, a wallet or other.", "Its old and new messages are read from then on.")),
-                Fix("acct", Icons.Rounded.CreditCard, "An account is wrong", listOf("Open Menu, then Your accounts.", "Tap the account.",
+                Fix("acct", Icons.Rounded.CreditCard, "An account is wrong", listOf("Open Menu, then Linked accounts.", "Tap the account.",
                     "Choose what it is, and tick any that are the same account.", "Tap Save. Untick later to separate them.")),
-                Fix("data", Icons.Rounded.CloudUpload, "Back up or erase", listOf("Open Menu, then Backup and security.", "Back up saves one file to Downloads/Zelu, locked with a password you choose. Keep that password: Zelu cannot recover it.",
+                Fix("data", Icons.Rounded.CloudUpload, "Back up or erase", listOf("Open Menu, then Backup and privacy.", "Back up saves one file to Downloads/Zelu, locked with a password you choose. Keep that password: Zelu cannot recover it.",
                     "Restore loads it on a new phone.", "Erase everything clears Zelu from this phone.")),
             )
             val topics = listOf(
                 "Private" to "Your messages and payments stay on this phone. Zelu has no ads and no internet access, so nothing can be sent anywhere.",
-                "Rescan" to "New messages are read as they arrive. Menu, Messages, Rescan reads again right now.",
-                "Missed SMS" to "Money messages Zelu could not read. Menu, Messages, Missed SMS lets you add one by hand.",
+                "Rescan" to "New messages are read as they arrive. Menu, Bank messages, Check for new payments reads again right now.",
+                "Missed messages" to "Money messages Zelu could not read. Menu, Bank messages, Missed messages lets you add one by hand.",
                 "Messages stop" to "Android may switch off permissions for an app you open rarely. In Settings, Apps, Zelu, Permissions, turn off 'Remove permissions if app isn't used'.",
                 "Duplicates" to "If one payment was reported twice, hide the extra one. Keep both if you really paid twice.",
-                "Dues" to "Bills, EMIs and card dues. Tap the circle when paid. AutoPay has its own tab.",
-                "Split a payment" to "Open the payment, tap Change category, then Split.",
+                "Dues" to "Bills, EMIs and card dues. Tap the circle when paid. Autopays are listed under To pay, each with an End button.",
+                "Split a payment" to "Open the payment and tap Split.",
                 "Leave a category out" to "Menu, Money, Categories. It stops counting as spending.",
                 "Not covered" to "Zelu reads SMS only. Chat apps, RCS bank chats and bank apps are not visible to it.",
             )

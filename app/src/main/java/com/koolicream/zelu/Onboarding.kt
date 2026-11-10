@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
 
 @Composable internal fun OnboardFlow(
     stage: Stage, denied: Boolean, scanDone: Int, scanTotal: Int,
-    onBack: () -> Unit, onNext: () -> Unit, onAllow: (sms: Boolean, notif: Boolean) -> Unit, onRestore: () -> Unit = {}, onSavePassword: (String) -> Unit = {},
+    onBack: () -> Unit, onNext: () -> Unit, onAllow: (sms: Boolean, notif: Boolean) -> Unit, onRestore: () -> Unit = {}, onDemo: () -> Unit = {}, onSavePassword: (String) -> Unit = {},
     smsGiven: Boolean = false, notifGiven: Boolean = false,
 ) {
     val step = when (stage) { Stage.PRIVACY -> 0; Stage.PERM -> 1; Stage.NOTIF -> 2; Stage.BACKUP -> 3; else -> -1 }
@@ -144,10 +144,24 @@ import kotlinx.coroutines.launch
                     WelcomeScene()
                     Text(stringResource(R.string.welcome_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(4.dp))
-                    Cta(stringResource(if (smsGiven) R.string.continue_label else R.string.allow_messages)) {
+                    // The written disclosure Google asks for: what is read, where it stays, what is ignored.
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
+                        .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        listOf(R.string.sms_why_1, R.string.sms_why_2, R.string.sms_why_3).forEach { id ->
+                            Row(Modifier.padding(vertical = 4.dp)) {
+                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Line), contentAlignment = Alignment.Center) {
+                                    Text("✓", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Text(stringResource(id), color = ZColor.Ink, fontSize = 13.5.sp, lineHeight = 19.sp)
+                            }
+                        }
+                    }
+                    Cta(stringResource(if (smsGiven) R.string.continue_label else R.string.allow_sms_access)) {
                         if (smsGiven) onNext() else onAllow(true, false)
                     }
+                    if (!smsGiven) Text(stringResource(R.string.try_sample_data), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onDemo() }.padding(horizontal = 18.dp, vertical = 8.dp))
                     if (denied) Text(stringResource(R.string.sms_is_needed_to_read),
                         color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
@@ -346,12 +360,12 @@ private val WELCOME_SAMPLES = listOf(
     }
     // Nothing grows or settles here: the screen slides in whole, so the only movement is sideways.
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().height(98.dp).fadeEdge(top = true)) {
+        Box(Modifier.fillMaxWidth().height(72.dp).fadeEdge(top = true)) {
             msgs.forEach { m -> androidx.compose.runtime.key(m.id) { FallingMessage(m) { msgs.remove(m) } } }
         }
         LogoMark(76f)
         Spacer(Modifier.height(8.dp))
-        Column(Modifier.fillMaxWidth().height(150.dp).fadeEdge(top = false)) {
+        Column(Modifier.fillMaxWidth().height(110.dp).fadeEdge(top = false)) {
             cards.forEach { c -> androidx.compose.runtime.key(c.id) { WelcomeCardRow(c) } }
         }
     }
