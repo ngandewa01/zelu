@@ -87,7 +87,7 @@ class ZeluWidget : AppWidgetProvider() {
             if (prevSameDay > 0 && cur[day] > 0) {
                 val pct = Math.round((cur[day] - prevSameDay) / prevSameDay * 100).toInt()
                 val prevName = Dates.monthLong(prevMonth).take(3)
-                v.setTextViewText(R.id.w_delta, (if (pct > 0) "↑ $pct%" else "↓ ${-pct}%") + " vs $prevName")
+                v.setTextViewText(R.id.w_delta, (if (pct > 0) "▲ $pct%" else "▼ ${-pct}%") + " vs $prevName")
                 v.setTextColor(R.id.w_delta, (if (pct > 0) set.warn else set.income).toInt())
                 v.setViewVisibility(R.id.w_delta, View.VISIBLE)
             } else v.setViewVisibility(R.id.w_delta, View.GONE)

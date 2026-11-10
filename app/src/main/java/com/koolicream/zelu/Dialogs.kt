@@ -101,6 +101,8 @@ import androidx.compose.ui.window.Dialog
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.pick_search)) },
                         modifier = Modifier.fillMaxWidth())
+                    // Picking several is only by long-press, so say so once.
+                    if (sorted.size > 1) OnceHint("pick_long_press", stringResource(R.string.hint_long_press))
                     Spacer(Modifier.height(8.dp))
                 }
                 items(sorted, key = { it.id }) { TxnRow(it, false, onRowClick) }
@@ -686,10 +688,10 @@ import androidx.compose.ui.window.Dialog
                         Text(Fx.label(fx) + " · " + stringResource(R.string.international_payment), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.Accent.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
-                    // One switch, one fixed label: Spending (money out) or Income (money in). Off leaves the payment out of every
+                    // One switch, "Counted in totals". Off leaves the payment out of every
                     // total and keeps its type and category; on counts it again exactly as it was.
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(if (t.direction == Dir.DEBIT) R.string.spending else R.string.income_label), color = ZColor.Muted, fontSize = 13.sp,
+                        Text(stringResource(R.string.counted_in_totals), color = ZColor.Muted, fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(8.dp))
                         androidx.compose.material3.Switch(

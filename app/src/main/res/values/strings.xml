@@ -23,7 +23,7 @@
     <string name="overview">Overview</string>
     <string name="categories">Categories</string>
     <string name="patterns">Analytics</string>
-    <string name="undo">UNDO</string>
+    <string name="undo">Undo</string>
     <string name="transfer">Transfer</string>
     <string name="budget">"Budget "</string>
     <string name="a_day">" a day"</string>
@@ -40,7 +40,7 @@
     <string name="ignore">Ignore</string>
     <string name="new_label">New</string>
     <string name="recent">Recent</string>
-    <string name="no_transactions_here">No transactions here.</string>
+    <string name="no_transactions_here">No payments here.</string>
     <string name="accounts">Accounts</string>
     <string name="cards">Cards</string>
     <string name="loans">Loans</string>
@@ -63,7 +63,7 @@
     <string name="daily_spend">Daily spend</string>
     <string name="darker_days_cost_more_tap">Darker days cost more. Tap a date to see only that day.</string>
     <string name="spent">%1$s %2$s · %3$s spent</string>
-    <string name="no_transactions_on_this_day">No transactions on this day.</string>
+    <string name="no_transactions_on_this_day">No payments on this day.</string>
     <string name="close">Close</string>
     <string name="budgets">Budgets</string>
     <string name="a_monthly_limit_per_category">A monthly limit per category. Mark same-every-month costs as Fixed.</string>
@@ -152,7 +152,7 @@
     <string name="reads_every_message_again_your">Reads every message again. Your edits and added payments stay.</string>
     <string name="read_again">Read again</string>
     <string name="data_check">Data check</string>
-    <string name="parser_version_transactions_stored">Parser version %1$s · %2$s transactions stored</string>
+    <string name="parser_version_transactions_stored">Parser version %1$s · %2$s payments stored</string>
     <string name="checking_your_bank_alerts">Checking your bank alerts…</string>
     <string name="bank_sms">Bank SMS</string>
     <string name="payments">Payments</string>
@@ -234,14 +234,14 @@
     <string name="quarter">Quarter</string>
     <string name="spend_income">Spend &amp; income</string>
     <string name="saved">Saved</string>
-    <string name="no_transactions_for_this_filter">No transactions for this filter.</string>
+    <string name="no_transactions_for_this_filter">No payments for this filter.</string>
     <string name="other">Other</string>
     <string name="review_2">"Review "</string>
     <string name="filter_trends">Filter trends</string>
     <string name="source_account">Source account</string>
     <string name="clear_filter">Clear filter</string>
     <string name="apply_filter">Apply filter</string>
-    <string name="who_you_paid">Who you paid</string>
+    <string name="who_you_paid">Payees</string>
     <string name="no_payments_in_this_view">No payments in this view.</string>
     <string name="payees">%1$s payees · %2$s</string>
     <string name="top_take">Top %1$s take %2$s%%</string>
@@ -302,9 +302,9 @@
     <string name="credit_card">%1$s Credit Card</string>
     <string name="card_spends_count_in_your">Card spends count in your totals as they happen. Paying the card bill later is a transfer, so it isn\'t counted again.</string>
     <string name="available_credit">Available credit</string>
-    <string name="transactions">Transactions</string>
-    <string name="merchants">Merchants</string>
-    <string name="no_transactions_in_this_cycle">No transactions in this cycle.</string>
+    <string name="transactions">Payments</string>
+    <string name="merchants">Payees</string>
+    <string name="no_transactions_in_this_cycle">No payments in this cycle.</string>
     <string name="nothing_spent_in_this_cycle">Nothing spent in this cycle.</string>
     <string name="pending_bill_due">"Pending bill · due "</string>
     <string name="min_payable">"Min payable "</string>
@@ -349,7 +349,7 @@
     <string name="mark_as_closed">Mark as closed</string>
     <string name="ok">OK</string>
     <string name="got_it">Got it</string>
-    <string name="add_a_transaction">Add a transaction</string>
+    <string name="add_a_transaction">Add a payment</string>
     <string name="cash_label">Cash</string>
     <string name="account_label">Account</string>
     <string name="note_optional">Note (optional)</string>
@@ -375,7 +375,7 @@
         <item quantity="other">%1$d payments found. Tap to open</item>
     </plurals>
     <string name="under_budget">✓ Under budget</string>
-    <string name="mark_unsorted">Not sorted</string>
+    <string name="mark_unsorted">Uncategorised</string>
     <string name="mark_refund">Refund to check</string>
     <string name="mark_duplicate">Possible duplicate</string>
     <string name="unknown_label">Uncategorised</string>
@@ -729,4 +729,9 @@
     <string name="sms_why_3">Personal chats and OTPs are ignored.</string>
     <string name="allow_sms_access">Allow SMS access</string>
     <string name="try_sample_data">Try with sample data</string>
+    <string name="new_in_month">New in %1$s</string>
+    <string name="hint_long_press">Long-press a payment to pick several, then rename, note or recategorise them together.</string>
+    <string name="counted_in_totals">Counted in totals</string>
+    <string name="payments_from">Payments from %1$s</string>
+    <string name="read_older">Read older</string>
 </resources>

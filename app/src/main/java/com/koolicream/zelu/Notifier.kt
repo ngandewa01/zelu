@@ -237,13 +237,8 @@ object Notifier {
             val unknown = r.category == "Unknown" && r.direction == Dir.DEBIT
             val nid = (r.id.hashCode() and 0x7fffffff) % 900000 + 2000
             if (unknown) {
-                for ((i, cat) in listOf("Food", "Groceries").withIndex()) {
-                    val it = Intent(context, CategorizeReceiver::class.java)
-                        .putExtra("id", r.id).putExtra("payee", r.counterparty ?: "")
-                        .putExtra("category", cat).putExtra("nid", nid)
-                    val act = PendingIntent.getBroadcast(context, nid * 4 + i, it, flags)
-                    builder.addAction(Notification.Action.Builder(null, cat, act).build())
-                }
+                // One button that opens the payment, where the full category list is (two fixed guesses rarely fit).
+                builder.addAction(Notification.Action.Builder(null, "Categorise", pi).build())
                 val skip = Intent(context, CategorizeReceiver::class.java)
                     .putExtra("id", r.id).putExtra("payee", r.counterparty ?: "")
                     .putExtra("category", "Ignore").putExtra("kind", Kind.IGNORE.key).putExtra("nid", nid)

@@ -115,7 +115,7 @@ import androidx.compose.ui.unit.sp
         val ch = if (compare) ((total - prevTotal) / prevTotal * 100).toInt() else 0
         if (ch != 0) {
             Spacer(Modifier.height(10.dp))
-            Text((if (ch > 0) "▲ " else "▼ ") + kotlin.math.abs(ch) + "% vs " + prevLabel, color = if (ch > 0) ZColor.InkSoft else ZColor.Income,
+            Text((if (ch > 0) "▲ " else "▼ ") + kotlin.math.abs(ch) + "% vs " + prevLabel, color = if (ch > 0) ZColor.Warn else ZColor.Income,
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(12.dp))
@@ -159,7 +159,7 @@ import androidx.compose.ui.unit.sp
                     } else if (prev != null && prev > 0) {
                         val ch = ((v - prev) / prev * 100).toInt()
                         // Against the same days of last month while it runs ("vs 1–8 Oct"), as the label says.
-                        if (ch > 0) TonePill("▲ $ch% vs $prevLabel", ZColor.InkSoft, ZColor.Paper)
+                        if (ch > 0) TonePill("▲ $ch% vs $prevLabel", ZColor.Warn, ZColor.WarnSoft)
                         else if (ch < 0) TonePill("▼ ${kotlin.math.abs(ch)}% vs $prevLabel", ZColor.Income, ZColor.IncomeSoft)
                         else TonePill("• same as $prevLabel", ZColor.Muted, ZColor.Paper)
                     } else {
