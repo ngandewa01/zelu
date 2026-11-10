@@ -8,12 +8,12 @@ def crop(name, x0, y0, x1, y1):
     b = io.BytesIO(); im.save(b, 'PNG'); return im.size, 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 
 SLIDES = [  # file, headline, theme, screen crop (y0,y1), pop-out (file, x0,y0,x1,y1, top px on slide) or None
-    ('home', 'Every rupee, tracked<br>from your bank SMS', 'dark', (60, 1180), ('home', 50, 70, 860, 700, 600)),
-    ('spend', 'See where your<br>money goes', 'sand', (290, 1700), None),
-    ('categories', 'Know what changed<br>since last month', 'dark', (290, 1700), ('categories', 70, 430, 840, 650, 820)),
-    ('card', 'Every credit card,<br>cycle by cycle', 'sand', (100, 1760), ('homecards', 88, 940, 822, 1408, 1240)),
-    ('dues', 'Bills and EMIs,<br>before they\'re due', 'dark', (140, 1530), None),
-    ('trends', 'Your money,<br>month by month', 'sand', (90, 1450), None),
+    ('home', 'Every rupee, tracked<br>from your bank SMS', 'dark', (60, 1180), ('home', 88, 312, 820, 935, 640)),
+    ('spend', 'See where your<br>money goes', 'sand', (90, 1760), None),
+    ('patterns', 'Know your<br>spending habits', 'dark', (130, 1700), ('patterns', 45, 255, 865, 650, 760)),
+    ('cards', 'Every account and<br>card in one place', 'sand', (440, 1720), None),
+    ('dues', 'Bills and EMIs,<br>before they\'re due', 'dark', (470, 1760), None),
+    ('payees', 'Who you pay,<br>at a glance', 'sand', (190, 1760), None),
     ('privacy', 'No internet. No ads.<br>Stays on your phone.', 'dark', (200, 1860), None),
 ]
 W = 800
@@ -52,7 +52,7 @@ svg{{position:absolute;left:0;top:0}}
 </body></html>'''
     name = f'slide-{i}-{f}'
     open(name + '.html', 'w').write(html)
-    subprocess.run(['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+    subprocess.run(['/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
         '--force-device-scale-factor=1', '--window-size=1080,2120', f'--screenshot={name}-tall.png', name + '.html'], capture_output=True)
     Image.open(name + '-tall.png').crop((0, 0, 1080, 1920)).convert('RGB').save(name + '.png')
     os.remove(name + '-tall.png'); print(name + '.png')
