@@ -40,7 +40,7 @@ object PrivacyText {
             "Made on your phone. Switch off in Menu, then Notifications.",
         )),
         Section("Deleting your data", listOf(
-            "Menu, then Backup and security, then Erase everything clears all Zelu data.",
+            "Menu, then Backup and privacy, then Erase everything clears all Zelu data.",
             "Uninstalling the app does the same.",
             "Your original text messages are never changed or deleted.",
             "Backup and export files already in Downloads/Zelu stay until you delete them.",

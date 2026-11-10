@@ -68,7 +68,7 @@ numbers and balances if you record with real messages, or record the app part wi
 | Time | Show | Say / on-screen text |
 |---|---|---|
 | 0:00 | Install, open Zelu | "Zelu tracks spending from bank SMS." |
-| 0:10 | Onboarding screen "Why Zelu asks for SMS" | Pause on it: this is the prominent disclosure |
+| 0:10 | SMS screen "Know where your money goes" with its three lines (bank and UPI SMS only, stays on this phone, chats and OTPs ignored) | Pause on it: this is the prominent disclosure |
 | 0:20 | Tap **Allow both**, the Android SMS permission dialog, tap Allow | "The user grants SMS access" |
 | 0:30 | First scan finishing; Home with payments | "Existing bank messages become a spending record" |
 | 0:45 | Open a payment: amount, payee, account, category | "Read from this bank SMS" (show the SMS in Messages side by side if possible) |
