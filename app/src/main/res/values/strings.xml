@@ -760,5 +760,5 @@
     <string name="remove_ads_sub">One-time %1$s. Keeps everything else the same.</string>
     <string name="remove_ads_done">Ads removed. Thank you!</string>
     <string name="ads_removed_label">Ads removed</string>
-    <string name="remove_ads_unavailable">Can't reach Google Play right now. Try again in a moment.</string>
+    <string name="remove_ads_unavailable">Can\'t reach Google Play right now. Try again in a moment.</string>
 </resources>
