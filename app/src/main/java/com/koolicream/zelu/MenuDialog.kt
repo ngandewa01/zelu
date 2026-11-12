@@ -2,6 +2,7 @@ package com.koolicream.zelu
 
 import androidx.compose.ui.res.stringResource
 
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material.icons.rounded.Today
@@ -199,6 +200,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 value = if (monthlyBudget > 0) money(monthlyBudget) else "Not set") { shut(); budgetsOpen = true })
             add(Entry(MONEY, "Categories", "What counts as spending, and income categories", Icons.Rounded.Category, ZColor.Accent,
                 "counted ignore income") { shut(); catsOpen = true })
+            add(Entry(MONEY, "Events", "Trips, weddings, renovations as one total", Icons.Rounded.Celebration, ZColor.Accent,
+                "trip wedding party holiday renovation") { shut(); eventsOpen = true })
             add(Entry(MONEY, "Savings plan", "What's left after SIPs, EMIs and goals", Icons.Rounded.Savings, ZColor.Income,
                 "sip emi goal") { shut(); savingsOpen = true })
             add(Entry(MONEY, "Investments", "EPF, mutual funds, SIPs", Icons.AutoMirrored.Rounded.ShowChart, ZColor.Income,

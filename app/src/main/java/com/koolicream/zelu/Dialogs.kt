@@ -645,8 +645,6 @@ import androidx.compose.ui.window.Dialog
                                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.link_duplicate)) },
                                     onClick = { more = false; onLink("dup") })
                             }
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.add_to_event)) },
-                                onClick = { more = false; eventPicking = true })
                             if (event != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_from_event, event)) },
                                 onClick = { more = false; onEvent("") })
                             if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
@@ -984,6 +982,8 @@ import androidx.compose.ui.window.Dialog
                 // What can be done to it, as icons in one row.
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onSplit != null) ActionTile(Icons.Rounded.CallSplit, stringResource(if (t.id.contains('#')) R.string.remove_split else R.string.split), Modifier.weight(1f)) { onSplit() }
+                    // Events (a trip, a wedding) were hidden in the ⋯ menu: a tile of their own, showing the event once added.
+                    ActionTile(Icons.Rounded.Celebration, event ?: stringResource(R.string.event_word), Modifier.weight(1f)) { eventPicking = true }
                 }
             }
         }
@@ -1000,7 +1000,7 @@ private fun fullDate(iso: String): String = try {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Card).clickable { onClick() }.padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         androidx.compose.material3.Icon(icon, null, tint = ZColor.Accent, modifier = Modifier.size(20.dp))
-        Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp))
     }
 }
 

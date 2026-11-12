@@ -179,6 +179,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     onOpenPeople: () -> Unit = {},
     onChangeType: (String) -> Unit = {},
     onDeclineAccount: (String) -> Unit = {},
+    onOpenAccount: (String) -> Unit = {},
 ) {
     val s = Analytics.summarize(list)
 
@@ -583,7 +584,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
                     ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
-                    }) { AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth()) }
+                    }) { AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth().clickable { onOpenAccount(a) }) }
                 }
                 // Every account, with where each one came from, sits at the end of the strip.
                 Box(Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(16.dp))

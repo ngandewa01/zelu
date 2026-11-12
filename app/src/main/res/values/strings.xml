@@ -734,4 +734,18 @@
     <string name="counted_in_totals">Counted in totals</string>
     <string name="payments_from">Payments from %1$s</string>
     <string name="read_older">Read older</string>
+    <string name="money_out">Money out</string>
+    <string name="balance_3_months">Balance, last 3 months</string>
+    <string name="acct_all">All</string>
+    <string name="acct_out">Out</string>
+    <string name="acct_in">In</string>
+    <string name="events_intro_title">Track a trip or a wedding</string>
+    <string name="events_intro_sub">Group its payments into one event. They keep their categories, and you see one total.</string>
+    <string name="tick_event_payments">Tick its payments:</string>
+    <string name="save_event_n">Save (%1$d)</string>
+    <string name="trip_guess_title">Looks like a trip, %1$s</string>
+    <string name="trip_guess_sub">%1$d payments · %2$s. Group them as one event?</string>
+    <string name="trip_guess_make">Make event</string>
+    <string name="trip_guess_name">Trip, %1$s</string>
+    <string name="no_label">No</string>
 </resources>
