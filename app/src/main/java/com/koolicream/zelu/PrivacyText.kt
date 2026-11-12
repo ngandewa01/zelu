@@ -2,15 +2,15 @@ package com.koolicream.zelu
 
 // The privacy policy shown in Menu, then Help. Short points, not paragraphs. Keep it in step with the published policy page.
 object PrivacyText {
-    const val UPDATED = "20 October 2026"
-    const val SUMMARY = "Your messages and payments stay on your phone. Zelu has no ads and no internet access, so it cannot send them anywhere."
+    const val UPDATED = "12 November 2026"
+    const val SUMMARY = "Your messages and payments stay on your phone and are never sent anywhere. Zelu shows a few small ads, which never see your money data."
 
     class Section(val title: String, val points: List<String>)
 
     /** The three things people most want to know, shown as tiles at the top. */
     val facts: List<Pair<String, String>> = listOf(
         "On your phone" to "Your data stays here",
-        "No internet" to "No ads, no tracking",
+        "Private ads" to "Never see your data",
         "No login" to "No account, no server",
     )
 
@@ -31,9 +31,12 @@ object PrivacyText {
             "CSV export: a plain file in Downloads/Zelu. Delete it in your Files app when done.",
             "Report a problem: opens an email draft. You see everything in it and send it yourself. Long numbers and UPI names are hidden first.",
         )),
-        Section("No ads, no internet", listOf(
-            "Zelu shows no ads and contains no ad, analytics or tracking code.",
-            "Zelu does not ask for internet access, so it has no way to send anything off your phone by itself.",
+        Section("Ads", listOf(
+            "Zelu shows one small ad at the end of Spend, Payees and the Menu, from Google AdMob. Never on Home, a payment, Dues or in notifications.",
+            "Ads are not personalised. Zelu does not use your advertising ID.",
+            "The ad library gets no messages, payees, amounts or accounts. Like any ad, it receives basic device and app information (such as device type and IP address) from Google's own code.",
+            "Internet is used only for these ads. Zelu sends nothing of yours over it.",
+            "Remove ads: a one-time purchase through Google Play turns them off for good.",
         )),
         Section("Notifications", listOf(
             "Payment alerts, daily and weekly summaries, bill reminders.",

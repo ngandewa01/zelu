@@ -46,7 +46,7 @@ rescan later. RECEIVE_SMS: new bank alerts are recorded as they arrive, so the u
 up-to-date balance.
 
 Zelu looks only at messages from banks, cards, UPI apps and billers, and skips one-time passwords and personal
-chats. All processing happens on the phone. The app has no internet permission, no ads, no analytics and no
+chats. All processing happens on the phone. The app shows a few non-personalised AdMob ads (internet is used for these only); no analytics and no
 account or server, so SMS content never leaves the device. Zelu does not send, delete or change any message.
 ```
 
@@ -73,16 +73,20 @@ numbers and balances if you record with real messages, or record the app part wi
 | 0:30 | First scan finishing; Home with payments | "Existing bank messages become a spending record" |
 | 0:45 | Open a payment: amount, payee, account, category | "Read from this bank SMS" (show the SMS in Messages side by side if possible) |
 | 1:00 | A new bank SMS arrives; Zelu's payment notification; it appears in the list | "RECEIVE_SMS: new payments are recorded as they arrive" |
-| 1:20 | Menu → Help → Privacy | "No internet, no ads, data stays on the phone" |
+| 1:20 | Menu → Help → Privacy | "Messages stay on the phone; ads never see them" |
 | 1:30 | Android Settings → Apps → Zelu → Permissions | Show only SMS and Notifications are granted |
 
 ---
 
 ## 3. Data safety
 
-*App content → Data safety.* Zelu has no internet permission, so the app itself sends nothing anywhere. The only
-thing that can leave the phone is an email the user writes and sends from their own mail app ("Report a problem"
-and the crash prompt).
+*App content → Data safety.* Zelu itself sends no message, payment or account data anywhere. Two things do leave the
+phone: an email the user writes and sends from their own mail app ("Report a problem" and the crash prompt), and what
+the Google Mobile Ads SDK (AdMob) collects to show ads. Declare the AdMob data from Google's own guide
+(support.google.com/admob/answer/11141931): typically **Device or other IDs**, **App interactions**, **Diagnostics**
+and **Approximate location (from IP)**, collected and shared for **Advertising** and **Analytics**. Zelu removes the
+advertising-ID permission and requests non-personalised ads only. Also answer **Yes** to "Does your app contain ads?"
+under App content → Ads.
 
 | Question | Answer |
 |---|---|
@@ -135,7 +139,7 @@ Zelu: Expense Tracker
 ### Short description (80)
 
 ```
-Tracks spending from your bank SMS. Private: no internet, no ads, no login.
+Tracks spending from your bank SMS. Your messages stay on your phone. No login.
 ```
 
 ### Full description (4000)
@@ -159,8 +163,9 @@ SEE YOUR MONEY
 • Bill and EMI reminders from your bank's due-date messages
 
 PRIVATE BY DESIGN
-• Zelu has no internet permission: it cannot send your messages or payments anywhere
-• No ads, no analytics, no tracking, no account
+• Your messages and payments never leave your phone
+• A few small, non-personalised ads that never see your data; remove them with a one-time purchase
+• No analytics, no tracking, no account
 • Everything is processed and stored on your phone
 • It skips OTPs and personal chats
 • Back up to a password-locked file you control; erase everything any time
@@ -189,7 +194,7 @@ Screenshots (in this order), made by docs/store/compose-slides.py from sample-da
 4. Accounts and cards: "Every account and card in one place"
 5. Dues: "Bills and EMIs, before they're due"
 6. Payees: "Who you pay, at a glance"
-7. Privacy screen: "No internet. No ads. Stays on your phone."
+7. Privacy screen: "Your SMS stays on your phone."
 
 **Never use your real data in screenshots or the video**: names, account digits, balances and payees would be
 public. Turn on sample data first: **Menu → Help → Advanced → Show sample data**. Zelu then shows two months of

@@ -2,7 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No INTERNET permission: Zelu cannot send anything off the phone by itself. -->
+    <!-- Internet is for ads only (added by the ads library). Messages, payees and amounts never leave the phone:
+         nothing in Zelu sends them, and the ad library is never given them. -->
+    <!-- Non-personalised ads only: the advertising ID is not used, so its permission is removed. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -65,5 +68,10 @@
             </intent-filter>
         </receiver>
 
+        <!-- AdMob app ID (strings: admob_app_id). Google's test ID until the real one is set. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />
+        <!-- Ads start when a screen with an ad first shows, not at app start. -->
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION" android:value="true" />
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING" android:value="true" />
     </application>
 </manifest>
