@@ -181,14 +181,15 @@ Avoid adding words like "best", "#1" or long lists of bank names: Play treats th
 | Feature graphic | 1024×500 PNG/JPG | Zelu logo + "Your bank SMS, sorted. Privately." on the brand colour |
 | Phone screenshots | 2–8, 9:16, at least 1080 px wide recommended | See below |
 
-Screenshots (in this order), each with a short caption bar at the top:
+Screenshots (in this order), made by docs/store/compose-slides.py from sample-data phone captures in docs/store/raw (not committed):
 
-1. Home: "Spending tracked from your bank SMS"
-2. Spend tab, categories donut: "See where your money goes"
-3. Card detail with billing-cycle spend: "Every credit card, cycle by cycle"
-4. Reminders: "Bills and EMIs, before they're due"
-5. Trends: "Month by month"
-6. Privacy screen: "No internet. No ads. Stays on your phone."
+1. Home: "Every rupee, tracked from your bank SMS"
+2. Spend: "See where your money goes"
+3. Patterns and daily spend: "Know your spending habits"
+4. Accounts and cards: "Every account and card in one place"
+5. Dues: "Bills and EMIs, before they're due"
+6. Payees: "Who you pay, at a glance"
+7. Privacy screen: "No internet. No ads. Stays on your phone."
 
 **Never use your real data in screenshots or the video**: names, account digits, balances and payees would be
 public. Turn on sample data first: **Menu → Help → Advanced → Show sample data**. Zelu then shows two months of

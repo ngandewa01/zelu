@@ -457,11 +457,15 @@ internal fun usualDays(rows: List<Row>): String {
 }
 
 /** Your events on Spend, each with what it cost: one tap opens it. Nothing shows until you make one. */
-@Composable internal fun EventsBlock(rows: List<Row>, shown: List<Row>, onOpen: (String) -> Unit) {
+@Composable internal fun EventsBlock(rows: List<Row>, shown: List<Row>, onNew: (() -> Unit)? = null, onOpen: (String) -> Unit) {
     // Only events with a payment in the period you chose (this month, a year, all time); each shows its whole cost.
     val inPeriod = remember(shown, Events.byId) { shown.mapNotNull { Events.of(it) }.toSet() }
     val byEvent = remember(rows, Events.byId, inPeriod) { rows.mapNotNull { r -> Events.of(r)?.takeIf { it in inPeriod }?.let { it to r } }.groupBy({ it.first }, { it.second }) }
-    if (byEvent.isEmpty()) return
+    if (byEvent.isEmpty()) {
+        // Before the first event: say what events are, once, with a way in.
+        if (Events.byId.isEmpty() && onNew != null) EventsIntro(onNew)
+        return
+    }
     Spacer(Modifier.height(18.dp))
     Eyebrow(stringResource(R.string.events_title))
     Spacer(Modifier.height(6.dp))
@@ -512,5 +516,189 @@ internal fun usualDays(rows: List<Row>): String {
         // Long values ("₹10,00,000") step down a size so the three cards show them whole.
         Text(value, color = ZColor.Ink, fontSize = when { value.length > 11 -> 12.sp; value.length > 9 -> 13.sp; else -> 15.sp },
             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A savings or current account: its balance from the bank's SMS, how that moved over three months, this month in and
+ *  out, and its payments (All / Out / In, with a search). */
+@Composable internal fun AccountPage(account: String, allRows: List<Row>, balance: Pair<Double, Long>?, onBack: () -> Unit, onRowClick: (Row) -> Unit) {
+    val mine = remember(allRows, account) { rowsOfAccount(allRows, account).newestFirst() }
+    OfferForPicking(mine)
+    val month = Dates.todayMonth()
+    val inMonth = mine.filter { it.date.startsWith(month) && it.kind != Kind.IGNORE && it.kind != Kind.TRANSFER }
+    val moneyIn = inMonth.filter { it.direction == Dir.CREDIT }.sumOf { it.amount }
+    val moneyOut = inMonth.filter { it.direction == Dir.DEBIT }.sumOf { it.amount }
+    // Balance after each message that carried one ("Avl Bal …"), over the last three months, plus the latest known.
+    val from = Dates.shiftMonth(month, -2) + "-01"
+    val points = remember(mine, balance) {
+        val p = mine.filter { it.date >= from }.mapNotNull { r -> Parser.balanceFromTxn(r.raw)?.let { (if (r.ms > 0) r.ms else Dates.parse(r.date).timeInMillis) to it } }.toMutableList()
+        balance?.let { (v, ms) -> if (ms > 0 && Dates.fmtMs(ms) >= from) p.add(ms to v) }
+        p.sortedBy { it.first }
+    }
+    var filter by remember { mutableStateOf(0) }   // 0 all, 1 out, 2 in
+    var q by remember { mutableStateOf("") }
+    val shown = mine.filter { (filter == 0 || (filter == 1) == (it.direction == Dir.DEBIT)) &&
+        (q.isBlank() || listOf(it.counterparty ?: "", it.category, it.raw).any { s -> s.contains(q.trim(), ignoreCase = true) }) }
+    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
+            item {
+                PageBar(account, stringResource(R.string.n_payments_short, mine.size), onBack)
+                Spacer(Modifier.height(14.dp))
+                AccountCard(account, balance, moneyOut, Modifier.fillMaxWidth())
+                if (points.size >= 2) {
+                    Spacer(Modifier.height(12.dp))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card).padding(14.dp)) {
+                        Eyebrow(stringResource(R.string.balance_3_months))
+                        Spacer(Modifier.height(8.dp))
+                        val lo = points.minOf { it.second }; val hi = points.maxOf { it.second }.coerceAtLeast(lo + 1.0)
+                        val t0 = points.first().first; val t1 = points.last().first.coerceAtLeast(t0 + 1)
+                        val lineColor = ZColor.Accent; val grid = ZColor.Line
+                        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+                            drawLine(grid, Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), strokeWidth = 1.dp.toPx())
+                            val path = androidx.compose.ui.graphics.Path()
+                            points.forEachIndexed { i, (t, v) ->
+                                val x = (t - t0).toFloat() / (t1 - t0) * size.width
+                                val y = size.height - 6.dp.toPx() - ((v - lo) / (hi - lo)).toFloat() * (size.height - 14.dp.toPx())
+                                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                if (i == points.lastIndex) drawCircle(lineColor, 4.dp.toPx(), Offset(x, y))
+                            }
+                            drawPath(path, lineColor, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()))
+                        }
+                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            MutedText(prettyDate(Dates.fmtMs(t0)), 11); MutedText(shortAmt(lo) + " – " + shortAmt(hi), 11); MutedText(prettyDate(Dates.fmtMs(t1)), 11)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(Triple(R.string.money_in, "+" + money(moneyIn), ZColor.Income), Triple(R.string.money_out, money(moneyOut), ZColor.Ink)).forEach { (l, v, c) ->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(12.dp)) {
+                            MutedText(stringResource(l) + " · " + Dates.monthLong(month), 11)
+                            Text(v, color = c, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(R.string.acct_all, R.string.acct_out, R.string.acct_in).forEachIndexed { i, l ->
+                        val on = filter == i
+                        Text(stringResource(l), color = if (on) ZColor.AccentInk else ZColor.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) ZColor.Accent else ZColor.Tile)
+                                .clickable { filter = i }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.pick_search)) },
+                    modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(4.dp))
+                if (shown.isEmpty()) MutedText(stringResource(R.string.no_transactions_here), 13)
+            }
+            items(shown, key = { it.id }) { TxnRow(it, false, onRowClick) }
+        }
+    }
+}
+
+/** On Spend before any event exists: what an event is, and a way to make one. "Not now" hides it for good. */
+@Composable private fun EventsIntro(onNew: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val sp = remember { ctx.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
+    var off by remember { mutableStateOf(sp.getBoolean("events_intro_off", false)) }
+    if (off) return
+    Spacer(Modifier.height(18.dp))
+    Eyebrow(stringResource(R.string.events_title))
+    Spacer(Modifier.height(6.dp))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Card).padding(14.dp)) {
+        Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.events_intro_title), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            MutedText(stringResource(R.string.events_intro_sub), 12)
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("+ " + stringResource(R.string.new_event), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Accent).clickable { onNew() }.padding(horizontal = 14.dp, vertical = 8.dp))
+                Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { sp.edit().putBoolean("events_intro_off", true).apply(); off = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
+    }
+}
+
+/** Menu > Events: every event with its total, newest first, and New event. */
+@Composable internal fun EventsListDialog(rows: List<Row>, onOpen: (String) -> Unit, onNew: () -> Unit, onDismiss: () -> Unit) {
+    val byEvent = remember(rows, Events.byId) { rows.mapNotNull { r -> Events.of(r)?.let { it to r } }.groupBy({ it.first }, { it.second }) }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 600.dp)) {
+            Text(stringResource(R.string.events_title), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            MutedText(stringResource(R.string.events_intro_sub), 12)
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                byEvent.entries.sortedByDescending { e -> e.value.maxOf { it.date } }.forEach { (name, rs) ->
+                    val spent = rs.filter { it.kind != Kind.IGNORE }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(name) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            MutedText(stringResource(R.string.n_payments_short, rs.size), 12)
+                        }
+                        Text(money(spent), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.close), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onDismiss() }.padding(10.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("+ " + stringResource(R.string.new_event), color = ZColor.AccentInk, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Accent).clickable { onNew() }.padding(horizontal = 18.dp, vertical = 10.dp))
+            }
+        }
+    }
+}
+
+/** Name an event and tick its payments from the last 60 days (or the ones offered). */
+@Composable internal fun NewEventDialog(rows: List<Row>, preset: List<Row>? = null, presetName: String = "", onDismiss: () -> Unit, onSave: (String, List<String>) -> Unit) {
+    val from = Dates.shiftDays(Dates.today(), -60)
+    val list = remember(rows, preset) { preset ?: rows.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE && it.kind != Kind.TRANSFER && it.date >= from }.newestFirst().take(150) }
+    var name by remember { mutableStateOf(presetName) }
+    val ticked = remember(list) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply { if (preset != null) preset.forEach { put(it.id, true) } } }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 640.dp)) {
+            Text(stringResource(R.string.new_event), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+                placeholder = { Text(stringResource(R.string.new_event_hint)) }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            MutedText(stringResource(R.string.tick_event_payments), 12)
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                list.forEach { r ->
+                    val on = ticked[r.id] == true
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { ticked[r.id] = !on }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        PickBox(on)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category)), color = ZColor.Ink, fontSize = 14.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            MutedText(prettyDate(r.date) + " · " + catName(r.category), 11)
+                        }
+                        Text(money(r.amount), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            val ids = ticked.filterValues { it }.keys.toList()
+            val ok = name.isNotBlank() && ids.isNotEmpty()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onDismiss() }.padding(10.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.save_event_n, ids.size), color = if (ok) ZColor.AccentInk else ZColor.Muted, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (ok) ZColor.Accent else ZColor.Tile)
+                        .clickable(enabled = ok) { onSave(name.trim(), ids.map { it.substringBefore('#') }.distinct()) }.padding(horizontal = 18.dp, vertical = 10.dp))
+            }
+        }
     }
 }

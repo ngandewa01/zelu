@@ -21,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.Flight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -392,6 +393,10 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         EraseDialog(s)
         ReadAgainDialog(s)
         HelpDialog(s)
+        if (eventsOpen) EventsListDialog(rows, onOpen = { eventsOpen = false; open(Page.Event(it)) }, onNew = { eventsOpen = false; newEventOpen = true },
+            onDismiss = { eventsOpen = false })
+        if (newEventOpen) NewEventDialog(rows, preset = newEventPreset?.second, presetName = newEventPreset?.first ?: "",
+            onDismiss = { newEventOpen = false; newEventPreset = null }) { name, ids -> newEventOpen = false; newEventPreset = null; setEvent(ids, name); open(Page.Event(name)) }
         ReportAddressDialog(s)
         PrivacyDialog(s)
         CrashDialog(s)
@@ -613,6 +618,37 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
                 Column(Modifier.fillMaxWidth().graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx(); translationX = pageShift.value * 24.dp.toPx() }) {
                 val pageView = view
+                // A burst of spending around a flight or hotel: offer to group it as an event, once per trip.
+                if (pageView == Tab.LEDGER) {
+                    val hints = remember { context.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
+                    var tripNo by remember { mutableStateOf(hints.getStringSet("trip_no", emptySet()) ?: emptySet()) }
+                    val trip = remember(rows, Events.byId, tripNo) { TripGuess.find(rows, Dates.today(), tripNo) { Events.of(it) != null } }
+                    trip?.let { t ->
+                        val span = if (t.from == t.to) prettyDate(t.from) else prettyDate(t.from) + " – " + prettyDate(t.to)
+                        Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
+                            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).padding(14.dp)) {
+                            Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Flight, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.trip_guess_title, span), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                MutedText(stringResource(R.string.trip_guess_sub, t.rows.size, money(t.rows.sumOf { it.amount })), 12)
+                                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.trip_guess_make), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Accent).clickable {
+                                            newEventPreset = (context.getString(R.string.trip_guess_name, MONTH_ABBR[t.from.substring(5, 7).toInt() - 1])) to t.rows
+                                            newEventOpen = true
+                                        }.padding(horizontal = 14.dp, vertical = 8.dp))
+                                    Text(stringResource(R.string.no_label), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                                            tripNo = tripNo + t.key; hints.edit().putStringSet("trip_no", tripNo).apply()
+                                        }.padding(horizontal = 12.dp, vertical = 8.dp))
+                                }
+                            }
+                        }
+                    }
+                }
                 // The first read stopped before the oldest messages: say from when, and offer the rest.
                 if (pageView == Tab.LEDGER && olderSkippedFrom > 0L && !loading) Row(Modifier.fillMaxWidth().padding(top = 10.dp)
                     .clip(RoundedCornerShape(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
@@ -636,7 +672,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             if (noEmi) excludeEmi = true
                         },
                         onOpenSpend = { view = Tab.SPEND }, monthlyBudget = monthlyBudget, onAdd = { addNew = true },
-                        onOpenPeople = { duesTab = 2; view = Tab.DUES })
+                        onOpenPeople = { duesTab = 2; view = Tab.DUES },
+                        onOpenAccount = { open(Page.Account(it)) })
                     Tab.SPEND -> {
                         // Last month, compared fairly: only up to today's date while this month is running, and without EMI
                         // when this month's view leaves it out. (Comparing part of this month with all of last month showed
@@ -672,7 +709,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             },
                             prevLabel = sameDaysLabel(month),
                         ) { title, rs -> drill = title to rs }
-                        EventsBlock(rows, shown) { open(Page.Event(it)) }
+                        EventsBlock(rows, shown, onNew = { newEventOpen = true }) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
                         if (isMonth) {
                             wFrom = "$month-01"
@@ -772,6 +809,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onRowClick = { detailRow = it }, onBack = { back() },
                     )
                 }
+                is Page.Account -> AccountPage(p.account, rows, balances[p.account], onBack = { back() }, onRowClick = { detailRow = it })
                 is Page.Income -> {
                     val name = p.name
                     val history = remember(rows, name) { rows.filter { (it.kind == Kind.INCOME || it.id in Analytics.notCounted) && it.direction == Dir.CREDIT && it.counterparty == name } }

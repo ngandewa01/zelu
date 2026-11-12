@@ -51,6 +51,9 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var repaid by mutableStateOf<Map<String, Double>>(emptyMap())
     var budgets by mutableStateOf<Map<String, Double>>(emptyMap())
     var budgetsOpen by saved("budgetsOpen", false)
+    var eventsOpen by mutableStateOf(false)      // Menu > Events: every event, and a way to start one
+    var newEventOpen by mutableStateOf(false)    // name an event and tick its payments
+    var newEventPreset by mutableStateOf<Pair<String, List<Row>>?>(null)   // a guessed trip: its name and payments
     var savingsOpen by saved("savingsOpen", false)
     var addingBill by mutableStateOf(false)
     var fixed by mutableStateOf<Map<String, Double>>(emptyMap())
@@ -805,6 +808,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 // A page opened over Home. [route] is how it is kept in the saved state.
 sealed class Page(val route: String) {
     data class Card(val account: String) : Page("card:$account")
+    /** A savings or current account: balance, its line over 3 months, this month in and out, its payments. */
+    data class Account(val account: String) : Page("account:$account")
     data class Payee(val name: String) : Page("payee:$name")
     /** Money that keeps coming from one place (salary, rent, interest): its months, usual amount and usual day. */
     data class Income(val name: String) : Page("income:$name")
@@ -817,6 +822,7 @@ sealed class Page(val route: String) {
     companion object {
         fun of(route: String): Page? = when {
             route.startsWith("card:") -> Card(route.removePrefix("card:"))
+            route.startsWith("account:") -> Account(route.removePrefix("account:"))
             route.startsWith("payee:") -> Payee(route.removePrefix("payee:"))
             route.startsWith("income:") -> Income(route.removePrefix("income:"))
             route.startsWith("category:") -> Category(route.removePrefix("category:"))
