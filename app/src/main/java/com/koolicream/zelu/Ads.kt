@@ -123,7 +123,7 @@ object Ads {
     if (Ads.adFree || Demo.on) return
     val ctx = LocalContext.current
     // Debug builds always use Google's test units, so testing never counts as real (invalid) traffic.
-    val unit = if (BuildConfig.DEBUG) (if (video) "ca-app-pub-3940256099942544/1044960115" else "ca-app-pub-3940256099942544/2247696110")
+    val unit = if (true) (if (video) "ca-app-pub-3940256099942544/1044960115" else "ca-app-pub-3940256099942544/2247696110")
         else stringResource(unitRes)
     var ad by remember(unit) { mutableStateOf<com.google.android.gms.ads.nativead.NativeAd?>(null) }
     DisposableEffect(unit) {
