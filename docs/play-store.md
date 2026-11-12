@@ -194,7 +194,7 @@ Screenshots (in this order), made by docs/store/compose-slides.py from sample-da
 4. Accounts and cards: "Every account and card in one place"
 5. Dues: "Bills and EMIs, before they're due"
 6. Payees: "Who you pay, at a glance"
-7. Privacy screen: "Your SMS stays on your phone."
+7. Privacy screen: "Your SMS stays on your phone." (recapture from the app with ads: Menu > Help > Privacy policy, then run compose-slides.py)
 
 **Never use your real data in screenshots or the video**: names, account digits, balances and payees would be
 public. Turn on sample data first: **Menu → Help → Advanced → Show sample data**. Zelu then shows two months of
