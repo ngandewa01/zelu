@@ -200,7 +200,6 @@ import androidx.compose.ui.window.Dialog
             }
         }
     }
-    AdCard(R.string.ad_unit_payees)
 }
 
 // ---------- Investments ----------

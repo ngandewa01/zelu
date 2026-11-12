@@ -3,7 +3,6 @@ package com.koolicream.zelu
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.rounded.Celebration
-import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material.icons.rounded.Today
@@ -320,11 +319,6 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 "guide faq") { shut(); helpOpen = true })
             add(Entry(HELP, "Report a problem", "Email " + Storage.reportEmail(context), Icons.Rounded.BugReport, ZColor.Accent,
                 "bug feedback contact support") { shut(); reportOpen = true })
-            if (!Ads.adFree && !Demo.on) add(Entry(HELP, context.getString(R.string.remove_ads), context.getString(R.string.remove_ads_sub, Ads.price),
-                Icons.Rounded.Block, ZColor.Accent, "ads advert pro premium buy pay") {
-                val act = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.firstOrNull { it is android.app.Activity } as? android.app.Activity
-                if (act == null || !Ads.buy(act)) Toast.makeText(context, context.getString(R.string.remove_ads_unavailable), Toast.LENGTH_LONG).show()
-            })
             add(Entry(HELP, "Privacy policy", "What Zelu reads and keeps", Icons.Rounded.PrivacyTip, ZColor.Income, "data") { shut(); privacyOpen = true })
             add(Entry(HELP, "Keep Zelu running", "Stop battery saver blocking new messages", Icons.Rounded.BatteryChargingFull, ZColor.Accent,
                 "battery background stopped not working") { shut(); Notifier.openBatterySettings(context) })
@@ -538,7 +532,6 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         }
                     }
                 }
-                AdCard(R.string.ad_unit_menu)
                 val version = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { null }
                 if (version != null) Text(stringResource(R.string.zelu_nothing_leaves_your_phone, version), color = ZColor.Muted, fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 18.dp))

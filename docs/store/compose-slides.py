@@ -14,7 +14,7 @@ SLIDES = [  # file, headline, theme, screen crop (y0,y1), pop-out (file, x0,y0,x
     ('cards', 'Every account and<br>card in one place', 'sand', (440, 1720), None),
     ('dues', 'Bills and EMIs,<br>before they\'re due', 'dark', (470, 1760), None),
     ('payees', 'Who you pay,<br>at a glance', 'sand', (190, 1760), None),
-    ('privacy', 'Your SMS stays<br>on your phone.', 'dark', (200, 1860), None),
+    ('privacy', 'No internet. No ads.<br>Stays on your phone.', 'dark', (200, 1860), None),
 ]
 W = 800
 for i, (f, title, theme, (y0, y1), pop) in enumerate(SLIDES, 1):
