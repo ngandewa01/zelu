@@ -10,9 +10,9 @@ on:
         type: boolean
         default: false
       play_track:
-        description: "Where: internal (only you, no review, any branch) or alpha (closed testing, main only)"
+        description: "Where: internal (only you, no review, any branch), alpha (closed testing, main only) or production (everyone on Play, main only)"
         type: choice
-        options: [internal, alpha]
+        options: [internal, alpha, production]
         default: internal
 
 # A newer push to the same branch cancels the build still running for an older one,
