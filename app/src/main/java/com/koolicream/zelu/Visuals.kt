@@ -73,10 +73,13 @@ private val OLD_PALETTES = listOf("Sand", "Ocean", "Ocean", "Ocean", "Ocean", "P
 private val REMOVED_PALETTES = mapOf("Sage" to "Ice", "Lagoon" to "Ice", "Ocean" to "Ice", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Sand", "Rose" to "Ember")
 
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
-    // Themes that are gone move to the closest one left; anything unknown opens on Sand.
-    val saved = sp.getString("colours", null) ?: OLD_PALETTES.getOrNull(sp.getInt("palette", 0)) ?: "Sand"
+    // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on
+    // Aurora; people who already picked a colour keep it.
+    val old = if (sp.contains("palette")) OLD_PALETTES.getOrNull(sp.getInt("palette", 0)) else null
+    val saved = sp.getString("colours", null) ?: old ?: "Aurora"
     val name = REMOVED_PALETTES[saved] ?: saved
-    return PALETTES.indexOfFirst { it.name == name }.coerceAtLeast(0)
+    val i = PALETTES.indexOfFirst { it.name == name }
+    return if (i >= 0) i else PALETTES.indexOfFirst { it.name == "Aurora" }.coerceAtLeast(0)
 }
 
 fun savePalette(sp: android.content.SharedPreferences, index: Int) {

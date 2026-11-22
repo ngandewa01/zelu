@@ -40,6 +40,8 @@ import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -472,7 +474,25 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }
         Spacer(Modifier.height(8.dp))
         if (recent.isEmpty()) MutedText(stringResource(R.string.no_transactions_here))
-        else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        else {
+        val stripScroll = rememberScrollState()
+        val stripScope = rememberCoroutineScope()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val stripCtx = LocalContext.current
+        // The first time Recent has more cards than fit, the row slides a little to the left and back, once, so it is
+        // clear that it scrolls. Remembered in zelu_ui so it never plays again.
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            val sp = stripCtx.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
+            if (sp.getBoolean("recent_nudged", false)) return@LaunchedEffect
+            kotlinx.coroutines.delay(700)
+            if (stripScroll.maxValue <= 0 || stripScroll.maxValue == Int.MAX_VALUE) return@LaunchedEffect
+            stripScroll.animateScrollTo(with(density) { 56.dp.roundToPx() }, androidx.compose.animation.core.tween(450))
+            kotlinx.coroutines.delay(200)
+            stripScroll.animateScrollTo(0, androidx.compose.animation.core.tween(450))
+            sp.edit().putBoolean("recent_nudged", true).apply()
+        }
+        Box {
+        Row(Modifier.horizontalScroll(stripScroll), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             strip.forEach { t ->
                 Column(
                     Modifier.width(150.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Paper)
@@ -515,6 +535,21 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     }
                 }
             }
+        }
+        // More cards to the right: the last one fades out and a round arrow moves the row on by one card.
+        if (stripScroll.canScrollForward) {
+            Box(Modifier.matchParentSize()) {
+                Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(56.dp).background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, ZColor.Card))))
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(32.dp).clip(CircleShape).background(ZColor.Accent)
+                    .clickable { stripScope.launch { stripScroll.animateScrollBy(with(density) { 160.dp.toPx() }) } },
+                    contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(Icons.Rounded.ChevronRight, stringResource(R.string.recent_more),
+                        tint = ZColor.AccentInk, modifier = Modifier.size(22.dp))
+                }
+            }
+        }
+        }
         }
     }
     

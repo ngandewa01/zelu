@@ -40,6 +40,7 @@
     <string name="ignore">Ignore</string>
     <string name="new_label">New</string>
     <string name="recent">Recent</string>
+    <string name="recent_more">More recent payments</string>
     <string name="no_transactions_here">No payments here.</string>
     <string name="accounts">Accounts</string>
     <string name="cards">Cards</string>
