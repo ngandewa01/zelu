@@ -341,7 +341,7 @@
     <string name="notif_locked_text">New activity. Unlock to see it.</string>
     <string name="use_your_phone_s_pin">Use your phone\'s PIN, pattern or fingerprint.</string>
     <string name="unlock">Unlock</string>
-    <string name="nothing_leaves_your_phone">It all stays here.</string>
+    <string name="nothing_leaves_your_phone">Your messages stay here.</string>
     <string name="continue_label">Continue</string>
     <string name="sms_is_needed_to_read">SMS is needed to read your bank alerts. Allow it in Settings › Apps › Zelu › Permissions, then reopen Zelu.</string>
     <string name="ze">Ze</string>
@@ -390,7 +390,7 @@
     <string name="privacy_bank_alert">Bank alert</string>
     <string name="privacy_otp">OTP</string>
     <string name="privacy_chat">Chat</string>
-    <string name="privacy_picture_description">Zelu reads only bank alerts. OTPs and chats are skipped. Nothing leaves your phone.</string>
+    <string name="privacy_picture_description">Zelu reads only bank alerts. OTPs and chats are skipped. Your messages never leave your phone.</string>
     <string name="welcome_sms_swiggy">Rs.450 spent at SWIGGY</string>
     <string name="welcome_sms_otp">Your OTP is 4821</string>
     <string name="welcome_sms_uber">Rs.212 paid to UBER</string>
@@ -749,15 +749,17 @@
     <string name="trip_guess_make">Make event</string>
     <string name="trip_guess_name">Trip, %1$s</string>
     <string name="no_label">No</string>
-    <!-- AdMob: Google's public test IDs. Replace with Zelu's real app and ad unit IDs from the AdMob console. -->
-    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
-    <string name="ad_unit_spend" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
-    <string name="ad_unit_payees" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
-    <string name="ad_unit_menu" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
+    <!-- AdMob: Zelu's app and native ad unit IDs. Debug builds use Google's test units instead (Ads.kt). -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-6351493271352268~4576794315</string>
+    <string name="ad_unit_spend" translatable="false">ca-app-pub-6351493271352268/6425237610</string>
+    <string name="ad_unit_payees" translatable="false">ca-app-pub-6351493271352268/8859829261</string>
+    <string name="ad_unit_menu" translatable="false">ca-app-pub-6351493271352268/3607502581</string>
+    <string name="ad_unit_home" translatable="false">ca-app-pub-6351493271352268/2170956973</string>
+    <string name="ad_sponsored">Sponsored</string>
     <string name="ad_label">Ad</string>
     <string name="remove_ads">Remove ads</string>
     <string name="remove_ads_sub">One-time %1$s. Keeps everything else the same.</string>
     <string name="remove_ads_done">Ads removed. Thank you!</string>
     <string name="ads_removed_label">Ads removed</string>
-    <string name="remove_ads_unavailable">Can't reach Google Play right now. Try again in a moment.</string>
+    <string name="remove_ads_unavailable">Can\'t reach Google Play right now. Try again in a moment.</string>
 </resources>
