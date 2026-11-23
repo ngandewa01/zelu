@@ -226,3 +226,11 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
 4. Check https://koolicream-alt.github.io/app-ads.txt shows the line.
 5. Play Console → Store presence → Store settings → Website: `https://koolicream-alt.github.io`.
 6. Wait 24 hours, then AdMob → Apps → Zelu → app-ads.txt → Check for updates.
+
+## To do later: get found on Play and Google
+
+1. Short description with smaller searches Zelu can win, e.g. "Expense tracker from bank SMS. UPI, cards & bills — no login, private." Also refresh the full description with: SMS expense tracker, bank SMS tracker, UPI expense tracker.
+2. In-app review prompt (Google's Play In-App Review), shown after a few days of use. Mock first.
+3. One-page Zelu website on koolicream-alt.github.io (name, what it does, screenshots, Play link) + app-ads.txt; add it to Google Search Console and request indexing; set it as the Play listing website.
+4. Link the Play listing from Facebook, Instagram, YouTube descriptions, LinkedIn, Reddit.
+5. Ask friends for Play ratings; keep the Google Ads app campaign running.
