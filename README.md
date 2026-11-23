@@ -52,7 +52,7 @@ taking in older files, and a screen. Lint runs weekly (`lint.yml`).
 
 `./gradlew testReleaseUnitTest assembleRelease` with the Android SDK installed; the wrapper pins the Gradle version CI uses.
 
-GitHub Actions builds, runs the unit tests and checks the APK asks for no internet access on every push
+GitHub Actions builds, runs the unit tests and checks the APK does not ask for the advertising ID on every push
 (`.github/workflows/build-apk.yml`). Release builds are signed with the upload key kept in the repository secrets;
 builds from `main` are published as a GitHub release. A build goes to Play only when started by hand with the upload
 ticked: internal testing (any branch, no review) or closed testing (main only); see `docs/play-upload.md`.
@@ -62,4 +62,4 @@ ticked: internal testing (any branch, no review) or closed testing (main only); 
 `READ_SMS` and `RECEIVE_SMS`, used only on-device to read transaction alerts. `POST_NOTIFICATIONS` for payment and
 bill alerts, `RECEIVE_BOOT_COMPLETED` to put the daily checks back after a restart. `USE_BIOMETRIC` (added by the
 biometric library) for the app lock's fingerprint / face prompt. `WRITE_EXTERNAL_STORAGE` on Android 7-9 only, asked for
-when you save a backup or CSV to Downloads/Zelu. No internet permission.
+when you save a backup or CSV to Downloads/Zelu. Internet is used only for non-personalised ads (removable with a one-time purchase).

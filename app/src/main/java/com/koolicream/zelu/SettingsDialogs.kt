@@ -97,7 +97,7 @@ internal fun HelpDialog(s: AppState) {
                     "Restore loads it on a new phone.", "Erase everything clears Zelu from this phone.")),
             )
             val topics = listOf(
-                "Private" to "Your messages and payments stay on this phone. Zelu has no ads and no internet access, so nothing can be sent anywhere.",
+                "Private" to "Your messages and payments stay on this phone. Zelu shows a few small ads; they never see your money data. Menu, Help, Remove ads turns them off.",
                 "Rescan" to "New messages are read as they arrive. Menu, Bank messages, Check for new payments reads again right now.",
                 "Missed messages" to "Money messages Zelu could not read. Menu, Bank messages, Missed messages lets you add one by hand.",
                 "Messages stop" to "Android may switch off permissions for an app you open rarely. In Settings, Apps, Zelu, Permissions, turn off 'Remove permissions if app isn't used'.",

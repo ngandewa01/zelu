@@ -127,7 +127,7 @@
     <string name="budget_set_to">"Budget set to "</string>
     <string name="suggested_for_you">SUGGESTED FOR YOU</string>
     <string name="your_shortcuts">YOUR SHORTCUTS</string>
-    <string name="zelu_nothing_leaves_your_phone">Zelu %1$s · nothing leaves your phone</string>
+    <string name="zelu_nothing_leaves_your_phone">Zelu %1$s · your messages stay on this phone</string>
     <string name="remind_me">Remind me</string>
     <string name="open_zelu_on">Open Zelu on</string>
     <string name="monthly_budget">Monthly budget</string>
@@ -749,4 +749,15 @@
     <string name="trip_guess_make">Make event</string>
     <string name="trip_guess_name">Trip, %1$s</string>
     <string name="no_label">No</string>
+    <!-- AdMob: Google's public test IDs. Replace with Zelu's real app and ad unit IDs from the AdMob console. -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="ad_unit_spend" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
+    <string name="ad_unit_payees" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
+    <string name="ad_unit_menu" translatable="false">ca-app-pub-3940256099942544/9214589741</string>
+    <string name="ad_label">Ad</string>
+    <string name="remove_ads">Remove ads</string>
+    <string name="remove_ads_sub">One-time %1$s. Keeps everything else the same.</string>
+    <string name="remove_ads_done">Ads removed. Thank you!</string>
+    <string name="ads_removed_label">Ads removed</string>
+    <string name="remove_ads_unavailable">Can't reach Google Play right now. Try again in a moment.</string>
 </resources>

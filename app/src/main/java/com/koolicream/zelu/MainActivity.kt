@@ -184,6 +184,8 @@ class MainActivity : FragmentActivity() {
         Privacy.load(this)
         IncomeCats.load(this)
         Demo.load(this)
+        Ads.load(this)
+        if (!Ads.adFree) Ads.connect(this)
         setContent {
             val scheme = if (ZTheme.dark)
                 androidx.compose.material3.darkColorScheme(primary = ZColor.Accent, onPrimary = ZColor.AccentInk,
@@ -729,6 +731,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             last4 = if (isMonth) patternsLast4 else null, onLast4 = { patternsLast4 = it })
                         if (isMonth) DailyCalendarBlock(rows, shown, f, month, account, daySel,
                             { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI")
+                        AdCard(R.string.ad_unit_spend)
                     }
                     Tab.BUCKETS -> {
                         // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.

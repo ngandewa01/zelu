@@ -92,6 +92,9 @@ dependencies {
     // The activity-result code in MainActivity needs Fragment 1.3.0 or newer.
     implementation("androidx.fragment:fragment:1.8.5")
     implementation("androidx.core:core-ktx:1.15.0")
+    // Ads (small cards at the end of Spend, Payees and the Menu) and the one-time "Remove ads" purchase.
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
     // Payments are stored in an SQLite database (Db.kt).
     implementation("androidx.room:room-runtime:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
