@@ -102,6 +102,12 @@
     <string name="colour">Colour</string>
     <string name="create">Create</string>
     <string name="balance">Balance</string>
+    <string name="balance_as_of">Balance as of</string>
+    <string name="balance_today">Balance today</string>
+    <string name="estimate_tag">ESTIMATE</string>
+    <string name="balance_how">How this balance is worked out</string>
+    <string name="balance_how_body">Your bank said %1$s on %2$s.\nSince then: −%3$s out, +%4$s in.\n\nIt starts from the last bank SMS with a balance. If your bank hasn\'t sent one lately, this may be off. It updates when the next one arrives.</string>
+    <string name="got_it_balance">Got it</string>
     <string name="repaid_so_far">Repaid so far</string>
     <string name="mark_fully_paid">Mark fully paid</string>
     <string name="clear">Clear</string>

@@ -52,9 +52,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.material.icons.outlined.Info
 import java.util.Locale
 
-@Composable internal fun AccountCard(account: String, bal: Pair<Double, Long>?, spent: Double, modifier: Modifier) {
+@Composable internal fun AccountCard(account: String, bal: Pair<Double, Long>?, spent: Double, modifier: Modifier, rows: List<Row> = emptyList()) {
     val parts = account.trim().split(" ")
     val last4 = parts.lastOrNull()?.takeIf { it.length in 2..8 && it.all { c -> c.isDigit() } }
     val name = if (last4 != null) parts.dropLast(1).joinToString(" ") else account
@@ -80,9 +81,38 @@ import java.util.Locale
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text(if (bal != null && bal.second > 0) "Balance · " + fmt.format(java.util.Date(bal.second)) else "Balance",
-            color = ZColor.Muted, fontSize = 12.sp)
-        Text(if (bal != null) privateMoney(bal.first) else "—", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        // Payments after the bank's last balance are taken off it (and money in added), so the figure is today's. The
+        // working-out is behind the (i); a fresh balance in any SMS resets it to the bank's own figure.
+        val est = if (bal != null && bal.second > 0) Analytics.estimateBalance(account, bal, rows) else null
+        var why by remember { mutableStateOf(false) }
+        if (est != null && est.changed) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.balance_today), color = ZColor.Muted, fontSize = 12.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.estimate_tag), color = ZColor.Accent, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                Spacer(Modifier.width(4.dp))
+                Box(Modifier.size(26.dp).clip(RoundedCornerShape(13.dp)).clickable { why = true }, contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Info, stringResource(R.string.balance_how),
+                        tint = ZColor.Muted, modifier = Modifier.size(15.dp))
+                }
+            }
+            Text("≈ " + privateMoney(est.balance), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        } else {
+            Row {
+                Text(if (bal != null && bal.second > 0) stringResource(R.string.balance_as_of) + " " else stringResource(R.string.balance),
+                    color = ZColor.Muted, fontSize = 12.sp)
+                if (bal != null && bal.second > 0) Text(fmt.format(java.util.Date(bal.second)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(if (bal != null) privateMoney(bal.first) else "—", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+        if (why && est != null && bal != null) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { why = false },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { why = false }) { Text(stringResource(R.string.got_it_balance), color = ZColor.Accent) } },
+            title = { Text(stringResource(R.string.balance_how), color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = { Text(stringResource(R.string.balance_how_body, privateMoney(bal.first), fmt.format(java.util.Date(bal.second)),
+                privateMoney(est.out), privateMoney(est.into)), color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp) },
+            containerColor = ZColor.Card)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.NorthEast, null,

@@ -402,6 +402,17 @@ object Analytics {
             a to list.filter { it.account == a && it.kind == Kind.EXPENSE }.rupees()
         }.filter { it.second > 0 }
 
+    /** Today's balance worked out from the bank's last one: what left the account after that message is taken off,
+     *  what came in is added. Only payments that arrived after it count (the message carrying the balance already
+     *  includes its own payment). Ignored rows are still real money movements, so they count too. */
+    data class BalanceEstimate(val balance: Double, val out: Double, val into: Double, val changed: Boolean)
+    fun estimateBalance(account: String, bal: Pair<Double, Long>, rows: List<Row>): BalanceEstimate {
+        val after = rows.filter { it.account == account && it.ms > bal.second }
+        val out = after.filter { it.direction == Dir.DEBIT }.sumOf { it.paise } / 100.0
+        val into = after.filter { it.direction == Dir.CREDIT }.sumOf { it.paise } / 100.0
+        return BalanceEstimate(bal.first - out + into, out, into, after.isNotEmpty())
+    }
+
     fun lent(list: List<Row>) = list.filter { it.kind == Kind.LENT }
     fun borrowed(list: List<Row>) = list.filter { it.kind == Kind.BORROWED }
     // Investments (PF, NPS, mutual funds) — tracked on their own, not spend or income.
