@@ -1,7 +1,5 @@
 New in Zelu:
-- Recent payments show an arrow when there are more: swipe or tap to see them
-- Fresh look: Aurora is the default colour for new installs
-- Tap a bank account on Home for its balance, history and payments
-- Events are easier to find: Spend, the payment page, Menu, and trip suggestions
-- Alerts open the right place: bills open Dues, payments open the payment
-- Autopays: End in one tap; Zelu asks if one stopped
+- Mutual fund SIPs and purchases from fund houses are now read and shown under Investments
+- Account balance stays current: payments since the bank's last balance SMS are taken off (tap ⓘ to see how)
+- Recent payments show an arrow when there are more
+- Aurora is the default colour for new installs
