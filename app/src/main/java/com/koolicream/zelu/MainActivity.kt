@@ -663,7 +663,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         .clickable { dismissOlder() }.padding(10.dp))
                 }
                 when (pageView) {
-                    Tab.LEDGER -> { LedgerView(rows, shown, f, accounts, month, account, daySel,
+                    Tab.LEDGER -> LedgerView(rows, shown, f, accounts, month, account, daySel,
                         { daySel = if (daySel == it) 0 else it },
                         { detailRow = it }, { title, r -> drill = title to r }, excludeEmi,
                         repaid, { lendPerson = it }, { borrowPerson = it }, fixed, { budgetsOpen = true }, balances, limits, reminders, { open(Page.Card(it)) }, { excludeEmi = !excludeEmi }, { budgetDlg = true }, { view = Tab.DUES }, reminderState, attention, budgets = budgets,
@@ -676,8 +676,6 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onOpenSpend = { view = Tab.SPEND }, monthlyBudget = monthlyBudget, onAdd = { addNew = true },
                         onOpenPeople = { duesTab = 2; view = Tab.DUES },
                         onOpenAccount = { open(Page.Account(it)) })
-                    // Home's only ad: at the very bottom, below the accounts and cards, never between them.
-                    AdCard(R.string.ad_unit_home) }
                     Tab.SPEND -> {
                         // Last month, compared fairly: only up to today's date while this month is running, and without EMI
                         // when this month's view leaves it out. (Comparing part of this month with all of last month showed
@@ -733,7 +731,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             last4 = if (isMonth) patternsLast4 else null, onLast4 = { patternsLast4 = it })
                         if (isMonth) DailyCalendarBlock(rows, shown, f, month, account, daySel,
                             { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI")
-                        AdCard(R.string.ad_unit_spend, video = true)
+                        AdCard(R.string.ad_unit_spend)
                     }
                     Tab.BUCKETS -> {
                         // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.

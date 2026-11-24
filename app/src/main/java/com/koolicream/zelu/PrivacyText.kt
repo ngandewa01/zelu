@@ -32,7 +32,7 @@ object PrivacyText {
             "Report a problem: opens an email draft. You see everything in it and send it yourself. Long numbers and UPI names are hidden first.",
         )),
         Section("Ads", listOf(
-            "Zelu shows one ad, marked Ad, at the very bottom of Home, Spend, Payees and the Menu, from Google AdMob. None on a payment, in Dues or in notifications. The one on Spend may be a muted video.",
+            "Zelu shows one small ad at the end of Spend, Payees and the Menu, from Google AdMob. Never on Home, a payment, Dues or in notifications.",
             "Ads are not personalised. Zelu does not use your advertising ID.",
             "The ad library gets no messages, payees, amounts or accounts. Like any ad, it receives basic device and app information (such as device type and IP address) from Google's own code.",
             "Internet is used only for these ads. Zelu sends nothing of yours over it.",

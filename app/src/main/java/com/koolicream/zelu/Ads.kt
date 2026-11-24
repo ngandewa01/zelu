@@ -39,10 +39,12 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.google.ads.mediation.admob.AdMobAdapter
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
 
-/** Ads: one card at the very bottom of Home, Spend (may be a muted video), Payees and the Menu. Non-personalised only, and the ad library is never given
+/** Ads: one small card at the end of Spend, Payees and the Menu. Non-personalised only, and the ad library is never given
  *  any message, payee or amount. None in sample data, and none once "Remove ads" is bought. */
 object Ads {
     const val PRODUCT = "remove_ads"
@@ -116,90 +118,25 @@ object Ads {
     }
 }
 
-/** One ad drawn in the shape of Zelu's cards: slate (never a bank's colour), a yellow "Ad" badge, the advertiser's icon,
- *  name, headline and button, and Google's AdChoices mark. video: room for the ad's image or muted video (Spend only).
- *  Nothing while ads are off, in sample data, or until an ad has loaded. */
-@Composable internal fun AdCard(unitRes: Int, video: Boolean = false, modifier: Modifier = Modifier) {
+/** One small ad, marked "Ad", in a card of its own at the end of a page. Nothing while ads are off. */
+@Composable internal fun AdCard(unitRes: Int, modifier: Modifier = Modifier) {
     if (Ads.adFree || Demo.on) return
     val ctx = LocalContext.current
-    // Debug builds always use Google's test units, so testing never counts as real (invalid) traffic.
-    val unit = if (BuildConfig.DEBUG) (if (video) "ca-app-pub-3940256099942544/1044960115" else "ca-app-pub-3940256099942544/2247696110")
-        else stringResource(unitRes)
-    var ad by remember(unit) { mutableStateOf<com.google.android.gms.ads.nativead.NativeAd?>(null) }
-    DisposableEffect(unit) {
-        var alive = true
-        try {
-            Ads.startAds(ctx)
-            com.google.android.gms.ads.AdLoader.Builder(ctx, unit)
-                .forNativeAd { n -> if (alive) ad = n else n.destroy() }
-                .withNativeAdOptions(com.google.android.gms.ads.nativead.NativeAdOptions.Builder()
-                    .setAdChoicesPlacement(com.google.android.gms.ads.nativead.NativeAdOptions.ADCHOICES_TOP_RIGHT)
-                    .setMediaAspectRatio(com.google.android.gms.ads.nativead.NativeAdOptions.NATIVE_MEDIA_ASPECT_RATIO_LANDSCAPE)
-                    .setVideoOptions(com.google.android.gms.ads.VideoOptions.Builder().setStartMuted(true).build())
-                    .build())
-                .build().loadAd(Ads.request())
-        } catch (e: Exception) { CrashLog.warn("Ads.load", e) }
-        onDispose { alive = false; ad?.destroy(); ad = null }
+    val unit = stringResource(unitRes)
+    val view = remember(unit) {
+        AdView(ctx).apply { setAdSize(AdSize.BANNER); adUnitId = unit }
     }
-    val n = ad ?: return
-    androidx.compose.foundation.layout.Box(modifier.fillMaxWidth().padding(top = 16.dp)) {
-        AndroidView(factory = { c -> adCardView(c, video) }, update = { v -> bindAd(v, n, video) }, modifier = Modifier.fillMaxWidth())
+    DisposableEffect(view) {
+        try { Ads.startAds(ctx); view.loadAd(Ads.request()) } catch (e: Exception) { CrashLog.warn("Ads.load", e) }
+        onDispose { view.destroy() }
     }
-}
-
-private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
-
-/** The card, built as Android views because Google's native ads must sit in its NativeAdView. */
-private fun adCardView(c: Context, video: Boolean): com.google.android.gms.ads.nativead.NativeAdView {
-    val root = com.google.android.gms.ads.nativead.NativeAdView(c)
-    val card = android.widget.LinearLayout(c).apply {
-        orientation = android.widget.LinearLayout.VERTICAL
-        setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 16))
-        background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xFF334155.toInt(), 0xFF64748B.toInt())).apply { cornerRadius = dp(c, 20).toFloat() }
+    Column(modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
+        .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).padding(10.dp)) {
+        Text(stringResource(R.string.ad_label), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.border(1.dp, ZColor.Muted, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp))
+        Spacer(Modifier.height(6.dp))
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            AndroidView(factory = { view }, modifier = Modifier.height(50.dp).width(320.dp))
+        }
     }
-    val badge = android.widget.TextView(c).apply {
-        text = c.getString(R.string.ad_label); textSize = 10f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setTextColor(0xFF1D1A3A.toInt()); setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1))
-        background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFFACC15.toInt()); cornerRadius = dp(c, 5).toFloat() }
-    }
-    card.addView(badge, android.widget.LinearLayout.LayoutParams(-2, -2))
-    val top = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-    val icon = android.widget.ImageView(c).apply {
-        id = android.view.View.generateViewId(); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-        background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(c, 10).toFloat() }
-        clipToOutline = true
-    }
-    top.addView(icon, android.widget.LinearLayout.LayoutParams(dp(c, 40), dp(c, 40)).apply { rightMargin = dp(c, 10) })
-    val names = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL }
-    val adv = android.widget.TextView(c).apply { textSize = 15f; setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-    val spon = android.widget.TextView(c).apply { textSize = 12f; setTextColor(0xD9FFFFFF.toInt()); text = c.getString(R.string.ad_sponsored) }
-    names.addView(adv); names.addView(spon)
-    top.addView(names, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-    card.addView(top, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 10) })
-    val headline = android.widget.TextView(c).apply { textSize = 13.5f; setTextColor(0xEBFFFFFF.toInt()); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
-    card.addView(headline, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 10) })
-    if (video) {
-        val media = com.google.android.gms.ads.nativead.MediaView(c)
-        card.addView(media, android.widget.LinearLayout.LayoutParams(-1, dp(c, 170)).apply { topMargin = dp(c, 10) })
-        root.mediaView = media
-    }
-    val cta = android.widget.Button(c).apply {
-        isAllCaps = false; textSize = 13f; setTextColor(0xFF1D1A3A.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
-        minHeight = 0; minimumHeight = 0; setPadding(dp(c, 16), dp(c, 8), dp(c, 16), dp(c, 8)); stateListAnimator = null
-        background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(c, 18).toFloat() }
-    }
-    card.addView(cta, android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 12) })
-    root.addView(card, android.widget.FrameLayout.LayoutParams(-1, -2))
-    root.iconView = icon; root.advertiserView = adv; root.headlineView = headline; root.callToActionView = cta
-    return root
-}
-
-private fun bindAd(v: com.google.android.gms.ads.nativead.NativeAdView, n: com.google.android.gms.ads.nativead.NativeAd, video: Boolean) {
-    (v.headlineView as android.widget.TextView).text = n.headline
-    (v.advertiserView as android.widget.TextView).text = n.advertiser ?: n.store ?: n.headline
-    (v.iconView as android.widget.ImageView).apply { setImageDrawable(n.icon?.drawable); visibility = if (n.icon != null) android.view.View.VISIBLE else android.view.View.GONE }
-    (v.callToActionView as android.widget.Button).apply { text = n.callToAction ?: ""; visibility = if (n.callToAction != null) android.view.View.VISIBLE else android.view.View.GONE }
-    if (video) n.mediaContent?.let { v.mediaView?.mediaContent = it }
-    v.setNativeAd(n)
 }
