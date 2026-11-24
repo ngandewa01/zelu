@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.rounded.Celebration
@@ -156,6 +157,9 @@ private fun MenuPage(s: AppState, v: Filtered) {
         // Pickers open a window on the screen, so they take the screen's context, not the AppState's.
         val screen = androidx.compose.ui.platform.LocalContext.current
         var find by remember { mutableStateOf("") }
+        var versionTaps by remember { mutableStateOf(0) }
+        var lastVersionTap by remember { mutableStateOf(0L) }
+        val appVersion = remember { try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { null } }
         var tick by remember { mutableStateOf(0) }                 // a setting changed here: read them all again
         var opened by remember { mutableStateOf(setOf<String>()) }  // sections showing their "More options"
         var startPick by remember { mutableStateOf(false) }
@@ -190,10 +194,6 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 Icons.Rounded.NotificationsOff, ZColor.Warn, button = "Turn on") { shut(); fixNotif() })
             if (!hasPw && rows.isNotEmpty()) add(Entry(ATTENTION, "Set a backup password", "Backups wait until you set one",
                 Icons.Rounded.VpnKey, ZColor.Warn, button = "Set") { shut(); backupAfterPw = false; backupPwOpen = true })
-            if (Demo.on) add(Entry(ATTENTION, "Sample data is on", "Made-up payments. Tap to go back to yours", Icons.Rounded.Science, ZColor.Warn, button = "Turn off") {
-                shut(); Demo.set(context, false)
-                Toast.makeText(context, context.getString(R.string.back_to_your_own_payments), Toast.LENGTH_SHORT).show()
-            })
 
             // One place for budgets: the month's total and each category's limit are on the same page.
             add(Entry(MONEY, "Budgets", "The month's total and a limit per category", Icons.Rounded.Speed, ZColor.Accent, "limit spending monthly category",
@@ -322,10 +322,19 @@ private fun MenuPage(s: AppState, v: Filtered) {
             add(Entry(HELP, "Privacy policy", "What Zelu reads and keeps", Icons.Rounded.PrivacyTip, ZColor.Income, "data") { shut(); privacyOpen = true })
             add(Entry(HELP, "Keep Zelu running", "Stop battery saver blocking new messages", Icons.Rounded.BatteryChargingFull, ZColor.Accent,
                 "battery background stopped not working") { shut(); Notifier.openBatterySettings(context) })
-            if (!Demo.on) add(Entry(HELP, "Show sample data", "Made-up payments for screenshots and demos. Yours stay safe",
-                Icons.Rounded.Science, ZColor.Muted, "demo", more = true) {
-                shut(); Demo.set(context, true)
-                Toast.makeText(context, context.getString(R.string.showing_sample_data_menu_help), Toast.LENGTH_LONG).show()
+            // The version, in the spot the sample-data switch used to be. Ten quick taps on it turn sample data on (for
+            // Play's reviewers and screenshots); customers never see a switch for it.
+            add(Entry(HELP, "Version", "", Icons.Rounded.Info, ZColor.Muted, "version about", more = true,
+                value = appVersion ?: "") {
+                val now = System.currentTimeMillis()
+                versionTaps = if (now - lastVersionTap < 3000) versionTaps + 1 else 1
+                lastVersionTap = now
+                if (!Demo.on && versionTaps >= 10) {
+                    versionTaps = 0; shut(); Demo.set(context, true)
+                    Toast.makeText(context, context.getString(R.string.showing_sample_data_menu_help), Toast.LENGTH_LONG).show()
+                } else if (!Demo.on && versionTaps >= 7) {
+                    Toast.makeText(context, context.getString(R.string.sample_taps_left, 10 - versionTaps), Toast.LENGTH_SHORT).show()
+                }
             })
         }
 
@@ -533,7 +542,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     }
                 }
                 val version = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { null }
-                if (version != null) Text(stringResource(R.string.zelu_nothing_leaves_your_phone, version), color = ZColor.Muted, fontSize = 12.sp,
+                if (version != null) Text(stringResource(R.string.zelu_footer), color = ZColor.Muted, fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 18.dp))
             }
         }

@@ -207,3 +207,25 @@ Google also checks that testers really used the app.
 2. Add testers by email (a Google Group is easiest) and share the opt-in link.
 3. Keep at least 12 opted in for 14 days; ask them to open Zelu every few days and use Report a problem for anything wrong.
 4. Then: Production → Apply for production access, answering the questions about the test.
+
+---
+
+## To do later: AdMob app-ads.txt (needed before the ads version ships)
+
+AdMob could not verify Zelu because there is no app-ads.txt at the root of the developer website.
+
+1. On GitHub as `koolicream-alt`, create a public repo named `koolicream-alt.github.io`.
+2. Add a file `app-ads.txt` with this one line (publisher ID confirmed in AdMob):
+   `google.com, pub-6351493271352268, DIRECT, f08c47fec0942fa0`
+3. Settings → Pages → deploy from `main`, root folder.
+4. Check https://koolicream-alt.github.io/app-ads.txt shows the line.
+5. Play Console → Store presence → Store settings → Website: `https://koolicream-alt.github.io`.
+6. Wait 24 hours, then AdMob → Apps → Zelu → app-ads.txt → Check for updates.
+
+## To do later: get found on Play and Google
+
+1. Short description with smaller searches Zelu can win, e.g. "Expense tracker from bank SMS. UPI, cards & bills — no login, private." Also refresh the full description with: SMS expense tracker, bank SMS tracker, UPI expense tracker.
+2. In-app review prompt (Google's Play In-App Review), shown after a few days of use. Mock first.
+3. One-page Zelu website on koolicream-alt.github.io (name, what it does, screenshots, Play link) + app-ads.txt; add it to Google Search Console and request indexing; set it as the Play listing website.
+4. Link the Play listing from Facebook, Instagram, YouTube descriptions, LinkedIn, Reddit.
+5. Ask friends for Play ratings; keep the Google Ads app campaign running.

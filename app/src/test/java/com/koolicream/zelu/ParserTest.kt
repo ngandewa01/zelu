@@ -339,4 +339,24 @@ class ParserTest {
         assertTrue(Parser.isNotAPayment("Your EMI of Rs.10,000 for Loan A/c XX4488 will be debited from A/c XX5997 on 05-11-26.", "VM-HDFCBK-S"))
         assertTrue(Parser.isNotAPayment("OTP for txn of Rs.2,000.00 at AMAZON on HDFC Bank Card XX1234 is 482913. Do not share it with anyone.", "AX-HDFCBK-S"))
     }
+
+    // A fund house's SIP or purchase confirmation has no "debited", but the money has gone into the fund: it is read as a
+    // payment to that fund, filed under Investments, from the fund house's own sender ID.
+    @Test
+    fun fundHouseSipConfirmationIsAnInvestment() {
+        val at = 1791300000000L
+        assertTrue(Parser.isFinancialSender("VM-INVESC"))
+        assertTrue(Parser.isFinancialSender("VK-SBIMF"))
+        val sip = Parser.parseSms("Folio XXXXXXX5521 - Your SIP instalment of Rs. 4999.50 towards Invesco India Small Cap Fund - Regular Plan Growth - Growth is processed. Units Allotted: 107.321. Regards, Invesco MF.", at, "VM-INVESC")
+        assertNotNull(sip)
+        assertEquals(Dir.DEBIT, sip!!.direction)
+        assertEquals(4999.5, sip.amount, 0.001)
+        assertEquals("Invesco India Small Cap Fund", sip.counterparty)
+        assertEquals(Kind.INVEST, Classifier.classify(sip, emptyList()).kind)
+        val buy = Parser.parseSms("Your purchase of Rs.10,000 in SBI Bluechip Fund - Direct Growth under Folio 1234567 has been processed at NAV 85.12. SBI MF", at, "VK-SBIMF")
+        assertNotNull(buy)
+        assertEquals(10000.0, buy!!.amount, 0.001)
+        assertEquals("SBI Bluechip Fund", buy.counterparty)
+        assertEquals(Kind.INVEST, Classifier.classify(buy, emptyList()).kind)
+    }
 }

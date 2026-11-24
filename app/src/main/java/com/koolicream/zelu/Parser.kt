@@ -285,7 +285,9 @@ object Parser {
     // Matched as substrings because sender headers are smooshed (e.g. "VM-HDFCBK").
     private val FIN_TOKEN = Regex(
         """(BANK|BNK|BK|UPI|PAYTM|CARD|FINSERV|FINANC|NBFC|CRED|FINO|INB|MUDRA|EPF|EPFO|UAN|""" +
-            """NSDL|NPS|PFRDA|PRAN|CAMS|KFIN|CDSL|MFUT|DEPOS|INVEST|SEBI)""",
+            """NSDL|NPS|PFRDA|PRAN|CAMS|KFIN|CDSL|MFUT|DEPOS|INVEST|SEBI|""" +
+            // Fund houses send SIP and purchase confirmations from their own IDs: SBIMF, HDFCMF, INVESC, IVZMF...
+            """MF|INVESC|AMC|MUTUAL)""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -613,8 +615,31 @@ object Parser {
     // Airtel Payments Bank: "Your transaction of amount 2000.0 against AEPS Cash Withdrawal … is successful" (no "Rs").
     private val AEPS_AMOUNT = Regex("""(?i)\btransaction\s+of\s+amount\s+([\d,]+(?:\.\d{1,2})?)\s+against\s+(AEPS\s+cash\s+withdrawal)""")
 
+    // A fund house confirming money went into a fund: "Folio XX1974 - Your SIP instalment of Rs. 9999.50 towards Invesco India
+    // Small Cap Fund - Regular Plan Growth is processed. Units Allotted ...". No "debited" in it, but the money has left the
+    // account; it is read as a payment to the fund (Investments, not spending, because it names a folio or fund).
+    private val FUND_BUY = Regex("""(?i)\b(?:your\s+)?((?:sip\s+)?(?:instal?ment|purchase|investment|lump\s?sum))\s+of\s+(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)\s+(?:towards|in|for)\s+(.+?)\s+(?:is|has\s+been)\s+(?:processed|successful|received|confirmed|allotted)""")
+    private val FUND_HINT = Regex("""(?i)\b(?:folio|units?\s+allotted|mutual\s+fund|nav)\b|\bMF\b""")
+
+    private val AT_NAV = Regex("""(?i)\s+at\s+(?:a\s+)?nav\s+(?:of\s+)?(?:rs\.?\s*)?[\d,.]+""")
+
+    /** The fund a fund-house confirmation is about ("Invesco India Small Cap Fund"), or null for any other message. */
+    private fun fundOf(text: String): String? =
+        if (!FUND_HINT.containsMatchIn(text)) null
+        else FUND_BUY.find(text)?.groupValues?.get(3)?.substringBefore(" - ")?.substringBefore(" under ")?.trim()?.takeIf { it.isNotEmpty() }
+
     fun parseSms(body: String, receivedMs: Long?, source: String): Txn? {
+        val fund = fundOf(normalize(body))
+        val txn = parseSmsCore(body, receivedMs, source, fund) ?: return null
+        // The payee of a fund purchase is the fund itself, not words like "NAV" that follow it.
+        return if (fund != null) txn.copy(counterparty = fund) else txn
+    }
+
+    private fun parseSmsCore(body: String, receivedMs: Long?, source: String, fund: String?): Txn? {
         val text = normalize(body).let { t -> AEPS_AMOUNT.replace(t) { m -> "Rs " + m.groupValues[1] + " debited for " + m.groupValues[2] } }
+            .let { t -> if (fund == null) t else AT_NAV.replace(FUND_BUY.replace(t) { m ->
+                // Rewritten as a plain debit so the rest of the parser reads it; "mutual fund" keeps it under Investments.
+                "Rs " + m.groupValues[2] + " debited for " + m.groupValues[1].replaceFirstChar { it.uppercase() } + " in " + fund + " (mutual fund)" }, "") }
         if (SERVICE_NOTICE.containsMatchIn(text)) {
             val amt = TOTAL_AMT.find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull() ?: return null
             val date = paymentDate(parseDate(text, receivedMs), receivedMs)
