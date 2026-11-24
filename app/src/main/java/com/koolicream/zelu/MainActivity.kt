@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -210,7 +211,13 @@ class MainActivity : FragmentActivity() {
             MaterialTheme(colorScheme = scheme) {
                 if (locked) LockScreen { askUnlock() }
                 else androidx.compose.runtime.CompositionLocalProvider(LocalContext provides appContext) {
-                    androidx.compose.runtime.key(demoOn) { ZeluApp() }
+                    androidx.compose.runtime.key(demoOn) {
+                        // While sample data is on, a strip on top of every screen says so, with a way straight out.
+                        if (demoOn) androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                            SampleDataStrip { Demo.set(this@MainActivity, false) }
+                            Box(Modifier.weight(1f)) { ZeluApp() }
+                        } else ZeluApp()
+                    }
                 }
             }
         }
@@ -866,4 +873,18 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             }
         }
     } }
+}
+
+
+@Composable
+private fun SampleDataStrip(onTurnOff: () -> Unit) {
+    val dark = ZTheme.dark
+    Row(Modifier.fillMaxWidth().background(Color(if (dark) 0xFF4A3612 else 0xFFFFE7B8)).statusBarsPadding()
+        .padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.sample_strip), color = Color(if (dark) 0xFFFFDA9A else 0xFF6B4400), fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.turn_off_sample), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Card).clickable { onTurnOff() }
+                .padding(horizontal = 10.dp, vertical = 5.dp))
+    }
 }
