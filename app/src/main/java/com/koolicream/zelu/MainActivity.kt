@@ -178,9 +178,8 @@ class MainActivity : FragmentActivity() {
         applyRecentsPrivacy()
         securityPrefs().registerOnSharedPreferenceChangeListener(lockPrefListener)
         val sp = getSharedPreferences("zelu_theme", MODE_PRIVATE)
-        val sysDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        ZTheme.dark = if (sp.contains("dark")) sp.getBoolean("dark", false) else sysDark
+        // New installs start light (Aurora, dark off); a choice made in Look always wins.
+        ZTheme.dark = sp.getBoolean("dark", false)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
         IncomeCats.load(this)
