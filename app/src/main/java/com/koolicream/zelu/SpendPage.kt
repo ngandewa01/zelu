@@ -106,6 +106,42 @@ import androidx.compose.ui.unit.sp
     }
 }
 
+// The top card for the last 7 days: one bar per day, Monday to Sunday order, each with its amount above it. Today is the last bar.
+@Composable internal fun DayBars(spendRows: List<Row>, from: String, today: String) {
+    val days = remember(from, today) { (0..6).map { Dates.shiftDays(from, it) } }
+    val amounts = remember(spendRows, days) {
+        days.map { d -> spendRows.filter { it.date == d }.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0) }
+    }
+    val names = listOf(R.string.d_mon, R.string.d_tue, R.string.d_wed, R.string.d_thu, R.string.d_fri, R.string.d_sat, R.string.d_sun)
+    val plot = 110.dp
+    val max = maxOf(amounts.maxOrNull() ?: 0.0, 1.0)
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(ZColor.Card)
+        .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
+        Eyebrow(stringResource(R.string.last_7_days_by_day))
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            days.forEachIndexed { i, d ->
+                val v = amounts[i]
+                val isToday = d == today
+                // Monday is 0: Calendar's Sunday is 1, so Sunday maps to 6.
+                val dow = Dates.parse(d).get(java.util.Calendar.DAY_OF_WEEK)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.height(16.dp), contentAlignment = Alignment.BottomCenter) {
+                        if (v > 0) Text(shortAmt(v), color = if (isToday) ZColor.Accent else ZColor.Muted, fontSize = 10.sp,
+                            fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                    }
+                    Box(Modifier.fillMaxWidth(0.72f).height(plot * (v / max).toFloat().coerceAtLeast(0f) + if (v > 0) 4.dp else 2.dp)
+                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                        .background(if (isToday) ZColor.Accent else if (v > 0) ZColor.Accent.copy(alpha = 0.45f) else ZColor.Line))
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(names[(dow + 5) % 7]), color = if (isToday) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
 // The top of Spend for the longer views: one bar per month (last 3 or 6 months, this year) or per year (all time), with
 // the total, a usual month (or year) and its dotted line. Tapping a bar opens that month, or that year.
 @Composable internal fun PeriodCard(spendRows: List<Row>, period: String, total: Double, onPickMonth: (String) -> Unit, onPickYear: (String) -> Unit) {
