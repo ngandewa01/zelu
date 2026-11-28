@@ -278,6 +278,27 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
    - Centro (gold R with drop on navy) [Reliance Retail]
    - Zudio (white "zudio" on black) [Trent, Tata]
    - Bajaj Electricals (blue square, white arrow, "BAJAJ Electricals") [Bajaj Electricals Ltd]
+8. Merchant logos, batch 3 (20 sent; parent company in brackets, to check the company as well):
+   - Croma (white serif "croma" on teal) [Infiniti Retail, Tata group]
+   - Vijay Sales (red italic "vijay sales") [Vijay Sales, independent]
+   - hē (brown circle, white "hē") [company to confirm]
+   - IKEA (yellow oval on blue) [Inter IKEA / IKEA India]
+   - Pantaloons (teal rounded square, white "Pantaloons") [Aditya Birla Fashion and Retail]
+   - Westside (black script "W" with "WESTSIDE") [Trent, Tata]
+   - Adidas (three black stripes) [Adidas]
+   - Puma (white jumping cat on black) [Puma]
+   - Nike (white swoosh on black) [Nike]
+   - Sony (white "SONY" on black) [Sony]
+   - LG (red circle "LG" mark, grey "LG") [LG Electronics]
+   - Samsung (blue "SAMSUNG") [Samsung Electronics]
+   - Mi (orange rounded square, white "mi") [Xiaomi]
+   - OnePlus (red "1+" square mark) [OnePlus, Oppo group]
+   - Reliance Digital (red tile, blue "digital" with Reliance logo) [Reliance Retail]
+   - Decathlon (blue swoosh oval and "DECATHLON") [Decathlon]
+   - Tata 1mg (coral tile, black "TATA 1mg") [Tata 1mg, Tata group]
+   - Jockey (black swirl and "JOCKEY") [Page Industries]
+   - Bharatgas (yellow "Bharatgas" with flame) [Indian Oil Corporation]
+   - HP Gas (blue circle with white flame and "HP GAS") [Hindustan Petroleum]
 
 ## On hold
 
