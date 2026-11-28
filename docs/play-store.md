@@ -260,6 +260,24 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
    - Goibibo (orange "go" circle)
    - NoBroker (red-pink circle with a % sign)
    - BookMyShow (red ticket, "BookMyShow" by Bigtree Entertainment)
+7. Merchant logos, batch 2 (17 sent; parent company in brackets, to check the company as well):
+   - FirstClub (dark green, "FIRSTCLUB" with a pink flag)
+   - Domino's (blue and red tiles, dots) [Jubilant FoodWorks]
+   - McDonald's (yellow arches on red) [McDonald's India, West and South]
+   - KFC (white bucket with the Colonel on red) [Yum! Brands; India via Devyani]
+   - PVR Cinemas (yellow "PVR" on black) [PVR INOX]
+   - Amazon Pay (dark circle, "pay" with arrow) [Amazon]
+   - Amazon (brown box with smile) [Amazon]
+   - Tata AIA Life Insurance (blue and red on white circle) [Tata AIA Life, Tata and AIA JV]
+   - HDFC ERGO (white "HDFC ERGO" on red) [HDFC ERGO General Insurance]
+   - HDFC Life (red square, blue "Life") [HDFC Life Insurance]
+   - Niva Bupa (blue "niva" with orange dot, Bupa square) [Bupa]
+   - Aditya Birla Health (red and yellow sunburst) [Aditya Birla Capital]
+   - Max Fashions (blue and red "max") [Landmark Group]
+   - AJIO (white "AJIO" on dark blue) [Reliance Retail]
+   - Centro (gold R with drop on navy) [Reliance Retail]
+   - Zudio (white "zudio" on black) [Trent, Tata]
+   - Bajaj Electricals (blue square, white arrow, "BAJAJ Electricals") [Bajaj Electricals Ltd]
 
 ## On hold
 
