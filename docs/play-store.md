@@ -235,6 +235,7 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
 1. Spend, month view: when a single month is open, show bars per day (or per week), not the 12-month strip. Right now it shows all months.
 2. Account page: the search bar ("Search payments, salary, UPI…") is too big. Make it smaller.
 3. Account chart: draw one point per day, not only at bank balance SMS. Use the balance estimate so the line is smooth.
+4. Spend, Daily spend calendar: upcoming days (e.g. 29, 30) look left out. Show them as a clear empty tile with the date, like the days already passed but marked "upcoming".
 
 ## On hold
 
