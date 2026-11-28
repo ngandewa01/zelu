@@ -89,7 +89,7 @@ import androidx.compose.ui.unit.sp
     }
 }
 
-// The month card's chart: spend per week of the chosen month, each bar labelled with its week number of the year (W1 to W52).
+// The month card's chart: spend per week of the chosen month, each bar labelled Week 1, 2, 3... of that month.
 // Weeks are split by the day of the month (1-7, 8-14, 15-21, 22-28, then the rest). A week still to come is grey and empty.
 @Composable internal fun WeekBars(monthRows: List<Row>, month: String, budget: Double) {
     val dim = Dates.daysInMonth(month)
@@ -114,10 +114,7 @@ import androidx.compose.ui.unit.sp
                     .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
                     .background(if (future) ZColor.Line else ZColor.Accent))
                 Spacer(Modifier.height(6.dp))
-                // The week of the year (ISO: weeks start on Monday), out of 52.
-                val week = Dates.parse(month + "-" + "%02d".format(s)).apply { firstDayOfWeek = java.util.Calendar.MONDAY; minimalDaysInFirstWeek = 4 }
-                    .get(java.util.Calendar.WEEK_OF_YEAR)
-                Text("W$week", color = if (future) ZColor.Muted else ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("Week ${i + 1}", color = if (future) ZColor.Muted else ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
