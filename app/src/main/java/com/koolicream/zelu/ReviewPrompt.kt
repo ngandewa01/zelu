@@ -20,6 +20,7 @@ object ReviewPrompt {
     }
 
     fun maybeAsk(c: Context) {
+        if (Demo.on) return   // sample data never asks for a rating
         val s = sp(c)
         if (s.getBoolean("asked", false)) return
         val enough = System.currentTimeMillis() - s.getLong("first", System.currentTimeMillis()) >= WEEK &&
