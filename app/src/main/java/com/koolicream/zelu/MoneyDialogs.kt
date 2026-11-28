@@ -347,14 +347,14 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                     Spacer(Modifier.height(8.dp))
                     if (cands.isEmpty()) MutedText(stringResource(R.string.link_none), 13)
                     cands.forEach { c ->
-                        TxnRow(c, false) { picked ->
+                        TxnRow(c, false, onClick = { picked ->
                             when (what) {
                                 "refund" -> linkRefund(picked, t)
                                 "purchase" -> linkRefund(t, picked)
                                 else -> linkDuplicate(t, picked)
                             }
                             linkFor = null
-                        }
+                        })
                     }
                 }
             }

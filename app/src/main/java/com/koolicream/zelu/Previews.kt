@@ -24,7 +24,7 @@ private val SAMPLES = listOf(
 
 @Preview(name = "Payment rows", widthDp = 360)
 @Composable private fun TxnRowsPreview() {
-    Column(Modifier.background(ZColor.Paper).padding(16.dp)) { SAMPLES.forEach { TxnRow(it, false) {} } }
+    Column(Modifier.background(ZColor.Paper).padding(16.dp)) { SAMPLES.forEach { TxnRow(it, false, onClick = {}) } }
 }
 
 @Preview(name = "Tab row", widthDp = 320)
@@ -42,7 +42,7 @@ private val SAMPLES = listOf(
 @Composable private fun PanelSlicesPreview() {
     Column(Modifier.background(ZColor.Paper).padding(16.dp)) {
         PanelEnd(top = true)
-        SAMPLES.forEach { PanelSlice { TxnRow(it, false) {} } }
+        SAMPLES.forEach { PanelSlice { TxnRow(it, false, onClick = {}) } }
         PanelEnd(top = false)
     }
 }
