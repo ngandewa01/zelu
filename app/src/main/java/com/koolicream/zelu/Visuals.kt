@@ -368,8 +368,14 @@ private fun logoFor(slug: String?): Int? = when (slug) {
 
 @Composable
 fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? = null) {
-    // Safe icons only: no company logos or brand colours (trademarks). Every payment gets its category's icon.
-    val b: Brand? = null
+    payLogoFor(name)?.let { logo ->
+        Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo), contentDescription = null, modifier = Modifier.size(size * 0.66f))
+        }
+        return
+    }
+    BrandLogos.forName(name)?.let { BrandTile(it, size); return }
+    val b = brandFor(name)
     val moneyIn = kind == Kind.INCOME || kind == Kind.REFUND
     // Transfers and person-to-person lending get the banking-style swap icon. Money in gets its category's icon (salary,
     // interest...): the arrows on a card already say which way the money went, so the tile does not repeat them.
