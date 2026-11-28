@@ -237,10 +237,7 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
 3. Account chart: draw one point per day, not only at bank balance SMS. Use the balance estimate so the line is smooth.
 4. Spend, daily calendar: upcoming days (e.g. 29, 30) look left out. Show them as normal date tiles, same size and style, just without spend.
 
-5. Payment icons: replace the generic icons with real merchant logos.
-   - Options: a logo service (Brandfetch or Logo.dev) by merchant domain, with a letter fallback.
-   - Trade-off: a logo service needs internet, which breaks the "no internet" promise and the CI check. Safer option: bundle logos for the top 30 brands inside the app, with a letter fallback for the rest.
-   - Decide before building.
+5. Payment icons (decided: safe icons, no logos): a coloured icon per category (food, travel, bills, shopping, groceries and so on), with the merchant's first letter. No trademarks, works offline, no change to the no-internet promise.
 
 ## On hold
 
