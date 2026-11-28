@@ -958,8 +958,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     val v = daily[d]
                     // The heaviest day stops short of solid, so it never looks like the picked day (that one has a ring).
                     val alpha = if (v <= 0) 0f else (0.15f + (v / max).toFloat() * 0.6f)
-                    val bg = if (alpha == 0f) Color.Transparent else ZColor.Accent.copy(alpha = alpha)
                     val noSpend = v <= 0 && d in noSpendFrom..noSpendTo
+                    // A day with no spend still gets its tile (a light one), so days still to come read as dates, not gaps.
+                    val bg = when {
+                        alpha > 0f -> ZColor.Accent.copy(alpha = alpha)
+                        noSpend -> Color.Transparent
+                        else -> ZColor.Tile
+                    }
                     val ringed = lit != null && d in lit
                     val dashColor = ZColor.Muted.copy(alpha = 0.55f)
                     Box(
