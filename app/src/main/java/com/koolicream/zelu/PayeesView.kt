@@ -1,4 +1,6 @@
 package com.koolicream.zelu
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 
 import androidx.compose.ui.res.stringResource
 

@@ -1,4 +1,7 @@
 package com.koolicream.zelu
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.ui.window.Dialog

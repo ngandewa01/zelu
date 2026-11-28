@@ -233,9 +233,9 @@ fun ZeluApp() {
     val s: AppState = androidx.lifecycle.viewmodel.compose.viewModel(key = if (Demo.on) "zelu-demo" else "zelu")
     // The launchers belong to this screen: the AppState lets go of them when it goes.
     DisposableEffect(s) { onDispose { s.restoreLauncher = null; s.notifLauncher = null; s.storageLauncher = null } }
-    // Google's rating pop-up: only on Home, once the app has been used for a week and opened five times.
-    LaunchedEffect(view, stage) { if (view == Tab.LEDGER && stage == Stage.APP) ReviewPrompt.maybeAsk(context) }
     with(s) {
+        // Google's rating pop-up: only on Home, once the app has been used for a week and opened five times.
+        LaunchedEffect(view, stage) { if (view == Tab.LEDGER && stage == Stage.APP) ReviewPrompt.maybeAsk(context) }
         LaunchedEffect(Unit) { crashAsk = withContext(Dispatchers.IO) { CrashLog.isNew(context) } }
         // From a notification: a bill alert opens Dues; a payment alert opens that payment once it is loaded.
         LaunchedEffect(DeepLink.open) {
