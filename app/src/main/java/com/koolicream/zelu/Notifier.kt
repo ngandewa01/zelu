@@ -129,9 +129,7 @@ object Notifier {
     private fun accentInt(context: Context): Int = try {
         val sp = context.getSharedPreferences("zelu_theme", Context.MODE_PRIVATE)
         val pal = PALETTES[paletteIndex(sp)]
-        val sysDark = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val dark = if (sp.contains("dark")) sp.getBoolean("dark", false) else sysDark
+        val dark = sp.getBoolean("dark", false)
         (if (dark) pal.dark else pal.light).accent.toInt()
     } catch (_: Exception) { 0xFF5C7057.toInt() }
 

@@ -621,6 +621,7 @@ object Parser {
     private val FUND_BUY = Regex("""(?i)\b(?:your\s+)?((?:sip\s+)?(?:instal?ment|purchase|investment|lump\s?sum))\s+of\s+(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)\s+(?:towards|in|for)\s+(.+?)\s+(?:is|has\s+been)\s+(?:processed|successful|received|confirmed|allotted)""")
     private val FUND_HINT = Regex("""(?i)\b(?:folio|units?\s+allotted|mutual\s+fund|nav)\b|\bMF\b""")
 
+    private val FAVOURING = Regex("""(?i)\bby\s+(?:MB|IB|UPI|NEFT|IMPS|RTGS)?\s*\d{6,}\s+Fv\.?\s*([A-Za-z0-9][^,]{0,40}?)\s*(?:,|\bBal\b|$)""")
     private val AT_NAV = Regex("""(?i)\s+at\s+(?:a\s+)?nav\s+(?:of\s+)?(?:rs\.?\s*)?[\d,.]+""")
 
     /** The fund a fund-house confirmation is about ("Invesco India Small Cap Fund"), or null for any other message. */
@@ -632,7 +633,11 @@ object Parser {
         val fund = fundOf(normalize(body))
         val txn = parseSmsCore(body, receivedMs, source, fund) ?: return null
         // The payee of a fund purchase is the fund itself, not words like "NAV" that follow it.
-        return if (fund != null) txn.copy(counterparty = fund) else txn
+        if (fund != null) return txn.copy(counterparty = fund)
+        // Union Bank: "Dr Rs1000.00 on 23-11-26 22:07 by MB 493189447977 Fv.Meta, Bal ...": the payee follows "Fv."
+        // (favouring); the number before it is only the reference.
+        FAVOURING.find(normalize(body))?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { return txn.copy(counterparty = it) }
+        return txn
     }
 
     private fun parseSmsCore(body: String, receivedMs: Long?, source: String, fund: String?): Txn? {

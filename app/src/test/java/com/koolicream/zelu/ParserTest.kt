@@ -359,4 +359,14 @@ class ParserTest {
         assertEquals("SBI Bluechip Fund", buy.counterparty)
         assertEquals(Kind.INVEST, Classifier.classify(buy, emptyList()).kind)
     }
+
+    // Union Bank names the payee after "Fv." (favouring); the long number before it is the reference.
+    @Test
+    fun unionBankFavouringIsThePayee() {
+        val t = Parser.parseSms("Union Bank of India A/c*2166 Dr Rs1000.00 on 23-11-26 22:07 by MB 493189447977 Fv.Meta, Bal Rs69069.71 Not U?Call 18002333/SMS BLOCK 2166 to 8879635472", 1795524420000L, "VM-UNIONB")
+        assertNotNull(t)
+        assertEquals(1000.0, t!!.amount, 0.001)
+        assertEquals(Dir.DEBIT, t.direction)
+        assertEquals("Meta", t.counterparty)
+    }
 }

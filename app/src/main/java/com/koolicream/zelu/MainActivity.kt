@@ -166,6 +166,7 @@ class MainActivity : FragmentActivity() {
         CatNames.uncategorised = getString(R.string.unknown_label)
         super.onCreate(savedInstanceState)
         DeepLink.read(intent)
+        ReviewPrompt.recordOpen(this)
         prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = unlocked()
             // Cancelled or failed for good: stay on the lock screen, whose Unlock button asks again.
@@ -178,9 +179,8 @@ class MainActivity : FragmentActivity() {
         applyRecentsPrivacy()
         securityPrefs().registerOnSharedPreferenceChangeListener(lockPrefListener)
         val sp = getSharedPreferences("zelu_theme", MODE_PRIVATE)
-        val sysDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        ZTheme.dark = if (sp.contains("dark")) sp.getBoolean("dark", false) else sysDark
+        // New installs start light (Aurora, dark off); a choice made in Look always wins.
+        ZTheme.dark = sp.getBoolean("dark", false)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
         IncomeCats.load(this)
@@ -233,6 +233,8 @@ fun ZeluApp() {
     val s: AppState = androidx.lifecycle.viewmodel.compose.viewModel(key = if (Demo.on) "zelu-demo" else "zelu")
     // The launchers belong to this screen: the AppState lets go of them when it goes.
     DisposableEffect(s) { onDispose { s.restoreLauncher = null; s.notifLauncher = null; s.storageLauncher = null } }
+    // Google's rating pop-up: only on Home, once the app has been used for a week and opened five times.
+    LaunchedEffect(view, stage) { if (view == Tab.LEDGER && stage == Stage.APP) ReviewPrompt.maybeAsk(context) }
     with(s) {
         LaunchedEffect(Unit) { crashAsk = withContext(Dispatchers.IO) { CrashLog.isNew(context) } }
         // From a notification: a bill alert opens Dues; a payment alert opens that payment once it is loaded.
