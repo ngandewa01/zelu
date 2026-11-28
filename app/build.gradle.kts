@@ -108,6 +108,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // Installs the libraries' own startup profiles on any install (Play or a shared APK), so screens and scrolling run pre-optimised.
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
+    // Google Play's own rating pop-up (ReviewPrompt.kt). The rating is given inside Play; Zelu gets no data back.
+    implementation("com.google.android.play:review:2.0.2")
     implementation(platform("androidx.compose:compose-bom:2025.01.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
