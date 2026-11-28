@@ -801,4 +801,13 @@
     <string name="stale_balance">Last balance SMS %1$d days ago · %2$s</string>
     <string name="stale_balance_title">Balance is from an older message</string>
     <string name="stale_balance_body">Zelu reads this balance from your bank\'s SMS, and the latest one that carried a balance was on %1$s. Payments since then are already counted in the figure above. A new payment message from the bank will refresh it.</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="passwords_match">Passwords match</string>
+    <string name="pw_strength_weak">Weak</string>
+    <string name="pw_strength_fair">Fair</string>
+    <string name="pw_strength_strong">Strong</string>
+    <string name="pw_rule_length">At least 8 characters</string>
+    <string name="pw_rule_number">A number</string>
+    <string name="pw_rule_symbol">A symbol, like ! or #</string>
 </resources>

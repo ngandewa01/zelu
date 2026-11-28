@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -514,6 +515,16 @@ private val NUDGES = listOf(
     }
 }
 
+@Composable private fun PwRule(ok: Boolean, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(20.dp).clip(CircleShape).background(if (ok) ZColor.Income else ZColor.Tile), contentAlignment = Alignment.Center) {
+            Text(if (ok) "✓" else "·", color = if (ok) Color.White else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = if (ok) ZColor.Ink else ZColor.Muted, fontSize = 14.sp)
+    }
+}
+
 // The last question: a password for the weekly backup. A backup is what lets a new phone, or a new install, get everything
 // back, and it is locked with this password, which Zelu cannot recover. Nothing here can be skipped by accident: it is one
 // field pair and two buttons.
@@ -522,6 +533,12 @@ private val NUDGES = listOf(
     var again by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<Int?>(null) }
     val field = Modifier.fillMaxWidth()
+    var shown by remember { mutableStateOf(false) }
+    val hasNumber = pw.any { it.isDigit() }
+    val hasSymbol = pw.any { !it.isLetterOrDigit() }
+    val longEnough = pw.length >= BackupCrypto.MIN_PASSWORD
+    val score = listOf(longEnough, hasNumber, hasSymbol, pw.length >= 12).count { it }
+    val matches = again.isNotEmpty() && again == pw
     Box(Modifier.size(84.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.Lock, null, tint = ZColor.Accent, modifier = Modifier.size(40.dp))
     }
@@ -529,14 +546,39 @@ private val NUDGES = listOf(
     Text(stringResource(R.string.backup_ask_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
     androidx.compose.material3.OutlinedTextField(value = pw, onValueChange = { pw = it; problem = null }, singleLine = true,
         label = { Text(stringResource(R.string.password)) },
-        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        visualTransformation = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        trailingIcon = {
+            androidx.compose.material3.IconButton(onClick = { shown = !shown }) {
+                Icon(if (shown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    stringResource(if (shown) R.string.hide_password else R.string.show_password), tint = ZColor.Muted)
+            }
+        },
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
         modifier = field)
+    // How strong it is: three bars, and the rules that make it stronger, each ticked as it is met.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val lit = if (pw.isEmpty()) 0 else if (score >= 3) 3 else if (score == 2) 2 else 1
+        val tone = when { score >= 3 -> ZColor.Income; score == 2 -> ZColor.Accent; else -> ZColor.Warn }
+        repeat(3) { i ->
+            Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(if (i < lit) tone else ZColor.Line))
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(if (score >= 3) R.string.pw_strength_strong else if (score == 2) R.string.pw_strength_fair else R.string.pw_strength_weak),
+            color = if (pw.isEmpty()) ZColor.Muted else if (score >= 3) ZColor.Income else if (score == 2) ZColor.Accent else ZColor.Warn,
+            fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PwRule(longEnough, stringResource(R.string.pw_rule_length))
+        PwRule(hasNumber, stringResource(R.string.pw_rule_number))
+        PwRule(hasSymbol, stringResource(R.string.pw_rule_symbol))
+    }
     androidx.compose.material3.OutlinedTextField(value = again, onValueChange = { again = it; problem = null }, singleLine = true,
         label = { Text(stringResource(R.string.type_it_again)) },
         isError = problem != null,
         supportingText = { problem?.let { Text(stringResource(it, BackupCrypto.MIN_PASSWORD)) } },
-        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        visualTransformation = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        trailingIcon = if (!matches) null else ({ Icon(Icons.Rounded.Check, stringResource(R.string.passwords_match), tint = ZColor.Income) }),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
         modifier = field)
     Cta(stringResource(R.string.save_password)) {
