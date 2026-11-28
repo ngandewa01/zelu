@@ -394,7 +394,7 @@ private fun logoFor(slug: String?): Int? = when (slug) {
 fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? = null) {
     payLogoFor(name)?.let { logo ->
         Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo), contentDescription = null, modifier = Modifier.size(size * 0.9f), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         }
         return
     }
