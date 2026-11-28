@@ -250,6 +250,8 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
    - Country Delight (blue and yellow "Live better")
    - Apollo Pharmacy (teal logo)
    - MedPlus (red tile with green plus)
+   - DMart (green tile, white "D Mart")
+   - Jio (blue circle, white "jio"; the red-circle version is also the Jio brand)
 
 ## On hold
 
