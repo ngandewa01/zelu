@@ -261,6 +261,22 @@ private val PAY_LOGOS: List<Pair<Regex, Int>> = listOf(
     "super\\.? ?money" to R.drawable.pay_supermoney, "tata ?neu" to R.drawable.pay_tataneu, "time ?pay" to R.drawable.pay_timepay,
     "whatsapp" to R.drawable.pay_whatsapp, "bajaj ?fin" to R.drawable.pay_bajaj, "aditya birla capital" to R.drawable.pay_abcapital,
     "niyo" to R.drawable.pay_niyo, "omni ?card" to R.drawable.pay_omnicard,
+    // Batch 2 to 4 shop and brand logos. Longer names come before the short ones they contain.
+    "first ?club" to R.drawable.pay_firstclub, "domino" to R.drawable.pay_dominos, "mc ?donald" to R.drawable.pay_mcdonalds,
+    "kfc" to R.drawable.pay_kfc, "pvr" to R.drawable.pay_pvr, "tata ?aia" to R.drawable.pay_tataaia,
+    "hdfc ?ergo" to R.drawable.pay_hdfcergo, "hdfc ?life" to R.drawable.pay_hdfclife, "niva" to R.drawable.pay_niva,
+    "aditya birla health" to R.drawable.pay_abhealth, "max ?fashion" to R.drawable.pay_max, "ajio" to R.drawable.pay_ajio,
+    "centro" to R.drawable.pay_centro, "zudio" to R.drawable.pay_zudio, "bajaj ?electric" to R.drawable.pay_bajajelectricals,
+    "croma" to R.drawable.pay_croma, "vijay ?sales" to R.drawable.pay_vijaysales, "ikea" to R.drawable.pay_ikea,
+    "pantaloons?" to R.drawable.pay_pantaloons, "westside" to R.drawable.pay_westside, "adidas" to R.drawable.pay_adidas,
+    "puma" to R.drawable.pay_puma, "nike" to R.drawable.pay_nike, "sony" to R.drawable.pay_sony, "\\blg\\b" to R.drawable.pay_lg,
+    "samsung" to R.drawable.pay_samsung, "xiaomi|\\bmi\\b" to R.drawable.pay_mi, "one ?plus" to R.drawable.pay_oneplus,
+    "reliance digital" to R.drawable.pay_reliancedigital, "decathlon" to R.drawable.pay_decathlon,
+    "tata ?1 ?mg|1mg" to R.drawable.pay_tata1mg, "jockey" to R.drawable.pay_jockey, "bharat ?gas" to R.drawable.pay_bharatgas,
+    "hp ?gas" to R.drawable.pay_hpgas, "indigo" to R.drawable.pay_indigo, "air ?india" to R.drawable.pay_airindia,
+    "air ?asia" to R.drawable.pay_airasia, "blue ?dart" to R.drawable.pay_bluedart, "dtdc" to R.drawable.pay_dtdc,
+    "\\bdhl\\b" to R.drawable.pay_dhl, "first ?cry" to R.drawable.pay_firstcry, "\\bdell\\b" to R.drawable.pay_dell,
+    "\\bhp\\b" to R.drawable.pay_hp, "amazon" to R.drawable.pay_amazon,
 ).map { (k, v) -> Regex("""\b(?:$k)\b""", RegexOption.IGNORE_CASE) to v }
 
 fun payLogoFor(name: String): Int? = if (name.isBlank()) null else PAY_LOGOS.firstOrNull { it.first.containsMatchIn(name) }?.second
