@@ -134,7 +134,7 @@ import androidx.compose.ui.window.Dialog
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, stringResource(R.string.clear), tint = ZColor.Muted,
                                 modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { q = "" }.padding(6.dp))
                         }),
-                        modifier = Modifier.fillMaxWidth().height(46.dp))
+                        modifier = Modifier.fillMaxWidth())
                     // One-tap narrowing: tap a chip to apply it, tap it again for everything.
                     if (all.size > 1) Row(Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         @Composable fun chip(label: String, active: Boolean, warn: Boolean = false, set: () -> Unit) {

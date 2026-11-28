@@ -86,7 +86,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
     val capLimit = if (fit && paidAll.size > 2) PatternMath.median(paidAll) * 2.5 else Double.MAX_VALUE
     val normalMax = values.filter { it <= capLimit }.maxOrNull() ?: 0.0
     val capped = fit && normalMax > 0 && values.any { it > capLimit }
-    val tagH = if (fit) (if (capped) 16.dp else 6.dp) else 24.dp
+    val tagH = if (fit) (if (capped) 16.dp else 14.dp) else 24.dp
     val lineColor = ZColor.Muted
     val cardTone = ZColor.Card
     // A usual month: the average of the months that have payments, drawn as a thin line through every bar.
@@ -140,8 +140,9 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
                 Box(Modifier.height(tagH), contentAlignment = Alignment.BottomCenter) {
                     if (v > 0 && !fit) Text((if (cut) "▲" else "") + shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = if (on) 12.sp else 10.sp,
                         fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
-                    // In the capped strip a month above the cap says its real amount.
-                    else if (v > 0 && cut) Text(shortAmt(v), color = color, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                    // In the year strip every month shows its amount (small), and a month above the cap its real amount in bold.
+                    else if (v > 0) Text(shortAmt(v), color = if (cut) color else if (on) color else ZColor.Muted, fontSize = 9.sp,
+                        fontWeight = if (cut || on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
                 // The amount eases to a new value (another month's data); the scale above eases on its own as you scroll.
                 val vShown by androidx.compose.animation.core.animateFloatAsState(v.toFloat(), tween(520, easing = FastOutSlowInEasing), label = "bar")
@@ -736,7 +737,6 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                 MutedText(prettyDate(Dates.fmtMs(t0)), 11)
-                                MutedText(if (scrubI == null) shortAmt(lo) + " – " + shortAmt(hi) else stringResource(R.string.balance_drag_hint), 11)
                                 MutedText(prettyDate(Dates.fmtMs(t1)), 11)
                             }
                         }
@@ -778,7 +778,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, stringResource(R.string.clear), tint = ZColor.Muted,
                             modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { q = "" }.padding(6.dp))
                     }),
-                    modifier = Modifier.fillMaxWidth().height(46.dp))
+                    modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(4.dp))
                 if (shown.isEmpty()) MutedText(stringResource(R.string.no_transactions_here), 13)
             }

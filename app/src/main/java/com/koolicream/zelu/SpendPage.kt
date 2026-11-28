@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.sp
                 }
             }
         }
-        Text(money(headline), color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
         if (usual > 0) MutedText(stringResource(R.string.usual_month_is, money(usual)), 13)
         // Against the month's budget: what is left, or by how much it went over.
         if (budget > 0 && headline > 0) {
