@@ -229,3 +229,7 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
 3. One-page Zelu website on koolicream-alt.github.io (name, what it does, screenshots, Play link) + app-ads.txt; add it to Google Search Console and request indexing; set it as the Play listing website.
 4. Link the Play listing from Facebook, Instagram, YouTube descriptions, LinkedIn, Reddit.
 5. Ask friends for Play ratings; keep the Google Ads app campaign running.
+
+## To do: next app changes
+
+1. Month view: show the bars per week (one bar per week of the month), not per day.
