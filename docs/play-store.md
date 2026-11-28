@@ -232,4 +232,10 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
 
 ## To do: next app changes
 
-1. Month view: show the bars per week (one bar per week of the month), not per day.
+1. Spend, month view: when a single month is open, show bars per day (or per week), not the 12-month strip. Right now it shows all months.
+2. Account page: the search bar ("Search payments, salary, UPI…") is too big. Make it smaller.
+3. Account chart: draw one point per day, not only at bank balance SMS. Use the balance estimate so the line is smooth.
+
+## On hold
+
+- AdMob and the Google Ads campaign are on hold. The app ships without ads for now.
