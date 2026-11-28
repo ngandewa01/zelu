@@ -239,6 +239,18 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
 
 5. Payment icons (decided: safe icons, no logos): a coloured icon per category (food, travel, bills, shopping, groceries and so on), with the merchant's first letter. No trademarks, works offline, no change to the no-internet promise.
 
+6. Merchant logos (to add as app images, with a letter fallback when a logo is missing):
+   - Indian Railways (round blue train logo)
+   - Snabbit (pink, "India's Home Experts")
+   - Meta (blue infinity logo)
+   - Google Pay (four-colour wave)
+   - PhonePe (purple "पे")
+   - Blinkit (yellow "blinkit")
+   - Zepto (purple Z)
+   - Country Delight (blue and yellow "Live better")
+   - Apollo Pharmacy (teal logo)
+   - MedPlus (red tile with green plus)
+
 ## On hold
 
 - AdMob and the Google Ads campaign are on hold. The app ships without ads for now.
