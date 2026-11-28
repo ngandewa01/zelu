@@ -79,12 +79,43 @@ import androidx.compose.ui.unit.sp
                 color = if (left >= 0) ZColor.Income else ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(10.dp))
-        MonthChart(months, values, ZColor.Accent, sel, { onPickMonth(months[it]) }, budget, fit = true)
+        WeekBars(inMonth, month, budget)
         // A small legend in one line: each line's look, its name and its amount.
         if (usual > 0 || budget > 0) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (usual > 0) LegendLine(floatArrayOf(3f, 5f), ZColor.Accent, stringResource(R.string.legend_usual, shortAmt(usual)))
             if (budget > 0) LegendLine(floatArrayOf(10f, 6f), ZColor.Muted, stringResource(R.string.legend_budget, shortAmt(budget)))
+        }
+    }
+}
+
+// The month card's chart: spend per week of the chosen month (days 1-7, 8-14, 15-21, 22-28, then the rest). The bar of a
+// week still to come is grey and empty, and the budget line shows where the week's bar would hit it.
+@Composable internal fun WeekBars(monthRows: List<Row>, month: String, budget: Double) {
+    val dim = Dates.daysInMonth(month)
+    val weeks = (1..dim step 7).map { s -> s to minOf(s + 6, dim) }
+    val amounts = weeks.map { (s, e) ->
+        monthRows.filter { it.date.startsWith(month) && it.date.substring(8, 10).toInt() in s..e }
+            .sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0)
+    }
+    val live = month == Dates.todayMonth()
+    val today = Dates.dayOfMonth()
+    val plot = 110.dp
+    val max = maxOf(amounts.maxOrNull() ?: 0.0, budget, 1.0)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        weeks.forEachIndexed { i, (s, e) ->
+            val v = amounts[i]
+            val future = live && s > today
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.height(16.dp), contentAlignment = Alignment.BottomCenter) {
+                    if (v > 0) Text(shortAmt(v), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                }
+                Box(Modifier.fillMaxWidth(0.72f).height(plot * (v / max).toFloat().coerceAtLeast(0f) + if (future) 0.dp else 4.dp)
+                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                    .background(if (future) ZColor.Line else ZColor.Accent))
+                Spacer(Modifier.height(6.dp))
+                Text("$s–$e", color = if (future) ZColor.Muted else ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }

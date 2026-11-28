@@ -127,13 +127,14 @@ import androidx.compose.ui.window.Dialog
                         TopIcon(stringResource(R.string.filters), onClick = { filtering = true }, dot = on, dotLabel = "some are on") { FunnelIcon() }
                     }
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_merchant_hint)) },
+                    OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_merchant_hint), fontSize = 14.sp) },
+                        textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp),
                         leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp)) },
                         trailingIcon = if (q.isEmpty()) null else ({
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, stringResource(R.string.clear), tint = ZColor.Muted,
                                 modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { q = "" }.padding(6.dp))
                         }),
-                        modifier = Modifier.fillMaxWidth())
+                        modifier = Modifier.fillMaxWidth().height(46.dp))
                     // One-tap narrowing: tap a chip to apply it, tap it again for everything.
                     if (all.size > 1) Row(Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         @Composable fun chip(label: String, active: Boolean, warn: Boolean = false, set: () -> Unit) {

@@ -593,6 +593,34 @@ internal fun usualDays(rows: List<Row>): String {
 // One balance reading on the account's line: when, how much, and the payment that moved it (blank for the latest known).
 private class BalPoint(val t: Long, val v: Double, val note: String)
 
+// One point per day from the first bank balance in the range: a day with a balance message takes that balance; the days
+// after it carry the balance forward, moved by that day's payments in and out (the same rule as the balance estimate).
+private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): List<BalPoint> {
+    val inRange = sms.filter { Dates.fmtMs(it.t) >= from }
+    val before = sms.lastOrNull { Dates.fmtMs(it.t) < from }
+    if (inRange.isEmpty() && before == null) return inRange
+    val start = Dates.parse(from).timeInMillis
+    val end = System.currentTimeMillis()
+    val paid = rows.filter { it.kind != Kind.IGNORE && it.kind != Kind.TRANSFER }
+    val out = ArrayList<BalPoint>()
+    var base: BalPoint? = before
+    var carry = 0.0
+    var day = start
+    while (day <= end) {
+        val ds = Dates.fmtMs(day)
+        val msg = inRange.lastOrNull { Dates.fmtMs(it.t) == ds }
+        if (msg != null) { out.add(BalPoint(day, msg.v, msg.note)); base = msg; carry = 0.0 }
+        else if (base != null) {
+            val baseDay = Dates.fmtMs(base.t)
+            val move = paid.filter { it.date > baseDay && it.date <= ds }
+                .sumOf { if (it.direction == Dir.CREDIT) it.paise / 100.0 else -it.paise / 100.0 }
+            out.add(BalPoint(day, base.v + move, ""))
+        }
+        day += 86_400_000L
+    }
+    return out
+}
+
 /** A savings or current account: its balance from the bank's SMS, how that moved (3 months, 6 months or a year; drag along it
  *  to read any point), this month in and out, and its payments by month (All / Out / In / Uncategorised, with a search). */
 @Composable internal fun AccountPage(
@@ -621,7 +649,7 @@ private class BalPoint(val t: Long, val v: Double, val note: String)
     var span by remember { mutableStateOf(0) }   // 0 = 3 months, 1 = 6 months, 2 = a year
     val points = remember(allPoints, span) {
         val from = Dates.shiftMonth(month, -listOf(2, 5, 11)[span]) + "-01"
-        allPoints.filter { Dates.fmtMs(it.t) >= from }
+        dailyBalance(allPoints, mine, from)
     }
     var scrubI by remember(span) { mutableStateOf<Int?>(null) }
     var filter by remember { mutableStateOf(0) }   // 0 all, 1 out, 2 in, 3 uncategorised
@@ -743,13 +771,14 @@ private class BalPoint(val t: Long, val v: Double, val note: String)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_payments_hint)) },
+                OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_payments_hint), fontSize = 14.sp) },
+                    textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 14.sp),
                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp)) },
                     trailingIcon = if (q.isEmpty()) null else ({
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, stringResource(R.string.clear), tint = ZColor.Muted,
                             modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { q = "" }.padding(6.dp))
                     }),
-                    modifier = Modifier.fillMaxWidth())
+                    modifier = Modifier.fillMaxWidth().height(46.dp))
                 Spacer(Modifier.height(4.dp))
                 if (shown.isEmpty()) MutedText(stringResource(R.string.no_transactions_here), 13)
             }
