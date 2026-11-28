@@ -277,6 +277,7 @@ private val PAY_LOGOS: List<Pair<Regex, Int>> = listOf(
     "air ?asia" to R.drawable.pay_airasia, "blue ?dart" to R.drawable.pay_bluedart, "dtdc" to R.drawable.pay_dtdc,
     "\\bdhl\\b" to R.drawable.pay_dhl, "first ?cry" to R.drawable.pay_firstcry, "\\bdell\\b" to R.drawable.pay_dell,
     "\\bhp\\b" to R.drawable.pay_hp, "amazon" to R.drawable.pay_amazon,
+    "home ?essentials|\\bhē\\b" to R.drawable.pay_he,
 ).map { (k, v) -> Regex("""\b(?:$k)\b""", RegexOption.IGNORE_CASE) to v }
 
 fun payLogoFor(name: String): Int? = if (name.isBlank()) null else PAY_LOGOS.firstOrNull { it.first.containsMatchIn(name) }?.second
