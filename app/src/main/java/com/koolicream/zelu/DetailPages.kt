@@ -1,4 +1,7 @@
 package com.koolicream.zelu
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.ui.window.Dialog
@@ -681,7 +684,7 @@ private class BalPoint(val t: Long, val v: Double, val note: String)
                                     val tx = t0 + (x / size.width).coerceIn(0f, 1f) * (t1 - t0)
                                     return points.indices.minByOrNull { Math.abs(points[it].t - tx) } ?: 0
                                 }
-                                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                detectHorizontalDragGestures(
                                     onDragStart = { scrubI = nearest(it.x) },
                                     onHorizontalDrag = { c, _ -> c.consume(); scrubI = nearest(c.position.x) },
                                     onDragEnd = { scrubI = null }, onDragCancel = { scrubI = null },
