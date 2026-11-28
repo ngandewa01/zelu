@@ -75,7 +75,6 @@ import androidx.compose.ui.window.Dialog
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Text(stringResource(R.string.who_you_paid), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        if (payees.isNotEmpty()) MutedText(plural(payees.size, "payee", "payees"), 13)
     }
     if (payees.isEmpty()) { Panel { MutedText(stringResource(R.string.no_payments_in_this_view)) }; return }
 
@@ -217,7 +216,7 @@ import androidx.compose.ui.window.Dialog
             fresh.take(if (newMore) fresh.size else 6).forEach { payeeRow(it, tags = false) }
             if (fresh.size > 6) {
                 Spacer(Modifier.height(8.dp))
-                Row { Chip(if (newMore) stringResource(R.string.show_less) else stringResource(R.string.show_n_more, fresh.size - 6), false) { newMore = !newMore } }
+                MoreButton(if (newMore) stringResource(R.string.show_less) else stringResource(R.string.show_n_more, fresh.size - 6)) { newMore = !newMore }
             }
         }
     }
@@ -261,12 +260,13 @@ import androidx.compose.ui.window.Dialog
             }
         }
         ordered.take(limit).forEach { payeeRow(it) }
-        if (ordered.size > limit || limit > 10) {
+        if (ordered.size > limit) {
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (ordered.size > limit) Chip(stringResource(R.string.show_10_more) + (ordered.size - limit) + " left)", false) { limit += 10 }
-                if (limit > 10) Chip(stringResource(R.string.show_less), false) { limit = 10 }
-            }
+            MoreButton(stringResource(R.string.show_10_more) + (ordered.size - limit) + " left)") { limit += 10 }
+        }
+        if (limit > 10) {
+            Spacer(Modifier.height(8.dp))
+            MoreButton(stringResource(R.string.show_less)) { limit = 10 }
         }
     }
 }
@@ -338,3 +338,11 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
 }
 
 // ---------- Dues & Reminders ----------
+
+// One style for every show more / show less button on this page: a full-width soft bar with the label centred.
+@Composable internal fun MoreButton(label: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).clickable { onClick() }.padding(vertical = 11.dp),
+        contentAlignment = Alignment.Center) {
+        Text(label, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
