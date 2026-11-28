@@ -252,6 +252,14 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
    - MedPlus (red tile with green plus)
    - DMart (green tile, white "D Mart")
    - Jio (blue circle, white "jio"; the red-circle version is also the Jio brand)
+   - Pure O Natural (red "O" with leaf)
+   - My (red "my" tile, probably MyJio/MyFlix-style; confirm which app)
+   - Airtel (red swoosh and "airtel")
+   - Google Play (green, blue, yellow, red triangle)
+   - MakeMyTrip (red "my" in rounded square)
+   - Goibibo (orange "go" circle)
+   - NoBroker (red-pink circle with a % sign)
+   - BookMyShow (red ticket, "BookMyShow" by Bigtree Entertainment)
 
 ## On hold
 
