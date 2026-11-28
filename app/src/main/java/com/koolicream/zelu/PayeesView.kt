@@ -52,6 +52,7 @@ import androidx.compose.ui.window.Dialog
     allRows: List<Row> = emptyList(),
     periodLabel: String = "",   // the picker's range, so Top payees says which window it covers
     onOpenPayee: (String) -> Unit = {},
+    onMerge: (String, String) -> Unit = { _, _ -> },   // (from, into): the first name becomes the second
 ) {
     // Only payments with a name are payees: ones Zelu could not name would otherwise pile up under their category
     // ("Unknown · 136 visits") as if they were one shop.
@@ -70,23 +71,48 @@ import androidx.compose.ui.window.Dialog
     // The month this view is about: the newest payment's month, so a month picked at the top is followed.
     val viewMonth = spend.maxOfOrNull { it.date }?.take(7) ?: Dates.todayMonth()
 
-    Text(stringResource(R.string.who_you_paid), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Text(stringResource(R.string.who_you_paid), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        if (payees.isNotEmpty()) MutedText(plural(payees.size, "payee", "payees"), 13)
+    }
     if (payees.isEmpty()) { Panel { MutedText(stringResource(R.string.no_payments_in_this_view)) }; return }
 
-    @Composable fun payeeRow(p: Analytics.Payee) {
+    // Who you pay month after month, and who is new this month: worked out first, so every row can carry a small tag.
+    val regularsAll = remember(allRows, viewMonth) { PatternMath.regulars(allRows.filter { !it.counterparty.isNullOrBlank() }, viewMonth) }
+    val regularNames = remember(regularsAll) { regularsAll.map { it.name }.toSet() }
+    val firstSeen = remember(allRows) {
+        val m = HashMap<String, String>()
+        allRows.filter { it.kind == Kind.EXPENSE }.forEach { r -> val n = nameOf(r); val cur = m[n]; if (cur == null || r.date < cur) m[n] = r.date }
+        m
+    }
+    val freshAll = payees.filter { firstSeen[it.name]?.startsWith(viewMonth) == true }
+    val freshNames = freshAll.map { it.name }.toSet()
+    val topNames = ranked.take(5).map { it.name }.toSet()
+    val periodTotal = payees.sumOf { it.amount }.coerceAtLeast(1.0)
+
+    @Composable fun payeeRow(p: Analytics.Payee, tags: Boolean = true, share: Boolean = false) {
         val c0 = p.cats.firstOrNull() ?: "Unknown"
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onOpenPayee(p.name) }.padding(vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
             MerchantTile(p.name, c0, 36.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(niceName(p.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(niceName(p.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false))
+                    // "Regular" for someone paid month after month, "First time" for someone first paid this month.
+                    val regular = p.name in regularNames
+                    if (tags && (regular || p.name in freshNames)) Text(stringResource(if (regular) R.string.tag_regular else R.string.tag_first_time),
+                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                        modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(6.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
+                            .padding(horizontal = 6.dp, vertical = 1.dp))
+                }
                 MutedText(plural(p.count, "visit", "visits") + " · " + p.cats.joinToString(", ") { customLabel(it) }, 11)
             }
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(money(p.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                lastDate[p.name]?.let { MutedText(prettyDate(it), 11) }
+                lastDate[p.name]?.let { MutedText(prettyDate(it) + if (share) " · " + Math.round(p.amount / periodTotal * 100) + "%" else "", 11) }
             }
         }
     }
@@ -96,6 +122,11 @@ import androidx.compose.ui.window.Dialog
     OutlinedTextField(
         value = query, onValueChange = { query = it; limit = 10 }, singleLine = true, shape = RoundedCornerShape(22.dp),
         placeholder = { Text(stringResource(R.string.search_payee)) }, modifier = Modifier.fillMaxWidth(),
+        leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp)) },
+        trailingIcon = if (query.isEmpty()) null else ({
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, stringResource(R.string.clear), tint = ZColor.Muted,
+                modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { query = ""; limit = 10 }.padding(6.dp))
+        }),
     )
     val q = query.trim().lowercase()
     if (q.isNotEmpty()) {
@@ -107,10 +138,31 @@ import androidx.compose.ui.window.Dialog
         return
     }
 
-    // Top this month: the five everyday payees that took the most, and the loans as one line.
+    // Two names that look like one payee ("Indian Railways" and "Indian Railways Ticketing"): offer to join them.
+    var dismissedDup by remember { mutableStateOf<String?>(null) }
+    val dup = remember(payees) { likelySamePayee(payees) }
+    if (dup != null && dup.first.name + "|" + dup.second.name != dismissedDup) {
+        // The less-used name becomes the more-used one.
+        val (from, into) = if (dup.first.count > dup.second.count) dup.second to dup.first else dup.first to dup.second
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Tile).padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.dup_payee_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.dup_payee_body, niceName(from.name), niceName(into.name)), color = ZColor.Muted, fontSize = 12.sp, lineHeight = 15.sp)
+            }
+            Text("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { dismissedDup = dup.first.name + "|" + dup.second.name }.padding(10.dp))
+            Text(stringResource(R.string.merge_word), color = ZColor.AccentInk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Accent).clickable { onMerge(from.name, into.name) }.padding(horizontal = 14.dp, vertical = 8.dp))
+            Spacer(Modifier.width(4.dp))
+        }
+    }
+
+    // Top this month: the five everyday payees that took the most (with each one's share), and the loans as one line.
     Panel {
         Eyebrow(stringResource(R.string.top_this_month) + if (periodLabel.isNotBlank()) " · $periodLabel" else "")
-        ranked.take(5).forEach { payeeRow(it) }
+        ranked.take(5).forEach { payeeRow(it, share = true) }
         if (loanPayees.isNotEmpty()) {
             val loanRows = spend.filter { r -> r.category == "EMI" && loanPayees.any { it.name == nameOf(r) } }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onDrill("Loan EMIs", loanRows) }.padding(vertical = 9.dp),
@@ -127,7 +179,7 @@ import androidx.compose.ui.window.Dialog
     }
 
     // Regulars: who you pay month after month (milk, the maid, rent, the phone), and what they usually cost.
-    val regulars = remember(allRows, viewMonth) { PatternMath.regulars(allRows.filter { !it.counterparty.isNullOrBlank() }, viewMonth).take(8) }
+    val regulars = remember(regularsAll) { regularsAll.take(8) }
     // A regular may not be paid in the month shown, so its icon comes from its latest payment, not this month's.
     val lastCat = remember(allRows) { allRows.filter { it.kind == Kind.EXPENSE }.groupBy { nameOf(it) }.mapValues { (_, rs) -> rs.maxByOrNull { it.date }?.category ?: "Unknown" } }
     if (regulars.isNotEmpty()) {
@@ -150,37 +202,44 @@ import androidx.compose.ui.window.Dialog
         }
     }
 
-    // New this month: first payments to someone, so an unfamiliar charge stands out.
-    val firstSeen = remember(allRows) {
-        val m = HashMap<String, String>()
-        allRows.filter { it.kind == Kind.EXPENSE }.forEach { r -> val n = nameOf(r); val cur = m[n]; if (cur == null || r.date < cur) m[n] = r.date }
-        m
-    }
-    val fresh = payees.filter { firstSeen[it.name]?.startsWith(viewMonth) == true }
-    if (fresh.isNotEmpty() && firstSeen.size > fresh.size) {
+    // New this month: first payments to someone, so an unfamiliar charge stands out. Anyone already in Top is not repeated here.
+    val fresh = freshAll.filter { it.name !in topNames }
+    var newMore by remember { mutableStateOf(false) }
+    if (fresh.isNotEmpty() && firstSeen.size > freshAll.size) {
         Spacer(Modifier.height(12.dp))
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.new_in_month, Dates.monthLong(viewMonth))) }
                 Text(fresh.size.toString(), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
-            fresh.take(6).forEach { payeeRow(it) }
+            fresh.take(if (newMore) fresh.size else 6).forEach { payeeRow(it, tags = false) }
+            if (fresh.size > 6) {
+                Spacer(Modifier.height(8.dp))
+                Row { Chip(if (newMore) stringResource(R.string.show_less) else stringResource(R.string.show_n_more, fresh.size - 6), false) { newMore = !newMore } }
+            }
         }
     }
 
-    // Everyone, with one sort menu.
+    // Everyone, with quick filters and one sort menu.
     val sortLabels = mapOf("amount" to stringResource(R.string.amount_2), "count" to stringResource(R.string.most_paid),
         "recent" to stringResource(R.string.recent), "az" to stringResource(R.string.a_to_z))
-    val ordered = when (sort) {
+    val sorted = when (sort) {
         "count" -> payees.sortedByDescending { it.count }
         "recent" -> payees.sortedByDescending { lastDate[it.name] ?: "" }
         "az" -> payees.sortedBy { niceName(it.name).lowercase() }
         else -> payees
     }
+    // The chips come from these payees: regulars, and the three categories that most of them fall in.
+    var chipF by remember { mutableStateOf<String?>(null) }
+    val regularKey = "\u0001regulars"
+    val chipCats = remember(payees) {
+        payees.mapNotNull { it.cats.firstOrNull() }.filter { it != "Unknown" }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(3).map { it.key }
+    }
+    val ordered = sorted.filter { p -> when (chipF) { null -> true; regularKey -> p.name in regularNames; else -> chipF in p.cats } }
     Spacer(Modifier.height(12.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.everyone)) }
+            Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.everyone) + " · " + ordered.size) }
             Box {
                 Text((sortLabels[sort] ?: "") + " ▾", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
@@ -189,6 +248,14 @@ import androidx.compose.ui.window.Dialog
                         androidx.compose.material3.DropdownMenuItem(text = { Text(label) }, onClick = { sort = k; sortOpen = false; limit = 10 })
                     }
                 }
+            }
+        }
+        if (payees.size > 5) {
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(stringResource(R.string.chip_all_plain), chipF == null) { chipF = null; limit = 10 }
+                if (payees.any { it.name in regularNames }) Chip(stringResource(R.string.regulars), chipF == regularKey) { chipF = if (chipF == regularKey) null else regularKey; limit = 10 }
+                chipCats.forEach { c -> Chip(customLabel(c), chipF == c) { chipF = if (chipF == c) null else c; limit = 10 } }
             }
         }
         ordered.take(limit).forEach { payeeRow(it) }
@@ -200,6 +267,20 @@ import androidx.compose.ui.window.Dialog
             }
         }
     }
+}
+
+// Two payees where one name is the whole-word start of the other ("Indian Railways" / "Indian Railways Ticketing") are
+// probably one. Loans are left alone (their numbers tell them apart), and the pair with the most money is offered first.
+private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee, Analytics.Payee>? {
+    fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9 ]"), " ").trim().replace(Regex("\\s+"), " ")
+    var best: Pair<Analytics.Payee, Analytics.Payee>? = null
+    for (a in payees) for (b in payees) {
+        if (a === b || "EMI" in a.cats || "EMI" in b.cats) continue
+        val na = norm(a.name); val nb = norm(b.name)
+        if (na.length < 5 || na == nb || !nb.startsWith("$na ")) continue
+        if (best == null || a.amount + b.amount > best.first.amount + best.second.amount) best = a to b
+    }
+    return best
 }
 
 // ---------- Investments ----------

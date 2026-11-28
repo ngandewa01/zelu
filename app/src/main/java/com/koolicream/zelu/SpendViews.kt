@@ -138,7 +138,9 @@ import androidx.compose.ui.unit.sp
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onEditMonthly() }.padding(horizontal = 6.dp, vertical = 4.dp))
         }
         // The arrow folds the whole list away (just this heading stays) or opens all of it.
-        val shownCats = if (catsAll) cats else emptyList()
+        // Longer lists open on the five biggest, with a button for the rest.
+        var catsMore by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+        val shownCats = if (!catsAll) emptyList() else if (catsMore || cats.size <= 6) cats else cats.take(5)
         shownCats.forEachIndexed { i, (c, v) ->
             Spacer(Modifier.height(if (i == 0) 10.dp else 16.dp))
             // A day picked on the calendar keeps the short list of that day's payments; otherwise a category is a page of its own.
@@ -187,6 +189,12 @@ import androidx.compose.ui.unit.sp
                 // No budget: a quiet bar for its share, never red, so it can't read as a warning.
                 else Meter((v / top).toFloat(), ZColor.Muted.copy(alpha = 0.45f))
             }
+        }
+        if (catsAll && cats.size > 6) {
+            Spacer(Modifier.height(14.dp))
+            Text(if (catsMore) stringResource(R.string.show_top_5) else stringResource(R.string.show_all_categories_n, cats.size), color = ZColor.Accent, fontSize = 13.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { catsMore = !catsMore }.padding(vertical = 10.dp))
         }
     }
 }

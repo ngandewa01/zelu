@@ -66,7 +66,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -94,20 +96,29 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable internal fun TxnRow(t: Row, highlight: Boolean, onClick: (Row) -> Unit) {
+@Composable internal fun TxnRow(t: Row, highlight: Boolean, onClick: (Row) -> Unit, onPickCategory: ((Row) -> Unit)? = null,
+                                  showDate: Boolean = true, lentTag: Boolean = false) {
     // Hold a payment to start picking several (see Picking); while picking, a tap ticks or unticks it.
     val picking = Picking.active
     val on = picking && Picking.has(t)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Card else androidx.compose.ui.graphics.Color.Transparent)
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
         .combinedClickable(onClick = { if (picking) Picking.toggle(t) else onClick(t) }, onLongClick = { Picking.toggle(t) })
         .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (picking) PickBox(on) else MerchantTile(t.counterparty ?: t.category, t.category, kind = t.kind)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Money you are to get back says so.
+            if (lentTag && t.kind == Kind.LENT) Text(stringResource(R.string.to_get_tag), color = ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(6.dp)).background(ZColor.IncomeSoft).padding(horizontal = 6.dp, vertical = 1.dp))
+            }
             val at = TxnTime.label(t)
+            // Under a day heading the date is not repeated: just the time of day.
+            val whenText = if (showDate) prettyDate(t.date) + (if (at.isNotEmpty()) ", $at" else "") else at
+            val lead = if (whenText.isEmpty()) "" else " · "
             // A foreign-currency card spend shows what was actually charged ("USD 25.00").
             val fx = remember(t.raw) { Parser.foreign(t.raw) }
             // A part of a split shows a small mark: people for a split with people, a fork for one split into categories.
@@ -121,7 +132,16 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
                 }
                 val whole = SplitMarks.wholeOf(t)
                 val nt = Notes.of(t)
-                MutedText(prettyDate(t.date) + (if (at.isNotEmpty()) ", $at" else "") + " · " + (if (nt != null) "📝 $nt" else if (t.category == "Bank charges") "⚠️ " + subtitleFor(t) else subtitleFor(t)) +
+                // Where a page offers it, a payment nothing could sort carries a small tappable "Uncategorised ▾" in place of its
+                // category, which opens the category choice right there.
+                val sortable = onPickCategory != null && !picking && t.kind == Kind.EXPENSE && t.category == "Unknown"
+                if (sortable) {
+                    MutedText(whenText + lead, 12)
+                    Text("! " + catName(t.category) + " ▾", color = ZColor.Warn, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.WarnSoft).clickable { onPickCategory?.invoke(t) }
+                            .padding(horizontal = 8.dp, vertical = 2.dp))
+                } else
+                MutedText(whenText + lead + (if (nt != null) "📝 $nt" else if (t.category == "Bank charges") "⚠️ " + subtitleFor(t) else subtitleFor(t)) +
                     (if (whole != null) " · " + stringResource(R.string.yours_amount, money(t.amount)) else "") +
                     (if (fx != null) " · " + Fx.label(fx) else ""), 12)
             }
@@ -279,12 +299,30 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         var openDays by remember { mutableStateOf(false) }
         var howOpen by remember { mutableStateOf(false) }
         var explain by remember { mutableStateOf(false) }
+        // The day a finger is on while dragging along the chart; the number above follows it.
+        var scrubDay by remember { mutableStateOf<Int?>(null) }
+        val dim = if (isMonth) Dates.daysInMonth(f.month) else 31
+        val untilDay = if (liveMonth) Dates.dayOfMonth() else dim
+        val dayWord = if (isMonth) Dates.monthLabel(f.month).take(3) else ""
+        val perDay = remember(list, dim, isMonth) {
+            DoubleArray(dim + 1).also { a -> if (isMonth) list.filter { it.kind == Kind.EXPENSE }.forEach { a[it.date.substring(8, 10).toInt().coerceIn(1, dim)] += it.paise / 100.0 } }
+        }
+        val running = remember(perDay, untilDay) {
+            ArrayList<Double>(untilDay).also { r -> var acc = 0.0; for (d in 1..untilDay) { acc += perDay[d]; r.add(acc) } }
+        }
+        val peaks = remember(perDay, untilDay, list) {
+            spendPeaks(perDay, untilDay) { d ->
+                list.filter { it.kind == Kind.EXPENSE && it.date.substring(8, 10).toInt() == d }.maxByOrNull { it.paise }
+                    ?.let { r -> niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.category) }
+            }
+        }
+        val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: s.spent
         Column(if (hero == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // The label gives way to the chip, which stays on one line.
                 Box(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Eyebrow(stringResource(R.string.spent_label), soft)
+                    Eyebrow(scrubDay?.let { stringResource(R.string.spent_by, "$it $dayWord") } ?: stringResource(R.string.spent_label), soft)
                 }
                 if (prevSpent > 0 && s.spent > 0) {
                     val diff = Math.round((s.spent - prevSpent) / prevSpent * 100).toInt()
@@ -301,23 +339,18 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
                 if (onHero && hasBudget) Box(Modifier.padding(end = 8.dp, bottom = 14.dp).size(10.dp).clip(CircleShape).background(heat))
-                Text(money(s.spent), color = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                Text(money(shownSpent), color = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
             if (isMonth && s.spent > 0) {
-                val dim = Dates.daysInMonth(f.month)
-                val untilDay = if (liveMonth) Dates.dayOfMonth() else dim
-                val perDay = DoubleArray(dim + 1)
-                list.filter { it.kind == Kind.EXPENSE }.forEach { perDay[it.date.substring(8, 10).toInt().coerceIn(1, dim)] += it.paise / 100.0 }
-                val running = ArrayList<Double>(untilDay)
-                var acc = 0.0
-                for (d in 1..untilDay) { acc += perDay[d]; running.add(acc) }
                 val lineColor = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink
                 Spacer(Modifier.height(10.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
                     if (onHero) heroInk else ZColor.Ink, soft, if (onHero) heroInk.copy(alpha = 0.18f) else ZColor.Line,
+                    f.month, liveMonth, peaks, { d -> "$d $dayWord" }, { scrubDay = it },
                     // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
-                    Modifier.clip(RoundedCornerShape(12.dp)).clickable { if (liveMonth && forecast > 0) explain = true else onEditBudget() })
+                    { if (liveMonth && forecast > 0) explain = true else onEditBudget() },
+                    Modifier.clip(RoundedCornerShape(12.dp)))
                 if (explain) {
                     androidx.compose.material3.AlertDialog(onDismissRequest = { explain = false }, containerColor = ZColor.Card,
                         // ⓘ beside the title opens how the numbers are worked out, in a box of its own.
@@ -844,17 +877,38 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     allRows: List<Row>, list: List<Row>, f: Analytics.Filter, month: String, account: String,
     daySel: Int, onDay: (Int) -> Unit, onRowClick: (Row) -> Unit,
     showCal: Boolean = true, showList: Boolean = true, excludeEmi: Boolean = false,
+    budget: Double = 0.0, mark: PatternMark? = null, onClearMark: () -> Unit = {},
 ) {
     val bigIds = Analytics.bigSpendIds(list)
     // The days follow "Exclude EMI" like the rest of the page.
     val daily = Analytics.dailyTotals(if (excludeEmi) allRows.filter { it.category != "EMI" } else allRows, month, account)
+    val dim = Dates.daysInMonth(month)
+    // Days that are over and had no spending (from the day the first payment was recorded, so days before any data are not "no-spend wins").
+    val thisMonth = Dates.todayMonth()
+    val lastPast = if (month == thisMonth) Dates.dayOfMonth() else if (month < thisMonth) dim else 0
+    val firstData = remember(allRows, account) { allRows.filter { account == "All" || it.account == account }.minOfOrNull { it.date } }
+    val firstDay = when { firstData == null -> dim + 1; firstData.take(7) < month -> 1; firstData.take(7) == month -> firstData.substring(8, 10).toInt(); else -> dim + 1 }
+    val lit = mark?.dates?.filter { it.startsWith(month) }?.map { it.substring(8, 10).toInt() }?.toSet()
     if (showCal) Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Eyebrow(stringResource(R.string.daily_spend))
             InfoDot(stringResource(R.string.darker_days_cost_more_tap))
         }
+        // A pattern bar is open above: its days are ringed here, the rest dimmed.
+        if (mark != null) {
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(ZColor.Accent))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.highlighting, mark.label), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.clear) + " ✕", color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onClearMark() }.padding(horizontal = 10.dp, vertical = 6.dp))
+            }
+        }
         Spacer(Modifier.height(8.dp))
-        Calendar(month, daily, daySel, onDay)
+        Calendar(month, daily, daySel, onDay, lit = lit, noSpendFrom = firstDay, noSpendTo = lastPast)
     }
     if (showList && daySel > 0) {
         val dayStr = "%s-%02d".format(month, daySel)
@@ -862,13 +916,24 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val dtot = dayRows.filter { it.kind == Kind.EXPENSE }.rupees()
         Panel {
             Eyebrow(stringResource(R.string.spent, daySel, Dates.monthLong(month), money(dtot)))
-            if (dayRows.isEmpty()) { Spacer(Modifier.height(6.dp)); MutedText(stringResource(R.string.no_transactions_on_this_day)) }
+            // Against an even share of the budget (the budget over the days of the month), for a day that has happened.
+            if (budget > 0 && daySel <= lastPast) {
+                val pace = budget / dim
+                val diff = pace - dtot
+                Spacer(Modifier.height(4.dp))
+                Text((if (diff >= 0) "▼ " else "▲ ") + stringResource(if (diff >= 0) R.string.day_under_pace else R.string.day_over_pace, money(Math.abs(diff)), shortAmt(pace)),
+                    color = if (diff >= 0) ZColor.Income else ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            if (dayRows.isEmpty()) { Spacer(Modifier.height(6.dp)); MutedText(stringResource(if (daySel <= lastPast) R.string.no_spend_day else R.string.no_transactions_on_this_day)) }
             else dayRows.forEach { TxnRow(it, bigIds.contains(it.id), onRowClick) }
         }
     }
 }
 
-@Composable internal fun Calendar(month: String, daily: DoubleArray, daySel: Int, onDay: (Int) -> Unit) {
+// [lit]: days to ring while a pattern bar is open (the rest dimmed). [noSpendFrom]..[noSpendTo]: days that are over and had no
+// spending show a dashed outline and "₹0", so they read differently from days still to come.
+@Composable internal fun Calendar(month: String, daily: DoubleArray, daySel: Int, onDay: (Int) -> Unit,
+                                  lit: Set<Int>? = null, noSpendFrom: Int = Int.MAX_VALUE, noSpendTo: Int = 0) {
     val dim = Dates.daysInMonth(month)
     val max = (daily.maxOrNull() ?: 1.0).coerceAtLeast(1.0)
     val (y, mo) = month.split("-").map { it.toInt() }
@@ -894,10 +959,17 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     // The heaviest day stops short of solid, so it never looks like the picked day (that one has a ring).
                     val alpha = if (v <= 0) 0f else (0.15f + (v / max).toFloat() * 0.6f)
                     val bg = if (alpha == 0f) Color.Transparent else ZColor.Accent.copy(alpha = alpha)
+                    val noSpend = v <= 0 && d in noSpendFrom..noSpendTo
+                    val ringed = lit != null && d in lit
+                    val dashColor = ZColor.Muted.copy(alpha = 0.55f)
                     Box(
-                        Modifier.weight(1f).aspectRatio(0.8f).clip(RoundedCornerShape(9.dp))
+                        Modifier.weight(1f).aspectRatio(0.8f).alpha(if (lit != null && !ringed && daySel != d) 0.35f else 1f).clip(RoundedCornerShape(9.dp))
                             .background(bg)
-                            .border(if (daySel == d) 3.dp else 0.dp, if (daySel == d) ZColor.Ink else Color.Transparent, RoundedCornerShape(9.dp))
+                            .then(if (noSpend) Modifier.drawBehind {
+                                drawRoundRect(dashColor, cornerRadius = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx()),
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))))
+                            } else Modifier)
+                            .border(if (daySel == d) 3.dp else if (ringed) 2.dp else 0.dp, if (daySel == d) ZColor.Ink else if (ringed) ZColor.Accent else Color.Transparent, RoundedCornerShape(9.dp))
                             .padding(if (daySel == d) 2.dp else 0.dp)
                             .clickable { onDay(d) },
                         contentAlignment = Alignment.Center,
@@ -907,6 +979,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("$d", color = ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.Bold else FontWeight.Normal)
                             if (v > 0) Text("₹" + shortAmt(v), color = ink, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
+                            else if (noSpend) Text("₹0", color = ZColor.Income, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
