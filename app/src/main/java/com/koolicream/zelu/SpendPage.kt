@@ -70,21 +70,8 @@ import androidx.compose.ui.unit.sp
                 }
             }
         }
-        if (usual > 0) MutedText(stringResource(R.string.usual_month_is, money(usual)), 13)
-        // Against the month's budget: what is left, or by how much it went over.
-        if (budget > 0 && headline > 0) {
-            val left = budget - headline
-            Text(stringResource(if (left >= 0) R.string.month_under_budget else R.string.month_over_budget, money(Math.abs(left))),
-                color = if (left >= 0) ZColor.Income else ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
         Spacer(Modifier.height(10.dp))
         WeekBars(inMonth, month, budget)
-        // A small legend in one line: each line's look, its name and its amount.
-        if (usual > 0 || budget > 0) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            if (usual > 0) LegendLine(floatArrayOf(3f, 5f), ZColor.Accent, stringResource(R.string.legend_usual, shortAmt(usual)))
-            if (budget > 0) LegendLine(floatArrayOf(10f, 6f), ZColor.Muted, stringResource(R.string.legend_budget, shortAmt(budget)))
-        }
     }
 }
 
