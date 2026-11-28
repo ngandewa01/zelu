@@ -732,10 +732,20 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             pTo = wTo; pFrom = Dates.shiftDays(wTo, -27)
                             pRows = spendRows.filter { it.kind == Kind.EXPENSE && (cat in fixedCats || it.category !in fixedCats) }
                         } else { pFrom = wFrom; pTo = wTo; pRows = flexShown }
-                        PatternsBlock(spendPatterns(pRows, pFrom, pTo), { detailRow = it },
+                        val pats = spendPatterns(pRows, pFrom, pTo)
+                        // Which pattern is open, and which of its bars: the calendar below rings the days that bar's payments fall on.
+                        var pOpen by remember { mutableStateOf<Int?>(null) }
+                        var pPick by remember { mutableStateOf<Int?>(null) }
+                        val mark = pOpen?.let { o -> pats.getOrNull(o)?.let { p ->
+                            val c = (pPick ?: p.top).coerceIn(0, p.labels.lastIndex)
+                            PatternMark(p.short + " · " + p.labels[c], p.rowsFor(c).map { it.date }.toSet())
+                        } }
+                        PatternsBlock(pats, { detailRow = it }, pOpen, pPick, { pOpen = it }, { pPick = it },
                             last4 = if (isMonth) patternsLast4 else null, onLast4 = { patternsLast4 = it })
                         if (isMonth) DailyCalendarBlock(rows, shown, f, month, account, daySel,
-                            { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI")
+                            { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI",
+                            budget = if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0,
+                            mark = mark, onClearMark = { pOpen = null; pPick = null })
                     }
                     Tab.BUCKETS -> {
                         // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.
@@ -750,7 +760,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     Tab.PAYEES -> PayeesView(shown, { title, rows -> drill = title to rows },
                         remember(rows, fixed) { Analytics.fixedSet(rows, Dates.todayMonth(), fixed) }, rows,
                         periodLabel = rangeLabel,
-                        onOpenPayee = { open(Page.Payee(it)) })
+                        onOpenPayee = { open(Page.Payee(it)) }, onMerge = { from, into -> renamePayee(from, into) })
                     Tab.INVEST -> InvestView(rows) { title, r -> drill = title to r }
                     Tab.DUES -> RemindersView(reminders, rows, reminderState, s::markReminder,
                         onMandatesChanged = { scope.launch { reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } } },
@@ -816,7 +826,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onRowClick = { detailRow = it }, onBack = { back() },
                     )
                 }
-                is Page.Account -> AccountPage(p.account, rows, balances[p.account], onBack = { back() }, onRowClick = { detailRow = it })
+                is Page.Account -> AccountPage(p.account, rows, balances[p.account], onBack = { back() }, onRowClick = { detailRow = it },
+                    onRecategorize = { payee, id, kind, cat -> decide(id, kind, cat, payee, true) }, onNewCat = { cb -> newCatCallback = cb })
                 is Page.Income -> {
                     val name = p.name
                     val history = remember(rows, name) { rows.filter { (it.kind == Kind.INCOME || it.id in Analytics.notCounted) && it.direction == Dir.CREDIT && it.counterparty == name } }

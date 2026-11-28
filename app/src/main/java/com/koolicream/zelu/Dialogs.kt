@@ -66,8 +66,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
 // A list of payments (all of them, a search, what needs a category) as a page: Back closes it, and a long list only draws
-// what is on screen.
-@Composable internal fun DrillDialog(title: String, rows: List<Row>, onRowClick: (Row) -> Unit, onDismiss: () -> Unit) {
+// what is on screen. Quick chips narrow it in one tap; the funnel has the rest (type, category, account, sort). Payments sit
+// under their day, with that day's spending, and the day heading stays at the top while you scroll through it.
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable internal fun DrillDialog(
+    title: String, rows: List<Row>, onRowClick: (Row) -> Unit, onDismiss: () -> Unit,
+    onRecategorize: ((String?, String, Kind, String) -> Unit)? = null, onNewCat: ((((String) -> Unit)) -> Unit)? = null,
+) {
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
@@ -75,17 +80,35 @@ import androidx.compose.ui.window.Dialog
             // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
             var kindF by remember { mutableStateOf("all") }
             var catF by remember { mutableStateOf<String?>(null) }
+            var accF by remember { mutableStateOf<String?>(null) }
+            var bigF by remember { mutableStateOf(false) }
+            var uncatF by remember { mutableStateOf(false) }
+            var highFirst by remember { mutableStateOf(false) }
             var q by remember { mutableStateOf("") }
             var filtering by remember { mutableStateOf(false) }
+            var sorting by remember { mutableStateOf<Row?>(null) }
             val all = remember(rows) { SplitMarks.forDisplay(rows).newestFirst() }
             val sorted = all.filter { r ->
                 (kindF == "all" || (kindF == "spent" && r.kind == Kind.EXPENSE) || (kindF == "in" && r.direction == Dir.CREDIT && r.kind != Kind.IGNORE) ||
-                    (kindF == "ignored" && r.kind == Kind.IGNORE)) &&
+                    (kindF == "ignored" && r.kind == Kind.IGNORE) || (kindF == "lent" && r.kind == Kind.LENT)) &&
                     (catF == null || r.category == catF) &&
+                    (accF == null || r.account == accF) &&
+                    (!bigF || r.amount >= 1000.0) &&
+                    (!uncatF || (r.kind == Kind.EXPENSE && r.category == "Unknown")) &&
                     (q.isBlank() || listOf(r.counterparty ?: "", r.category, r.raw, Notes.of(r) ?: "").any { it.contains(q.trim(), ignoreCase = true) })
-            }
-            val on = kindF != "all" || catF != null
+            }.let { l -> if (highFirst) l.sortedByDescending { it.paise } else l }
+            val on = kindF != "all" || catF != null || accF != null || bigF || uncatF || highFirst
             OfferForPicking(sorted)
+            // Quick chips come from this list itself: its busiest categories, what is lent, the big ones, what needs sorting.
+            val topCats = remember(all) {
+                all.filter { it.kind == Kind.EXPENSE && it.category != "Unknown" }.groupingBy { it.category }.eachCount().entries
+                    .sortedByDescending { it.value }.take(4).map { it.key }
+            }
+            val lentSum = remember(all) { all.filter { it.kind == Kind.LENT }.rupees() }
+            val anyBig = remember(all) { all.any { it.amount >= 1000.0 } }
+            val unsortedN = remember(all) { all.count { it.kind == Kind.EXPENSE && it.category == "Unknown" } }
+            fun clearChips() { kindF = "all"; catF = null; bigF = false; uncatF = false }
+            val byDay = if (highFirst) null else sorted.groupBy { it.date }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 item {
@@ -99,31 +122,72 @@ import androidx.compose.ui.window.Dialog
                         TopIcon(stringResource(R.string.filters), onClick = { filtering = true }, dot = on, dotLabel = "some are on") { FunnelIcon() }
                     }
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.pick_search)) },
+                    OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_merchant_hint)) },
+                        leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp)) },
+                        trailingIcon = if (q.isEmpty()) null else ({
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, stringResource(R.string.clear), tint = ZColor.Muted,
+                                modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { q = "" }.padding(6.dp))
+                        }),
                         modifier = Modifier.fillMaxWidth())
+                    // One-tap narrowing: tap a chip to apply it, tap it again for everything.
+                    if (all.size > 1) Row(Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        @Composable fun chip(label: String, active: Boolean, warn: Boolean = false, set: () -> Unit) {
+                            Text(label, color = if (active) ZColor.Paper else if (warn) ZColor.Warn else ZColor.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (active) ZColor.Ink else if (warn) ZColor.WarnSoft else ZColor.Card)
+                                    .clickable { val was = active; clearChips(); if (!was) set() }.padding(horizontal = 13.dp, vertical = 7.dp))
+                        }
+                        val plain = kindF == "all" && catF == null && !bigF && !uncatF
+                        Text(stringResource(R.string.chip_all, all.size), color = if (plain) ZColor.Paper else ZColor.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (plain) ZColor.Ink else ZColor.Card).clickable { clearChips() }.padding(horizontal = 13.dp, vertical = 7.dp))
+                        if (unsortedN > 0) chip(stringResource(R.string.acct_uncategorised, unsortedN), uncatF, warn = true) { uncatF = true }
+                        topCats.forEach { c -> chip(catName(c), catF == c && kindF == "all") { catF = c } }
+                        if (lentSum > 0) chip(stringResource(R.string.chip_lent, "₹" + shortAmt(lentSum)), kindF == "lent") { kindF = "lent" }
+                        if (anyBig) chip(stringResource(R.string.chip_over, "₹1,000"), bigF) { bigF = true }
+                    }
                     // Picking several is only by long-press, so say so once.
                     if (sorted.size > 1) OnceHint("pick_long_press", stringResource(R.string.hint_long_press))
                     Spacer(Modifier.height(8.dp))
                 }
-                items(sorted, key = { it.id }) { TxnRow(it, false, onRowClick) }
+                val sortIt: ((Row) -> Unit)? = if (onRecategorize != null && onNewCat != null) ({ r: Row -> sorting = r }) else null
+                if (byDay == null) {
+                    // By amount, the day headings give way to a plain ranking, each payment with its own date.
+                    items(sorted, key = { it.id }) { TxnRow(it, false, onRowClick, onPickCategory = sortIt, lentTag = true) }
+                } else byDay.forEach { (day, rs) ->
+                    stickyHeader(key = "day$day") {
+                        val spent = rs.filter { it.kind == Kind.EXPENSE }.rupees()
+                        Row(Modifier.fillMaxWidth().background(ZColor.Paper).padding(top = 8.dp, bottom = 4.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { Eyebrow(prettyDate(day)) }
+                            if (spent > 0) MutedText(money(spent), 12)
+                        }
+                    }
+                    items(rs, key = { it.id }) { TxnRow(it, false, onRowClick, onPickCategory = sortIt, showDate = false, lentTag = true) }
+                }
             }
+            sorting?.let { r -> if (onRecategorize != null && onNewCat != null) QuickCategoryDialog(r, onRecategorize, onNewCat) { sorting = null } }
             if (filtering) Dialog(onDismissRequest = { filtering = false }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
                     val cats = remember(all) { all.map { it.category }.distinct().sorted() }
+                    val accts = remember(all) { all.map { it.account }.filter { it.isNotBlank() }.distinct().sorted() }
                     PickList(listOf(
                         stringResource(R.string.filter_type) to listOf(
                             kindPick("all", stringResource(R.string.filter_all), kindF == "all") { kindF = "all" },
                             kindPick("expense", stringResource(R.string.filter_spent), kindF == "spent") { kindF = "spent" },
                             kindPick("income", stringResource(R.string.filter_in), kindF == "in") { kindF = "in" },
+                            kindPick("lent", stringResource(R.string.filter_lent), kindF == "lent") { kindF = "lent" },
                             kindPick("ignore", stringResource(R.string.filter_ignored), kindF == "ignored") { kindF = "ignored" },
                         ),
                         stringResource(R.string.filter_category) to (listOf(kindPick("all", stringResource(R.string.filter_all), catF == null) { catF = null }) +
                             cats.map { c -> catPick(c, catF == c) { catF = c } }),
-                    ))
+                    ) + (if (accts.size > 1) listOf(stringResource(R.string.filter_account) to (listOf(kindPick("all", stringResource(R.string.filter_all), accF == null) { accF = null }) +
+                        accts.map { a -> Pick(androidx.compose.material.icons.Icons.Rounded.AccountBalance, a, ZColor.Accent, accF == a) { accF = a } })) else emptyList()) +
+                        listOf(stringResource(R.string.filter_sort) to listOf(
+                            Pick(androidx.compose.material.icons.Icons.Rounded.CalendarMonth, stringResource(R.string.sort_newest), ZColor.Accent, !highFirst) { highFirst = false },
+                            Pick(androidx.compose.material.icons.Icons.Rounded.AccountBalanceWallet, stringResource(R.string.sort_highest), ZColor.Accent, highFirst) { highFirst = true },
+                        )))
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.clear_all), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { kindF = "all"; catF = null }.padding(12.dp))
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { clearChips(); accF = null; highFirst = false }.padding(12.dp))
                         Spacer(Modifier.width(6.dp))
                         Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { filtering = false }
                             .padding(horizontal = 22.dp, vertical = 10.dp)) {

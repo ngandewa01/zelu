@@ -72,6 +72,12 @@ import androidx.compose.ui.unit.sp
         }
         Text(money(headline), color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
         if (usual > 0) MutedText(stringResource(R.string.usual_month_is, money(usual)), 13)
+        // Against the month's budget: what is left, or by how much it went over.
+        if (budget > 0 && headline > 0) {
+            val left = budget - headline
+            Text(stringResource(if (left >= 0) R.string.month_under_budget else R.string.month_over_budget, money(Math.abs(left))),
+                color = if (left >= 0) ZColor.Income else ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
         Spacer(Modifier.height(10.dp))
         MonthChart(months, values, ZColor.Accent, sel, { onPickMonth(months[it]) }, budget, fit = true)
         // A small legend in one line: each line's look, its name and its amount.
@@ -159,11 +165,13 @@ private val FIXED_CATS = setOf("EMI", "Rent", "Insurance")
 internal class Pattern(val title: String, val short: String, val head: String, val sub: String, val labels: List<String>, val values: List<Double>,
                        val top: Int, val rowsFor: (Int) -> List<Row>)
 
+/** The payments of the pattern bar being looked at ("Weekday · Sat"): the calendar rings the days they fall on. */
+internal data class PatternMark(val label: String, val dates: Set<String>)
+
 // Three small cards in a row; tapping one opens its chart below, and tapping a bar there lists just those payments.
-@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit, last4: Boolean? = null, onLast4: (Boolean) -> Unit = {}) {
+@Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit, open: Int?, pick: Int?, onOpen: (Int?) -> Unit, onPick: (Int?) -> Unit,
+                                         last4: Boolean? = null, onLast4: (Boolean) -> Unit = {}) {
     if (patterns.isEmpty() && last4 == null) return
-    var open by remember { mutableStateOf<Int?>(null) }
-    var pick by remember { mutableStateOf<Int?>(null) }
     Spacer(Modifier.height(16.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.patterns_title)) }
@@ -173,7 +181,7 @@ internal class Pattern(val title: String, val short: String, val head: String, v
                 val on = last4 == v
                 Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) ZColor.Card else ZColor.Tile)
-                        .clickable { if (!on) { onLast4(v); open = null; pick = null } }.padding(horizontal = 9.dp, vertical = 5.dp))
+                        .clickable { if (!on) { onLast4(v); onOpen(null); onPick(null) } }.padding(horizontal = 9.dp, vertical = 5.dp))
             }
         }
     }
@@ -183,7 +191,7 @@ internal class Pattern(val title: String, val short: String, val head: String, v
             val on = open == i
             Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
                 .border(if (on) 1.5.dp else 1.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(18.dp))
-                .clickable { if (on) open = null else { open = i; pick = null } }.padding(10.dp)) {
+                .clickable { if (on) onOpen(null) else { onOpen(i); onPick(null) } }.padding(10.dp)) {
                 Text(p.short.uppercase(), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
@@ -193,7 +201,7 @@ internal class Pattern(val title: String, val short: String, val head: String, v
                 MiniBars(p.values, p.top, 26)
                 // Each bar named underneath (M T W…, or the part of the day), so the little chart reads on its own.
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    p.labels.forEach { l -> Text(l.take(1), color = ZColor.Muted, fontSize = 8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
+                    p.labels.forEachIndexed { li, l -> Text(l.take(1), color = if (li == p.top) ZColor.Accent else ZColor.Muted, fontSize = 8.sp, fontWeight = if (li == p.top) FontWeight.ExtraBold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
                 }
             }
         }
@@ -208,7 +216,7 @@ internal class Pattern(val title: String, val short: String, val head: String, v
         val mx = (p.values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             p.values.forEachIndexed { i, v ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { pick = i }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { onPick(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("₹" + shortAmt(v), color = ZColor.Muted, fontSize = 10.sp, maxLines = 1, softWrap = false)
                     Spacer(Modifier.height(3.dp))
                     Box(Modifier.height(60.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {

@@ -215,7 +215,8 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
         drill?.let { (title, snap) ->
             // The list is taken when it opens; show each payment as it is now, so a change made from it shows at once.
             val byId = rows.associateBy { it.id }
-            DrillDialog(title, snap.map { byId[it.id] ?: it }, onRowClick = { detailRow = it }, onDismiss = { drill = null })
+            DrillDialog(title, snap.map { byId[it.id] ?: it }, onRowClick = { detailRow = it }, onDismiss = { drill = null },
+                onRecategorize = { payee, id, kind, cat -> decide(id, kind, cat, payee, true) }, onNewCat = { cb -> newCatCallback = cb })
         }
 
         if (savingsOpen) SavingsDialog(rows, onDismiss = { savingsOpen = false })

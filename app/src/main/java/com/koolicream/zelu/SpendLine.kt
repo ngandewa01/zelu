@@ -1,43 +1,175 @@
 package com.koolicream.zelu
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+
+/** A day that stood out: [day] of the month, [amount] spent that day, and [text] naming the biggest payment on it. */
+internal class SpendPeak(val day: Int, val amount: Double, val text: String)
+
+/**
+ * Up to three days whose spending was far above a normal day (at least twice the daily average and ₹1,000), each with
+ * the name of its biggest payment. `perDay[d]` is what was spent on day d; [biggest] gives the biggest payment's name.
+ */
+internal fun spendPeaks(perDay: DoubleArray, upTo: Int, biggest: (Int) -> String?): List<SpendPeak> {
+    if (upTo < 5) return emptyList()
+    val avg = (1..upTo).sumOf { perDay[it] } / upTo
+    return (1..upTo).filter { perDay[it] >= 1000.0 && perDay[it] >= 2 * avg }
+        .sortedByDescending { perDay[it] }.take(3).sorted()
+        .map { SpendPeak(it, perDay[it], biggest(it) ?: "") }
+}
+
+// True when the phone's "remove animations" / animator scale is off, so nothing here should move on its own.
+@Composable private fun noMotion(): Boolean {
+    val ctx = LocalContext.current
+    return remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+}
+
+private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
 
 // The month so far as one line: what has been spent each day (solid), where the month is heading (dotted) and the budget
 // (dashed), all on one scale. `spentByDay[d - 1]` is the running total at the end of day d, up to `today`.
+//  - The line draws itself in when the month changes (or the page opens), and glides to its new shape when the data
+//    changes (turning EMI off or on); today's dot pulses while the month is running.
+//  - Dragging a finger along the line shows any day: [onScrub] gets the day (or null on release) for the number above.
+//  - The few days that stood out ([peaks]) have a dot; tapping one names the payment. Any other tap calls [onClick].
 @Composable internal fun SpendLine(
     spentByDay: List<Double>, days: Int, today: Int, expected: Double, budget: Double, color: Color, ink: Color, muted: Color, grid: Color,
+    monthKey: String, live: Boolean, peaks: List<SpendPeak>, dayLabel: (Int) -> String, onScrub: (Int?) -> Unit, onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
     val budgetWord = stringResource(R.string.chart_budget)
+    val underWord = stringResource(R.string.chart_under_pace)
+    val overWord = stringResource(R.string.chart_over_pace)
     val small = TextStyle(color = muted, fontSize = 10.sp)
     val bold = TextStyle(color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    Canvas(modifier.fillMaxWidth().height(130.dp)) {
-        val left = 4.dp.toPx(); val right = 62.dp.toPx(); val top = 14.dp.toPx(); val bottom = 18.dp.toPx()
-        val pw = size.width - left - right
+    val still = noMotion()
+
+    // Drawing in: from nothing to the whole line each time the month changes.
+    val draw = remember(monthKey) { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(monthKey) { if (!still) draw.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+
+    // Gliding: when the numbers change but the month is the same (and the line is as long), the old line eases into the new.
+    var from by remember { mutableStateOf(spentByDay) }
+    var fromExpected by remember { mutableStateOf(expected) }
+    var to by remember { mutableStateOf(spentByDay) }
+    var toExpected by remember { mutableStateOf(expected) }
+    var toKey by remember { mutableStateOf(monthKey) }
+    val glide = remember { Animatable(1f) }
+    LaunchedEffect(spentByDay, expected, monthKey) {
+        if (spentByDay == to && expected == toExpected && monthKey == toKey) return@LaunchedEffect
+        val t = glide.value
+        val sameShape = monthKey == toKey && spentByDay.size == to.size && !still
+        if (sameShape) {
+            from = to.mapIndexed { i, v -> lerp(from.getOrElse(i) { v }, v, t) }
+            fromExpected = lerp(fromExpected, toExpected, t)
+        } else { from = spentByDay; fromExpected = expected }
+        to = spentByDay; toExpected = expected; toKey = monthKey
+        glide.snapTo(0f)
+        glide.animateTo(1f, tween(550, easing = FastOutSlowInEasing))
+    }
+    val g = glide.value
+    val values = if (g >= 1f || from.size != to.size) to else to.mapIndexed { i, v -> lerp(from[i], v, g) }
+    val shownExpected = if (g >= 1f) toExpected else lerp(fromExpected, toExpected, g)
+
+    // Today's dot: a ring that swells and fades, over and over, while the month is running.
+    val pulse by (if (live && !still) rememberInfiniteTransition(label = "beacon").animateFloat(0f, 1f,
+        infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart), label = "beacon") else remember { mutableStateOf(0f) })
+
+    val latestValues = androidx.compose.runtime.rememberUpdatedState(values)
+    val latestExpected = androidx.compose.runtime.rememberUpdatedState(shownExpected)
+    var scrub by remember { mutableStateOf<Int?>(null) }
+    var peakOpen by remember { mutableStateOf<SpendPeak?>(null) }
+    LaunchedEffect(peakOpen) { if (peakOpen != null) { kotlinx.coroutines.delay(3000); peakOpen = null } }
+
+    // Geometry shared by drawing and touch.
+    fun plot(w: Float, density: Float): Triple<Float, Float, Float> {
+        val left = 4 * density; val right = 62 * density
+        return Triple(left, w - left - right, right)
+    }
+
+    Canvas(modifier.fillMaxWidth().height(130.dp)
+        .semantics { role = Role.Button; onClick { onClick(); true } }
+        .pointerInput(days, today, peaks) {
+            // A tap on a stand-out day's dot names the payment; a tap anywhere else does what the card always did.
+            detectTapGestures { p ->
+                val (left, pw, _) = plot(size.width.toFloat(), density)
+                val top = 14.dp.toPx(); val ph = size.height - top - 18.dp.toPx()
+                val vs = latestValues.value; val ex = latestExpected.value
+                val yMax = maxOf(ex, budget, vs.lastOrNull() ?: 0.0, 1.0) * 1.08
+                val hit = peaks.firstOrNull { pk ->
+                    val px = left + pw * (pk.day - 1) / (days - 1).coerceAtLeast(1)
+                    val py = top + ph * (1f - (vs.getOrElse(pk.day - 1) { 0.0 } / yMax).toFloat())
+                    abs(p.x - px) < 18.dp.toPx() && abs(p.y - py) < 18.dp.toPx()
+                }
+                if (hit == null) { peakOpen = null; onClick() }
+                else peakOpen = if (peakOpen === hit) null else hit
+            }
+        }
+        .pointerInput(days, today) {
+            fun dayAt(x: Float): Int {
+                val (left, pw, _) = plot(size.width.toFloat(), density)
+                return (1 + Math.round((x - left) / pw * (days - 1).coerceAtLeast(1))).coerceIn(1, today.coerceAtLeast(1))
+            }
+            detectHorizontalDragGestures(
+                onDragStart = { p -> peakOpen = null; dayAt(p.x).let { scrub = it; onScrub(it) } },
+                onHorizontalDrag = { change, _ -> change.consume(); dayAt(change.position.x).let { if (it != scrub) { scrub = it; onScrub(it) } } },
+                onDragEnd = { scrub = null; onScrub(null) },
+                onDragCancel = { scrub = null; onScrub(null) },
+            )
+        }
+    ) {
+        val (left, pw, _) = plot(size.width, density)
+        val top = 14.dp.toPx(); val bottom = 18.dp.toPx()
         val ph = size.height - top - bottom
-        val end = spentByDay.lastOrNull() ?: 0.0
-        val yMax = maxOf(expected, budget, end, 1.0) * 1.08
+        val end = values.lastOrNull() ?: 0.0
+        val yMax = maxOf(shownExpected, budget, end, 1.0) * 1.08
         fun x(d: Int) = left + pw * (d - 1) / (days - 1).coerceAtLeast(1)
         fun y(v: Double) = top + ph * (1f - (v / yMax).toFloat())
+        val p = draw.value
         // Baseline and a mid line.
         listOf(0.0, yMax / 2.16, yMax / 1.08).forEach { v -> drawLine(grid, Offset(left, y(v)), Offset(left + pw, y(v)), strokeWidth = 1.dp.toPx()) }
         if (budget > 0) {
@@ -52,25 +184,69 @@ import androidx.compose.ui.unit.sp
         }
         // The steady pace from ₹0 on day 1 to the month-end estimate, drawn first so your real spending sits on top:
         // above the dots is ahead of pace, below is behind.
-        if (spentByDay.isNotEmpty() && expected > 0 && today < days) drawLine(color.copy(alpha = 0.7f), Offset(x(1), y(0.0)), Offset(x(days), y(expected)),
+        if (values.isNotEmpty() && shownExpected > 0 && today < days) drawLine(color.copy(alpha = 0.7f), Offset(x(1), y(0.0)), Offset(x(days), y(shownExpected)),
             strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 12f)))
-        if (spentByDay.isNotEmpty()) {
+        if (values.isNotEmpty()) {
             val path = Path()
-            spentByDay.forEachIndexed { i, v -> if (i == 0) path.moveTo(x(1), y(v)) else path.lineTo(x(i + 1), y(v)) }
-            drawPath(path, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            if (expected > 0 && today < days) {
-                drawCircle(color, 3.5.dp.toPx(), Offset(x(days), y(expected)), style = Stroke(2.dp.toPx()))
-                val ye = y(expected)
+            values.forEachIndexed { i, v -> if (i == 0) path.moveTo(x(1), y(v)) else path.lineTo(x(i + 1), y(v)) }
+            // The line (and the soft glow under it) is shown from the left up to the drawing-in position.
+            val reveal = x(1) + (x(values.size) - x(1)) * p + 4.dp.toPx()
+            clipRect(left = 0f, top = 0f, right = if (p >= 1f) size.width else reveal, bottom = size.height) {
+                val area = Path().apply { addPath(path); lineTo(x(values.size), y(0.0)); lineTo(x(1), y(0.0)); close() }
+                drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)), startY = top, endY = y(0.0)))
+                drawPath(path, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            if (shownExpected > 0 && today < days) {
+                drawCircle(color.copy(alpha = p), 3.5.dp.toPx(), Offset(x(days), y(shownExpected)), style = Stroke(2.dp.toPx()))
+                val ye = y(shownExpected)
                 // Beside its dot on the right (the budget label is on the left), kept inside the chart.
                 val labelY = (ye - 7.dp.toPx()).coerceIn(0f, size.height - 26.dp.toPx())
-                drawText(measurer, "≈ " + money(expected), Offset(x(days) + 8.dp.toPx(), labelY),
-                    TextStyle(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold))
+                drawText(measurer, "≈ " + money(shownExpected), Offset(x(days) + 8.dp.toPx(), labelY),
+                    TextStyle(color = color.copy(alpha = p), fontSize = 10.sp, fontWeight = FontWeight.Bold))
             }
-            drawCircle(color, 4.dp.toPx(), Offset(x(today), y(end)))
+            val s = scrub
+            if (s == null) {
+                // Stand-out days: a small dot on the line, with a ring so it reads as tappable.
+                if (p >= 1f) peaks.forEach { pk ->
+                    val c = Offset(x(pk.day), y(values.getOrElse(pk.day - 1) { 0.0 }))
+                    drawCircle(color.copy(alpha = 0.28f), 7.dp.toPx(), c)
+                    drawCircle(color, 3.dp.toPx(), c)
+                }
+                val c = Offset(x(today), y(end))
+                if (live && pulse > 0f) drawCircle(color.copy(alpha = 0.45f * (1f - pulse)), 4.dp.toPx() * (1f + 1.8f * pulse), c)
+                drawCircle(color.copy(alpha = p), 4.dp.toPx(), c)
+                peakOpen?.let { pk ->
+                    val c2 = Offset(x(pk.day), y(values.getOrElse(pk.day - 1) { 0.0 }))
+                    tip(measurer, dayLabel(pk.day) + " · +" + money(pk.amount) + if (pk.text.isNotBlank()) " · " + pk.text else "", c2.x, ink, size.width)
+                }
+            } else {
+                val v = values.getOrElse(s - 1) { end }
+                val c = Offset(x(s), y(v))
+                drawLine(color.copy(alpha = 0.65f), Offset(c.x, top), Offset(c.x, y(0.0)), strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+                drawCircle(color.copy(alpha = 0.3f), 8.dp.toPx(), c)
+                drawCircle(color, 4.5.dp.toPx(), c)
+                // How that day compares with spending the budget evenly over the month.
+                val pace = if (budget > 0) v - budget * s / days else null
+                val tail = when { pace == null -> ""; pace <= 0 -> " · " + String.format(underWord, money(-pace)); else -> " · " + String.format(overWord, money(pace)) }
+                tip(measurer, dayLabel(s) + tail, c.x, ink, size.width)
+            }
         }
         listOf(1, 10, 20, days).distinct().forEach { d ->
             val t = measurer.measure(d.toString(), small)
             drawText(t, topLeft = Offset(x(d) - t.size.width / 2f, size.height - 14.dp.toPx()))
         }
     }
+}
+
+// A small rounded note across the top of the chart, centred on [cx] and kept inside [width].
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.tip(
+    measurer: androidx.compose.ui.text.TextMeasurer, text: String, cx: Float, ink: Color, width: Float,
+) {
+    val t = measurer.measure(text, TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+    val padX = 8.dp.toPx(); val padY = 4.dp.toPx()
+    val w = t.size.width + 2 * padX; val h = t.size.height + 2 * padY
+    val x0 = (cx - w / 2f).coerceIn(0f, (width - w).coerceAtLeast(0f))
+    drawRoundRect(Color(0xE6161430), Offset(x0, 0f), Size(w, h), CornerRadius(10.dp.toPx()))
+    drawText(t, topLeft = Offset(x0 + padX, padY))
 }
