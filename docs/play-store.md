@@ -299,6 +299,16 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
    - Jockey (black swirl and "JOCKEY") [Page Industries]
    - Bharatgas (yellow "Bharatgas" with flame) [Indian Oil Corporation]
    - HP Gas (blue circle with white flame and "HP GAS") [Hindustan Petroleum]
+9. Merchant logos, batch 4 (9 sent; parent company in brackets, to check the company as well):
+   - IndiGo (blue "IndiGo" with dot arc) [InterGlobe Aviation]
+   - Air India (red and yellow tail with "AIR INDIA") [Air India, Tata group]
+   - AirAsia (red circle, white "AirAsia") [AirAsia India, Tata and Capital A JV]
+   - Blue Dart (white circle, blue and green arrow, "BLUE DART") [Blue Dart Express; parent to confirm]
+   - DTDC (navy "DTDC" with red corner, "Express Parcels") [DTDC Express; parent to confirm]
+   - DHL (red "DHL" with stripes) [DHL Group]
+   - FirstCry (orange and multicolour "firstcry.com") [BrainBees Solutions]
+   - Dell (black circle "DELL") [Dell Technologies]
+   - HP (blue circle, white "hp") [HP Inc.]
 
 ## On hold
 
