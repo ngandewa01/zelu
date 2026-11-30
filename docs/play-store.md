@@ -314,6 +314,14 @@ AdMob could not verify Zelu because there is no app-ads.txt at the root of the d
    - Mygate (black interlocking mark on a blue-to-yellow gradient) [Mygate, society management app]
    - ApnaComplex (magenta-to-purple "A" with arcs, "IN" under the icon; use the icon, not the wordmark) [ApnaComplex]
    - Adda (white "A" on blue) [Adda, society and community app; confirm the company name]
+11. Merchant logos, batch 6 (7 new):
+   - Burger King (red, blue and yellow bun ring) [Restaurant Brands Asia]
+   - Taco Bell (purple bell with pink and yellow) [Yum! Brands; India via Devyani]
+   - Subway (green and yellow S arrows, on a green background) [Subway]
+   - Haldiram's (white script on red oval) [Haldiram's]
+   - Wow! Momo (yellow circle, "WOW WOW MOMO") [Wow! Momo Foods]
+   - Starbucks (green siren mark on white) [Starbucks]
+   - cult.fit (white mark and "cult.fit" on black) [cult.fit]
 
 ## On hold
 
