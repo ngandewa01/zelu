@@ -569,7 +569,7 @@ private val NUDGES = listOf(
             fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PwRule(longEnough, stringResource(R.string.pw_rule_length))
+        PwRule(longEnough, stringResource(R.string.pw_rule_length, BackupCrypto.MIN_PASSWORD))
         PwRule(hasNumber, stringResource(R.string.pw_rule_number))
         PwRule(hasSymbol, stringResource(R.string.pw_rule_symbol))
     }

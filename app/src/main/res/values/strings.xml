@@ -807,7 +807,7 @@
     <string name="pw_strength_weak">Weak</string>
     <string name="pw_strength_fair">Fair</string>
     <string name="pw_strength_strong">Strong</string>
-    <string name="pw_rule_length">At least 8 characters</string>
+    <string name="pw_rule_length">At least %1$d characters</string>
     <string name="pw_rule_number">A number</string>
     <string name="pw_rule_symbol">A symbol, like ! or #</string>
     <string name="last_7_days_by_day">Last 7 days, day by day</string>
