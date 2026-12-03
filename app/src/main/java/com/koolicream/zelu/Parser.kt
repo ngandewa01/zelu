@@ -1075,7 +1075,8 @@ object Parser {
         "balance", "debited", "credited", "dispute", "not", "you", "your", "info", "ref", "refund", "dear", "customer", "card", "txn",
         "transaction", "payment", "paid", "sent", "received", "transfer", "thru", "through", "via", "vide", "the", "for", "from", "with",
         "and", "total", "limit", "lmt", "convert", "missed", "know", "more", "emi", "conversion", "mob", "bk", "dont", "share", "pin", "cvv",
-        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "xx", "to", "on", "at", "by", "umrn", "mandate", "alert")
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "xx", "to", "on", "at", "by", "umrn", "mandate", "alert",
+        "wdl", "pos", "atm", "withdrawal", "cash", "maintain", "sufficient", "interest", "int", "cr", "dr", "neft", "imps")
     private val CAP_SEQ = Regex("""\b([A-Z][A-Za-z]{2,}(?: [A-Z][A-Za-z]{2,}){0,3})\b""")
     private val CAMEL = Regex("""\b([a-z]+[A-Z][A-Za-z]+)\b""")
     private val VPA = Regex("""\b([A-Za-z][\w.\-]{2,})@[A-Za-z][\w.\-]*\b""")
@@ -1091,6 +1092,9 @@ object Parser {
             // "HDFC LTD UMRN": drop the filler words at the end and keep the name before them.
             val words = s.split(" ").filter { it.isNotBlank() }.dropLastWhile { it.lowercase().trim(':', '.', ',') in SUG_JUNK }
             if (words.isEmpty() || words.any { it.lowercase() in SUG_JUNK } || BANK.matches(s)) return
+            // A name followed by "BANK" in the message is the bank itself ("-SHANKAR BANK"), and a month-year is a date.
+            if (Regex("""\b${Regex.escape(s)}\s+bank\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) return
+            if (Regex("""^[A-Za-z]{3}-\d{4}$""").matches(s)) return
             s = words.joinToString(" ")
             if (s == s.uppercase() && s.any { it.isLetter() }) s = titleCase(s)
             if (found.none { it.equals(s, ignoreCase = true) } && !s.equals(current?.trim(), ignoreCase = true)) found.add(s)

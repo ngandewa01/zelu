@@ -75,7 +75,8 @@ import kotlinx.coroutines.launch
             Spacer(Modifier.height(18.dp))
             Text(stringResource(R.string.zelu_is_locked), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            MutedText(stringResource(R.string.use_your_phone_s_pin), 13)
+            Text(stringResource(R.string.use_your_phone_s_pin), color = ZColor.Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp))
             Spacer(Modifier.height(22.dp))
             Cta(stringResource(R.string.unlock), onUnlock)
         }
