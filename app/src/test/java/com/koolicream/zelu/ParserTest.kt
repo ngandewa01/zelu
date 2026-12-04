@@ -369,4 +369,10 @@ class ParserTest {
         assertEquals(Dir.DEBIT, t.direction)
         assertEquals("Meta", t.counterparty)
     }
+
+    @Test
+    fun unionBankPlainBalAfterDebitIsRead() {
+        val body = "Union Bank of India A/c*1422 Dr Rs20.00 on 28-11-26 20:05 by MB 162475807286 Fv.SANTO, Bal Rs762.15 Not U?Call 18002333/SMS BLOCK 1422 to 8879635472"
+        assertEquals(762.15, Parser.balanceFromTxn(body)!!, 0.001)
+    }
 }

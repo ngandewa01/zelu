@@ -1,5 +1,8 @@
 New in Zelu:
-- Mutual fund SIPs and purchases from fund houses are now read and shown under Investments
-- Account balance stays current: payments since the bank's last balance SMS are taken off (tap ⓘ to see how)
-- Recent payments show an arrow when there are more
-- Aurora is the default colour for new installs
+- See your last 7 days one bar per day, Monday to Sunday
+- Each month's spending is shown week by week
+- Account balance follows each payment since the bank's last balance message
+- Brand logos on payments: shops, apps, airlines and more
+- Weekly backup password: show or hide it, with a strength check
+- Payees: tidier "show more" buttons
+- Fixes: lock screen text, and balances from Union Bank messages
