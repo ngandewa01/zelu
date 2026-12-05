@@ -680,6 +680,7 @@
     <string name="event_added">Added to %1$s</string>
     <string name="event_removed">Removed from event</string>
     <string name="n_payments_short">%1$d payments</string>
+    <string name="categorise_pill">Categorise ▾</string>
     <string name="event_budget_left">of %1$s budget · %2$s left</string>
     <string name="event_budget_over">of %1$s budget · %2$s over</string>
     <string name="event_budget_hint">Budget in ₹</string>

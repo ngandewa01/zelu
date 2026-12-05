@@ -212,6 +212,9 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
 }
 
 // The month a page opens on: the newest month that has a payment, else the newest month shown.
+// The bank's last balance message, with its year, so an old date is not read as recent.
+private fun staleDate(ms: Long): String = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).apply { timeZone = Dates.IST }.format(java.util.Date(ms))
+
 private fun openMonth(values: List<Double>): Int = values.indexOfLast { it > 0 }.takeIf { it >= 0 } ?: (values.size - 1)
 
 private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.date.take(7) } ?: "", Dates.todayMonth())
@@ -438,7 +441,7 @@ internal fun usualDays(rows: List<Row>): String {
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
-                PageBar(name, span + " · " + stringResource(R.string.n_payments_short, history.size), onBack) {
+                PageBar(name, span + " · " + plural(history.size, "payment", "payments"), onBack) {
                     Text(if (budget > 0) stringResource(R.string.budget_amount, money(budget)) else stringResource(R.string.set_budget_action),
                         color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         modifier = Modifier.clip(RoundedCornerShape(20.dp)).border(1.5.dp, ZColor.Accent, RoundedCornerShape(20.dp))
@@ -535,7 +538,7 @@ internal fun usualDays(rows: List<Row>): String {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                MutedText(stringResource(R.string.n_payments_short, rs.size), 12)
+                MutedText(plural(rs.size, "payment", "payments"), 12)
             }
             Text(money(spent), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text("  ›", color = ZColor.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -668,7 +671,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
-                PageBar(account, if (f == 0 && q.isBlank()) stringResource(R.string.n_payments_short, mine.size)
+                PageBar(account, if (f == 0 && q.isBlank()) plural(mine.size, "payment", "payments")
                     else stringResource(R.string.n_matching, shown.size, money(shown.sumOf { it.amount })), onBack)
                 Spacer(Modifier.height(14.dp))
                 AccountCard(account, balance, moneyOut, Modifier.fillMaxWidth())
@@ -676,8 +679,8 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                 val ageDays = balance?.takeIf { it.second > 0 }?.let { ((System.currentTimeMillis() - it.second) / 86_400_000L).toInt() }
                 if (balance != null && ageDays != null && ageDays >= 14) {
                     Spacer(Modifier.height(8.dp))
-                    Text("●  " + stringResource(R.string.stale_balance, ageDays, prettyDate(Dates.fmtMs(balance.second))), color = ZColor.Warn, fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text("●  " + stringResource(R.string.stale_balance, ageDays, staleDate(balance.second)), color = ZColor.Warn, fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.WarnSoft).clickable { staleInfo = true }.padding(horizontal = 10.dp, vertical = 6.dp))
                 }
                 if (allPoints.size >= 2) {
@@ -843,7 +846,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(name) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            MutedText(stringResource(R.string.n_payments_short, rs.size), 12)
+                            MutedText(plural(rs.size, "payment", "payments"), 12)
                         }
                         Text(money(spent), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }

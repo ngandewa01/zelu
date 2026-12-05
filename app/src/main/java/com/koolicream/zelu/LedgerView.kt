@@ -137,7 +137,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
                 val sortable = onPickCategory != null && !picking && t.kind == Kind.EXPENSE && t.category == "Unknown"
                 if (sortable) {
                     MutedText(whenText + lead, 12)
-                    Text("! " + catName(t.category) + " ▾", color = ZColor.Warn, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                    Text(stringResource(R.string.categorise_pill), color = ZColor.Warn, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.WarnSoft).clickable { onPickCategory?.invoke(t) }
                             .padding(horizontal = 8.dp, vertical = 2.dp))
                 } else

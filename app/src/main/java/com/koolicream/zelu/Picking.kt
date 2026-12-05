@@ -261,7 +261,7 @@ object Picking {
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(name, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        MutedText(stringResource(R.string.n_payments_short, n), 12)
+                        MutedText(plural(n, "payment", "payments"), 12)
                     }
                 }
             }
