@@ -815,9 +815,8 @@
     <string name="pw_rule_symbol">A symbol, like ! or #</string>
     <string name="last_7_days_by_day">Last 7 days, day by day</string>
     <string name="name_ask_title">What should we call you?</string>
-    <string name="name_ask_sub">This helps personalise your experience</string>
+    <string name="name_ask_sub">This helps personalize your experience</string>
     <string name="your_name">Your name</string>
     <string name="name_example">e.g. Indranil</string>
     <string name="skip_label">Skip</string>
-    <string name="name_ask_old_sub">Add your name and Zelu will show it at the top. You can change it later.</string>
 </resources>
