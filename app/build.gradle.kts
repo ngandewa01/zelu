@@ -39,6 +39,11 @@ android {
     }
 
     buildTypes {
+        // A debug build installs next to the Play version: its own name, so the two don't clash.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             // Shrinking drops the unused parts of the libraries (most of the icon set). Zelu's own code is kept
             // whole (see proguard-rules.pro), so nothing in it can be renamed or removed.
