@@ -1,8 +1,7 @@
 New in Zelu:
-- Tell Zelu your name when you first open it, and see it at the top
-- Quick calculator beside the menu for working out amounts
-- See your last 7 days one bar per day, Monday to Sunday
-- Each month's spending is shown week by week
-- Account balance follows each payment since the bank's last balance message
-- Brand logos on payments: shops, apps, airlines and more
-- Fixes: lock screen text, and balances from Union Bank messages
+- Smoother: no more freezes when you switch back, and Payees opens fast for all time
+- Calculator with history and scientific keys, beside the menu
+- A greeting and your name at the top of Home
+- Each month's amount on the year chart
+- More brand logos on your payments
+- Small fixes across Spend and Payees

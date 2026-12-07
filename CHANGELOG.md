@@ -2,6 +2,15 @@
 
 Each release lists what users see. Newest first.
 
+## 2026-12-07 (production, 5ad02bb)
+
+- Fixes: the app no longer freezes or closes when you switch back to it, and Payees opens quickly with "All time".
+- Faster: dates, logos and the account balance chart are worked out once instead of on every redraw.
+- Calculator: the running sum, history you can tap to reuse, and scientific keys that open from a button.
+- Home: the greeting sits above your name, and a long name no longer runs under the buttons.
+- Spend: the 12-month chart shows each month's amount; the date range says "Last 7 days".
+- Logos: a new Google Play logo, plus Mygate, ApnaComplex, Adda, Burger King, Taco Bell, Subway, Haldiram's, Wow! Momo, Starbucks and cult.fit.
+
 ## 2026-12-07 (internal)
 
 - Setup: the first launch asks for your name (you can skip it). The home top bar shows your name instead of Zelu.
