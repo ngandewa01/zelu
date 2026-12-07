@@ -819,4 +819,5 @@
     <string name="your_name">Your name</string>
     <string name="name_example">e.g. Indranil</string>
     <string name="skip_label">Skip</string>
+    <string name="name_ask_old_sub">Add your name and Zelu will show it at the top. You can change it later.</string>
 </resources>

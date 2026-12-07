@@ -543,10 +543,11 @@ private val NUDGES = listOf(
         modifier = Modifier.fillMaxWidth())
     Cta(stringResource(R.string.continue_label)) {
         Profile.save(context, name)
+        Profile.markAsked(context)
         onNext()
     }
     Text(stringResource(R.string.skip_label), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { Profile.markAsked(context); onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
 }
 
 // The last question: a password for the weekly backup. A backup is what lets a new phone, or a new install, get everything

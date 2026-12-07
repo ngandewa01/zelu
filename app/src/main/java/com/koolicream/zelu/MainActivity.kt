@@ -393,6 +393,7 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         HomeScreen(s, v, accountBook)
         MonthlyBudgetDialog(s)
         MenuDialog(s, v)
+        NamePromptDialog(stage == Stage.APP)
         CardLimitDialog(s)
         SendersDialog(s)
         CategoriesDialog(s)
