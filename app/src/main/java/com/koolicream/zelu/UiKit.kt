@@ -254,34 +254,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     }
 }
 
-// The calculator icon, drawn from the line icon the owner chose: a rounded body, a display, four operator keys and a tall
-// equals key. It takes the theme ink, the same colour as the menu icon, so it follows light and dark themes.
+// The calculator icon: the standard rounded calculator, in the theme ink, the same style as the app's other icons.
 @Composable internal fun CalcIcon() {
-    androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
-        val k = size.width / 600f
-        val ink = ZColor.Ink
-        val round = androidx.compose.ui.graphics.StrokeCap.Round
-        val join = androidx.compose.ui.graphics.StrokeJoin.Round
-        val line = androidx.compose.ui.graphics.drawscope.Stroke(width = 14f * k, cap = round, join = join)
-        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * k, y * k)
-        fun box(x: Float, y: Float, w: Float, h: Float, r: Float) = drawRoundRect(color = ink, topLeft = o(x, y),
-            size = androidx.compose.ui.geometry.Size(w * k, h * k), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * k), style = line)
-        fun seg(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(color = ink, start = o(x1, y1), end = o(x2, y2), strokeWidth = 14f * k, cap = round)
-        box(138f, 104f, 336f, 404f, 30f)   // body
-        box(166f, 146f, 278f, 104f, 14f)   // display
-        box(166f, 288f, 80f, 80f, 14f)     // +
-        box(266f, 288f, 80f, 80f, 14f)     // -
-        box(166f, 386f, 80f, 80f, 14f)     // ×
-        box(266f, 386f, 80f, 80f, 14f)     // ÷
-        box(366f, 288f, 80f, 178f, 22f)    // =
-        seg(186f, 328f, 224f, 328f); seg(205f, 309f, 205f, 347f)   // +
-        seg(286f, 328f, 324f, 328f)                                  // -
-        seg(188f, 408f, 224f, 444f); seg(224f, 408f, 188f, 444f)   // ×
-        seg(286f, 426f, 324f, 426f)                                  // ÷ bar
-        drawCircle(color = ink, radius = 5f * k, center = o(305f, 411f))
-        drawCircle(color = ink, radius = 5f * k, center = o(305f, 441f))
-        seg(386f, 358f, 426f, 358f); seg(386f, 388f, 426f, 388f)   // =
-    }
+    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Calculate, null, tint = ZColor.Ink, modifier = Modifier.size(22.dp))
 }
 
 @Composable internal fun MenuIcon() {
