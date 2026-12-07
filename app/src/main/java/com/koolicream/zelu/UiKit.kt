@@ -241,13 +241,19 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     }
 }
 
-// A small calculator: a box with a grid of keys, drawn in the same ink as the menu icon.
+// The calculator icon: a rounded body, a display line, and a 3 by 2 grid of keys. Same drawing as the home mock.
 @Composable internal fun CalcIcon() {
-    Column(Modifier.size(18.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        repeat(3) { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(2) { Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(ZColor.Ink)) }
-            }
+    androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+        val k = size.width / 24f
+        val ink = ZColor.Ink
+        val round = androidx.compose.ui.graphics.StrokeCap.Round
+        drawRoundRect(color = ink, topLeft = androidx.compose.ui.geometry.Offset(5f * k, 3f * k),
+            size = androidx.compose.ui.geometry.Size(14f * k, 18f * k), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * k),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * k))
+        drawLine(color = ink, start = androidx.compose.ui.geometry.Offset(8f * k, 7f * k), end = androidx.compose.ui.geometry.Offset(16f * k, 7f * k),
+            strokeWidth = 2f * k, cap = round)
+        listOf(8.5f to 12f, 12f to 12f, 15.5f to 12f, 8.5f to 16f, 12f to 16f, 15.5f to 16f).forEach { (x, y) ->
+            drawCircle(color = ink, radius = 0.9f * k, center = androidx.compose.ui.geometry.Offset(x * k, y * k))
         }
     }
 }
