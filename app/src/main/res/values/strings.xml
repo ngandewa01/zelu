@@ -838,4 +838,5 @@
         <item>Hey, %1$s!</item>
         <item>Namaste, %1$s</item>
     </string-array>
+    <string name="history">History</string>
 </resources>
