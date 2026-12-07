@@ -538,10 +538,21 @@ private val NUDGES = listOf(
     }
     Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Text(stringResource(R.string.name_ask_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
-    androidx.compose.material3.OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true,
-        label = { Text(stringResource(R.string.your_name)) },
-        placeholder = { Text(stringResource(R.string.name_example)) },
-        modifier = Modifier.fillMaxWidth())
+    // An underlined field, the same as the name prompt for people who already use Zelu.
+    Column(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.your_name), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        androidx.compose.foundation.text.BasicTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Medium),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent),
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp),
+            decorationBox = { inner ->
+                Box(Modifier.fillMaxWidth()) {
+                    if (name.isEmpty()) Text(stringResource(R.string.name_example), color = ZColor.Muted, fontSize = 22.sp)
+                    inner()
+                }
+            })
+        Box(Modifier.fillMaxWidth().height(2.dp).background(ZColor.Accent))
+    }
     Cta(stringResource(R.string.continue_label)) {
         Profile.save(context, name)
         Profile.markAsked(context)
