@@ -177,7 +177,6 @@ import androidx.compose.ui.unit.sp
         Spacer(Modifier.height(10.dp))
         val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
         val plot = 112.dp; val tagH = 18.dp; val labelH = 22.dp
-        val showAmt = keys.size <= 6
         val color = ZColor.Accent
         Row(Modifier.fillMaxWidth().height(tagH + plot + 4.dp + labelH).drawBehind {
             if (avg > 0) {
@@ -191,7 +190,8 @@ import androidx.compose.ui.unit.sp
                 Column(Modifier.weight(1f).fillMaxHeight().clickable { if (byYear) onPickYear(k) else onPickMonth(k) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                     Box(Modifier.height(tagH), contentAlignment = Alignment.BottomCenter) {
-                        if (showAmt && v > 0) Text(shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = 10.sp,
+                        // Every bar shows its amount; with 12 bars the text is smaller so it fits.
+                        if (v > 0) Text(shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = if (keys.size > 6) 9.sp else 10.sp,
                             fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                     val h = if (v > 0) (plot * (v / max).toFloat()).coerceAtLeast(6.dp) else 5.dp

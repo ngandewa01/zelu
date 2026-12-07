@@ -19,7 +19,7 @@ fun moneyPaise(n: Double): String {
 }
 
 internal val RANGE_OPTS = listOf(
-    "week" to "This week", "month" to "By month", "3m" to "Last 3 months",
+    "week" to "Last 7 days", "month" to "By month", "3m" to "Last 3 months",
     "6m" to "Last 6 months", "year" to "This year", "all" to "All time", "custom" to "Custom dates",
 )
 internal val TYPE_OPTS = listOf(
