@@ -819,4 +819,23 @@
     <string name="your_name">Your name</string>
     <string name="name_example">e.g. Indranil</string>
     <string name="skip_label">Skip</string>
+    <string-array name="greet_morning">
+        <item>Good morning, %1$s</item>
+        <item>Morning, %1$s</item>
+        <item>Rise and shine, %1$s</item>
+    </string-array>
+    <string-array name="greet_afternoon">
+        <item>Good afternoon, %1$s</item>
+        <item>Afternoon, %1$s</item>
+    </string-array>
+    <string-array name="greet_evening">
+        <item>Good evening, %1$s</item>
+        <item>Evening, %1$s</item>
+    </string-array>
+    <string-array name="greet_any">
+        <item>Hi, %1$s</item>
+        <item>Hello, %1$s</item>
+        <item>Hey, %1$s!</item>
+        <item>Namaste, %1$s</item>
+    </string-array>
 </resources>
