@@ -127,7 +127,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
 
     // Geometry shared by drawing and touch.
     fun plot(w: Float, density: Float): Triple<Float, Float, Float> {
-        val left = 4 * density; val right = 62 * density
+        val left = 4 * density; val right = 40 * density
         return Triple(left, w - left - right, right)
     }
 
