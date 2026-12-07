@@ -123,23 +123,32 @@ import androidx.compose.ui.semantics.semantics
     }
 }
 
-// A greeting for the home top bar: a random one from the list for the time of day, chosen when the screen opens.
-@Composable internal fun greetingFor(name: String): String {
+// The greeting for the home top bar: a random line for the time of day, chosen when the screen opens.
+@Composable internal fun greetingPick(): String {
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     val pool = when {
         hour < 12 -> stringArrayResource(R.array.greet_morning) + stringArrayResource(R.array.greet_any)
         hour < 17 -> stringArrayResource(R.array.greet_afternoon) + stringArrayResource(R.array.greet_any)
         else -> stringArrayResource(R.array.greet_evening) + stringArrayResource(R.array.greet_any)
     }
-    val pick = remember { pool.random() }
-    return String.format(pick, name)
+    return remember { pool.random() }
 }
 
 @Composable internal fun BrandBar(name: String = "") {
     Row(verticalAlignment = Alignment.CenterVertically) {
         LogoMark(30f)
         Spacer(Modifier.width(9.dp))
-        if (name.isNotBlank()) Text(greetingFor(name), color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 23.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) else Row {
+        if (name.isNotBlank()) {
+            // The greeting word stays small on top; the name is large below it and trims with "…" so it never runs under the icons.
+            val template = greetingPick()
+            val word = template.replace("%1\$s", "").replace("!", "").trim().trimEnd(',').trim()
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(word, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(name, color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        } else Row {
             Text(stringResource(R.string.ze), color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 23.sp)
             Text(stringResource(R.string.lu), color = ZColor.Accent, fontWeight = FontWeight.Bold, fontSize = 23.sp)
         }
