@@ -5,6 +5,7 @@
     <string name="allow_storage_access_to_save">Allow storage access to save to Downloads/Zelu</string>
     <string name="filters">Filters</string>
     <string name="menu">Menu</string>
+    <string name="calculator">Calculator</string>
     <string name="review">Review</string>
     <string name="zelu_can_t_read_your">Zelu can\'t read your messages</string>
     <string name="android_may_have_switched_off">Android may have switched off SMS permission for an app you open rarely. Tap, then Permissions › SMS › Allow.</string>

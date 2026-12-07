@@ -455,14 +455,17 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 110.dp),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
+                var calcOpen by remember { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     BrandBar()
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         // Filters live on the lists themselves (All transactions), so Home always shows everything.
+                        TopIcon(stringResource(R.string.calculator), onClick = { calcOpen = true }) { CalcIcon() }
                         TopIcon(stringResource(R.string.menu), onClick = { menuOpen = true }, dot = missedCount > missedSeen, dotLabel = "new messages to check") { MenuIcon() }
                     }
                 }
+                if (calcOpen) CalculatorDialog { calcOpen = false }
                 Spacer(Modifier.height(14.dp))
 
                 // A new account showed up in your messages after you set things up.

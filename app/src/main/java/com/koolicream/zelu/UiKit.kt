@@ -241,6 +241,17 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     }
 }
 
+// A small calculator: a box with a grid of keys, drawn in the same ink as the menu icon.
+@Composable internal fun CalcIcon() {
+    Column(Modifier.size(18.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        repeat(3) { r ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(2) { Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(ZColor.Ink)) }
+            }
+        }
+    }
+}
+
 @Composable internal fun MenuIcon() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(3) { Box(Modifier.width(16.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(ZColor.Ink)) }
