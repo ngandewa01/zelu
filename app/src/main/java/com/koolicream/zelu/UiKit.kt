@@ -27,6 +27,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -345,7 +346,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
             val on = view == t.key
             val tint = if (on) ZColor.Accent else ZColor.Muted
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onPick(t.key) }.testTag("nav-" + t.key.key).padding(vertical = 2.dp),
+                // No press rectangle: the selected circle and its label already show which tab is open.
+                Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onPick(t.key) }
+                    .testTag("nav-" + t.key.key).padding(vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(32.dp).clip(CircleShape)

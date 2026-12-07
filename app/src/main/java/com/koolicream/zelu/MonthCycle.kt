@@ -34,10 +34,11 @@ object MonthCycle {
         val s = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         rule = Rule(s.getBoolean("payday", false), s.getBoolean("fixed", false), s.getInt("day", 25).coerceIn(1, 31),
             s.getBoolean("fromEnd", true), s.getInt("n", 1).coerceIn(1, 10), s.getBoolean("sat", false))
-        cache.clear()
+        cache.clear(); startDay.clear()
     }
 
     fun save(c: Context, r: Rule) {
+        startDay.clear()
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("payday", r.payday).putBoolean("fixed", r.fixed).putInt("day", r.day)
             .putBoolean("fromEnd", r.fromEnd).putInt("n", r.n).putBoolean("sat", r.sat).apply()
@@ -96,9 +97,25 @@ object MonthCycle {
     fun range(month: String) = rangeFor(rule, month)
     fun monthOf(date: String) = monthOfFor(rule, date)
     fun todayMonth(): String = monthOf(Dates.today())
-    fun length(month: String): Int = range(month).let { Dates.daysBetween(it.first, it.second) + 1 }
-    // Day 1 is the month's first day, whatever its date.
-    fun dayIndex(month: String, date: String): Int = Dates.daysBetween(range(month).first, date) + 1
+    fun length(month: String): Int = if (!rule.payday) Dates.daysInMonth(month) else range(month).let { (epochDay(it.second) - epochDay(it.first)).toInt() + 1 }
+    // Day 1 is the month's first day, whatever its date. Called once per payment when charts and lists are drawn, so it
+    // only does integer arithmetic: the start of each month is worked out once and kept.
+    private val startDay = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun epochDay(d: String): Long {
+        val y = d.substring(0, 4).toInt(); val m = d.substring(5, 7).toInt(); val dd = d.substring(8, 10).toInt()
+        val yy = if (m <= 2) y - 1 else y
+        val era = (if (yy >= 0) yy else yy - 399) / 400
+        val yoe = yy - era * 400
+        val doy = (153 * (if (m > 2) m - 3 else m + 9) + 2) / 5 + dd - 1
+        val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era.toLong() * 146097 + doe - 719468
+    }
+    fun dayIndex(month: String, date: String): Int {
+        if (!rule.payday) return date.substring(8, 10).toInt()
+        val key = "$rule|$month"
+        val start = startDay.getOrPut(key) { epochDay(range(month).first) }
+        return (epochDay(date) - start + 1).toInt()
+    }
     fun dateAt(month: String, d: Int): String = Dates.shiftDays(range(month).first, d - 1)
 
     private fun ordinal(n: Int): String {
