@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -88,7 +89,7 @@ import kotlinx.coroutines.launch
     onBack: () -> Unit, onNext: () -> Unit, onAllow: (sms: Boolean, notif: Boolean) -> Unit, onRestore: () -> Unit = {}, onDemo: () -> Unit = {}, onSavePassword: (String) -> Unit = {},
     smsGiven: Boolean = false, notifGiven: Boolean = false,
 ) {
-    val step = when (stage) { Stage.PRIVACY -> 0; Stage.PERM -> 1; Stage.NOTIF -> 2; Stage.BACKUP -> 3; else -> -1 }
+    val step = when (stage) { Stage.PRIVACY -> 0; Stage.NAME -> 1; Stage.PERM -> 2; Stage.NOTIF -> 3; Stage.BACKUP -> 4; else -> -1 }
     Box(Modifier.fillMaxSize().background(ZColor.Paper).padding(28.dp)) {
         if (step >= 0) Row(Modifier.align(Alignment.TopCenter).padding(top = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable(enabled = step > 0) { onBack() }
@@ -96,7 +97,7 @@ import kotlinx.coroutines.launch
                 if (step > 0) Text("‹", color = ZColor.Ink, fontSize = 24.sp, modifier = Unspoken)
             }
             Spacer(Modifier.width(10.dp))
-            (0..3).forEach { i ->
+            (0..4).forEach { i ->
                 Box(Modifier.weight(1f).padding(horizontal = 3.dp).height(4.dp).clip(RoundedCornerShape(2.dp))
                     .background(if (i <= step) ZColor.Ink else ZColor.Line))
             }
@@ -167,6 +168,7 @@ import kotlinx.coroutines.launch
                     if (denied) Text(stringResource(R.string.sms_is_needed_to_read),
                         color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
+                Stage.NAME -> NameAsk(onNext)
                 Stage.BACKUP -> BackupAsk(onSavePassword, onNext)
                 Stage.NOTIF -> {
                     // The same again: the nudges drop in the way they really will, then you say yes or not now.
@@ -524,6 +526,27 @@ private val NUDGES = listOf(
         Spacer(Modifier.width(10.dp))
         Text(text, color = if (ok) ZColor.Ink else ZColor.Muted, fontSize = 14.sp)
     }
+}
+
+// The first question after the privacy notice: what to call the person. Skipping keeps the Zelu name on the home screen.
+@Composable private fun NameAsk(onNext: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var name by remember { mutableStateOf(Profile.name(context)) }
+    Box(Modifier.size(84.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+        Icon(Icons.Rounded.Person, null, tint = ZColor.Accent, modifier = Modifier.size(40.dp))
+    }
+    Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.name_ask_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+    androidx.compose.material3.OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+        label = { Text(stringResource(R.string.your_name)) },
+        placeholder = { Text(stringResource(R.string.name_example)) },
+        modifier = Modifier.fillMaxWidth())
+    Cta(stringResource(R.string.continue_label)) {
+        Profile.save(context, name)
+        onNext()
+    }
+    Text(stringResource(R.string.skip_label), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
 }
 
 // The last question: a password for the weekly backup. A backup is what lets a new phone, or a new install, get everything

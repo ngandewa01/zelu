@@ -365,10 +365,10 @@ fun ZeluApp() {
             stage != Stage.APP -> {
                 OnboardFlow(stage, permDenied, scanDone, scanTotal,
                     smsGiven = onbSms, notifGiven = onbNotif,
-                    onBack = { stage = when (stage) { Stage.BACKUP -> Stage.NOTIF; Stage.NOTIF -> Stage.PERM; else -> Stage.PRIVACY } },
+                    onBack = { stage = when (stage) { Stage.BACKUP -> Stage.NOTIF; Stage.NOTIF -> Stage.PERM; Stage.PERM -> Stage.NAME; else -> Stage.PRIVACY } },
                     onRestore = { restoreLauncher?.launch(arrayOf("*/*")) },
                     onDemo = { Demo.set(context, true) },
-                    onNext = { stage = when (stage) { Stage.WELCOME -> Stage.PRIVACY; Stage.PRIVACY -> Stage.PERM; Stage.PERM -> Stage.NOTIF; Stage.NOTIF -> Stage.BACKUP; Stage.BACKUP -> Stage.SCAN; else -> stage } },
+                    onNext = { stage = when (stage) { Stage.WELCOME -> Stage.PRIVACY; Stage.PRIVACY -> Stage.NAME; Stage.NAME -> Stage.PERM; Stage.PERM -> Stage.NOTIF; Stage.NOTIF -> Stage.BACKUP; Stage.BACKUP -> Stage.SCAN; else -> stage } },
                     onSavePassword = { pw -> Backup.setPassword(context, pw); stage = Stage.SCAN },
                     onAllow = { sms, notif ->
                         val perms = mutableListOf<String>()
@@ -458,7 +458,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 var calcOpen by remember { mutableStateOf(false) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    BrandBar()
+                    BrandBar(Profile.name(screen))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         // Filters live on the lists themselves (All transactions), so Home always shows everything.
                         TopIcon(stringResource(R.string.calculator), onClick = { calcOpen = true }) { CalcIcon() }

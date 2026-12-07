@@ -122,11 +122,11 @@ import androidx.compose.ui.semantics.semantics
     }
 }
 
-@Composable internal fun BrandBar() {
+@Composable internal fun BrandBar(name: String = "") {
     Row(verticalAlignment = Alignment.CenterVertically) {
         LogoMark(30f)
         Spacer(Modifier.width(9.dp))
-        Row {
+        if (name.isNotBlank()) Text(name, color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 23.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) else Row {
             Text(stringResource(R.string.ze), color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 23.sp)
             Text(stringResource(R.string.lu), color = ZColor.Accent, fontWeight = FontWeight.Bold, fontSize = 23.sp)
         }
