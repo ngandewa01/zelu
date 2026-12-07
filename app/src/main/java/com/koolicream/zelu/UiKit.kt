@@ -141,7 +141,8 @@ import androidx.compose.ui.semantics.semantics
         if (name.isNotBlank()) {
             // The greeting word stays small on top; the name is large below it and trims with "…" so it never runs under the icons.
             val template = greetingPick()
-            val word = template.replace("%1\$s", "").replace("!", "").trim().trimEnd(',').trim()
+            // Keep the punctuation of the line: "Hey!" and "Namaste!" show their exclamation mark.
+            val word = template.replace(", %1\$s", "").replace(" %1\$s", "").replace("%1\$s", "").trim()
             Column(Modifier.weight(1f, fill = false)) {
                 Text(word, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
