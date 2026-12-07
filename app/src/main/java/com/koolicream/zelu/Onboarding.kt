@@ -503,18 +503,19 @@ private val NUDGES = listOf(
         enter = androidx.compose.animation.expandVertically(tween(430, easing = FastOutSlowInEasing)) +
             androidx.compose.animation.slideInVertically(tween(430, easing = FastOutSlowInEasing)) { -it / 2 } + fadeIn(tween(380)),
     ) {
-        Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFE9E4DD))
+        Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
+            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { LogoMark(32f) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(title), color = Color(0xFF1D1B18), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Text(stringResource(title), color = ZColor.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(stringResource(sub), color = Color(0xFF55504A), fontSize = 12.sp, maxLines = 1,
+                Text(stringResource(sub), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.nudge_now), color = Color(0xFF77716A), fontSize = 11.sp)
+            Text(stringResource(R.string.nudge_now), color = ZColor.Muted, fontSize = 11.sp)
         }
     }
 }
