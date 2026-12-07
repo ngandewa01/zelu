@@ -39,27 +39,65 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
-// Works out a sum the way a calculator does: × and ÷ before + and −, with the whole sum shown while you type.
-private fun evalSum(t: List<String>): Double? {
-    if (t.isEmpty() || t.size % 2 == 0) return null
-    val vals = ArrayList<Double>()
-    val ops = ArrayList<Char>()
-    var cur = t[0].toDoubleOrNull() ?: return null
-    var i = 1
-    while (i < t.size) {
-        val op = t[i].firstOrNull() ?: return null
-        val rhs = t[i + 1].toDoubleOrNull() ?: return null
-        when (op) {
-            '×' -> cur *= rhs
-            '÷' -> { if (rhs == 0.0) return null; cur /= rhs }
-            else -> { vals.add(cur); ops.add(op); cur = rhs }
+private val FUNCS = setOf("sin(", "cos(", "tan(", "log(", "ln(", "√(")
+
+// Reads a sum the way a calculator does: brackets first, then ^, then × and ÷, then + and −. Functions (sin, cos, tan
+// in degrees; log, ln; √) take their argument from the brackets that follow.
+private class SumReader(val t: List<String>) {
+    var i = 0
+    fun peek(): String? = t.getOrNull(i)
+    fun expr(): Double? {
+        var v = term() ?: return null
+        while (true) when (peek()) {
+            "+" -> { i++; v += term() ?: return null }
+            "-" -> { i++; v -= term() ?: return null }
+            else -> return v
         }
-        i += 2
     }
-    vals.add(cur)
-    var total = vals[0]
-    for (j in ops.indices) total = if (ops[j] == '+') total + vals[j + 1] else total - vals[j + 1]
-    return total
+    fun term(): Double? {
+        var v = power() ?: return null
+        while (true) when (peek()) {
+            "×" -> { i++; v *= power() ?: return null }
+            "÷" -> { i++; val d = power() ?: return null; if (d == 0.0) return null; v /= d }
+            else -> return v
+        }
+    }
+    fun power(): Double? {
+        val b = unary() ?: return null
+        if (peek() == "^") { i++; val e = power() ?: return null; return Math.pow(b, e) }
+        return b
+    }
+    fun unary(): Double? {
+        if (peek() == "-") { i++; return unary()?.let { -it } }
+        return primary()
+    }
+    fun primary(): Double? {
+        val tok = peek() ?: return null
+        i++
+        return when {
+            tok == "(" -> { val v = expr() ?: return null; if (peek() == ")") i++; v }
+            tok in FUNCS -> {
+                val v = expr() ?: return null
+                if (peek() == ")") i++
+                when (tok) {
+                    "sin(" -> Math.sin(Math.toRadians(v))
+                    "cos(" -> Math.cos(Math.toRadians(v))
+                    "tan(" -> Math.tan(Math.toRadians(v))
+                    "log(" -> Math.log10(v)
+                    "ln(" -> Math.log(v)
+                    else -> Math.sqrt(v)
+                }
+            }
+            else -> tok.toDoubleOrNull()
+        }
+    }
+}
+
+private fun evalSum(t: List<String>): Double? {
+    if (t.isEmpty()) return null
+    val r = SumReader(t)
+    val v = r.expr() ?: return null
+    return if (r.i == t.size) v else null
 }
 
 private fun showNum(v: Double): String = when {
@@ -69,32 +107,56 @@ private fun showNum(v: Double): String = when {
 }
 
 // A calculator sheet that slides up over the screen: it shows the sum as it is typed, keeps a history, and tapping a
-// past result brings it back for the next calculation.
+// past result brings it back for the next calculation. The scientific keys open from a button above the basic keys.
 @Composable internal fun CalculatorDialog(onDismiss: () -> Unit) {
     var tokens by remember { mutableStateOf(listOf<String>()) }   // the sum so far, e.g. 16, +, 32
     var entry by remember { mutableStateOf("") }                  // the number being typed
     var done by remember { mutableStateOf(false) }                // true right after = (entry holds the result)
     var doneLine by remember { mutableStateOf("") }               // the sum that gave the result, shown after =
+    var sci by remember { mutableStateOf(false) }                 // scientific keys open
     val history = remember { mutableStateListOf<Pair<String, String>>() }   // (sum, result), newest first
 
+    fun startFresh() { if (done) { tokens = emptyList(); entry = ""; done = false } }
+    fun commit() { if (entry.isNotEmpty()) { tokens = tokens + entry; entry = "" } }
     fun digit(d: String) {
-        if (done) { entry = ""; tokens = emptyList(); done = false }
+        startFresh()
         if (entry.length >= 15) return
         entry = if (entry == "0" || entry.isEmpty()) d else entry + d
     }
     fun dot() {
-        if (done) { entry = "0"; tokens = emptyList(); done = false }
+        startFresh()
         if (!entry.contains('.')) entry = if (entry.isEmpty()) "0." else "$entry."
     }
     fun op(o: String) {
         if (done) { tokens = listOf(entry); entry = ""; done = false }
         if (entry.isNotEmpty()) { tokens = tokens + entry; entry = "" }
         else if (tokens.isEmpty()) return
-        else if (tokens.last().toDoubleOrNull() == null) { tokens = tokens.dropLast(1) + o; return }
+        else if (tokens.last().toDoubleOrNull() == null && tokens.last() != ")") { tokens = tokens.dropLast(1) + o; return }
         tokens = tokens + o
     }
+    fun open(f: String) {
+        if (done) { tokens = emptyList(); entry = ""; done = false }
+        if (entry.isNotEmpty()) { tokens = tokens + entry + "×"; entry = "" }
+        tokens = tokens + f
+    }
+    fun close() {
+        if (done) return
+        commit()
+        if (tokens.isNotEmpty()) tokens = tokens + ")"
+    }
+    // Keys that change the number being typed right away: x², 1/x, n!, %, ±, π, e, abs.
+    fun change(f: (Double) -> Double?) {
+        val cur = if (done) entry else entry.ifEmpty { tokens.lastOrNull()?.takeIf { it.toDoubleOrNull() != null } ?: "0" }
+        val v = cur.toDoubleOrNull() ?: return
+        val r = f(v) ?: return
+        if (entry.isEmpty() && !done && tokens.isNotEmpty() && tokens.last().toDoubleOrNull() != null) tokens = tokens.dropLast(1)
+        entry = showNum(r)
+        done = false
+    }
     fun equals() {
-        val full = if (entry.isNotEmpty()) tokens + entry else tokens.dropLastWhile { it.toDoubleOrNull() == null }
+        var full = if (entry.isNotEmpty()) tokens + entry else tokens.dropLastWhile { it.toDoubleOrNull() == null && it != ")" }
+        val openCount = full.count { it == "(" || it in FUNCS } - full.count { it == ")" }
+        if (openCount > 0) full = full + List(openCount) { ")" }
         val r = evalSum(full) ?: return
         val text = full.joinToString(" ")
         history.add(0, text to showNum(r))
@@ -111,12 +173,28 @@ private fun showNum(v: Double): String = when {
     }
     fun pressKey(k: String) {
         when (k) {
-            in listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9") -> digit(k)
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" -> digit(k)
             "." -> dot()
-            "+", "-", "×", "÷" -> op(k)
+            "+", "-", "×", "÷", "^" -> op(k)
             "=" -> equals()
             "C" -> clear()
             "⌫" -> back()
+            "sin" -> open("sin(")
+            "cos" -> open("cos(")
+            "tan" -> open("tan(")
+            "log" -> open("log(")
+            "ln" -> open("ln(")
+            "√" -> open("√(")
+            "(" -> open("(")
+            ")" -> close()
+            "x²" -> change { it * it }
+            "1/x" -> change { if (it == 0.0) null else 1 / it }
+            "n!" -> change { v -> if (v < 0 || v != Math.floor(v) || v > 20) null else (1..v.toInt()).fold(1.0) { a, b -> a * b } }
+            "%" -> change { it / 100 }
+            "±" -> change { -it }
+            "abs" -> change { Math.abs(it) }
+            "π" -> { startFresh(); entry = showNum(Math.PI) }
+            "e" -> { startFresh(); entry = showNum(Math.E) }
         }
     }
 
@@ -145,7 +223,7 @@ private fun showNum(v: Double): String = when {
                     if (history.isNotEmpty()) {
                         Text(stringResource(R.string.history), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
-                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 130.dp)) {
+                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 120.dp)) {
                             items(history.size) { i ->
                                 val (sum, result) = history[i]
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
@@ -166,27 +244,42 @@ private fun showNum(v: Double): String = when {
                             Text(shown.ifEmpty { "0" }, color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    val rows = listOf(
+                    Spacer(Modifier.height(10.dp))
+                    Text(if (sci) stringResource(R.string.basic_keys) else stringResource(R.string.scientific_keys), color = ZColor.Accent,
+                        fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally)
+                            .clip(RoundedCornerShape(10.dp)).clickable { sci = !sci }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    if (sci) {
+                        Spacer(Modifier.height(6.dp))
+                        KeyRows(listOf(
+                            listOf("sin", "cos", "tan", "log", "ln"),
+                            listOf("x²", "^", "√", "(", ")"),
+                            listOf("π", "e", "n!", "1/x", "abs"),
+                        ), sci = true, onKey = ::pressKey)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    KeyRows(listOf(
                         listOf("C", "⌫", "÷", "×"),
                         listOf("7", "8", "9", "-"),
                         listOf("4", "5", "6", "+"),
                         listOf("1", "2", "3", "="),
-                        listOf("0", "."),
-                    )
-                    rows.forEach { row ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { k ->
-                                val isOp = k in listOf("÷", "×", "-", "+", "=")
-                                val wide = row.size == 2 && k == "0"
-                                Box(Modifier.weight(if (wide) 2f else 1f).height(54.dp).clip(RoundedCornerShape(14.dp))
-                                    .background(if (isOp) ZColor.Accent else ZColor.Tile).clickable { pressKey(k) },
-                                    contentAlignment = Alignment.Center) {
-                                    Text(k, color = if (isOp) ZColor.AccentInk else ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
+                        listOf("0", ".", "±", "%"),
+                    ), sci = false, onKey = ::pressKey)
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun KeyRows(rows: List<List<String>>, sci: Boolean, onKey: (String) -> Unit) {
+    rows.forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { k ->
+                val isOp = k in listOf("÷", "×", "-", "+", "=", "^")
+                Box(Modifier.weight(1f).height(if (sci) 44.dp else 54.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (isOp) ZColor.Accent else if (sci) ZColor.Paper else ZColor.Tile).clickable { onKey(k) },
+                    contentAlignment = Alignment.Center) {
+                    Text(if (k == "^") "xʸ" else k, color = if (isOp) ZColor.AccentInk else if (sci) ZColor.Muted else ZColor.Ink,
+                        fontSize = if (sci) 14.sp else 20.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

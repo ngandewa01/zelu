@@ -839,4 +839,6 @@
         <item>Namaste, %1$s</item>
     </string-array>
     <string name="history">History</string>
+    <string name="scientific_keys">Scientific ▾</string>
+    <string name="basic_keys">Basic ▴</string>
 </resources>
