@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 2026-12-07 (internal)
+
+- Setup: the first launch asks for your name (you can skip it). The home top bar shows your name instead of Zelu.
+- Calculator: a calculator button sits beside the menu, with +, −, ×, ÷ and equals.
+- Fixes: the stale balance line wraps and shows the year; "1 payment" is singular; the uncategorised label is short enough to read.
+
 ## 2026-12-04 (internal, then production)
 
 - Spend: "Last 7 days" shows one bar per day, Monday to Sunday.
