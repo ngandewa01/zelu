@@ -254,9 +254,22 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     }
 }
 
-// The calculator icon: the standard rounded calculator, in the theme ink, the same style as the app's other icons.
+// The calculator icon, drawn like the home mock: a rounded body, a display line and a 3 by 2 grid of keys, in the theme
+// ink with a 2dp line, the same weight as the menu icon.
 @Composable internal fun CalcIcon() {
-    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Calculate, null, tint = ZColor.Ink, modifier = Modifier.size(22.dp))
+    androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+        val k = size.width / 24f
+        val ink = ZColor.Ink
+        val round = androidx.compose.ui.graphics.StrokeCap.Round
+        val line = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * k, cap = round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * k, y * k)
+        drawRoundRect(color = ink, topLeft = o(5f, 3f), size = androidx.compose.ui.geometry.Size(14f * k, 18f * k),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f * k), style = line)
+        drawLine(color = ink, start = o(8f, 7f), end = o(16f, 7f), strokeWidth = 2f * k, cap = round)
+        listOf(8.5f to 12f, 12f to 12f, 15.5f to 12f, 8.5f to 16f, 12f to 16f, 15.5f to 16f).forEach { (x, y) ->
+            drawCircle(color = ink, radius = 0.9f * k, center = o(x, y))
+        }
+    }
 }
 
 @Composable internal fun MenuIcon() {
