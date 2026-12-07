@@ -167,6 +167,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         DeepLink.read(intent)
         ReviewPrompt.recordOpen(this)
+        MonthCycle.load(this)
         prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = unlocked()
             // Cancelled or failed for good: stay on the lock screen, whose Unlock button asks again.
@@ -365,10 +366,10 @@ fun ZeluApp() {
             stage != Stage.APP -> {
                 OnboardFlow(stage, permDenied, scanDone, scanTotal,
                     smsGiven = onbSms, notifGiven = onbNotif,
-                    onBack = { stage = when (stage) { Stage.BACKUP -> Stage.NOTIF; Stage.NOTIF -> Stage.PERM; Stage.PERM -> Stage.NAME; else -> Stage.PRIVACY } },
+                    onBack = { stage = when (stage) { Stage.BACKUP -> Stage.NOTIF; Stage.NOTIF -> Stage.PERM; Stage.PERM -> Stage.MONTH; Stage.MONTH -> Stage.NAME; else -> Stage.PRIVACY } },
                     onRestore = { restoreLauncher?.launch(arrayOf("*/*")) },
                     onDemo = { Demo.set(context, true) },
-                    onNext = { stage = when (stage) { Stage.WELCOME -> Stage.PRIVACY; Stage.PRIVACY -> Stage.NAME; Stage.NAME -> Stage.PERM; Stage.PERM -> Stage.NOTIF; Stage.NOTIF -> Stage.BACKUP; Stage.BACKUP -> Stage.SCAN; else -> stage } },
+                    onNext = { stage = when (stage) { Stage.WELCOME -> Stage.PRIVACY; Stage.PRIVACY -> Stage.NAME; Stage.NAME -> Stage.MONTH; Stage.MONTH -> Stage.PERM; Stage.PERM -> Stage.NOTIF; Stage.NOTIF -> Stage.BACKUP; Stage.BACKUP -> Stage.SCAN; else -> stage } },
                     onSavePassword = { pw -> Backup.setPassword(context, pw); stage = Stage.SCAN },
                     onAllow = { sms, notif ->
                         val perms = mutableListOf<String>()
@@ -394,6 +395,8 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         MonthlyBudgetDialog(s)
         MenuDialog(s, v)
         NamePromptDialog(stage == Stage.APP)
+        if (monthCycleOpen) MonthCycleSheet(rows, onClose = { monthCycleOpen = false },
+            onSaved = { monthCycleOpen = false; month = Dates.todayMonth(); daySel = 0 })
         CardLimitDialog(s)
         SendersDialog(s)
         CategoriesDialog(s)
@@ -522,8 +525,14 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         androidx.compose.material3.Icon(Icons.Rounded.CalendarMonth, null,
                             tint = Color(if (ZTheme.dark) 0xFF3DD171 else 0xFF22B455), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(summary, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(summary, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // A payday month crosses two calendar months, so its dates show under its name.
+                            if (period == "month" && MonthCycle.rule.payday) MonthCycle.range(month).let { (a, b) ->
+                                Text(dayMonth(a) + " – " + dayMonth(b), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
                         Spacer(Modifier.width(8.dp))
                         Text("▾", color = ZColor.Muted, fontSize = 12.sp)
                     }
@@ -691,9 +700,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         // Last month, compared fairly: only up to today's date while this month is running, and without EMI
                         // when this month's view leaves it out. (Comparing part of this month with all of last month showed
                         // "▼10%" right above a same-days "▲112%".)
-                        val prevByCat = remember(rows, period, month, account, excludeEmi, cat) { if (period == "month") {
-                            val cutDay = if (month == Dates.todayMonth()) Dates.dayOfMonth() else 99
-                            Analytics.categoryTotals(rows.filter { (it.date.drop(8).toIntOrNull() ?: 99) <= cutDay }, Dates.shiftMonth(month, -1), account)
+                        val prevByCat = remember(rows, period, month, account, excludeEmi, cat, MonthCycle.rule) { if (period == "month") {
+                            val cutDay = if (month == Dates.todayMonth()) MonthCycle.dayIndex(month, Dates.today()) else 99
+                            val prevM = Dates.shiftMonth(month, -1)
+                            Analytics.categoryTotals(rows.filter { MonthCycle.dayIndex(prevM, it.date) <= cutDay }, prevM, account)
                                 .let { m -> if (excludeEmi && cat != "EMI") m - "EMI" else m }
                         } else emptyMap() }
                         val isMonth = f.period == "month"
@@ -726,8 +736,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         EventsBlock(rows, shown, onNew = { newEventOpen = true }) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
                         if (isMonth) {
-                            wFrom = "$month-01"
-                            wTo = if (month == Dates.todayMonth()) Dates.today() else "$month-%02d".format(Dates.daysInMonth(month))
+                            wFrom = MonthCycle.range(month).first
+                            wTo = if (month == Dates.todayMonth()) Dates.today() else MonthCycle.range(month).second
                         } else {
                             val ds = shown.filter { it.kind == Kind.EXPENSE }.map { it.date }
                             wFrom = ds.minOrNull() ?: Dates.today(); wTo = (ds.maxOrNull() ?: Dates.today()).coerceAtMost(Dates.today())
@@ -756,9 +766,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                     Tab.BUCKETS -> {
                         // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.
-                        val prevByCat = remember(rows, period, month, account) { if (period == "month") {
-                            val cutDay = if (month == Dates.todayMonth()) Dates.dayOfMonth() else 99
-                            Analytics.categoryTotals(rows.filter { (it.date.drop(8).toIntOrNull() ?: 99) <= cutDay }, Dates.shiftMonth(month, -1), account)
+                        val prevByCat = remember(rows, period, month, account, MonthCycle.rule) { if (period == "month") {
+                            val cutDay = if (month == Dates.todayMonth()) MonthCycle.dayIndex(month, Dates.today()) else 99
+                            val prevM = Dates.shiftMonth(month, -1)
+                            Analytics.categoryTotals(rows.filter { MonthCycle.dayIndex(prevM, it.date) <= cutDay }, prevM, account)
                         } else emptyMap() }
                         BucketsView(shown, prevByCat, budgets, { budgetsOpen = true },
                             monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onSetBudget = { budgetFor = it }, onOpenCategory = { open(Page.Category(it)) },

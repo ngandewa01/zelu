@@ -89,7 +89,7 @@ import kotlinx.coroutines.launch
     onBack: () -> Unit, onNext: () -> Unit, onAllow: (sms: Boolean, notif: Boolean) -> Unit, onRestore: () -> Unit = {}, onDemo: () -> Unit = {}, onSavePassword: (String) -> Unit = {},
     smsGiven: Boolean = false, notifGiven: Boolean = false,
 ) {
-    val step = when (stage) { Stage.PRIVACY -> 0; Stage.NAME -> 1; Stage.PERM -> 2; Stage.NOTIF -> 3; Stage.BACKUP -> 4; else -> -1 }
+    val step = when (stage) { Stage.PRIVACY -> 0; Stage.NAME -> 1; Stage.MONTH -> 2; Stage.PERM -> 3; Stage.NOTIF -> 4; Stage.BACKUP -> 5; else -> -1 }
     Box(Modifier.fillMaxSize().background(ZColor.Paper).padding(28.dp)) {
         if (step >= 0) Row(Modifier.align(Alignment.TopCenter).padding(top = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable(enabled = step > 0) { onBack() }
@@ -97,7 +97,7 @@ import kotlinx.coroutines.launch
                 if (step > 0) Text("‹", color = ZColor.Ink, fontSize = 24.sp, modifier = Unspoken)
             }
             Spacer(Modifier.width(10.dp))
-            (0..4).forEach { i ->
+            (0..5).forEach { i ->
                 Box(Modifier.weight(1f).padding(horizontal = 3.dp).height(4.dp).clip(RoundedCornerShape(2.dp))
                     .background(if (i <= step) ZColor.Ink else ZColor.Line))
             }
@@ -169,6 +169,7 @@ import kotlinx.coroutines.launch
                         color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
                 Stage.NAME -> NameAsk(onNext)
+                Stage.MONTH -> MonthAsk(onNext)
                 Stage.BACKUP -> BackupAsk(onSavePassword, onNext)
                 Stage.NOTIF -> {
                     // The same again: the nudges drop in the way they really will, then you say yes or not now.

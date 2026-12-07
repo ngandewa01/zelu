@@ -218,13 +218,14 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                              val title: String, val detail: String, val go: () -> Unit)
             val alerts = ArrayList<Alert>()
             val totals = Analytics.categoryTotals(allRows, f.month, "All")
-            val dayNow = Dates.dayOfMonth(); val dimNow = Dates.daysInMonth(f.month)
+            val dayNow = MonthCycle.dayIndex(f.month, Dates.today()); val dimNow = MonthCycle.length(f.month)
+            val (mFrom, mTo) = MonthCycle.range(f.month)
             budgets.forEach { (c, b) ->
                 val v = totals[c] ?: 0.0
                 if (b > 0 && v < b * 0.8 && dayNow >= 5 && v / b > dayNow.toDouble() / dimNow + 0.2) {
                     alerts.add(Alert(false, v / b, CatIcons.forCategory(c) ?: Icons.Rounded.Warning, c,
                         "Running ahead: " + (v / b * 100).toInt() + "% of the budget gone, " + (dayNow * 100 / dimNow) + "% of the month passed",
-                    ) { onDrill(c, allRows.filter { it.kind == Kind.EXPENSE && it.category == c && it.date.startsWith(f.month) }) })
+                    ) { onDrill(c, allRows.filter { it.kind == Kind.EXPENSE && it.category == c && it.date in mFrom..mTo }) })
                 }
                 if (b > 0 && v >= b * 0.8) {
                     val over = v > b
@@ -232,7 +233,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         c,
                         if (over) money(v - b) + " over your " + money(b) + " budget"
                         else money(b - v) + " left of your " + money(b) + " budget",
-                    ) { onDrill(c, allRows.filter { it.kind == Kind.EXPENSE && it.category == c && it.date.startsWith(f.month) }) })
+                    ) { onDrill(c, allRows.filter { it.kind == Kind.EXPENSE && it.category == c && it.date in mFrom..mTo }) })
                 }
             }
             accounts.filter { it.contains(" CC ") }.forEach { a ->
@@ -261,9 +262,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         // spends already counted, so it doesn't use up the budget.
         val autoPaid = remember(reminders, allRows) { autoSettledReminders(reminders, allRows) }
         val billsLeft = if (!liveMonth) 0.0 else reminders.filter { r ->
-            !(reminderState[r.id] ?: (r.done || r.id in autoPaid)) && !isCardBill(r) && r.dueDate.take(7) == f.month
+            !(reminderState[r.id] ?: (r.done || r.id in autoPaid)) && !isCardBill(r) && MonthCycle.range(f.month).let { (a, b) -> r.dueDate in a..b }
         }.sumOf { it.amount }
-        val daysLeft = if (liveMonth) Dates.daysInMonth(f.month) - Dates.dayOfMonth() + 1 else 0
+        val daysLeft = if (liveMonth) MonthCycle.length(f.month) - MonthCycle.dayIndex(f.month, today) + 1 else 0
         val free = budget - s.spent - billsLeft
         // EMI often dwarfs everyday spending; one small pill leaves it out of every number on this card.
         @Composable fun emiPill() {
@@ -284,9 +285,10 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         // heatColor: 2.0 is plenty of room (green), 0.0 is none (red); here, the share of the budget that is left, doubled.
         val heat = heatColor(if (hasBudget) 2.0 * (1.0 - s.spent / budget) else 2.0)
         val prevMonth = if (isMonth) Dates.shiftMonth(f.month, -1) else ""
-        val cutDay = if (liveMonth) Dates.dayOfMonth() else 31
+        // Day N of this month against day N of the last one; with a payday month, days are counted from its first day.
+        val cutDay = if (liveMonth) MonthCycle.dayIndex(f.month, today) else 99
         val prevSpent = if (!isMonth) 0.0 else Analytics.filter(allRows, f.copy(month = prevMonth))
-            .filter { it.kind == Kind.EXPENSE && it.date.substring(8, 10).toInt() <= cutDay && !(excludeEmi && it.category == "EMI") }.rupees()
+            .filter { it.kind == Kind.EXPENSE && MonthCycle.dayIndex(prevMonth, it.date) <= cutDay && !(excludeEmi && it.category == "EMI") }.rupees()
         // Month-end estimate from the same numbers as above: spent, bills still due, and a normal day's spending
         // (last 30 days, big one-offs left out) for the days still to come.
         // The rest of the month, day by day: each remaining day counts at the usual amount for its weekday.
@@ -294,7 +296,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             if (!liveMonth) emptyMap()
             else Analytics.weekdayUsual(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }, today)
         }
-        val left = remember(f.month, today, liveMonth) { if (!liveMonth) emptyList() else Analytics.daysLeftByWeekday(f.month, today) }
+        val left = remember(f, today, liveMonth) { if (!liveMonth) emptyList() else Analytics.daysLeftByWeekday(f.month, today) }
         val restDays = left.sumOf { it.second }
         val rest = left.sumOf { (wd, n) -> n * (usual[wd] ?: 0.0) }
         val forecast = if (!liveMonth || s.spent <= 0) 0.0 else s.spent + billsLeft + rest
@@ -303,18 +305,20 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         var explain by remember { mutableStateOf(false) }
         // The day a finger is on while dragging along the chart; the number above follows it.
         var scrubDay by remember { mutableStateOf<Int?>(null) }
-        val dim = if (isMonth) Dates.daysInMonth(f.month) else 31
-        val untilDay = if (liveMonth) Dates.dayOfMonth() else dim
+        val dim = if (isMonth) MonthCycle.length(f.month) else 31
+        val untilDay = if (liveMonth) MonthCycle.dayIndex(f.month, today) else dim
         val dayWord = if (isMonth) Dates.monthLabel(f.month).take(3) else ""
+        // "8 Dec" for day 8 of a calendar month; with a payday month, day N is a date in either month ("29 Nov").
+        fun dayText(d: Int) = if (isMonth && MonthCycle.rule.payday) dayMonth(MonthCycle.dateAt(f.month, d)) else "$d $dayWord"
         val perDay = remember(list, dim, isMonth) {
-            DoubleArray(dim + 1).also { a -> if (isMonth) list.filter { it.kind == Kind.EXPENSE }.forEach { a[it.date.substring(8, 10).toInt().coerceIn(1, dim)] += it.paise / 100.0 } }
+            DoubleArray(dim + 1).also { a -> if (isMonth) list.filter { it.kind == Kind.EXPENSE }.forEach { a[MonthCycle.dayIndex(f.month, it.date).coerceIn(1, dim)] += it.paise / 100.0 } }
         }
         val running = remember(perDay, untilDay) {
             ArrayList<Double>(untilDay).also { r -> var acc = 0.0; for (d in 1..untilDay) { acc += perDay[d]; r.add(acc) } }
         }
         val peaks = remember(perDay, untilDay, list) {
             spendPeaks(perDay, untilDay) { d ->
-                list.filter { it.kind == Kind.EXPENSE && it.date.substring(8, 10).toInt() == d }.maxByOrNull { it.paise }
+                list.filter { it.kind == Kind.EXPENSE && MonthCycle.dayIndex(f.month, it.date) == d }.maxByOrNull { it.paise }
                     ?.let { r -> niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.category) }
             }
         }
@@ -324,7 +328,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // The label gives way to the chip, which stays on one line.
                 Box(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Eyebrow(scrubDay?.let { stringResource(R.string.spent_by, "$it $dayWord") } ?: stringResource(R.string.spent_label), soft)
+                    Eyebrow(scrubDay?.let { stringResource(R.string.spent_by, dayText(it)) } ?: stringResource(R.string.spent_label), soft)
                 }
                 if (prevSpent > 0 && s.spent > 0) {
                     val diff = Math.round((s.spent - prevSpent) / prevSpent * 100).toInt()
@@ -332,7 +336,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if (down) ZColor.IncomeSoft else ZColor.WarnSoft)
                         .padding(horizontal = 9.dp, vertical = 4.dp)) {
                         // Says which days it compares: while the month runs, the same days of last month ("vs 1–8 Oct").
-                        val vs = Dates.monthLabel(prevMonth).take(3).let { m -> if (liveMonth) "1–$cutDay $m" else m }
+                        val vs = if (MonthCycle.rule.payday) {
+                            if (liveMonth) dayMonth(MonthCycle.range(prevMonth).first) + "–" + dayMonth(MonthCycle.dateAt(prevMonth, cutDay)) else Dates.monthLabel(prevMonth)
+                        } else Dates.monthLabel(prevMonth).take(3).let { m -> if (liveMonth) "1–$cutDay $m" else m }
                         Text((if (down) "▼ " else "▲ ") + Math.abs(diff) + "% vs " + vs,
                             color = if (down) ZColor.Income else ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
@@ -349,10 +355,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Spacer(Modifier.height(10.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
                     if (onHero) heroInk else ZColor.Ink, soft, if (onHero) heroInk.copy(alpha = 0.18f) else ZColor.Line,
-                    f.month, liveMonth, peaks, { d -> "$d $dayWord" }, { scrubDay = it },
+                    f.month, liveMonth, peaks, { d -> dayText(d) }, { scrubDay = it },
                     // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
                     { if (liveMonth && forecast > 0) explain = true else onEditBudget() },
-                    Modifier.clip(RoundedCornerShape(12.dp)))
+                    Modifier.clip(RoundedCornerShape(12.dp)),
+                    tickLabel = { d -> if (MonthCycle.rule.payday) dayMonth(MonthCycle.dateAt(f.month, d)) else d.toString() })
                 if (explain) {
                     androidx.compose.material3.AlertDialog(onDismissRequest = { explain = false }, containerColor = ZColor.Card,
                         // ⓘ beside the title opens how the numbers are worked out, in a box of its own.
@@ -368,7 +375,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                             @Composable fun line(k: String, v: String) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                 Text(k, color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(v, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            line(stringResource(R.string.estimate_spent, Dates.dayOfMonth()), money(s.spent))
+                            line(stringResource(R.string.estimate_spent, untilDay), money(s.spent))
                             if (billsLeft > 0) line(stringResource(R.string.estimate_bills), "+ " + money(billsLeft))
                             // "Next 22 days ▾": tap to see the weekdays it was built from.
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { openDays = !openDays }.padding(vertical = 3.dp)) {

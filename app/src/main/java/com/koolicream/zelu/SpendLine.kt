@@ -79,6 +79,8 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
     spentByDay: List<Double>, days: Int, today: Int, expected: Double, budget: Double, color: Color, ink: Color, muted: Color, grid: Color,
     monthKey: String, live: Boolean, peaks: List<SpendPeak>, dayLabel: (Int) -> String, onScrub: (Int?) -> Unit, onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // The words under the chart: day numbers for a calendar month, dates for a payday month.
+    tickLabel: (Int) -> String = { it.toString() },
 ) {
     val measurer = rememberTextMeasurer()
     val budgetWord = stringResource(R.string.chart_budget)
@@ -233,7 +235,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
             }
         }
         listOf(1, 10, 20, days).distinct().forEach { d ->
-            val t = measurer.measure(d.toString(), small)
+            val t = measurer.measure(tickLabel(d), small)
             drawText(t, topLeft = Offset(x(d) - t.size.width / 2f, size.height - 14.dp.toPx()))
         }
     }

@@ -198,6 +198,9 @@ private fun MenuPage(s: AppState, v: Filtered) {
             // One place for budgets: the month's total and each category's limit are on the same page.
             add(Entry(MONEY, "Budgets", "The month's total and a limit per category", Icons.Rounded.Speed, ZColor.Accent, "limit spending monthly category",
                 value = if (monthlyBudget > 0) money(monthlyBudget) else "Not set") { shut(); budgetsOpen = true })
+            // When a month starts: the calendar month, or the day the salary arrives.
+            add(Entry(MONEY, "Month", "Calendar month, or from your payday", Icons.Rounded.CalendarMonth, ZColor.Accent,
+                "month start salary payday cycle 25th last working day", value = MonthCycle.describe()) { shut(); monthCycleOpen = true })
             add(Entry(MONEY, "Categories", "What counts as spending, and income categories", Icons.Rounded.Category, ZColor.Accent,
                 "counted ignore income") { shut(); catsOpen = true })
             add(Entry(MONEY, "Events", "Trips, weddings, renovations as one total", Icons.Rounded.Celebration, ZColor.Accent,

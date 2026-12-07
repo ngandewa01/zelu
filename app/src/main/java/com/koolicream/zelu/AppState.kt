@@ -51,6 +51,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var repaid by mutableStateOf<Map<String, Double>>(emptyMap())
     var budgets by mutableStateOf<Map<String, Double>>(emptyMap())
     var budgetsOpen by saved("budgetsOpen", false)
+    var monthCycleOpen by saved("monthCycleOpen", false)
     var eventsOpen by mutableStateOf(false)      // Menu > Events: every event, and a way to start one
     var newEventOpen by mutableStateOf(false)    // name an event and tick its payments
     var newEventPreset by mutableStateOf<Pair<String, List<Row>>?>(null)   // a guessed trip: its name and payments

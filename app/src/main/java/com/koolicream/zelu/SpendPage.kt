@@ -46,7 +46,8 @@ import androidx.compose.ui.unit.sp
     // number up top is the everyday spending you can still do something about.
     fun isFixed(r: Row) = r.category in FIXED_CATS || fixedPayees.any { p -> p.isNotBlank() && (r.counterparty ?: "").contains(p, ignoreCase = true) }
     fun signed(r: Row) = if (Analytics.isPairedRefund(r)) -r.amount else r.amount
-    val inMonth = spendRows.filter { it.date.startsWith(month) }
+    val (mFrom, mTo) = MonthCycle.range(month)
+    val inMonth = spendRows.filter { it.date in mFrom..mTo }
     val fixedAmt = remember(spendRows, month, fixedPayees) { inMonth.filter { isFixed(it) }.sumOf { signed(it) } }
     val split = false   // everyday/fixed split taken out at your request; the card shows everything spent
     val headline = if (split) (total - fixedAmt).coerceAtLeast(0.0) else total
@@ -57,8 +58,9 @@ import androidx.compose.ui.unit.sp
             // While the month runs, against the same days of last month ("vs 1–8 Oct"); a finished month, against a usual one.
             // With fixed costs (rent, EMI, insurance) in the month, both sides are everyday spending only.
             val against = if (live) remember(spendRows, month, fixedPayees) {
-                val prev = Dates.shiftMonth(month, -1); val cut = Dates.dayOfMonth()
-                spendRows.filter { it.date.startsWith(prev) && it.date.substring(8, 10).toInt() <= cut && (!split || !isFixed(it)) }
+                val prev = Dates.shiftMonth(month, -1); val cut = MonthCycle.dayIndex(month, Dates.today())
+                val (pFrom, pTo) = MonthCycle.range(prev)
+                spendRows.filter { it.date in pFrom..pTo && MonthCycle.dayIndex(prev, it.date) <= cut && (!split || !isFixed(it)) }
                     .sumOf { signed(it) }
             } else usual
             if (against > 0 && headline > 0) {
@@ -78,14 +80,14 @@ import androidx.compose.ui.unit.sp
 // The month card's chart: spend per week of the chosen month, each bar labelled Week 1, 2, 3... of that month.
 // Weeks are split by the day of the month (1-7, 8-14, 15-21, 22-28, then the rest). A week still to come is grey and empty.
 @Composable internal fun WeekBars(monthRows: List<Row>, month: String, budget: Double) {
-    val dim = Dates.daysInMonth(month)
+    val dim = MonthCycle.length(month)
     val weeks = (1..dim step 7).map { s -> s to minOf(s + 6, dim) }
     val amounts = weeks.map { (s, e) ->
-        monthRows.filter { it.date.startsWith(month) && it.date.substring(8, 10).toInt() in s..e }
+        monthRows.filter { MonthCycle.dayIndex(month, it.date) in s..e }
             .sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0)
     }
     val live = month == Dates.todayMonth()
-    val today = Dates.dayOfMonth()
+    val today = MonthCycle.dayIndex(month, Dates.today())
     val plot = 110.dp
     val max = maxOf(amounts.maxOrNull() ?: 0.0, budget, 1.0)
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
@@ -343,5 +345,10 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
 internal fun sameDaysLabel(month: String): String {
     val prev = Dates.shiftMonth(month, -1)
     val m = MONTH_ABBR[prev.substring(5, 7).toInt() - 1]
-    return if (month == Dates.todayMonth()) "1–${Dates.dayOfMonth()} $m" else Dates.monthLong(prev)
+    val live = month == Dates.todayMonth()
+    if (MonthCycle.rule.payday) {
+        val cut = MonthCycle.dayIndex(month, Dates.today())
+        return if (live) dayMonth(MonthCycle.range(prev).first) + "–" + dayMonth(MonthCycle.dateAt(prev, cut)) else Dates.monthLong(prev)
+    }
+    return if (live) "1–${Dates.dayOfMonth()} $m" else Dates.monthLong(prev)
 }

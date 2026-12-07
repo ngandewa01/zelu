@@ -19,7 +19,8 @@ object Dates {
 
     fun today(): String = sdf("yyyy-MM-dd").format(Date())
     fun fmtMs(ms: Long): String = sdf("yyyy-MM-dd").format(Date(ms))
-    fun todayMonth(): String = sdf("yyyy-MM").format(Date())
+    // The month today falls in: the calendar month, or the payday month when that is chosen (MonthCycle).
+    fun todayMonth(): String = MonthCycle.todayMonth()
     fun dayOfMonth(): Int = GregorianCalendar(IST).get(Calendar.DAY_OF_MONTH)
 
     fun parse(dateStr: String): Calendar =
@@ -83,6 +84,8 @@ object Analytics {
         val account: String,      // "All" or an account label
         val type: String = "all", // all|expense|income
         val category: String = "All",
+        // The month rule in force when the filter was made, so cached lists are redone when it changes.
+        val cycle: MonthCycle.Rule = MonthCycle.rule,
     )
 
     // Inclusive [start, end] date range for a filter.
@@ -90,7 +93,7 @@ object Analytics {
         val today = Dates.today()
         return when (f.period) {
             "week" -> Dates.shiftDays(today, -6) to today
-            "month" -> "${f.month}-01" to "${f.month}-%02d".format(Dates.daysInMonth(f.month))
+            "month" -> MonthCycle.range(f.month)
             "3m" -> Dates.firstDayMonthsAgo(Dates.todayMonth(), 3) to today
             "6m" -> Dates.firstDayMonthsAgo(Dates.todayMonth(), 6) to today
             "year" -> "${today.take(4)}-01-01" to "${today.take(4)}-12-31"
@@ -161,9 +164,10 @@ object Analytics {
     // Expense totals by category for one month/account — used for month-over-month deltas.
     fun categoryTotals(rows: List<Row>, month: String, account: String): Map<String, Double> {
         val m = HashMap<String, Double>()
-        rows.filter { it.kind == Kind.EXPENSE && it.date.startsWith(month) && (account == "All" || it.account == account) }
+        val (from, to) = MonthCycle.range(month)
+        rows.filter { it.kind == Kind.EXPENSE && it.date in from..to && (account == "All" || it.account == account) }
             .forEach { m[it.category] = (m[it.category] ?: 0.0) + it.amount }
-        rows.filter { it.kind == Kind.REFUND && it.category != "Refund" && it.date.startsWith(month) && (account == "All" || it.account == account) }
+        rows.filter { it.kind == Kind.REFUND && it.category != "Refund" && it.date in from..to && (account == "All" || it.account == account) }
             .forEach { m[it.category] = (m[it.category] ?: 0.0) - it.amount }
         return m
     }
@@ -236,7 +240,7 @@ object Analytics {
 
     /** How many of each weekday are left in [month] after [today]: (Calendar weekday, count), Monday first. */
     fun daysLeftByWeekday(month: String, today: String): List<Pair<Int, Int>> {
-        val end = "$month-%02d".format(Dates.daysInMonth(month))
+        val end = MonthCycle.range(month).second
         val counts = HashMap<Int, Int>()
         var d = Dates.shiftDays(today, 1)
         while (d <= end) { val wd = Dates.parse(d).get(Calendar.DAY_OF_WEEK); counts[wd] = (counts[wd] ?: 0) + 1; d = Dates.shiftDays(d, 1) }
