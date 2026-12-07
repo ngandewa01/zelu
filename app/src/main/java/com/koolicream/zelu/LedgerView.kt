@@ -88,6 +88,8 @@ import java.util.Locale
 
 // A payment's name: the payee in readable case, or, when the message names none, what kind of payment it was
 // (so a row never says its category twice).
+private val LOAN_NAME = Regex(".*\\bLoan \\d{3,4}$")
+
 internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank() }?.let { niceName(it) } ?: when {
     t.kind == Kind.EXPENSE && (t.account.contains(" CC ") || t.account.endsWith(" CC")) -> "Card payment"
     t.kind == Kind.EXPENSE -> "Payment"
@@ -610,9 +612,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         accounts.filter { typed(it, "card") && !(it.contains(" CC ") || it.startsWith("CC ") || it.endsWith(" CC")) }
     val cardsShown = cardAccounts.filter { it !in hiddenAccts }
     // Loans: EMI payments named after a loan ("HDFC Loan 529"), plus accounts you marked as a loan.
-    val loanGroups = allRows.filter { it.category == "EMI" && Regex(".*\\bLoan \\d{3,4}$").matches(it.counterparty ?: "") }
-        .groupBy { it.counterparty!! } +
-        accounts.filter { typed(it, "loan") }.associateWith { a -> allRows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
+    // Worked out once per change of payments or account types, not on every redraw.
+    val loanGroups = remember(allRows, accounts, chosenType) {
+        allRows.filter { it.category == "EMI" && LOAN_NAME.matches(it.counterparty ?: "") }.groupBy { it.counterparty!! } +
+            accounts.filter { typed(it, "loan") }.associateWith { a -> allRows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
+    }
     var moneyTab by remember { mutableStateOf("accounts") }
     var closedLoans by remember { mutableStateOf(Storage.closedLoans(acctCtx)) }
     // Accounts marked (or recognised) as a fixed or recurring deposit: "HDFC FD 0025", "2653 FD".

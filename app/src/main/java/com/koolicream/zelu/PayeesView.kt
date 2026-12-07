@@ -58,20 +58,21 @@ import androidx.compose.ui.window.Dialog
 ) {
     // Only payments with a name are payees: ones Zelu could not name would otherwise pile up under their category
     // ("Unknown · 136 visits") as if they were one shop.
-    val named = list.filter { !it.counterparty.isNullOrBlank() }
-    val spend = named.filter { it.kind == Kind.EXPENSE }
-    val payees = Analytics.byPayee(named)
+    // Worked out once per list, not on every redraw: with "All time" there are thousands of payments.
+    val named = remember(list) { list.filter { !it.counterparty.isNullOrBlank() } }
+    val spend = remember(named) { named.filter { it.kind == Kind.EXPENSE } }
+    val payees = remember(named) { Analytics.byPayee(named) }
     // Loan EMIs are large and fixed, so they would top every ranking: Top this month leaves them out and shows them as one line.
-    val loanPayees = payees.filter { p -> p.cats.isNotEmpty() && p.cats.all { it == "EMI" } }
-    val ranked = payees.filter { it !in loanPayees }
+    val loanPayees = remember(payees) { payees.filter { p -> p.cats.isNotEmpty() && p.cats.all { it == "EMI" } } }
+    val ranked = remember(payees, loanPayees) { val loans = loanPayees.map { it.name }.toHashSet(); payees.filter { it.name !in loans } }
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf("amount") }
     var sortOpen by remember { mutableStateOf(false) }
     var limit by remember { mutableStateOf(10) }
     fun nameOf(r: Row) = r.counterparty?.takeIf { it.isNotBlank() } ?: r.category
-    val lastDate = spend.groupBy { nameOf(it) }.mapValues { e -> e.value.maxOf { it.date } }
+    val lastDate = remember(spend) { spend.groupBy { nameOf(it) }.mapValues { e -> e.value.maxOf { it.date } } }
     // The month this view is about: the newest payment's month, so a month picked at the top is followed.
-    val viewMonth = spend.maxOfOrNull { it.date }?.take(7) ?: Dates.todayMonth()
+    val viewMonth = remember(spend) { spend.maxOfOrNull { it.date }?.take(7) ?: Dates.todayMonth() }
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Text(stringResource(R.string.who_you_paid), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -86,10 +87,10 @@ import androidx.compose.ui.window.Dialog
         allRows.filter { it.kind == Kind.EXPENSE }.forEach { r -> val n = nameOf(r); val cur = m[n]; if (cur == null || r.date < cur) m[n] = r.date }
         m
     }
-    val freshAll = payees.filter { firstSeen[it.name]?.startsWith(viewMonth) == true }
-    val freshNames = freshAll.map { it.name }.toSet()
-    val topNames = ranked.take(5).map { it.name }.toSet()
-    val periodTotal = payees.sumOf { it.amount }.coerceAtLeast(1.0)
+    val freshAll = remember(payees, firstSeen, viewMonth) { payees.filter { firstSeen[it.name]?.startsWith(viewMonth) == true } }
+    val freshNames = remember(freshAll) { freshAll.map { it.name }.toSet() }
+    val topNames = remember(ranked) { ranked.take(5).map { it.name }.toSet() }
+    val periodTotal = remember(payees) { payees.sumOf { it.amount }.coerceAtLeast(1.0) }
 
     @Composable fun payeeRow(p: Analytics.Payee, tags: Boolean = true, share: Boolean = false) {
         val c0 = p.cats.firstOrNull() ?: "Unknown"
@@ -224,12 +225,12 @@ import androidx.compose.ui.window.Dialog
     // Everyone, with quick filters and one sort menu.
     val sortLabels = mapOf("amount" to stringResource(R.string.amount_2), "count" to stringResource(R.string.most_paid),
         "recent" to stringResource(R.string.recent), "az" to stringResource(R.string.a_to_z))
-    val sorted = when (sort) {
+    val sorted = remember(payees, sort, lastDate) { when (sort) {
         "count" -> payees.sortedByDescending { it.count }
         "recent" -> payees.sortedByDescending { lastDate[it.name] ?: "" }
         "az" -> payees.sortedBy { niceName(it.name).lowercase() }
         else -> payees
-    }
+    } }
     // The chips come from these payees: regulars, and the three categories that most of them fall in.
     var chipF by remember { mutableStateOf<String?>(null) }
     val regularKey = "\u0001regulars"
@@ -273,14 +274,25 @@ import androidx.compose.ui.window.Dialog
 
 // Two payees where one name is the whole-word start of the other ("Indian Railways" / "Indian Railways Ticketing") are
 // probably one. Loans are left alone (their numbers tell them apart), and the pair with the most money is offered first.
+private val NOT_WORD = Regex("[^a-z0-9 ]")
+private val SPACES = Regex("\\s+")
+
+// Finds a pair where one name is the other plus more words ("Indian Railways" / "Indian Railways Ticketing"). Names are
+// cleaned once and sorted, so each name only looks at the names that start with it, not at every other payee.
 private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee, Analytics.Payee>? {
-    fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9 ]"), " ").trim().replace(Regex("\\s+"), " ")
+    fun norm(s: String) = SPACES.replace(NOT_WORD.replace(s.lowercase(), " ").trim(), " ")
+    val clean = payees.filter { "EMI" !in it.cats }.map { norm(it.name) to it }.sortedBy { it.first }
+    val keys = clean.map { it.first }
     var best: Pair<Analytics.Payee, Analytics.Payee>? = null
-    for (a in payees) for (b in payees) {
-        if (a === b || "EMI" in a.cats || "EMI" in b.cats) continue
-        val na = norm(a.name); val nb = norm(b.name)
-        if (na.length < 5 || na == nb || !nb.startsWith("$na ")) continue
-        if (best == null || a.amount + b.amount > best.first.amount + best.second.amount) best = a to b
+    for ((na, a) in clean) {
+        if (na.length < 5) continue
+        val prefix = "$na "
+        var i = keys.binarySearch(prefix).let { if (it < 0) -it - 1 else it }
+        while (i < clean.size && keys[i].startsWith(prefix)) {
+            val b = clean[i].second
+            if (b !== a && (best == null || a.amount + b.amount > best.first.amount + best.second.amount)) best = a to b
+            i++
+        }
     }
     return best
 }
