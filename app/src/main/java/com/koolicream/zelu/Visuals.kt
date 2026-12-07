@@ -285,6 +285,10 @@ private val PAY_LOGOS: List<Pair<Regex, Int>> = listOf(
     "country ?delight" to R.drawable.pay_countrydelight, "medplus" to R.drawable.pay_medplus,
     "\\bmeta\\b" to R.drawable.pay_meta, "google ?play" to R.drawable.pay_googleplay,
     "book ?my ?show" to R.drawable.pay_bookmyshow,
+    "my ?gate" to R.drawable.pay_mygate, "apna ?complex" to R.drawable.pay_apnacomplex, "\\badda\\b" to R.drawable.pay_adda,
+    "burger ?king" to R.drawable.pay_burgerking, "taco ?bell" to R.drawable.pay_tacobell, "subway" to R.drawable.pay_subway,
+    "haldiram" to R.drawable.pay_haldirams, "wow! ?momo|wow ?momo" to R.drawable.pay_wowmomo, "starbucks" to R.drawable.pay_starbucks,
+    "cult\\.?fit|cult fit" to R.drawable.pay_cultfit,
     "home ?essentials|hē" to R.drawable.pay_he,
 ).map { (k, v) -> Regex("""\b(?:$k)\b""", RegexOption.IGNORE_CASE) to v }
 
