@@ -9,7 +9,13 @@ import java.util.TimeZone
 
 object Dates {
     val IST: TimeZone = TimeZone.getTimeZone("Asia/Kolkata")
-    private fun sdf(p: String) = SimpleDateFormat(p, Locale.US).apply { timeZone = IST }
+    // Building a SimpleDateFormat is slow and dates are formatted thousands of times in loops, so each thread keeps one
+    // per pattern. A formatter is not safe to share between threads, hence ThreadLocal.
+    private val formats = ThreadLocal<HashMap<String, SimpleDateFormat>>()
+    private fun sdf(p: String): SimpleDateFormat {
+        val m = formats.get() ?: HashMap<String, SimpleDateFormat>().also { formats.set(it) }
+        return m.getOrPut(p) { SimpleDateFormat(p, Locale.US).apply { timeZone = IST } }
+    }
 
     fun today(): String = sdf("yyyy-MM-dd").format(Date())
     fun fmtMs(ms: Long): String = sdf("yyyy-MM-dd").format(Date(ms))

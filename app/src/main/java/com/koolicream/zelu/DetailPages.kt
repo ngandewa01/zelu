@@ -600,27 +600,31 @@ private class BalPoint(val t: Long, val v: Double, val note: String)
 // One point per day from the first bank balance in the range: a day with a balance message takes that balance; the days
 // after it carry the balance forward, moved by that day's payments in and out (the same rule as the balance estimate).
 private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): List<BalPoint> {
-    val inRange = sms.filter { Dates.fmtMs(it.t) >= from }
-    val before = sms.lastOrNull { Dates.fmtMs(it.t) < from }
-    if (inRange.isEmpty() && before == null) return inRange
-    val start = Dates.parse(from).timeInMillis
-    val end = System.currentTimeMillis()
-    val paid = rows.filter { it.kind != Kind.IGNORE && it.kind != Kind.TRANSFER }
+    // Each balance message's day is worked out once.
+    val dated = sms.map { Dates.fmtMs(it.t) to it }
+    val inRange = dated.filter { it.first >= from }
+    val before = dated.lastOrNull { it.first < from }
+    if (inRange.isEmpty() && before == null) return emptyList()
+    // The last balance message of each day (sms is in time order, so the later one wins), and each day's money in less out.
+    val msgOn = HashMap<String, BalPoint>()
+    for ((d, pt) in inRange) msgOn[d] = pt
+    val net = HashMap<String, Double>()
+    for (r in rows) {
+        if (r.kind == Kind.IGNORE || r.kind == Kind.TRANSFER) continue
+        net[r.date] = (net[r.date] ?: 0.0) + (if (r.direction == Dir.CREDIT) r.paise / 100.0 else -r.paise / 100.0)
+    }
+    // A balance from before the range is carried to its first day by the payments in between.
+    var bal: Double? = before?.second?.v
+    if (before != null) for ((d, v) in net) if (d > before.first && d < from) bal = (bal ?: 0.0) + v
     val out = ArrayList<BalPoint>()
-    var base: BalPoint? = before
-    var carry = 0.0
-    var day = start
-    while (day <= end) {
-        val ds = Dates.fmtMs(day)
-        val msg = inRange.lastOrNull { Dates.fmtMs(it.t) == ds }
-        if (msg != null) { out.add(BalPoint(day, msg.v, msg.note)); base = msg; carry = 0.0 }
-        else if (base != null) {
-            val baseDay = Dates.fmtMs(base.t)
-            val move = paid.filter { it.date > baseDay && it.date <= ds }
-                .sumOf { if (it.direction == Dir.CREDIT) it.paise / 100.0 else -it.paise / 100.0 }
-            out.add(BalPoint(day, base.v + move, ""))
-        }
-        day += 86_400_000L
+    val today = Dates.today()
+    var ds = from
+    var guard = 0
+    while (ds <= today && guard++ < 800) {
+        val msg = msgOn[ds]
+        if (msg != null) { bal = msg.v; out.add(BalPoint(Dates.parse(ds).timeInMillis, msg.v, msg.note)) }
+        else bal?.let { b -> val nb = b + (net[ds] ?: 0.0); bal = nb; out.add(BalPoint(Dates.parse(ds).timeInMillis, nb, "")) }
+        ds = Dates.shiftDays(ds, 1)
     }
     return out
 }

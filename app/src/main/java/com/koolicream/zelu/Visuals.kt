@@ -292,7 +292,15 @@ private val PAY_LOGOS: List<Pair<Regex, Int>> = listOf(
     "home ?essentials|hē" to R.drawable.pay_he,
 ).map { (k, v) -> Regex("""\b(?:$k)\b""", RegexOption.IGNORE_CASE) to v }
 
-fun payLogoFor(name: String): Int? = if (name.isBlank()) null else PAY_LOGOS.firstOrNull { it.first.containsMatchIn(name) }?.second
+// Each name is matched against the patterns once and remembered (0 = no logo); lists redraw often.
+private val payLogoCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
+fun payLogoFor(name: String): Int? {
+    if (name.isBlank()) return null
+    payLogoCache[name]?.let { return if (it == 0) null else it }
+    val found = PAY_LOGOS.firstOrNull { it.first.containsMatchIn(name) }?.second
+    payLogoCache[name] = found ?: 0
+    return found
+}
 
 // The network of each credit card (label -> Visa, Mastercard, RuPay, Amex, Diners, Maestro): read from its messages, or picked by you.
 object CardNet {

@@ -49,7 +49,14 @@ internal object BrandLogos {
     ).map { Regex("""\b$it\b""", RegexOption.IGNORE_CASE) to it } + (Regex("""\bbig\s?basket\b""", RegexOption.IGNORE_CASE) to "bigbasket")
 
     /** The key of the brand a payee name is, or null. */
-    fun forName(name: String): String? = words.firstOrNull { it.first.containsMatchIn(name) }?.second
+    // Matched once per name and remembered ("" = no logo), since lists redraw often.
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    fun forName(name: String): String? {
+        cache[name]?.let { return it.ifEmpty { null } }
+        val found = words.firstOrNull { it.first.containsMatchIn(name) }?.second
+        cache[name] = found ?: ""
+        return found
+    }
 }
 
 @Composable internal fun BrandTile(key: String, size: Dp) {
