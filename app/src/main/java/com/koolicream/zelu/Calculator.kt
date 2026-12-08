@@ -60,6 +60,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.view.WindowCompat
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 
 private val FUNCS = setOf("sin(", "cos(", "tan(", "log(", "ln(", "√(")
 
@@ -248,8 +253,8 @@ private fun showNum(v: Double): String = when {
             .clickable { onDismiss() }) {
             val screenW = maxWidth.value
             val screenH = maxHeight.value
-            val minW = minOf(260f, screenW); val minH = minOf(340f, screenH)
-            if (cw < 0f) { cw = screenW * 0.94f; ch = minOf(720f, screenH * 0.9f); cx = (screenW - cw) / 2; cy = (screenH - ch) / 2 }
+            val minW = minOf(260f, screenW); val minH = minOf(480f, screenH)
+            if (cw < 0f) { cw = screenW * 0.94f; ch = minOf(740f, screenH * 0.9f); cx = (screenW - cw) / 2; cy = (screenH - ch) / 2 }
             // Keeps the card on screen and at least a usable size.
             fun place(x: Float, y: Float, w: Float, h: Float) {
                 cw = w.coerceIn(minW, screenW); ch = h.coerceIn(minH, screenH)
@@ -283,7 +288,7 @@ private fun showNum(v: Double): String = when {
                             Text("See-through", color = ZColor.Muted, fontSize = 12.sp)
                             Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.4f..1f, modifier = Modifier.weight(1f))
                         }
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.weight(1f)) {
                             Spacer(Modifier.height(4.dp))
                     Spacer(Modifier.height(8.dp))
                     if (history.isNotEmpty()) {
@@ -320,7 +325,7 @@ private fun showNum(v: Double): String = when {
                             listOf("sin", "cos", "tan", "log", "ln"),
                             listOf("x²", "^", "√", "(", ")"),
                             listOf("π", "e", "n!", "1/x", "abs"),
-                        ), sci = true, onKey = ::pressKey)
+                        ), sci = true, onKey = ::pressKey, modifier = Modifier.weight(3f))
                     }
                     Spacer(Modifier.height(6.dp))
                     KeyRows(listOf(
@@ -329,8 +334,17 @@ private fun showNum(v: Double): String = when {
                         listOf("4", "5", "6", "+"),
                         listOf("1", "2", "3", "="),
                         listOf("0", ".", "±", "%"),
-                    ), sci = false, onKey = ::pressKey)
+                    ), sci = false, onKey = ::pressKey, modifier = Modifier.weight(5f))
                         }
+                    }
+                    // Corner marks, so it is clear the corners can be dragged.
+                    Canvas(Modifier.fillMaxSize()) {
+                        val r = 12.dp.toPx(); val inset = 6.dp.toPx(); val st = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
+                        val m = ZColor.Muted.copy(alpha = 0.6f)
+                        drawArc(m, 180f, 90f, false, Offset(inset, inset), Size(2 * r, 2 * r), style = st)
+                        drawArc(m, 270f, 90f, false, Offset(size.width - inset - 2 * r, inset), Size(2 * r, 2 * r), style = st)
+                        drawArc(m, 0f, 90f, false, Offset(size.width - inset - 2 * r, size.height - inset - 2 * r), Size(2 * r, 2 * r), style = st)
+                        drawArc(m, 90f, 90f, false, Offset(inset, size.height - inset - 2 * r), Size(2 * r, 2 * r), style = st)
                     }
                     // Grips on every edge and corner: drag one to resize from that side.
                     val g = 18.dp; val c = 32.dp
@@ -357,16 +371,18 @@ private fun showNum(v: Double): String = when {
     })
 }
 
-@Composable private fun KeyRows(rows: List<List<String>>, sci: Boolean, onKey: (String) -> Unit) {
-    rows.forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { k ->
-                val isOp = k in listOf("÷", "×", "-", "+", "=", "^")
-                Box(Modifier.weight(1f).height(if (sci) 44.dp else 54.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (isOp) ZColor.Accent else if (sci) ZColor.Paper else ZColor.Tile).clickable { onKey(k) },
-                    contentAlignment = Alignment.Center) {
-                    Text(if (k == "^") "xʸ" else k, color = if (isOp) ZColor.AccentInk else if (sci) ZColor.Muted else ZColor.Ink,
-                        fontSize = if (sci) 14.sp else 20.sp, fontWeight = FontWeight.Bold)
+@Composable private fun KeyRows(rows: List<List<String>>, sci: Boolean, onKey: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEach { row ->
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { k ->
+                    val isOp = k in listOf("÷", "×", "-", "+", "=", "^")
+                    Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
+                        .background(if (isOp) ZColor.Accent else if (sci) ZColor.Paper else ZColor.Tile).clickable { onKey(k) },
+                        contentAlignment = Alignment.Center) {
+                        Text(if (k == "^") "xʸ" else k, color = if (isOp) ZColor.AccentInk else if (sci) ZColor.Muted else ZColor.Ink,
+                            fontSize = if (sci) 14.sp else 20.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
