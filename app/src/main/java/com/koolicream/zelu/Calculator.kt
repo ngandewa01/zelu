@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +45,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -224,8 +226,12 @@ private fun showNum(v: Double): String = when {
     LaunchedEffect(Unit) { visible.targetState = true }
 
     val density = LocalDensity.current.density
-    var heightDp by rememberSaveable { mutableIntStateOf(560) }
     var opacity by rememberSaveable { mutableFloatStateOf(0.95f) }
+    // The card's place and size in dp, from the top-left of the screen. -1 until it is first shown, then centred.
+    var cx by rememberSaveable { mutableFloatStateOf(-1f) }
+    var cy by rememberSaveable { mutableFloatStateOf(-1f) }
+    var cw by rememberSaveable { mutableFloatStateOf(-1f) }
+    var ch by rememberSaveable { mutableFloatStateOf(-1f) }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // The system bars are see-through, so the calculator's own colour runs behind them.
@@ -237,33 +243,46 @@ private fun showNum(v: Double): String = when {
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).systemBarsPadding()
-            .clickable { onDismiss() }, contentAlignment = Alignment.Center) {
-            val maxDp = maxHeight.value.toInt() - 32
-            val h = heightDp.coerceIn(minOf(380, maxDp), maxDp)
+            .clickable { onDismiss() }) {
+            val screenW = maxWidth.value
+            val screenH = maxHeight.value
+            val minW = minOf(260f, screenW); val minH = minOf(340f, screenH)
+            if (cw < 0f) { cw = screenW * 0.94f; ch = minOf(560f, screenH * 0.8f); cx = (screenW - cw) / 2; cy = (screenH - ch) / 2 }
+            // Keeps the card on screen and at least a usable size.
+            fun place(x: Float, y: Float, w: Float, h: Float) {
+                cw = w.coerceIn(minW, screenW); ch = h.coerceIn(minH, screenH)
+                cx = x.coerceIn(0f, screenW - cw); cy = y.coerceIn(0f, screenH - ch)
+            }
             AnimatedVisibility(visibleState = visible, enter = fadeIn() + scaleIn(initialScale = 0.92f), exit = fadeOut() + scaleOut(targetScale = 0.92f)) {
-                Column(Modifier.fillMaxWidth(0.94f).height(h.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(ZColor.Card.copy(alpha = opacity))
-                    .clickable(enabled = false) { }
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
-                    // Drag this handle up or down to make the calculator taller or shorter.
-                    Box(Modifier.fillMaxWidth().height(24.dp).pointerInput(Unit) {
-                        detectVerticalDragGestures { _, drag -> heightDp = (h - drag / density).toInt().coerceIn(minOf(380, maxDp), maxDp) }
-                    }, contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(ZColor.Muted.copy(alpha = 0.5f)))
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        Text(stringResource(R.string.close), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("See-through", color = ZColor.Muted, fontSize = 12.sp)
-                        Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.4f..1f, modifier = Modifier.weight(1f))
-                    }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        Spacer(Modifier.height(4.dp))
+                Box(Modifier.offset(cx.dp, cy.dp).size(cw.dp, ch.dp)) {
+                    Column(Modifier.fillMaxSize()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(ZColor.Card.copy(alpha = opacity))
+                        .clickable(enabled = false) { }
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+                        // Drag the top of the calculator to move it.
+                        Column(Modifier.fillMaxWidth().pointerInput(Unit) {
+                            detectDragGestures { change, drag ->
+                                change.consume()
+                                place(cx + drag.x / density, cy + drag.y / density, cw, ch)
+                            }
+                        }) {
+                            Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(ZColor.Muted.copy(alpha = 0.5f)))
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.weight(1f))
+                                Text(stringResource(R.string.close), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("See-through", color = ZColor.Muted, fontSize = 12.sp)
+                            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.4f..1f, modifier = Modifier.weight(1f))
+                        }
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            Spacer(Modifier.height(4.dp))
                     Spacer(Modifier.height(8.dp))
                     if (history.isNotEmpty()) {
                         Text(stringResource(R.string.history), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -309,11 +328,31 @@ private fun showNum(v: Double): String = when {
                         listOf("1", "2", "3", "="),
                         listOf("0", ".", "±", "%"),
                     ), sci = false, onKey = ::pressKey)
+                        }
                     }
+                    // Grips on every edge and corner: drag one to resize from that side.
+                    val g = 18.dp; val c = 32.dp
+                    ResizeGrip(Modifier.align(Alignment.TopStart).size(c)) { dx, dy -> place(cx + dx, cy + dy, cw - dx, ch - dy) }
+                    ResizeGrip(Modifier.align(Alignment.TopEnd).size(c)) { dx, dy -> place(cx, cy + dy, cw + dx, ch - dy) }
+                    ResizeGrip(Modifier.align(Alignment.BottomStart).size(c)) { dx, dy -> place(cx + dx, cy, cw - dx, ch + dy) }
+                    ResizeGrip(Modifier.align(Alignment.BottomEnd).size(c)) { dx, dy -> place(cx, cy, cw + dx, ch + dy) }
+                    ResizeGrip(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = c).height(g)) { _, dy -> place(cx, cy + dy, cw, ch - dy) }
+                    ResizeGrip(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = c).height(g)) { _, dy -> place(cx, cy, cw, ch + dy) }
+                    ResizeGrip(Modifier.align(Alignment.CenterStart).fillMaxHeight().padding(vertical = c).width(g)) { dx, _ -> place(cx + dx, cy, cw - dx, ch) }
+                    ResizeGrip(Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = c).width(g)) { dx, _ -> place(cx, cy, cw + dx, ch) }
                 }
             }
         }
     }
+}
+
+// An invisible touch area that reports how far a finger moved, in dp.
+@Composable private fun ResizeGrip(modifier: Modifier, onDrag: (Float, Float) -> Unit) {
+    val density = LocalDensity.current.density
+    val now by rememberUpdatedState(onDrag)
+    Box(modifier.pointerInput(Unit) {
+        detectDragGestures { change, drag -> change.consume(); now(drag.x / density, drag.y / density) }
+    })
 }
 
 @Composable private fun KeyRows(rows: List<List<String>>, sci: Boolean, onKey: (String) -> Unit) {
