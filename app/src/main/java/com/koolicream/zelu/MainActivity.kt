@@ -695,7 +695,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         },
                         onOpenSpend = { view = Tab.SPEND }, monthlyBudget = monthlyBudget, onAdd = { addNew = true },
                         onOpenPeople = { duesTab = 2; view = Tab.DUES },
-                        onOpenAccount = { open(Page.Account(it)) })
+                        onOpenAccount = { open(Page.Account(it)) }, repayLog = repayLog)
                     Tab.SPEND -> {
                         // Last month, compared fairly: only up to today's date while this month is running, and without EMI
                         // when this month's view leaves it out. (Comparing part of this month with all of last month showed
