@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -172,6 +173,26 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
         fun x(d: Int) = left + pw * (d - 1) / (days - 1).coerceAtLeast(1)
         fun y(v: Double) = top + ph * (1f - (v / yMax).toFloat())
         val p = draw.value
+        // Labels find a clear place: the spots taken by the line, the dots and the other labels are kept free.
+        val taken = mutableListOf<Rect>()
+        val pad = 4.dp.toPx()
+        if (values.isNotEmpty()) values.forEachIndexed { i, v -> val c = Offset(x(i + 1), y(v)); taken.add(Rect(c.x - pad, c.y - pad, c.x + pad, c.y + pad)) }
+        peaks.forEach { pk -> val c = Offset(x(pk.day), y(values.getOrElse(pk.day - 1) { 0.0 })); taken.add(Rect(c.x - 7.dp.toPx(), c.y - 7.dp.toPx(), c.x + 7.dp.toPx(), c.y + 7.dp.toPx())) }
+        taken.add(Rect(x(today) - pad * 2, y(end) - pad * 2, x(today) + pad * 2, y(end) + pad * 2))
+        if (shownExpected > 0 && today < days) taken.add(Rect(x(days) - pad * 2, y(shownExpected) - pad * 2, x(days) + pad * 2, y(shownExpected) + pad * 2))
+        // Puts a label at the first of its spots that is clear, otherwise the spot that overlaps least. Stays inside the chart.
+        fun placeLabel(w: Float, h: Float, spots: List<Offset>): Offset {
+            var best = Offset.Zero; var bestHit = Int.MAX_VALUE
+            for (s0 in spots) {
+                val o = Offset(s0.x.coerceIn(0f, (size.width - w).coerceAtLeast(0f)), s0.y.coerceIn(0f, (size.height - h).coerceAtLeast(0f)))
+                val r = Rect(o.x, o.y, o.x + w, o.y + h)
+                val hit = taken.count { it.overlaps(r) }
+                if (hit < bestHit) { bestHit = hit; best = o }
+                if (hit == 0) break
+            }
+            taken.add(Rect(best.x, best.y, best.x + w, best.y + h))
+            return best
+        }
         // Baseline and a mid line.
         listOf(0.0, yMax / 2.16, yMax / 1.08).forEach { v -> drawLine(grid, Offset(left, y(v)), Offset(left + pw, y(v)), strokeWidth = 1.dp.toPx()) }
         if (budget > 0) {
@@ -179,10 +200,14 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
             drawLine(muted, Offset(left, by), Offset(left + pw + 4.dp.toPx(), by), strokeWidth = 1.5.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 9f)))
             // On the left, just above the line, so the right side is free for the month-end estimate.
-            val tag = measurer.measure("$budgetWord ", small)
-            val ly = (by - 15.dp.toPx()).coerceAtLeast(0f)
-            drawText(tag, topLeft = Offset(left, ly))
-            drawText(measurer, money(budget), Offset(left + tag.size.width, ly), bold)
+            val tag = measurer.measure("$budgetWord ", small, softWrap = false)
+            val amt = measurer.measure(money(budget), bold, softWrap = false)
+            val bw = tag.size.width + amt.size.width; val bh = maxOf(tag.size.height, amt.size.height).toFloat()
+            val bo = placeLabel(bw.toFloat(), bh, listOf(
+                Offset(left, by - bh - 2.dp.toPx()), Offset(left + pw - bw, by - bh - 2.dp.toPx()),
+                Offset(left, by + 3.dp.toPx()), Offset(left + pw - bw, by + 3.dp.toPx())))
+            drawText(tag, topLeft = bo)
+            drawText(amt, topLeft = Offset(bo.x + tag.size.width, bo.y))
         }
         // The steady pace from ₹0 on day 1 to the month-end estimate, drawn first so your real spending sits on top:
         // above the dots is ahead of pace, below is behind.
@@ -202,9 +227,14 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
                 drawCircle(color.copy(alpha = p), 3.5.dp.toPx(), Offset(x(days), y(shownExpected)), style = Stroke(2.dp.toPx()))
                 val ye = y(shownExpected)
                 // Beside its dot on the right (the budget label is on the left), kept inside the chart.
-                val labelY = (ye - 7.dp.toPx()).coerceIn(0f, size.height - 26.dp.toPx())
-                drawText(measurer, "≈ " + money(shownExpected), Offset(x(days) + 8.dp.toPx(), labelY),
-                    TextStyle(color = color.copy(alpha = p), fontSize = 10.sp, fontWeight = FontWeight.Bold))
+                val fl = measurer.measure("≈ " + money(shownExpected), TextStyle(color = color.copy(alpha = p), fontSize = 10.sp, fontWeight = FontWeight.Bold), softWrap = false)
+                val fw = fl.size.width.toFloat(); val fh = fl.size.height.toFloat()
+                val fo = placeLabel(fw, fh, listOf(
+                    Offset(x(days) + 8.dp.toPx(), ye - fh / 2),
+                    Offset(x(days) - fw - 6.dp.toPx(), ye - fh - 4.dp.toPx()),
+                    Offset(x(days) + 8.dp.toPx(), ye - fh - 8.dp.toPx()),
+                    Offset(x(days) - fw - 6.dp.toPx(), ye + 4.dp.toPx())))
+                drawText(fl, topLeft = fo)
             }
             val s = scrub
             if (s == null) {
