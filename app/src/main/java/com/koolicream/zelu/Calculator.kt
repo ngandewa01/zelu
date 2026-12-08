@@ -249,7 +249,7 @@ private fun showNum(v: Double): String = when {
             val screenW = maxWidth.value
             val screenH = maxHeight.value
             val minW = minOf(260f, screenW); val minH = minOf(340f, screenH)
-            if (cw < 0f) { cw = screenW * 0.94f; ch = minOf(560f, screenH * 0.8f); cx = (screenW - cw) / 2; cy = (screenH - ch) / 2 }
+            if (cw < 0f) { cw = screenW * 0.94f; ch = minOf(720f, screenH * 0.9f); cx = (screenW - cw) / 2; cy = (screenH - ch) / 2 }
             // Keeps the card on screen and at least a usable size.
             fun place(x: Float, y: Float, w: Float, h: Float) {
                 cw = w.coerceIn(minW, screenW); ch = h.coerceIn(minH, screenH)
