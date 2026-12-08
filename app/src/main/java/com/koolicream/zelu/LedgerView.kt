@@ -182,7 +182,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     onDrill: (String, List<Row>) -> Unit,
     excludeEmi: Boolean = false,
     repaid: Map<String, Double> = emptyMap(),
-    repayLog: List<Storage.RepayEntry> = emptyList(),
     onOpenLend: (String) -> Unit = {},
     onOpenBorrow: (String) -> Unit = {},
     fixed: Map<String, Double> = emptyMap(),
@@ -205,6 +204,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     onChangeType: (String) -> Unit = {},
     onDeclineAccount: (String) -> Unit = {},
     onOpenAccount: (String) -> Unit = {},
+    repayLog: List<Storage.RepayEntry> = emptyList(),
 ) {
     val s = Analytics.summarize(list)
 
