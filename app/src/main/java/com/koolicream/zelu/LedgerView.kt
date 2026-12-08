@@ -182,6 +182,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     onDrill: (String, List<Row>) -> Unit,
     excludeEmi: Boolean = false,
     repaid: Map<String, Double> = emptyMap(),
+    repayLog: List<Storage.RepayEntry> = emptyList(),
     onOpenLend: (String) -> Unit = {},
     onOpenBorrow: (String) -> Unit = {},
     fixed: Map<String, Double> = emptyMap(),
@@ -299,7 +300,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val left = remember(f, today, liveMonth) { if (!liveMonth) emptyList() else Analytics.daysLeftByWeekday(f.month, today) }
         val restDays = left.sumOf { it.second }
         val rest = left.sumOf { (wd, n) -> n * (usual[wd] ?: 0.0) }
-        val forecast = if (!liveMonth || s.spent <= 0) 0.0 else s.spent + billsLeft + rest
+        // Money friends paid back for things you paid for (lent), dated inside the period shown, is not your spending.
+        val recovered = remember(repayLog, f) {
+            val (from, to) = Analytics.range(f)
+            repayLog.filter { !it.key.startsWith("b:") && it.date >= from && it.date <= to }.sumOf { it.amount }
+        }
+        val heroSpent = (s.spent - recovered).coerceAtLeast(0.0)
+        val forecast = if (!liveMonth || heroSpent <= 0) 0.0 else heroSpent + billsLeft + rest
         var openDays by remember { mutableStateOf(false) }
         var howOpen by remember { mutableStateOf(false) }
         var explain by remember { mutableStateOf(false) }
@@ -322,7 +329,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     ?.let { r -> niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.category) }
             }
         }
-        val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: s.spent
+        val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: heroSpent
         Column(if (hero == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -841,4 +841,8 @@
     <string name="history">History</string>
     <string name="scientific_keys">Scientific ▾</string>
     <string name="basic_keys">Basic ▴</string>
+    <string name="contacts_title">Pick from contacts</string>
+    <string name="contacts_search">Search names</string>
+    <string name="contacts_loading">Loading contacts…</string>
+    <string name="contacts_none">No contacts match</string>
 </resources>

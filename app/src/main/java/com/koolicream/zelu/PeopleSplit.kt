@@ -3,8 +3,7 @@ package com.koolicream.zelu
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import android.content.Context
-import android.net.Uri
-import android.provider.ContactsContract
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -92,12 +91,6 @@ object SplitMarks {
 
 private const val YOU = "\u0000you"
 
-private fun contactName(context: Context, uri: Uri): String? = try {
-    context.contentResolver.query(uri, arrayOf(ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use { c ->
-        if (c.moveToFirst()) c.getString(0)?.trim()?.takeIf { it.isNotEmpty() } else null
-    }
-} catch (e: Exception) { CrashLog.warn("PeopleSplit.contactName", e); null }
-
 // Splitting one payment with people: who (recent people, groups, or one picked from contacts), how (equally, by amount or
 // by share), and a line that says what you pay and what the others owe. Saving turns their shares into money lent to them.
 @OptIn(ExperimentalLayoutApi::class)
@@ -117,12 +110,14 @@ private fun contactName(context: Context, uri: Uri): String? = try {
             s.groups.values.flatten()).groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(10)
     }
     val extra = remember(t.id) { mutableStateListOf<String>() }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
-        val name = uri?.let { contactName(context, it) } ?: return@rememberLauncherForActivityResult
+    var showContacts by remember(t.id) { mutableStateOf(false) }
+    fun addPerson(name: String) {
         if (name !in people) { people.add(name); typed.clear() }
         if (name !in recent && name !in extra) extra.add(name)
     }
+    val contactsAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) showContacts = true }
     fun toggle(name: String) { if (name in people) people.remove(name) else people.add(name); typed.clear() }
+    if (showContacts) ContactsDialog(onPick = { addPerson(it); showContacts = false }, onDismiss = { showContacts = false })
     val n = people.size
     fun share(p: String): Double = when (mode) {
         "amt" -> typed[p]?.toDoubleOrNull() ?: Math.round(total / n * 100) / 100.0
@@ -158,7 +153,8 @@ private fun contactName(context: Context, uri: Uri): String? = try {
                     }
                     (recent + extra).distinct().forEach { p -> SplitChip(niceName(p), p in people) { toggle(p) } }
                     SplitChip(stringResource(R.string.from_contacts), false) {
-                        try { pick.launch(null) } catch (e: Exception) { CrashLog.warn("PeopleSplit.pick", e) }
+                        if (PhoneContacts.granted(context)) showContacts = true
+                        else try { contactsAsk.launch(Manifest.permission.READ_CONTACTS) } catch (e: Exception) { CrashLog.warn("PeopleSplit.contacts", e) }
                     }
                 }
                 // A few people picked together can be kept as a group, to pick them in one tap next time.

@@ -17,6 +17,7 @@ object Storage {
     private const val REMINDER_FILE = "reminders.json"   // parsed bill/payment reminders
     private const val REM_DONE_FILE = "reminder_done.json" // reminder ids ticked as paid
     private const val REPAID_FILE = "lent_repaid.json"   // person -> amount repaid against money you lent
+    private const val REPAY_LOG_FILE = "repay_log.json"  // each change to a repayment, with its date
     private const val MANDATE_STATUS_FILE = "mandate_status.json"   // autopays you marked ended (or active again) yourself
     private const val FIXED_PAID_FILE = "fixed_paid.json"   // "<item id>|<YYYY-MM>" -> "yes": ticked as paid by you
     private const val NOT_FIXED_FILE = "not_fixed.json"   // payee -> "no": not to be offered for the fixed plan
@@ -663,10 +664,33 @@ object Storage {
 
     fun setRepaid(context: Context, personKey: String, amount: Double) = synchronized(lock) {
         val cur = loadRepaid(context).toMutableMap()
-        if (amount <= 0.0) cur.remove(personKey) else cur[personKey] = amount
+        val before = cur[personKey] ?: 0.0
+        val now = if (amount <= 0.0) 0.0 else amount
+        if (now <= 0.0) cur.remove(personKey) else cur[personKey] = now
         val o = JSONObject()
         for ((k, v) in cur) o.put(k, v)
         doc(context, REPAID_FILE).writeKeepingBackup(o.toString())
+        // Every change is also kept with its date, so Spend can take back only what was repaid in the month being shown.
+        val delta = now - before
+        if (delta != 0.0) {
+            val log = loadRepayLogRaw(context)
+            log.put(JSONObject().put("k", personKey).put("a", delta).put("d", Dates.today()))
+            doc(context, REPAY_LOG_FILE).writeKeepingBackup(log.toString())
+        }
+    }
+
+    // Each change to a repayment: who (person key), how much it moved the total, and the day it was entered (yyyy-MM-dd).
+    class RepayEntry(val key: String, val amount: Double, val date: String)
+
+    private fun loadRepayLogRaw(context: Context): org.json.JSONArray {
+        val f = doc(context, REPAY_LOG_FILE)
+        if (!f.exists()) return org.json.JSONArray()
+        return try { f.readWithBackup { org.json.JSONArray(it) } } catch (e: Exception) { CrashLog.warn("Storage.repayLog", e); org.json.JSONArray() }
+    }
+
+    fun loadRepayLog(context: Context): List<RepayEntry> = synchronized(lock) {
+        val a = loadRepayLogRaw(context)
+        (0 until a.length()).map { i -> a.getJSONObject(i).let { RepayEntry(it.getString("k"), it.getDouble("a"), it.getString("d")) } }
     }
 
     // ---- per-category budgets ----

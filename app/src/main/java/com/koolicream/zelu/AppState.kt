@@ -49,6 +49,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var reminders by mutableStateOf<List<Reminder>>(emptyList())
     var reminderState by mutableStateOf<Map<String, Boolean>>(emptyMap())
     var repaid by mutableStateOf<Map<String, Double>>(emptyMap())
+    var repayLog by mutableStateOf<List<Storage.RepayEntry>>(emptyList())
     var budgets by mutableStateOf<Map<String, Double>>(emptyMap())
     var budgetsOpen by saved("budgetsOpen", false)
     var monthCycleOpen by saved("monthCycleOpen", false)
@@ -243,6 +244,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             }
             manualLimits = l.manual
             cardNetworks = withContext(Dispatchers.IO) { Storage.cardNetworks(context) }
+            repayLog = withContext(Dispatchers.IO) { Storage.loadRepayLog(context) }
             dupOk = withContext(Dispatchers.IO) { Storage.dupOk(context) }
             catOff = withContext(Dispatchers.IO) { Storage.categoriesOff(context) }
             cardPrefs = l.cardPrefs
@@ -468,6 +470,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         scope.launch {
             withContext(Dispatchers.IO) { Storage.setRepaid(context, personKey, amount) }
             repaid = withContext(Dispatchers.IO) { Storage.loadRepaid(context) }
+            repayLog = withContext(Dispatchers.IO) { Storage.loadRepayLog(context) }
         }
     }
 
