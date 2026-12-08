@@ -38,6 +38,23 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.core.view.WindowCompat
 
 private val FUNCS = setOf("sin(", "cos(", "tan(", "log(", "ln(", "√(")
 
@@ -205,20 +222,48 @@ private fun showNum(v: Double): String = when {
     val visible = remember { MutableTransitionState(false) }
     LaunchedEffect(Unit) { visible.targetState = true }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().clickable { onDismiss() }, contentAlignment = Alignment.BottomCenter) {
-            AnimatedVisibility(visibleState = visible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                Column(Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                    .background(ZColor.Card.copy(alpha = 0.93f))
+    val view = LocalView.current
+    val density = LocalDensity.current.density
+    var heightDp by rememberSaveable { mutableIntStateOf(560) }
+    var opacity by rememberSaveable { mutableFloatStateOf(0.95f) }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // The system bars are see-through, so the calculator's own colour runs behind them.
+        SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.let { w ->
+                WindowCompat.setDecorFitsSystemWindows(w, false)
+                w.statusBarColor = android.graphics.Color.TRANSPARENT
+                w.navigationBarColor = android.graphics.Color.TRANSPARENT
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).systemBarsPadding()
+            .clickable { onDismiss() }, contentAlignment = Alignment.Center) {
+            val maxDp = maxHeight.value.toInt() - 32
+            val h = heightDp.coerceIn(minOf(380, maxDp), maxDp)
+            AnimatedVisibility(visibleState = visible, enter = fadeIn() + scaleIn(initialScale = 0.92f), exit = fadeOut() + scaleOut(targetScale = 0.92f)) {
+                Column(Modifier.fillMaxWidth(0.94f).height(h.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(ZColor.Card.copy(alpha = opacity))
                     .clickable(enabled = false) { }
-                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 22.dp)) {
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+                    // Drag this handle up or down to make the calculator taller or shorter.
+                    Box(Modifier.fillMaxWidth().height(24.dp).pointerInput(Unit) {
+                        detectVerticalDragGestures { _, drag -> heightDp = (h - drag / density).toInt().coerceIn(minOf(380, maxDp), maxDp) }
+                    }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(ZColor.Muted.copy(alpha = 0.5f)))
+                    }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text(stringResource(R.string.close), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
                     }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("See-through", color = ZColor.Muted, fontSize = 12.sp)
+                        Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.4f..1f, modifier = Modifier.weight(1f))
+                    }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        Spacer(Modifier.height(4.dp))
                     Spacer(Modifier.height(8.dp))
                     if (history.isNotEmpty()) {
                         Text(stringResource(R.string.history), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -264,6 +309,7 @@ private fun showNum(v: Double): String = when {
                         listOf("1", "2", "3", "="),
                         listOf("0", ".", "±", "%"),
                     ), sci = false, onKey = ::pressKey)
+                    }
                 }
             }
         }
