@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -222,7 +223,6 @@ private fun showNum(v: Double): String = when {
     val visible = remember { MutableTransitionState(false) }
     LaunchedEffect(Unit) { visible.targetState = true }
 
-    val view = LocalView.current
     val density = LocalDensity.current.density
     var heightDp by rememberSaveable { mutableIntStateOf(560) }
     var opacity by rememberSaveable { mutableFloatStateOf(0.95f) }
