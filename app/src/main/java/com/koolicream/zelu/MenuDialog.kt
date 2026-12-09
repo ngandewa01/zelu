@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.AccessTime
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -201,6 +202,9 @@ private fun MenuPage(s: AppState, v: Filtered) {
             // When a month starts: the calendar month, or the day the salary arrives.
             add(Entry(MONEY, "Month", "Calendar month, or from your payday", Icons.Rounded.CalendarMonth, ZColor.Accent,
                 "month start salary payday cycle 25th last working day", value = MonthCycle.describe()) { shut(); monthCycleOpen = true })
+            // EMI left out of spend: highlighted while it is off, so it is not forgotten.
+            add(Entry(MONEY, "Exclude EMI", "Loan repayments are left out of the spending total", Icons.Rounded.Savings, ZColor.Accent,
+                "emi loan exclude spend spending", value = if (s.excludeEmi) "On" else "Off", warn = !s.excludeEmi) { s.excludeEmi = !s.excludeEmi })
             add(Entry(MONEY, "Categories", "What counts as spending, and income categories", Icons.Rounded.Category, ZColor.Accent,
                 "counted ignore income") { shut(); catsOpen = true })
             add(Entry(MONEY, "Events", "Trips, weddings, renovations as one total", Icons.Rounded.Celebration, ZColor.Accent,
@@ -348,6 +352,13 @@ private fun MenuPage(s: AppState, v: Filtered) {
             e.act()
         }
         val fixes = all.filter { it.section == ATTENTION }
+        // "All good" can be closed. It comes back the next time something needs fixing.
+        val goodCtx = LocalContext.current
+        val goodPrefs = remember { goodCtx.getSharedPreferences("zelu_menu", android.content.Context.MODE_PRIVATE) }
+        var goodHidden by remember { mutableStateOf(goodPrefs.getBoolean("good_hidden", false)) }
+        LaunchedEffect(fixes.isNotEmpty()) {
+            if (fixes.isNotEmpty() && goodHidden) { goodHidden = false; goodPrefs.edit().putBoolean("good_hidden", false).apply() }
+        }
         val page = menuSection
         val tokens = MenuSearch.tokens(find)
 
@@ -415,13 +426,25 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             if (lastBackup > 0) "Backed up " + agoText(lastBackup) else "No backup yet",
                             if (spendOn || duesOn) "Alerts on" else "Alerts off",
                         )
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.IncomeSoft).padding(horizontal = 14.dp, vertical = 12.dp),
+                        if (!goodHidden) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.IncomeSoft).padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.CheckCircle, null, tint = ZColor.Income, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
-                            Column {
+                            Column(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.all_good), color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                 Text(facts.joinToString(" · "), color = ZColor.InkSoft, fontSize = 12.sp)
+                            }
+                            Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = ZColor.Income, modifier = Modifier.size(20.dp)
+                                .clip(CircleShape).clickable { goodHidden = true; goodPrefs.edit().putBoolean("good_hidden", true).apply() })
+                        }
+                        // Shown under the status while EMI is left out of spending.
+                        if (s.excludeEmi) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Savings, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Text("EMI is left out of your spending", color = ZColor.InkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

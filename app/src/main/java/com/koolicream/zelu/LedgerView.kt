@@ -267,15 +267,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }.sumOf { it.amount }
         val daysLeft = if (liveMonth) MonthCycle.length(f.month) - MonthCycle.dayIndex(f.month, today) + 1 else 0
         val free = budget - s.spent - billsLeft
-        // EMI often dwarfs everyday spending; one small pill leaves it out of every number on this card.
-        @Composable fun emiPill() {
-            if (emiAmt <= 0 && !excludeEmi) return
-            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(if (excludeEmi) ZColor.OrangeSoft else ZColor.Paper)
-                .clickable { onToggleEmi() }.padding(horizontal = 16.dp, vertical = 9.dp)) {
-                Text(if (excludeEmi) "EMI off ✓" else "Exclude EMI", color = if (excludeEmi) ZColor.Accent else ZColor.Muted,
-                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-        }
         // One shape with or without a budget: what you spent, a thin bar and one pill under it. Setting a budget fills the
         // pill and the bar; nothing else on the card moves. The bolder themes draw it on a two-colour gradient.
         val hero = ZColor.Hero
@@ -457,7 +448,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     if (!hasBudget && isMonth) Text(stringResource(R.string.set_budget_action), color = if (onHero) heroInk else ZColor.Accent, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onEditBudget() }.padding(vertical = 8.dp, horizontal = 4.dp))
                     Spacer(Modifier.weight(1f))
-                    emiPill()
                 }
             }
         }
