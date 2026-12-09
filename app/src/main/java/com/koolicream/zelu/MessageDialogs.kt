@@ -444,14 +444,15 @@ internal fun AddTransactionDialog(s: AppState) {
                     Text(if (catOpen) "▴" else "▾", color = ZColor.Muted, fontSize = 12.sp)
                 }
                 AnimatedVisibility(visible = catOpen, enter = expandVertically(), exit = shrinkVertically()) {
-                    Column {
+                    // A box of its own that scrolls, so a long list stays inside the form and Save stays in reach.
+                    Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
                         Spacer(Modifier.height(8.dp))
                         // Its own scroll position per kind, so switching from Spent to Received doesn't open the income list part-way along.
                         androidx.compose.runtime.key(isIn) {
                             ChipScroll {
-                                cats.forEach { c -> CatTab(c, category == c) { category = if (category == c) null else c; catOpen = false } }
-                                // Spending categories can be made here too, without leaving the payment.
+                                // Spending categories can be made here too, first in the list.
                                 if (!isIn) KindTab("new", stringResource(R.string.new_label), false) { newCat = true }
+                                cats.forEach { c -> CatTab(c, category == c) { category = if (category == c) null else c; catOpen = false } }
                             }
                         }
                     }
