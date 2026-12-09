@@ -10,6 +10,9 @@ import androidx.compose.material.icons.rounded.Payments
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -338,6 +341,7 @@ internal fun AddTransactionDialog(s: AppState) {
         var category by remember { mutableStateOf<String?>(null) }
         var note by remember { mutableStateOf("") }
         var pickAccount by remember { mutableStateOf(false) }
+        var catOpen by remember { mutableStateOf(false) }
         // Every account and card Zelu knows (from payments and balances), as on the Accounts screen; cash first.
         val accountNames = remember(rows, balances) {
             listOf(cash) + (rows.map { it.account } + balances.keys).filter { it.isNotBlank() && it != cash }.distinct().sorted()
@@ -421,9 +425,29 @@ internal fun AddTransactionDialog(s: AppState) {
                 Eyebrow(stringResource(R.string.category))
                 Spacer(Modifier.height(6.dp))
                 val cats = if (isIn) IncomeCats.all else Classifier.CATEGORIES.keys.toList() + CustomCats.names
-                // Its own scroll position per kind, so switching from Spent to Received doesn't open the income list part-way along.
-                androidx.compose.runtime.key(isIn) {
-                    ChipScroll { cats.forEach { c -> CatTab(c, category == c) { category = if (category == c) null else c } } }
+                // Closed, it shows just the chosen category. Tapping it drops the full list down; picking one closes it again.
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
+                        .clickable { catOpen = !catOpen }.testTag("add-category").padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (category != null) CatDot(category!!, 20.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        category?.let { if (CatIcons.forCategory(it) == null) customLabel(it) else it } ?: stringResource(R.string.choose_category),
+                        color = if (category == null) ZColor.Muted else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    )
+                    Text(if (catOpen) "▴" else "▾", color = ZColor.Muted, fontSize = 12.sp)
+                }
+                AnimatedVisibility(visible = catOpen, enter = expandVertically(), exit = shrinkVertically()) {
+                    Column {
+                        Spacer(Modifier.height(8.dp))
+                        // Its own scroll position per kind, so switching from Spent to Received doesn't open the income list part-way along.
+                        androidx.compose.runtime.key(isIn) {
+                            ChipScroll { cats.forEach { c -> CatTab(c, category == c) { category = if (category == c) null else c; catOpen = false } } }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = note, onValueChange = { note = it }, singleLine = true,
