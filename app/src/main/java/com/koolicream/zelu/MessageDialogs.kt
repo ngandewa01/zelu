@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
@@ -342,6 +343,8 @@ internal fun AddTransactionDialog(s: AppState) {
         var note by remember { mutableStateOf("") }
         var pickAccount by remember { mutableStateOf(false) }
         var catOpen by remember { mutableStateOf(false) }
+        var newCat by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
         // Every account and card Zelu knows (from payments and balances), as on the Accounts screen; cash first.
         val accountNames = remember(rows, balances) {
             listOf(cash) + (rows.map { it.account } + balances.keys).filter { it.isNotBlank() && it != cash }.distinct().sorted()
@@ -445,7 +448,11 @@ internal fun AddTransactionDialog(s: AppState) {
                         Spacer(Modifier.height(8.dp))
                         // Its own scroll position per kind, so switching from Spent to Received doesn't open the income list part-way along.
                         androidx.compose.runtime.key(isIn) {
-                            ChipScroll { cats.forEach { c -> CatTab(c, category == c) { category = if (category == c) null else c; catOpen = false } } }
+                            ChipScroll {
+                                cats.forEach { c -> CatTab(c, category == c) { category = if (category == c) null else c; catOpen = false } }
+                                // Spending categories can be made here too, without leaving the payment.
+                                if (!isIn) KindTab("new", stringResource(R.string.new_label), false) { newCat = true }
+                            }
                         }
                     }
                 }
@@ -464,6 +471,19 @@ internal fun AddTransactionDialog(s: AppState) {
                     modifier = Modifier.align(Alignment.CenterHorizontally).clickable { save(true) }.padding(12.dp))
             }
         }
+        // Made from the payment sheet; it picks the new category when it is saved.
+        if (newCat) NewCategoryDialog(
+            onCreate = { name, emoji, color ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { Storage.addCustomCat(screen, name, emoji, color) }
+                    CustomCats.map = withContext(Dispatchers.IO) { Storage.loadCustomCats(screen) }
+                    category = name
+                    catOpen = false
+                    newCat = false
+                }
+            },
+            onDismiss = { newCat = false },
+        )
     }
 }
 
