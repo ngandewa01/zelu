@@ -135,7 +135,10 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var homeIntro by mutableStateOf(false)
     var type by saved("type", "all")
     var cat by saved("cat", "All")
-    var excludeEmi by saved("excludeEmi", false)
+    // Kept in the app's preferences, not the saved state: a full close of the app starts from the saved state being empty.
+    private val uiPrefs = app.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
+    var excludeEmi by mutableStateOf(uiPrefs.getBoolean("exclude_emi", false))
+        set(v) { field = v; try { uiPrefs.edit().putBoolean("exclude_emi", v).apply() } catch (e: Exception) { CrashLog.warn("AppState.excludeEmi", e) } }
     var query by saved("query", "")
     init {
         // Home is never filtered: filters moved onto the lists, so one left on from before is cleared here.
