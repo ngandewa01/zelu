@@ -153,6 +153,20 @@ object Reconcile {
         return rows.map { if (it.id in move) it.copy(kind = Kind.TRANSFER, category = "Transfer") else it }
     }
 
+    // A card bill paid from your bank (directly, or through CRED) shows twice: as the bank's debit and as the card's
+    // "payment received". Both are transfers, so totals are right; this finds the card's copy, to leave it off Recent.
+    fun linkedCardPayments(rows: List<Row>): Set<String> {
+        val debits = rows.filter { it.direction == Dir.DEBIT && it.kind == Kind.TRANSFER && it.category == "Card bill" && it.account.isNotBlank() }
+        val credits = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Card bill" && it.account.isNotBlank() }
+        val used = HashSet<String>()
+        val out = HashSet<String>()
+        for (d in debits) {
+            val c = credits.firstOrNull { it.id !in used && kotlin.math.abs(it.amount - d.amount) < 0.5 && within3(it.date, d.date) && it.account != d.account } ?: continue
+            used.add(c.id); out.add(c.id)
+        }
+        return out
+    }
+
     private fun within3(a: String, b: String): Boolean = (-3..3).any { a == Dates.shiftDays(b, it) }
 
     // Same day, or one day apart (a credit can post the next day).

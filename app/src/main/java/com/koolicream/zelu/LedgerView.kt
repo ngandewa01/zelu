@@ -502,7 +502,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 
     // Recent — horizontal strip
     Panel {
-        val recent = SplitMarks.forDisplay(list.filter { it.kind != Kind.INVEST }).newestFirst()
+        val linkedCards = remember(allRows) { Reconcile.linkedCardPayments(allRows) }
+        val recent = SplitMarks.forDisplay(list.filter { it.kind != Kind.INVEST && it.id !in linkedCards }).newestFirst()
         // A payment that wants a look wears a small mark on its card (red: nothing sorted it; amber: a refund or a message
         // twice to check). Tapping the card opens the payment, where it is settled. The cards stay in date and time order.
         val strip = recent.take(10)
