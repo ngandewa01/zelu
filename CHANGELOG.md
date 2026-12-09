@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.01 (internal) — 2026-12-09
+
+- Menu: Exclude EMI now stays on or off after you close the app.
+- Categories: the icon picker is grouped by theme (Food, Transport, Shopping and so on), with about 135 icons to choose from. The selected icon and colour are easy to spot.
+
 ## 0.3.774 (production, run 774) — 2026-12-09
 
 - Home: the Exclude EMI button is gone from the spend card. Turn it on or off in Menu; the row is highlighted while it is off.
