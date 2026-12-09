@@ -184,6 +184,33 @@ object CatIcons {
         "savings" to Icons.Rounded.Savings,
     )
 
+    // Picker sections, in display order. Keys not listed here fall into "Other".
+    private val groups: List<Pair<String, List<String>>> = listOf(
+        "Food" to listOf("restaurant", "coffee", "pizza", "fastfood", "bakery", "icecream", "drinks", "liquor", "grocery", "basket"),
+        "Transport" to listOf("car", "bus", "fuel", "train", "bike", "cycle", "taxi", "parking", "toll", "ev"),
+        "Travel" to listOf("flight", "beach", "hotel", "luggage"),
+        "Shopping" to listOf("cart", "bag", "clothes", "watch", "jewel", "face", "cut", "camera"),
+        "Home" to listOf("home", "chair", "kitchen", "bulb", "gas", "build", "plumbing", "electric", "paint", "garden", "clean", "laundry", "tools"),
+        "Tech" to listOf("laptop", "phone", "headphones", "tv", "print", "wifi"),
+        "Bills" to listOf("receipt", "bolt", "water"),
+        "Health" to listOf("heart", "fitness", "medicine", "pharmacy", "hospital", "vaccine", "elderly", "spa"),
+        "Entertainment" to listOf("movie", "music", "game", "theatre", "cricket", "football"),
+        "Education" to listOf("school", "book"),
+        "Family" to listOf("child", "pets"),
+        "Gifts" to listOf("gift", "party", "cake", "flower"),
+        "Money" to listOf("cash", "wallet", "bank", "savings", "trend", "repeat", "star", "work", "charity"),
+        "Other" to listOf("temple", "mosque", "church"),
+    )
+
+    // The picker as (section, keys) pairs, ready to draw.
+    fun sections(): List<Pair<String, List<String>>> {
+        val listed = groups.flatMap { it.second }.toSet()
+        val rest = picker.keys.filter { it !in listed }
+        return groups.map { (name, keys) ->
+            name to (keys.filter { it in picker } + if (name == "Other") rest else emptyList())
+        }.filter { it.second.isNotEmpty() }
+    }
+
     private val byCategory: Map<String, ImageVector> = mapOf(
         "Unknown" to Icons.Rounded.PriorityHigh,
         "Food" to Icons.Rounded.Restaurant, "Groceries" to Icons.Rounded.ShoppingBasket,

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.Group
@@ -526,32 +527,43 @@ import androidx.compose.ui.window.Dialog
             Spacer(Modifier.height(12.dp))
             MutedText(stringResource(R.string.icon), 12)
             Spacer(Modifier.height(6.dp))
-            // Many icons: a box of its own that scrolls, so Save stays in reach.
-            Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
-            CatIcons.picker.keys.toList().chunked(6).forEach { rowKeys ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    rowKeys.forEach { k ->
-                        Box(
-                            Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-                                .background(if (k == icon) Color(color).copy(alpha = 0.2f) else ZColor.Paper)
-                                .border(if (k == icon) 2.dp else 0.dp, Color(color), RoundedCornerShape(12.dp))
-                                .choice(k == icon) { icon = k }.spoken(k + " icon"),
-                            contentAlignment = Alignment.Center,
-                        ) { androidx.compose.material3.Icon(CatIcons.forKey(k), null,
-                            tint = if (k == icon) Color(color) else ZColor.InkSoft, modifier = Modifier.size(22.dp)) }
+            // Icons in a card, grouped by theme. The card scrolls so Save stays in reach.
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
+                    .heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+            ) {
+                CatIcons.sections().forEach { (section, keys) ->
+                    MutedText(section, 12)
+                    keys.chunked(6).forEach { rowKeys ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            rowKeys.forEach { k ->
+                                val on = k == icon
+                                Box(
+                                    Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
+                                        .background(if (on) Color(color).copy(alpha = 0.22f) else Color.Transparent)
+                                        .choice(on) { icon = k }.spoken(k + " icon"),
+                                    contentAlignment = Alignment.Center,
+                                ) { androidx.compose.material3.Icon(CatIcons.forKey(k), null,
+                                    tint = if (on) Color(color) else ZColor.InkSoft, modifier = Modifier.size(22.dp)) }
+                            }
+                            repeat(6 - rowKeys.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
-                    repeat(6 - rowKeys.size) { Spacer(Modifier.size(42.dp)) }
+                    Spacer(Modifier.height(6.dp))
                 }
-            }
             }
             Spacer(Modifier.height(10.dp))
             MutedText(stringResource(R.string.colour), 12)
             Spacer(Modifier.height(6.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
+                    .horizontalScroll(rememberScrollState()).padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 colors.forEach { c ->
                     Box(
-                        Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(Color(c))
-                            .border(if (c == color) 3.dp else 0.dp, ZColor.Ink, RoundedCornerShape(15.dp))
+                        Modifier.size(30.dp).clip(CircleShape).background(Color(c))
+                            .border(if (c == color) 3.dp else 0.dp, ZColor.Ink, CircleShape)
                             .clickable { color = c },
                     )
                 }
