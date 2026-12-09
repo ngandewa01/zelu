@@ -257,6 +257,7 @@ private val PAY_LOGOS: List<Pair<Regex, Int>> = listOf(
     "sony ?liv" to R.drawable.pay_sonyliv, "jio ?hotstar|hotstar" to R.drawable.pay_jiohotstar, "\\baha\\b" to R.drawable.pay_aha,
     "amazon ?prime|prime video" to R.drawable.pay_primevideo, "kuku ?fm" to R.drawable.pay_kukufm,
     "\\bvi\\b|vodafone ?idea" to R.drawable.pay_vi, "\\bbsnl\\b" to R.drawable.pay_bsnl,
+    "openai|chat ?gpt" to R.drawable.pay_openai, "\\bclaude\\b|anthropic" to R.drawable.pay_claude,
     "amazon ?pay" to R.drawable.pay_amazonpay, "bhim" to R.drawable.pay_bhim, "cred" to R.drawable.pay_cred, "dhani" to R.drawable.pay_dhani,
     "digi ?khata" to R.drawable.pay_digikhata, "fam ?pay" to R.drawable.pay_fampay, "flipkart" to R.drawable.pay_flipkart,
     "google ?pay|gpay|g pay" to R.drawable.pay_gpay, "groww" to R.drawable.pay_groww, "jupiter" to R.drawable.pay_jupiter,
