@@ -169,6 +169,21 @@ object Reconcile {
 
     private fun within3(a: String, b: String): Boolean = (-3..3).any { a == Dates.shiftDays(b, it) }
 
+    // One card bill logged twice (two SMS for the same payment): same card, same amount, same or next day. The
+    // first one (newest) is kept.
+    fun dropRepeatCardBills(rows: List<Row>): List<Row> {
+        val kept = ArrayList<Row>()
+        for (r in rows) {
+            val isBill = r.kind == Kind.TRANSFER && r.category == "Card bill"
+            val repeat = isBill && kept.any { k ->
+                k.kind == Kind.TRANSFER && k.category == "Card bill" && k.account == r.account && k.direction == r.direction &&
+                    kotlin.math.abs(k.amount - r.amount) < 0.5 && nearDay(k.date, r.date)
+            }
+            if (!repeat) kept.add(r)
+        }
+        return kept
+    }
+
     // Same day, or one day apart (a credit can post the next day).
     private fun nearDay(a: String, b: String): Boolean =
         a == b || a == Dates.shiftDays(b, 1) || a == Dates.shiftDays(b, -1)

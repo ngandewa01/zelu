@@ -130,7 +130,7 @@ import java.util.Locale
     account: String, allRows: List<Row>, limit: Double?, reminders: List<Reminder>,
     reminderState: Map<String, Boolean>, pref: Pair<Int, Double>?,
     onSavePref: (Int, Double) -> Unit, onMarkPaid: (String) -> Unit,
-    onRowClick: (Row) -> Unit, onBack: () -> Unit,
+    onRowClick: (Row) -> Unit, onBack: () -> Unit, homeRange: Pair<String, String>? = null,
 ) {
     androidx.activity.compose.BackHandler { onBack() }
     var tab by remember { mutableStateOf(0) }
@@ -139,9 +139,10 @@ import java.util.Locale
     var budgetDialog by remember { mutableStateOf(false) }
     val day = pref?.first ?: 1
     val budget = pref?.second ?: 0.0
-    val (from, to) = cycleRange(day, offset)
-    val rows = allRows.filter { it.account == account && it.date >= from && it.date <= to }
-        .newestFirst()
+    // With a year or custom range from Home, the card shows that whole range; otherwise its billing cycle, one at a time.
+    val (from, to) = homeRange ?: cycleRange(day, offset)
+    val rows = Reconcile.dropRepeatCardBills(allRows.filter { it.account == account && it.date >= from && it.date <= to }
+        .newestFirst())
     val spendRows = rows.filter { it.kind == Kind.EXPENSE }
     val spent = spendRows.rupees()
     val parts = account.trim().split(" ")
@@ -174,16 +175,16 @@ import java.util.Locale
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                NavButton("‹", "Previous cycle") { offset -= 1 }
+                if (homeRange == null) NavButton("‹", "Previous cycle") { offset -= 1 }
                 Row(
                     Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(ZColor.Card)
-                        .border(1.dp, ZColor.Line, RoundedCornerShape(22.dp)).clickable { dayDialog = true }
+                        .border(1.dp, ZColor.Line, RoundedCornerShape(22.dp)).clickable { if (homeRange == null) dayDialog = true }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     Text(prettyDay(from) + " – " + prettyDay(to) + "  ▾", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
-                if (offset < 0) NavButton("›", "Next cycle") { offset += 1 }
+                if (homeRange == null && offset < 0) NavButton("›", "Next cycle") { offset += 1 }
             }
             Spacer(Modifier.height(20.dp))
             val track = ZColor.Line; val arc = if (budget > 0 && spent > budget) ZColor.Warn else ZColor.Accent

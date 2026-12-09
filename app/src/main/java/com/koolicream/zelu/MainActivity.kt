@@ -836,8 +836,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             when (val p = page) {
                 is Page.Card -> {
                     val a = p.account
+                    // A year or custom range picked on Home carries over to the card page.
                     CardDetailScreen(
                         account = a, allRows = rows, limit = limits[a]?.let { it.first - Analytics.cardUsedSince(rows, a, it) }, reminders = reminders,
+                        homeRange = if (period == "year" || period == "custom") Analytics.range(Analytics.Filter(period, month, customFrom, customTo, "All")) else null,
                         reminderState = reminderState, pref = cardPrefs[a],
                         onSavePref = { d, b -> setCardPref(a, d, b) },
                         onMarkPaid = { id -> markReminder(id, true) },
