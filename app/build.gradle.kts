@@ -15,8 +15,12 @@ android {
         targetSdk = 36
         // CI passes its run number, so every build has a higher version and installs over the last one.
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 2
+        // Version name is MAJOR.SEMI.MINOR: MAJOR changes for a redesign, SEMI for a set of new features, and
+        // MINOR (the last three digits) for each release. MINOR is the build number, padded to three digits.
+        val major = 0
+        val semi = 3
         versionCode = run
-        versionName = "0.3.$run"
+        versionName = "$major.$semi." + run.toString().padStart(3, '0')
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
