@@ -2,6 +2,16 @@
 
 Each release lists what users see. Newest first.
 
+## 0.3.774 (production, run 774) — 2026-12-09
+
+- Home: the Exclude EMI button is gone from the spend card. Turn it on or off in Menu; the row is highlighted while it is off.
+- Menu: "All good" has a close button. It comes back when something needs fixing. A line under it says when EMI is left out.
+- Calculator: a floating window you can drag anywhere and resize from any edge. The keys grow with it, and a see-through slider sets its transparency.
+- Spend: a repayment from a friend lowers that month's spend on Home. The chart labels find a clear spot.
+- Split: "From contacts" lists your contacts (asks for permission the first time).
+- Recent: a card bill paid through CRED shows once.
+- Logos: SonyLIV, JioHotstar, aha, Prime Video, Kuku FM, Vi, BSNL, OpenAI, Claude, Audible and ZEE5.
+
 ## 2026-12-07 (production, 5ad02bb)
 
 - Fixes: the app no longer freezes or closes when you switch back to it, and Payees opens quickly with "All time".

@@ -1,7 +1,6 @@
-New in Zelu:
-- Smoother: no more freezes when you switch back, and Payees opens fast for all time
-- Calculator with history and scientific keys, beside the menu
-- A greeting and your name at the top of Home
-- Each month's amount on the year chart
-- More brand logos on your payments
-- Small fixes across Spend and Payees
+New in Zelu 0.3.774:
+- Exclude EMI moved to Menu. Home spend drops when friends repay you
+- Calculator floats: drag it, resize it from any edge, see-through
+- Split: pick names from your contacts
+- Card bills paid through CRED show once
+- New payee logos: SonyLIV, JioHotstar, Prime Video, ZEE5, Claude and more
