@@ -130,17 +130,20 @@ import java.util.Locale
     account: String, allRows: List<Row>, limit: Double?, reminders: List<Reminder>,
     reminderState: Map<String, Boolean>, pref: Pair<Int, Double>?,
     onSavePref: (Int, Double) -> Unit, onMarkPaid: (String) -> Unit,
-    onRowClick: (Row) -> Unit, onBack: () -> Unit, homeRange: Pair<String, String>? = null,
+    onRowClick: (Row) -> Unit, onBack: () -> Unit,
 ) {
     androidx.activity.compose.BackHandler { onBack() }
     var tab by remember { mutableStateOf(0) }
     var offset by remember { mutableStateOf(0) }
+    var yearOffset by remember { mutableStateOf(0) }
+    var byCycle by remember { mutableStateOf(true) }
     var dayDialog by remember { mutableStateOf(false) }
     var budgetDialog by remember { mutableStateOf(false) }
     val day = pref?.first ?: 1
     val budget = pref?.second ?: 0.0
-    // With a year or custom range from Home, the card shows that whole range; otherwise its billing cycle, one at a time.
-    val (from, to) = homeRange ?: cycleRange(day, offset)
+    // The billing cycle, or the whole calendar year.
+    val thisYear = Dates.today().take(4).toInt() + yearOffset
+    val (from, to) = if (byCycle) cycleRange(day, offset) else "$thisYear-01-01" to "$thisYear-12-31"
     val rows = Reconcile.dropRepeatCardBills(allRows.filter { it.account == account && it.date >= from && it.date <= to }
         .newestFirst())
     val spendRows = rows.filter { it.kind == Kind.EXPENSE }
@@ -174,17 +177,29 @@ import java.util.Locale
                 }
             }
             Spacer(Modifier.height(14.dp))
+            // Two views: the billing cycle (what the card bills for) and the calendar year. Billing day has its own button.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (homeRange == null) NavButton("‹", "Previous cycle") { offset -= 1 }
+                ViewPill(stringResource(R.string.billing_cycle_view), byCycle) { byCycle = true }
+                ViewPill(stringResource(R.string.calendar_year_view), !byCycle) { byCycle = false }
+                Spacer(Modifier.weight(1f))
+                if (byCycle) Box(
+                    Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(20.dp))
+                        .clickable { dayDialog = true }.padding(horizontal = 12.dp, vertical = 8.dp),
+                ) { Text(stringResource(R.string.billing_day_button, day) + " ▾", color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                NavButton("‹", if (byCycle) "Previous cycle" else "Previous year") { if (byCycle) offset -= 1 else yearOffset -= 1 }
                 Row(
                     Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(ZColor.Card)
-                        .border(1.dp, ZColor.Line, RoundedCornerShape(22.dp)).clickable { if (homeRange == null) dayDialog = true }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .border(1.dp, ZColor.Line, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(prettyDay(from) + " – " + prettyDay(to) + "  ▾", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(prettyDay(from) + " – " + prettyDay(to), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
-                if (homeRange == null && offset < 0) NavButton("›", "Next cycle") { offset += 1 }
+                if ((byCycle && offset < 0) || (!byCycle && yearOffset < 0)) NavButton("›", if (byCycle) "Next cycle" else "Next year") {
+                    if (byCycle) offset += 1 else yearOffset += 1
+                }
             }
             Spacer(Modifier.height(20.dp))
             val track = ZColor.Line; val arc = if (budget > 0 && spent > budget) ZColor.Warn else ZColor.Accent
@@ -415,4 +430,13 @@ import java.util.Locale
             }
         }
     }
+}
+
+// A small pill that picks one of the card page's views.
+@Composable private fun ViewPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) ZColor.Ink else ZColor.Card)
+            .border(1.dp, if (selected) ZColor.Ink else ZColor.Line, RoundedCornerShape(20.dp))
+            .clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp),
+    ) { Text(label, color = if (selected) ZColor.Paper else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
 }
