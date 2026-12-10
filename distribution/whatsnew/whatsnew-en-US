@@ -4,4 +4,4 @@ New in Zelu 1.4.01:
 - Add a payment: pick a category from a scrolling list, or make a new one
 - Card page: the date filter matches Home, with a billing day button
 - Home: a cleaner spend card, a clearer chart and a smaller checking sign
-- Accounts and Cards: dots show when you can swipe to more
+- Accounts, cards, loans, deposits: dots show when there are more to swipe

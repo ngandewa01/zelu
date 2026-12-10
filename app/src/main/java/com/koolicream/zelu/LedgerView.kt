@@ -802,11 +802,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         Panel(soft = true) {
             MoneyTabs()
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val depScroll = rememberScrollState()
+            val depW = if (depositNames.size > 1) 240.dp else 260.dp
+            Row(Modifier.fillMaxWidth().horizontalScroll(depScroll), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 depositNames.forEach { a ->
                     val rs = allRows.filter { it.account == a }.newestFirst()
                     val last = rs.firstOrNull()
-                    Column(Modifier.width(260.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
+                    Column(Modifier.width(depW).clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
                         .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { onDrill(a, rs) }.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AcctLogo(a)
@@ -825,6 +827,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     }
                 }
             }
+            if (depositNames.size > 1) SwipeDots(depScroll, depositNames.size, depW + 12.dp)
         }
     }
 
@@ -840,12 +843,15 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 return if (m == null) niceName(name) to "Loan" else (niceName(m.groupValues[1].trim()) + " loan") to ("•• " + m.groupValues[2])
             }
             val openLoans = byLatest.filter { it.key !in closedLoans }
-            if (openLoans.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Like Accounts and Cards: with more than one loan the next one peeks in, with dots under the strip.
+            val loanScroll = rememberScrollState()
+            val loanW = if (openLoans.size > 1) 240.dp else 260.dp
+            if (openLoans.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(loanScroll), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 openLoans.forEach { (name, rs) ->
                     val last = rs.maxByOrNull { it.date }!!
                     val logo = bankLogoRes(name)
                     val (title, sub) = loanTitle(name)
-                    ClosableFrame(false, 16.dp, Modifier.width(260.dp), onToggle = {
+                    ClosableFrame(false, 16.dp, Modifier.width(loanW), onToggle = {
                         Storage.setLoanClosed(acctCtx, name, true); closedLoans = Storage.closedLoans(acctCtx)
                     }) {
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
@@ -876,6 +882,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     }
                 }
             }
+            if (openLoans.size > 1) SwipeDots(loanScroll, openLoans.size, loanW + 12.dp)
             byLatest.filter { it.key in closedLoans }.forEach { (name, rs) ->
                 val ice = Color(0xFF6FA8D6)
                 val (title, sub) = loanTitle(name)
@@ -1040,4 +1047,17 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 @Composable private fun HeroPanel(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     if (ZColor.Hero == null) Panel(content = content)
     else Column(Modifier.fillMaxWidth().padding(top = 14.dp), content = content)
+}
+
+// Dots under a sideways strip of cards: one per card, the one showing drawn longer. step is a card's width plus the gap.
+@Composable private fun SwipeDots(scroll: androidx.compose.foundation.ScrollState, count: Int, step: androidx.compose.ui.unit.Dp) {
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { step.toPx() }
+    val at = if (scroll.value >= scroll.maxValue && scroll.maxValue > 0) count - 1 else Math.round(scroll.value / px).coerceIn(0, count - 1)
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            Box(Modifier.padding(horizontal = 3.dp).size(width = if (i == at) 16.dp else 6.dp, height = 6.dp)
+                .clip(RoundedCornerShape(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
+        }
+    }
 }
