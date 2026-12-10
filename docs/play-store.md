@@ -178,21 +178,29 @@ Avoid adding words like "best", "#1" or long lists of bank names: Play treats th
 | Asset | Spec | Plan |
 |---|---|---|
 | App icon | 512×512 PNG, 32-bit | Export the Zelu launcher icon at 512 px |
-| Feature graphic | 1024×500 PNG/JPG | Zelu logo + "Your bank SMS, sorted. Privately." on the brand colour |
+| Feature graphic | 1024×500 PNG/JPG | `docs/store/feature-graphic.png`: Zelu logo, "Your bank SMS, sorted. Privately." and two phones |
 | Phone screenshots | 2–8, 9:16, at least 1080 px wide recommended | See below |
 
-Screenshots (in this order), rebuilt by `python3 docs/store/compose-store.py` (needs Chromium; writes
-`docs/store/screenshots/` and `docs/store/feature-graphic.png`). It reads the phone-screen crops in `docs/store/screens/`.
-For sharper results, replace those crops with real sample-data captures of the same screens (same file names; crop to the
-screen only, no status bar) and run the script again:
+All store art is rebuilt in two steps (both need Python with Pillow; the second also needs Chromium and the Inter font):
 
-1. Home: "Every rupee, tracked from your bank SMS"
-2. Spend: "See where your money goes"
-3. Patterns and daily spend: "Know your spending habits"
-4. Accounts and cards: "Every account and card in one place"
-5. Dues: "Bills and EMIs, before they're due"
-6. Payees: "Who you pay, at a glance"
-7. Privacy screen: "No internet. No ads. Stays on your phone."
+1. `python3 docs/store/prepare-screens.py RAW_DIR` turns sample-data captures (1440×3168, named as the script's header
+   lists) into the phone screens in `docs/store/screens/`. Skip it to keep the screens already there.
+2. `python3 docs/store/compose-store.py` writes the screenshots to `docs/store/screenshots/`, plus
+   `feature-graphic.png`, `banner-1920x600.png` (for the website and social posts), `extra/` and `video/endcard.png`.
+
+Style: warm cream with a soft lilac circle, a two-line headline (second line in Zelu violet) and one upright phone.
+Screenshots, in upload order:
+
+1. `1-home.png`: "See where every rupee goes"
+2. `2-spend.png`: "Your monthly spend at a glance"
+3. `3-balances.png`: "One place for all your balances"
+4. `4-patterns.png`: "Spot daily spending habits"
+5. `5-payees.png`: "Track regulars & monthly payees"
+6. `6-privacy.png`: "Private on your phone"
+7. `7-dues.png`: "Stay ahead of bills & dues"
+8. `8-budgets.png`: "Budgets & quick shortcuts"
+
+`extra/extra-1-month.png` and `extra/extra-2-accounts.png` use the same style and can replace any of these.
 
 **Never use your real data in screenshots or the video**: names, account digits, balances and payees would be
 public. Turn on sample data first: **Menu → Help → Advanced → Show sample data**. Zelu then shows two months of

@@ -32,7 +32,7 @@ const SCENES = [
     pop: { text: 'Thursdays are your heaviest day', at: 1.8, pos: 'bottom' } },
   { start: 19.5, len: 5,   head: ['Never miss', 'a bill.'], screen: 'dues', fit: 'top',
     toast: { text: 'ICICI CC 1291 · due 2 Dec · ₹18,430', at: 1.6 } },
-  { start: 24.5, len: 5,   head: ['Every account and card,', 'in one place.'], screen: 'cards', fit: 'cover',
+  { start: 24.5, len: 5,   head: ['Every account and card,', 'in one place.'], screen: 'balances', fit: 'cover',
     pop: { text: 'HDFC ≈ ₹1,41,225 estimated', at: 1.8, pos: 'bottom' } },
   { start: 29.5, len: 5,   head: ['Private', 'by design.'], screen: 'privacy', fit: 'top', checks: ['No internet', 'No ads', 'No login'] },
   { start: 34.5, len: 5.5, end: true },
@@ -76,7 +76,7 @@ const bubbles = [
 
 async function build() {
   const images = { icon: png(ICON) };
-  for (const n of ['home', 'spend', 'patterns', 'cards', 'dues', 'privacy']) images[n] = png(path.join(SCREENS, n + '.png'));
+  for (const n of ['home', 'spend', 'patterns', 'balances', 'dues', 'privacy']) images[n] = png(path.join(SCREENS, n + '.png'));
 
   const scenes = SCENES.map((s, i) => sceneHtml(i === 0 ? { ...s, bubbles } : s, images)).join('\n');
   return `<!doctype html><html><head><meta charset="utf-8"><style>

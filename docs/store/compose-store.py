@@ -1,257 +1,265 @@
-# Play Store graphics for Zelu, rebuilt from the clean phone-screen crops in docs/store/screens/.
-#   screenshots/1-home.png ... 7-privacy.png   (1080x1920, Play phone screenshots, in upload order)
-#   feature-graphic.png                         (1024x500)
-#
-# To use real device captures instead: take each screen with sample data on (Menu > Help > Advanced > Show sample
-# data), crop to the screen area only (no status bar, no nav bar), and save it over the file of the same name in
-# docs/store/screens/. Any width works; the layout scales the image to fit.
-#
-# Needs Python with Pillow (only for the optional size check) and a Chromium binary. Set CHROME to override the path.
-import base64, os, subprocess, sys, tempfile
+#!/usr/bin/env python3
+"""Build the Google Play store art from the phone screens in docs/store/screens/.
+
+    python3 docs/store/compose-store.py
+
+Writes
+    docs/store/screenshots/1-home.png … 8-budgets.png   phone screenshots, 1080x1920
+    docs/store/feature-graphic.png                     1024x500
+    docs/store/banner-1920x600.png                     wide banner
+    docs/store/extra/*.png                             two more screenshots, same style
+    docs/store/video/endcard.png                       last frame of the story video
+
+Style: warm cream with a soft lilac disc, a big two-line headline (second line in the app's
+violet) and one upright phone with a clean status bar. Screens come from
+prepare-screens.py. Needs a Chromium binary (set CHROME to override the path) and Inter.
+"""
+import base64
+import os
+import subprocess
+import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCREENS = os.path.join(HERE, 'screens')
 OUT = os.path.join(HERE, 'screenshots')
+EXTRA = os.path.join(HERE, 'extra')
 FEATURE = os.path.join(HERE, 'feature-graphic.png')
 BANNER = os.path.join(HERE, 'banner-1920x600.png')
 VIDEO = os.path.join(HERE, 'video')
 ICON = os.path.join(HERE, 'icon-512.png')
 CHROME = os.environ.get('CHROME', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome')
+INTER = '/usr/share/fonts/opentype/inter'
 
-# Aurora palette, as in app/src/main/java/com/koolicream/zelu/Visuals.kt (light and dark variants).
-AURORA_GLOW_DARK = ('radial-gradient(620px 440px at 18% 14%,rgba(91,61,245,.55),rgba(91,61,245,0) 70%),'
-                    'radial-gradient(560px 420px at 92% 78%,rgba(28,200,238,.36),rgba(28,200,238,0) 70%)')
-AURORA_GLOW_BRIGHT = ('radial-gradient(620px 440px at 16% 10%,rgba(255,255,255,.28),rgba(255,255,255,0) 70%),'
-                      'radial-gradient(560px 420px at 90% 88%,rgba(255,255,255,.22),rgba(255,255,255,0) 70%)')
-AURORA_GLOW_LIGHT = ('radial-gradient(620px 440px at 14% 12%,rgba(91,61,245,.22),rgba(91,61,245,0) 70%),'
-                     'radial-gradient(560px 420px at 92% 80%,rgba(28,200,238,.26),rgba(28,200,238,0) 70%)')
-DARK = dict(bg='linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%)', aurora=AURORA_GLOW_BRIGHT,
-            ink='#FFFFFF', accent='#E6E0FF', span='linear-gradient(90deg,#FFFFFF,#CFF8FF)',
-            chip_bg='#FFFFFF', chip_ink='#1B1740', line='#FFFFFF',
-            sub='#EEEBFF', glow='rgba(255,255,255,.35)', edge='rgba(255,255,255,.9)', dot='#FFFFFF')
-SAND = dict(bg='linear-gradient(172deg,#FFFFFF 0%,#F4F2FF 55%,#E0DCF7 100%)', aurora=AURORA_GLOW_LIGHT,
-            ink='#1B1740', accent='#5B3DF5', span='linear-gradient(90deg,#5B3DF5,#1CC8EE)',
-            chip_bg='#1B1740', chip_ink='#FFFFFF', line='#5B3DF5', sub='#545078',
-            glow='rgba(91,61,245,.28)', edge='rgba(91,61,245,.85)', dot='#5B3DF5')
+INK, VIOLET, MUTED = '#1B1740', '#5B3DF5', '#5A5680'
+CREAM = 'linear-gradient(180deg,#FFF8EF 0%,#FCF2E7 55%,#F8EEE6 100%)'
+LILAC = '#ECE8FC'
 
+# file, headline (two lines), screen, side of the lilac disc
 SLIDES = [
-    # file, eyebrow, headline (plain, accent), screen, layout, theme, chip, bullets
-    dict(file='1-home', eyebrow='Automatic', head=('Every rupee, tracked', 'from your bank SMS'), screen='home',
-         layout='device', theme=DARK, chip='₹50,204 spent this month',
-         ),
-    dict(file='2-spend', eyebrow='See your money', head=('See where your', 'money goes'), screen='spend',
-         layout='device', theme=SAND),
-    dict(file='3-patterns', eyebrow='Patterns', head=('Know your', 'spending habits'), screen='patterns',
-         layout='device', short=True, theme=DARK, chip=None,
-         bullets=['Your heaviest day of the week',
-                  'Your busiest time of day',
-                  'A calendar of daily spend']),
-    dict(file='4-cards', eyebrow='Accounts & cards', head=('Every account and', 'card in one place'), screen='cards',
-         layout='device', theme=SAND, chip='HDFC ≈ ₹1,41,225 estimated',
-         ),
-    dict(file='5-dues', eyebrow='Bills & EMIs', head=('Bills and EMIs', 'before they’re due'), screen='dues', fit='width',
-         layout='device', theme=DARK),
-    dict(file='6-payees', eyebrow='Payees', head=('Who you pay,', 'at a glance'), screen='payees',
-         layout='device', theme=SAND),
-    dict(file='7-privacy', eyebrow='Private by design', head=('No internet. No ads.', 'Stays on your phone.'),
-         screen='privacy', fit='width', layout='device', theme=DARK),
+    ('1-home',     'See where every',    'rupee goes',      'home',     'left'),
+    ('2-spend',    'Your monthly spend', 'at a glance',     'spend',    'right'),
+    ('3-balances', 'One place for all',  'your balances',   'balances', 'left'),
+    ('4-patterns', 'Spot daily',         'spending habits', 'patterns', 'right'),
+    ('5-payees',   'Track regulars &',   'monthly payees',  'regulars', 'left'),
+    ('6-privacy',  'Private on',         'your phone',      'privacy',  'right'),
+    ('7-dues',     'Stay ahead of',      'bills & dues',    'dues',     'left'),
+    ('8-budgets',  'Budgets &',          'quick shortcuts', 'menu',     'right'),
 ]
+EXTRAS = [
+    ('extra-1-month',    'Your month,',    'as it happens',     'extra-month',    'left'),
+    ('extra-2-accounts', 'Every account,', 'and who owes what', 'extra-accounts', 'right'),
+]
+
+# Phone at full size: the screen is 636 wide; the content image (no status bar) fills the
+# rest of it at 1440:2814, so the whole screen is a phone's 1440:2964.
+SW = 636
+SB = round(150 * SW / 1440)                  # status bar height
+SH = SB + round(2814 * SW / 1440)            # screen height
+RIM = 22                                     # frame + black bezel
+PW, PH = SW + 2 * RIM, SH + 2 * RIM
+
 
 def data_uri(path):
     with open(path, 'rb') as f:
         return 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
 
-def esc(s):
-    return s.replace('&', '&amp;').replace('<', '&lt;')
 
-BASE_CSS = """
-*{box-sizing:border-box}
-html,body{margin:0;overflow:hidden}
-body{font-family:Inter,sans-serif;position:relative}
+def screen(name):
+    return data_uri(os.path.join(SCREENS, name + '.png'))
+
+
+def top_colour(name):
+    """The paper colour at the top of a screen, for its status bar."""
+    try:
+        from PIL import Image
+        im = Image.open(os.path.join(SCREENS, name + '.png')).convert('RGB')
+        r, g, b = im.getpixel((im.width // 2, 2))
+        if min(r, g, b) > 235:
+            return f'#{r:02X}{g:02X}{b:02X}'
+    except Exception:
+        pass
+    return '#F4F2FF'
+
+
+FONTS = ''.join(
+    f"@font-face{{font-family:'{fam}';font-weight:{w};src:url('file://{INTER}/{file}')}}"
+    for fam, w, file in [
+        ('Inter Display', 800, 'InterDisplay-ExtraBold.otf'),
+        ('Inter Display', 700, 'InterDisplay-Bold.otf'),
+        ('Inter', 600, 'Inter-SemiBold.otf'),
+        ('Inter', 500, 'Inter-Medium.otf'),
+    ])
+
+BASE_CSS = FONTS + f"""
+*{{margin:0;padding:0;box-sizing:border-box}}
+html,body{{overflow:hidden}}
+body{{position:relative;font-family:'Inter',sans-serif;color:{INK};background:{CREAM}}}
+.disc{{position:absolute;border-radius:50%;background:{LILAC}}}
+.spark{{position:absolute;filter:drop-shadow(0 3px 8px rgba(91,61,245,.18))}}
+.phone{{position:absolute;width:{PW}px;height:{PH}px;border-radius:100px;transform-origin:0 0;
+  background:linear-gradient(135deg,#77718c 0%,#3d384f 16%,#272334 50%,#3b3650 84%,#6a6480 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28),0 60px 90px -30px rgba(43,32,110,.42),
+             0 22px 40px -18px rgba(43,32,110,.30)}}
+.phone .bezel{{position:absolute;inset:6px;border-radius:94px;background:#0B0A10}}
+.phone .scr{{position:absolute;left:{RIM}px;top:{RIM}px;width:{SW}px;height:{SH}px;border-radius:76px;
+  overflow:hidden;background:#F4F2FF}}
+.phone .sb{{position:absolute;left:0;top:0;width:100%;height:{SB}px;display:flex;align-items:center;
+  justify-content:space-between;padding:4px 50px 0 54px;font-family:'Roboto','Inter',sans-serif;font-weight:500;
+  font-size:23px;color:{INK};letter-spacing:.2px}}
+.phone .sb .ic{{display:flex;gap:9px;align-items:center}}
+.phone .cam{{position:absolute;left:{SW / 2 - 14}px;top:{SB / 2 - 13}px;width:28px;height:28px;border-radius:50%;
+  background:radial-gradient(circle at 38% 36%,#3a3f5c 0 18%,#0b0b12 42%);box-shadow:0 0 0 3px #15141c}}
+.phone .content{{position:absolute;left:0;top:{SB}px;width:{SW}px;height:{SH - SB}px;object-fit:cover;object-position:top}}
+.phone .glass{{position:absolute;inset:0;border-radius:76px;
+  background:linear-gradient(118deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 26%)}}
+.phone .btn{{position:absolute;right:-5px;width:7px;border-radius:0 4px 4px 0;
+  background:linear-gradient(90deg,#2b2738,#5d5772)}}
+.floor{{position:absolute;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(43,30,110,.30),rgba(43,30,110,0));filter:blur(6px)}}
 """
 
-PHONE_RATIO = 0.462  # screen width / height of a modern phone (about 1080 x 2340)
+ICONS = f"""<span class="ic">
+<svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 22h20V2z" fill="{INK}"/></svg>
+<svg width="26" height="24" viewBox="0 0 24 24"><path d="M12 21 0 7.5C3.3 4.7 7.5 3 12 3s8.7 1.7 12 4.5z" fill="{INK}"/></svg>
+<svg width="16" height="26" viewBox="0 0 12 22"><rect x="3.5" y="0" width="5" height="3" rx="1" fill="{INK}"/>
+<rect x="0.8" y="2.6" width="10.4" height="18.6" rx="2.2" fill="none" stroke="{INK}" stroke-width="1.6"/>
+<rect x="2.6" y="6.4" width="6.8" height="13" rx="1" fill="{INK}"/></svg></span>"""
 
-def slide_html(s):
-    t = s['theme']
-    img = data_uri(os.path.join(SCREENS, s['screen'] + '.png'))
-    head1, head2 = s['head']
-    short = s.get('short', False)
-    if short:   # screen content is shorter than a phone: keep its true proportion, top-aligned on the app's lilac
-        sw, sh, top = 392, 848, 452
-        screen = f'<div class="scr" style="width:{sw}px;height:{sh}px;background:#F4F2FF"><img src="{img}" style="width:{sw}px;height:auto"></div>'
-        pad, radius_out = 14, 66
-        left = (1080 - (sw + 2 * pad)) // 2
+
+def phone(name, left, top, scale=1.0, z=1):
+    return f"""<div class="phone" style="left:{left}px;top:{top}px;transform:scale({scale});z-index:{z}">
+<div class="bezel"></div>
+<div class="btn" style="top:300px;height:96px"></div><div class="btn" style="top:440px;height:170px"></div>
+<div class="scr"><div class="sb" style="background:{top_colour(name)}"><span>9:30</span>{ICONS}</div>
+<div class="cam"></div><img class="content" src="{screen(name)}"><div class="glass"></div></div></div>"""
+
+
+def spark(x, y, size, opacity=1.0):
+    return (f'<svg class="spark" style="left:{x - size / 2}px;top:{y - size / 2}px;opacity:{opacity}" '
+            f'width="{size}" height="{size}" viewBox="0 0 40 40"><path d="M20 0C21.6 12.6 27.4 18.4 40 20'
+            f'C27.4 21.6 21.6 27.4 20 40C18.4 27.4 12.6 21.6 0 20C12.6 18.4 18.4 12.6 20 0Z" fill="#FFFFFF"/></svg>')
+
+
+def page(w, h, css, body):
+    return (f'<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}'
+            f'html,body{{width:{w}px;height:{h}px}}{css}</style></head><body>{body}</body></html>')
+
+
+def slide_html(line1, line2, name, side):
+    left = (1080 - PW) // 2
+    top = 404
+    if side == 'left':
+        disc = '<div class="disc" style="left:-420px;top:980px;width:1080px;height:1080px"></div>'
+        sparks = spark(900, 1600, 58) + spark(968, 1706, 30) + spark(118, 640, 30, .9)
     else:
-        sw, sh, top = 548, 1186, 470
-        if s.get('fit') == 'width':
-            screen = f'<div class="scr" style="width:{sw}px;height:{sh}px;background:#F4F2FF"><img src="{img}" style="width:{sw}px;height:auto"></div>'
-        else:
-            screen = f'<div class="scr" style="width:{sw}px;height:{sh}px;background:#F4F2FF"><img src="{img}" style="width:{sw}px;height:{sh}px;object-fit:cover;object-position:top center"></div>'
-        pad, radius_out = 16, 84
-        left = (1080 - (sw + 2 * pad)) // 2
-    dev_h = sh + 2 * pad
-    parts = [f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
-html,body{{width:1080px;height:1920px}}
-body{{background:{t['bg']};color:{t['ink']}}}
-.glow{{position:absolute;inset:0;background:{t['aurora']}}}
-.rib{{position:absolute;border-radius:50%;filter:blur(64px)}}
-.rib.a{{width:1100px;height:340px;left:-300px;top:330px;transform:rotate(-8deg);
-  background:linear-gradient(90deg,rgba(91,61,245,0),rgba(91,61,245,.5),rgba(28,200,238,.32),rgba(28,200,238,0))}}
-.rib.b{{width:900px;height:260px;left:340px;top:1240px;transform:rotate(-12deg);
-  background:linear-gradient(90deg,rgba(28,200,238,0),rgba(28,200,238,.28),rgba(91,61,245,.36),rgba(91,61,245,0))}}
-.eyebrow{{position:absolute;top:118px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;letter-spacing:7px;
-  text-transform:uppercase;color:{t['accent']}}}
-h1{{position:absolute;top:168px;left:40px;right:40px;margin:0;text-align:center;font-size:84px;line-height:1.06;
-  font-weight:800;letter-spacing:-2.6px}}
-h1 span{{background:{t['span']};-webkit-background-clip:text;background-clip:text;color:transparent}}
-.phone{{position:absolute;left:{left}px;top:{top}px;width:{sw + 2 * pad}px;height:{dev_h}px;padding:{pad}px;
-  border-radius:{radius_out}px;background:#0E0C0B;
-  box-shadow:0 0 0 3px #2A2760,0 50px 110px rgba(0,0,0,.42)}}
-.scr{{border-radius:{radius_out - pad}px;overflow:hidden;position:relative}}
-.scr img{{display:block}}
-.card{{position:absolute;border-radius:58px;overflow:hidden;
-  box-shadow:0 0 0 2px {t['edge']},0 0 80px {t['glow']},0 44px 100px rgba(0,0,0,.38)}}
-.chip{{position:absolute;padding:24px 40px;border-radius:999px;font-size:36px;font-weight:700;letter-spacing:-.4px;
-  background:{t['chip_bg']};color:{t['chip_ink']};box-shadow:0 18px 40px rgba(0,0,0,.28);white-space:nowrap}}
-.bullets{{position:absolute;left:150px;right:150px;display:flex;flex-direction:column;gap:30px}}
-.bullet{{display:flex;align-items:center;gap:26px;font-size:38px;font-weight:500;line-height:1.25;color:{t['ink']}}}
-.bullet i{{flex:none;width:18px;height:18px;border-radius:50%;background:{t['accent']}}}
-.footer{{position:absolute;bottom:72px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:20px;
-  font-size:32px;font-weight:700;color:{t['ink']};opacity:.9}}
-.footer img{{width:60px;height:60px;border-radius:15px}}
-.footer span{{font-weight:500;color:{t['sub']}}}
-</style></head><body>
-<div class="glow"></div>
-<div class="rib a"></div><div class="rib b"></div>
-<div class="eyebrow">{esc(s['eyebrow'])}</div>
-<h1>{esc(head1)}<br><span>{esc(head2)}</span></h1>
-<div class="phone">{screen}</div>
-"""]
-    if s.get('chip'):
-        cy = (top + dev_h - 90) if short else 1230
-        parts.append(f'<div class="chip" style="left:120px;top:{cy}px">{esc(s["chip"])}</div>')
-    if s.get('bullets'):
-        rows = ''.join(f'<div class="bullet"><i></i><span>{esc(b)}</span></div>' for b in s['bullets'])
-        parts.append(f'<div class="bullets" style="top:{top + dev_h + 70}px">{rows}</div>')
-    parts.append(f'<div class="footer"><img src="{data_uri(ICON)}"><span>Zelu · Expense Tracker</span></div>')
-    parts.append('</body></html>')
-    return ''.join(parts)
+        disc = '<div class="disc" style="left:440px;top:940px;width:1080px;height:1080px"></div>'
+        sparks = spark(176, 1610, 58) + spark(108, 1716, 30) + spark(962, 640, 30, .9)
+    css = f"""
+h1{{position:absolute;left:40px;right:40px;top:112px;text-align:center;font-family:'Inter Display';
+  font-weight:800;font-size:100px;line-height:1.06;letter-spacing:-2.5px}}
+h1 span{{color:{VIOLET}}}
+.halo{{position:absolute;left:{left - 120}px;top:{top + 120}px;width:{PW + 240}px;height:{PH - 120}px;
+  border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.75),rgba(255,255,255,0));}}"""
+    body = (disc + '<div class="halo"></div>' + sparks
+            + f'<h1>{line1}<br><span>{line2}</span></h1>'
+            + f'<div class="floor" style="left:{left + 40}px;top:{top + PH - 40}px;width:{PW - 80}px;height:80px"></div>'
+            + phone(name, left, top))
+    return page(1080, 1920, css, body)
+
+
+def brand(css_left, css_top, icon_size, word_size):
+    return (f'<div class="brand" style="left:{css_left}px;top:{css_top}px">'
+            f'<img src="{data_uri(ICON)}" style="width:{icon_size}px;height:{icon_size}px;border-radius:{icon_size * .23}px">'
+            f'<b style="font-size:{word_size}px">Zelu</b></div>')
+
+
+SHARED_WIDE_CSS = f"""
+.brand{{position:absolute;display:flex;align-items:center;gap:18px}}
+.brand img{{box-shadow:0 10px 24px -8px rgba(43,30,110,.35)}}
+.brand b{{font-family:'Inter Display';font-weight:800;letter-spacing:-1.5px}}
+h1{{position:absolute;font-family:'Inter Display';font-weight:800;letter-spacing:-1.6px;line-height:1.06}}
+h1 span{{color:{VIOLET}}}
+.pills{{position:absolute;display:flex;gap:12px}}
+.pills div{{padding:9px 20px;border-radius:999px;background:{LILAC};color:{VIOLET};font-weight:600;
+  font-size:20px;letter-spacing:.1px}}
+"""
+
 
 def feature_html():
-    icon = data_uri(ICON)
-    shot_spend = data_uri(os.path.join(SCREENS, 'spend.png'))
-    shot_dues = data_uri(os.path.join(SCREENS, 'payees.png'))
-    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
-html,body{{width:1024px;height:500px}}
-body{{background:linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%);color:#FFFFFF}}
-.glow{{position:absolute;inset:0;background:{AURORA_GLOW_BRIGHT}}}
-.rib{{position:absolute;border-radius:50%;filter:blur(64px)}}
-.rib.a{{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.3),rgba(255,255,255,.12),rgba(255,255,255,0));transform:rotate(-8deg)}}
-.mark{{position:absolute;left:72px;top:112px;width:112px;height:112px;border-radius:26px;box-shadow:0 14px 34px rgba(0,0,0,.35)}}
-.word{{position:absolute;left:204px;top:110px;font-size:92px;font-weight:800;letter-spacing:-3px;line-height:1;color:#FFFFFF}}
-.tag{{position:absolute;left:72px;top:262px;font-size:54px;font-weight:800;letter-spacing:-1.6px;line-height:1.08}}
-.tag span{{color:#E6FBFF}}
-.pills{{position:absolute;left:72px;top:404px;display:flex;gap:14px}}
-.pills div{{padding:11px 24px;border-radius:999px;border:2px solid rgba(255,255,255,.85);font-size:25px;font-weight:600;color:#FFFFFF}}
-.fdev{{position:absolute;width:250px;padding:12px;border-radius:50px;background:#0E0C0B;
-  box-shadow:0 0 0 3px #2A2760,0 30px 70px rgba(0,0,0,.5)}}
-.fdev img{{display:block;width:226px;height:489px;object-fit:cover;object-position:top;border-radius:40px}}
-</style></head><body>
-<div class="glow"></div>
-<div class="rib a" style="left:-200px;top:60px;width:900px;height:300px"></div>
-<img class="mark" src="{icon}">
-<div class="word">Zelu</div>
-<div class="tag">Your bank SMS,<br><span>sorted. Privately.</span></div>
-<div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
-<div class="fdev" style="left:618px;top:70px;z-index:1"><img src="{shot_spend}"></div>
-<div class="fdev" style="left:768px;top:70px;z-index:2"><img src="{shot_dues}"></div>
-</body></html>"""
+    k = 0.40
+    css = SHARED_WIDE_CSS
+    body = ('<div class="disc" style="left:560px;top:40px;width:560px;height:560px"></div>'
+            + spark(560, 420, 34) + spark(990, 70, 24, .9)
+            + brand(64, 62, 76, 50)
+            + f'<h1 style="left:64px;top:176px;font-size:58px">Your bank SMS,<br><span>sorted. Privately.</span></h1>'
+            + '<div class="pills" style="left:64px;top:354px"><div>No internet</div><div>No ads</div><div>No login</div></div>'
+            + phone('home', 600, 58, k, 1) + phone('spend', 790, 118, k, 2))
+    return page(1024, 500, css, body)
+
 
 def banner_html():
-    icon = data_uri(ICON)
-    shot_spend = data_uri(os.path.join(SCREENS, 'spend.png'))
-    shot_payees = data_uri(os.path.join(SCREENS, 'payees.png'))
-    shot_home = data_uri(os.path.join(SCREENS, 'home.png'))
-    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
-html,body{{width:1920px;height:600px}}
-body{{background:linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%);color:#FFFFFF}}
-.glow{{position:absolute;inset:0;background:{AURORA_GLOW_BRIGHT}}}
-.rib{{position:absolute;border-radius:50%;filter:blur(72px);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.3),rgba(255,255,255,.12),rgba(255,255,255,0))}}
-.mark{{position:absolute;left:120px;top:150px;width:124px;height:124px;border-radius:28px;box-shadow:0 14px 34px rgba(0,0,0,.18)}}
-.word{{position:absolute;left:272px;top:146px;font-size:104px;font-weight:800;letter-spacing:-3px;line-height:1}}
-.tag{{position:absolute;left:120px;top:318px;font-size:64px;font-weight:800;letter-spacing:-1.8px;line-height:1.1}}
-.tag span{{color:#E6FBFF}}
-.pills{{position:absolute;left:120px;top:478px;display:flex;gap:16px}}
-.pills div{{padding:12px 28px;border-radius:999px;border:2px solid rgba(255,255,255,.85);font-size:27px;font-weight:600}}
-.fdev{{position:absolute;width:270px;padding:13px;border-radius:54px;background:#0E0C0B;box-shadow:0 0 0 3px #2A2760,0 30px 70px rgba(0,0,0,.25)}}
-.fdev img{{display:block;width:244px;height:528px;object-fit:cover;object-position:top;border-radius:42px}}
-</style></head><body>
-<div class="glow"></div>
-<div class="rib" style="left:700px;top:-200px;width:1300px;height:380px;transform:rotate(-8deg)"></div>
-<img class="mark" src="{icon}">
-<div class="word">Zelu</div>
-<div class="tag">Your bank SMS,<br><span>sorted. Privately.</span></div>
-<div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
-<div class="fdev" style="left:1040px;top:60px;z-index:1"><img src="{shot_home}"></div>
-<div class="fdev" style="left:1250px;top:90px;z-index:2"><img src="{shot_spend}"></div>
-<div class="fdev" style="left:1460px;top:120px;z-index:3"><img src="{shot_payees}"></div>
-</body></html>"""
+    k = 0.42
+    css = SHARED_WIDE_CSS + f".sub{{position:absolute;font-size:26px;font-weight:500;color:{MUTED};line-height:1.4}}"
+    body = ('<div class="disc" style="left:1060px;top:-140px;width:900px;height:900px"></div>'
+            + spark(1000, 500, 40) + spark(1860, 90, 28, .9)
+            + brand(120, 86, 84, 54)
+            + '<h1 style="left:120px;top:206px;font-size:76px">See where every<br><span>rupee goes</span></h1>'
+            + '<div class="sub" style="left:120px;top:384px">Reads your bank and UPI SMS on your phone.</div>'
+            + '<div class="pills" style="left:120px;top:456px"><div>No internet</div><div>No ads</div><div>No login</div></div>'
+            + phone('spend', 1090, 92, k, 1) + phone('home', 1370, 52, k, 3) + phone('regulars', 1650, 92, k, 2))
+    return page(1920, 600, css, body)
+
 
 def endcard_html():
-    icon = data_uri(ICON)
-    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
-html,body{{width:1080px;height:1920px}}
-body{{background:linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%);color:#FFFFFF}}
-.glow{{position:absolute;inset:0;background:{AURORA_GLOW_BRIGHT}}}
-.mark{{position:absolute;left:340px;top:640px;width:400px;height:400px;border-radius:92px;box-shadow:0 30px 80px rgba(0,0,0,.2)}}
-.word{{position:absolute;left:0;right:0;top:1100px;text-align:center;font-size:150px;font-weight:800;letter-spacing:-5px}}
-.sub{{position:absolute;left:0;right:0;top:1290px;text-align:center;font-size:44px;font-weight:600;color:#E6FBFF;letter-spacing:.5px}}
-.tag{{position:absolute;left:0;right:0;top:1410px;text-align:center;font-size:64px;font-weight:800;letter-spacing:-1.8px;line-height:1.1}}
-.pills{{position:absolute;left:0;right:0;top:1640px;display:flex;justify-content:center;gap:18px}}
-.pills div{{padding:14px 30px;border-radius:999px;border:2px solid rgba(255,255,255,.85);font-size:30px;font-weight:600}}
-</style></head><body>
-<div class="glow"></div>
-<img class="mark" src="{icon}">
-<div class="word">Zelu</div>
-<div class="sub">Expense Tracker</div>
-<div class="tag">Your bank SMS,<br><span style="color:#E6FBFF">sorted. Privately.</span></div>
-<div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
-</body></html>"""
+    css = f"""
+.mark{{position:absolute;left:390px;top:560px;width:300px;height:300px;border-radius:70px;
+  box-shadow:0 30px 60px -20px rgba(43,30,110,.45)}}
+.word{{position:absolute;left:0;right:0;top:900px;text-align:center;font-family:'Inter Display';font-weight:800;
+  font-size:140px;letter-spacing:-4px}}
+.tag{{position:absolute;left:0;right:0;top:1110px;text-align:center;font-family:'Inter Display';font-weight:800;
+  font-size:76px;line-height:1.08;letter-spacing:-2px}}
+.tag span{{color:{VIOLET}}}
+.pills{{position:absolute;left:0;right:0;top:1340px;display:flex;justify-content:center;gap:16px}}
+.pills div{{padding:14px 30px;border-radius:999px;background:#FFFFFF;color:{VIOLET};font-weight:600;font-size:30px;
+  box-shadow:0 8px 20px -10px rgba(43,30,110,.35)}}"""
+    body = ('<div class="disc" style="left:-360px;top:1420px;width:1100px;height:1100px"></div>'
+            + spark(880, 520, 60) + spark(960, 640, 30) + spark(170, 1620, 44)
+            + f'<img class="mark" src="{data_uri(ICON)}"><div class="word">Zelu</div>'
+            + '<div class="tag">Your bank SMS,<br><span>sorted. Privately.</span></div>'
+            + '<div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>')
+    return page(1080, 1920, css, body)
 
-def shoot(html_path, png_path, w, h):
-    cmd = [CHROME, '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
-           '--default-background-color=00000000', f'--window-size={w},{h}', f'--screenshot={png_path}',
-           'file://' + html_path]
+
+def shoot(html, png_path, w, h, build):
+    path = os.path.join(build, os.path.basename(png_path) + '.html')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(html)
+    if os.path.exists(png_path):
+        os.remove(png_path)
+    cmd = [CHROME, '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+           '--force-device-scale-factor=1', '--allow-file-access-from-files',
+           f'--window-size={w},{h}', f'--screenshot={png_path}', 'file://' + path]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     if not os.path.exists(png_path):
         sys.exit(f'Chromium did not write {png_path}: {r.stderr[-400:]}')
+    print('wrote', os.path.relpath(png_path, HERE))
+
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
     build = tempfile.mkdtemp(prefix='zelu-store-')
-    for s in SLIDES:
-        html = os.path.join(build, s['file'] + '.html')
-        with open(html, 'w', encoding='utf-8') as f:
-            f.write(slide_html(s))
-        shoot(html, os.path.join(OUT, s['file'] + '.png'), 1080, 1920)
-        print('wrote', os.path.join(OUT, s['file'] + '.png'))
-    html = os.path.join(build, 'feature.html')
-    with open(html, 'w', encoding='utf-8') as f:
-        f.write(feature_html())
-    shoot(html, FEATURE, 1024, 500)
-    print('wrote', FEATURE)
-    html = os.path.join(build, 'banner.html')
-    with open(html, 'w', encoding='utf-8') as f:
-        f.write(banner_html())
-    shoot(html, BANNER, 1920, 600)
-    print('wrote', BANNER)
+    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(EXTRA, exist_ok=True)
+    for file, l1, l2, name, side in SLIDES:
+        shoot(slide_html(l1, l2, name, side), os.path.join(OUT, file + '.png'), 1080, 1920, build)
+    for file, l1, l2, name, side in EXTRAS:
+        if os.path.exists(os.path.join(SCREENS, name + '.png')):
+            shoot(slide_html(l1, l2, name, side), os.path.join(EXTRA, file + '.png'), 1080, 1920, build)
+    shoot(feature_html(), FEATURE, 1024, 500, build)
+    shoot(banner_html(), BANNER, 1920, 600, build)
     os.makedirs(VIDEO, exist_ok=True)
-    html = os.path.join(build, 'endcard.html')
-    with open(html, 'w', encoding='utf-8') as f:
-        f.write(endcard_html())
-    shoot(html, os.path.join(VIDEO, 'endcard.png'), 1080, 1920)
-    print('wrote', os.path.join(VIDEO, 'endcard.png'))
+    shoot(endcard_html(), os.path.join(VIDEO, 'endcard.png'), 1080, 1920, build)
+
 
 if __name__ == '__main__':
     main()
