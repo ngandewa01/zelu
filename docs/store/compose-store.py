@@ -70,7 +70,6 @@ PHONE_RATIO = 0.462  # screen width / height of a modern phone (about 1080 x 234
 
 def slide_html(s):
     t = s['theme']
-    dots = ''.join(f'<circle cx="{860 + c * 36}" cy="{1560 + r * 36}" r="5"/>' for r in range(6) for c in range(5))
     img = data_uri(os.path.join(SCREENS, s['screen'] + '.png'))
     head1, head2 = s['head']
     short = s.get('short', False)
@@ -92,15 +91,19 @@ def slide_html(s):
 html,body{{width:1080px;height:1920px}}
 body{{background:{t['bg']};color:{t['ink']}}}
 .glow{{position:absolute;inset:0;background:{t['aurora']}}}
-.arc{{position:absolute;left:0;top:0}}
+.rib{{position:absolute;border-radius:50%;filter:blur(64px)}}
+.rib.a{{width:1100px;height:340px;left:-300px;top:330px;transform:rotate(-8deg);
+  background:linear-gradient(90deg,rgba(91,61,245,0),rgba(91,61,245,.5),rgba(28,200,238,.32),rgba(28,200,238,0))}}
+.rib.b{{width:900px;height:260px;left:340px;top:1240px;transform:rotate(-12deg);
+  background:linear-gradient(90deg,rgba(28,200,238,0),rgba(28,200,238,.28),rgba(91,61,245,.36),rgba(91,61,245,0))}}
 .eyebrow{{position:absolute;top:118px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;letter-spacing:7px;
   text-transform:uppercase;color:{t['accent']}}}
 h1{{position:absolute;top:168px;left:40px;right:40px;margin:0;text-align:center;font-size:84px;line-height:1.06;
   font-weight:800;letter-spacing:-2.6px}}
 h1 span{{background:{t['span']};-webkit-background-clip:text;background-clip:text;color:transparent}}
 .phone{{position:absolute;left:{left}px;top:{top}px;width:{sw + 2 * pad}px;height:{dev_h}px;padding:{pad}px;
-  border-radius:{radius_out}px;background:#0E0C0B;transform:rotate(-4deg);
-  box-shadow:0 0 0 3px #2A2760,0 0 90px {t['glow']},0 50px 110px rgba(0,0,0,.42)}}
+  border-radius:{radius_out}px;background:#0E0C0B;
+  box-shadow:0 0 0 3px #2A2760,0 50px 110px rgba(0,0,0,.42)}}
 .scr{{border-radius:{radius_out - pad}px;overflow:hidden;position:relative}}
 .scr img{{display:block}}
 .card{{position:absolute;border-radius:58px;overflow:hidden;
@@ -116,8 +119,7 @@ h1 span{{background:{t['span']};-webkit-background-clip:text;background-clip:tex
 .footer span{{font-weight:500;color:{t['sub']}}}
 </style></head><body>
 <div class="glow"></div>
-<svg class="arc" width="1080" height="1920"><g fill="{t['dot']}" opacity=".3">{dots}</g><path d="M-30,1560 C96,1380 36,1080 214,940" stroke="{t['line']}"
-  stroke-width="7" fill="none" stroke-linecap="round" opacity=".55"/></svg>
+<div class="rib a"></div><div class="rib b"></div>
 <div class="eyebrow">{esc(s['eyebrow'])}</div>
 <h1>{esc(head1)}<br><span>{esc(head2)}</span></h1>
 <div class="phone">{screen}</div>
@@ -135,11 +137,13 @@ h1 span{{background:{t['span']};-webkit-background-clip:text;background-clip:tex
 def feature_html():
     icon = data_uri(ICON)
     shot_spend = data_uri(os.path.join(SCREENS, 'spend.png'))
-    shot_dues = data_uri(os.path.join(SCREENS, 'dues.png'))
+    shot_dues = data_uri(os.path.join(SCREENS, 'payees.png'))
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
 html,body{{width:1024px;height:500px}}
 body{{background:linear-gradient(172deg,#16143A 0%,#0B0A1F 100%);color:#EEEBFF}}
 .glow{{position:absolute;inset:0;background:{AURORA_GLOW_DARK}}}
+.rib{{position:absolute;border-radius:50%;filter:blur(64px)}}
+.rib.a{{background:linear-gradient(90deg,rgba(91,61,245,0),rgba(91,61,245,.5),rgba(28,200,238,.32),rgba(28,200,238,0));transform:rotate(-8deg)}}
 .mark{{position:absolute;left:72px;top:112px;width:112px;height:112px;border-radius:26px;box-shadow:0 14px 34px rgba(0,0,0,.35)}}
 .word{{position:absolute;left:204px;top:110px;font-size:92px;font-weight:800;letter-spacing:-3px;line-height:1}}
 .tag{{position:absolute;left:72px;top:262px;font-size:54px;font-weight:800;letter-spacing:-1.6px;line-height:1.08}}
@@ -147,16 +151,17 @@ body{{background:linear-gradient(172deg,#16143A 0%,#0B0A1F 100%);color:#EEEBFF}}
 .pills{{position:absolute;left:72px;top:404px;display:flex;gap:14px}}
 .pills div{{padding:11px 24px;border-radius:999px;border:2px solid rgba(139,123,255,.8);font-size:25px;font-weight:600;color:#EEEBFF}}
 .fdev{{position:absolute;width:250px;padding:12px;border-radius:50px;background:#0E0C0B;
-  box-shadow:0 0 0 3px #2A2760,0 0 70px rgba(109,77,255,.45),0 30px 70px rgba(0,0,0,.5)}}
+  box-shadow:0 0 0 3px #2A2760,0 30px 70px rgba(0,0,0,.5)}}
 .fdev img{{display:block;width:226px;height:489px;object-fit:cover;object-position:top;border-radius:40px}}
 </style></head><body>
 <div class="glow"></div>
+<div class="rib a" style="left:-200px;top:60px;width:900px;height:300px"></div>
 <img class="mark" src="{icon}">
 <div class="word">Zelu</div>
 <div class="tag">Your bank SMS,<br><span>sorted. Privately.</span></div>
 <div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
-<div class="fdev" style="left:604px;top:58px;transform:rotate(-7deg);z-index:1"><img src="{shot_spend}"></div>
-<div class="fdev" style="left:744px;top:112px;transform:rotate(6deg);z-index:2"><img src="{shot_dues}"></div>
+<div class="fdev" style="left:618px;top:70px;z-index:1"><img src="{shot_spend}"></div>
+<div class="fdev" style="left:768px;top:70px;z-index:2"><img src="{shot_dues}"></div>
 </body></html>"""
 
 def shoot(html_path, png_path, w, h):
