@@ -2,7 +2,6 @@ package com.koolicream.zelu
 
 import androidx.compose.ui.res.stringResource
 
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.Icons
@@ -199,7 +198,7 @@ import java.util.Locale
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    androidx.compose.material3.Icon(CalendarMonth, null,
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.CalendarMonth, null,
                         tint = ZColor.Income, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(summary, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
