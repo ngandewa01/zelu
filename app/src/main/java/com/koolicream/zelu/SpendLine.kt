@@ -199,7 +199,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
         listOf(0.0, yMax / 2.16, yMax / 1.08).forEach { v -> drawLine(grid, Offset(left, y(v)), Offset(left + pw, y(v)), strokeWidth = 1.dp.toPx()) }
         if (budget > 0) {
             val by = y(budget)
-            drawLine(budgetLine ?: muted, Offset(left, by), Offset(left + pw + 4.dp.toPx(), by), strokeWidth = (if (budgetLine != null) 2 else 1.5).dp.toPx(),
+            drawLine(budgetLine ?: muted, Offset(left, by), Offset(left + pw + 4.dp.toPx(), by), strokeWidth = (if (budgetLine != null) 2.dp else 1.5.dp).toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 9f)))
             // On the left, just above the line, so the right side is free for the month-end estimate.
             val tag = measurer.measure("$budgetWord ", small, softWrap = false)
