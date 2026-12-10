@@ -1,5 +1,5 @@
 New in Zelu 1.4.01:
 - Exclude EMI stays on or off after you close the app
 - Category icons are grouped by theme, with about 135 to choose from
-- Add a payment: the category list drops down, and you can make a new category from there
+- Add a payment: pick a category from a scrolling list, or make a new one from there
 - Card page: the date filter matches Home, and billing cycles keep their own button for the billing day
