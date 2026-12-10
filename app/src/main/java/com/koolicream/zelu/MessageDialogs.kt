@@ -2,6 +2,8 @@ package com.koolicream.zelu
 
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.ArrowDropUp
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.ui.res.stringResource
@@ -352,6 +354,7 @@ internal fun AddTransactionDialog(s: AppState) {
         // Paid by someone else: a friend paid, and part (or all) of it was yours. No money left your bank.
         var byOther by remember { mutableStateOf(false) }
         var friend by remember { mutableStateOf("") }
+        var picked by remember { mutableStateOf(false) }   // chosen from chips or contacts: shown as a card
         var shareMode by remember { mutableStateOf("equal") }   // "all", "equal" or "amount"
         var splitCount by remember { mutableStateOf(2) }
         var shareText by remember { mutableStateOf("") }
@@ -401,7 +404,7 @@ internal fun AddTransactionDialog(s: AppState) {
                     }
                     reload()
                     Toast.makeText(context, context.getString(R.string.you_owe_saved, who, money(share)), Toast.LENGTH_SHORT).show()
-                    if (another) { amtText = ""; payee = ""; note = ""; category = null; shareText = "" } else addNew = false
+                    if (another) { amtText = ""; payee = ""; note = ""; category = null; shareText = ""; friend = ""; picked = false } else addNew = false
                 }
                 return
             }
@@ -430,7 +433,7 @@ internal fun AddTransactionDialog(s: AppState) {
                     Storage.addManualTxn(context, Row(id, day, paiseOf(amount), dir, name, null, text, "manual", acct, kind, cat, ms), null)
                 }
                 reload()
-                Toast.makeText(context, context.getString(R.string.added_one), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.payment_saved), Toast.LENGTH_SHORT).show()
                 if (another) { amtText = ""; payee = ""; note = ""; category = null } else addNew = false
             }
         }
@@ -448,34 +451,78 @@ internal fun AddTransactionDialog(s: AppState) {
         Dialog(onDismissRequest = { addNew = false }) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)
                 .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.add_a_transaction), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.add_a_payment), color = ZColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.reset), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable {
+                            amtText = ""; payee = ""; note = ""; category = null; day = Dates.today(); account = cash
+                            byOther = false; friend = ""; shareMode = "equal"; splitCount = 2; shareText = ""
+                        }.testTag("add-reset").padding(horizontal = 10.dp, vertical = 6.dp))
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(ZColor.Tile).clickable { addNew = false }, contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = ZColor.Muted, modifier = Modifier.size(16.dp))
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KindTab("spending", stringResource(R.string.spent_3), !isIn) { isIn = false; category = null }
                     KindTab("income", stringResource(R.string.received), isIn) { isIn = true; category = null }
                 }
                 Spacer(Modifier.height(8.dp))
+                val big = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 OutlinedTextField(value = amtText, onValueChange = { v -> amtText = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
-                    placeholder = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = big, shape = RoundedCornerShape(14.dp),
+                    leadingIcon = { Text("₹", color = ZColor.Muted, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+                    trailingIcon = if (amtText.isNotEmpty()) ({ ClearDot { amtText = "" } }) else null,
+                    placeholder = { Text("0", style = big) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().testTag("add-amount"))
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = payee, onValueChange = { payee = it }, singleLine = true,
-                    placeholder = { Text(stringResource(R.string.paid_to_from)) }, modifier = Modifier.fillMaxWidth().testTag("add-payee"))
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(20.dp))
-                    .clickable { pickDate(screen, day) { day = it } }.padding(horizontal = 16.dp, vertical = 9.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.CalendarMonth, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted, modifier = Modifier.padding(start = 2.dp).size(20.dp))
+                // Quick add: tap to add round sums to what is typed.
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MutedText(stringResource(R.string.quick_add), 11)
+                    listOf(100, 500, 1000).forEach { q ->
+                        Text("+" + money(q.toDouble()), color = ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).clickable {
+                                val now = amtText.toDoubleOrNull() ?: 0.0
+                                val sum = now + q
+                                amtText = if (sum % 1.0 == 0.0) sum.toLong().toString() else sum.toString()
+                            }.testTag("quick-$q").padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Eyebrow(stringResource(R.string.account_label))
-                Spacer(Modifier.height(6.dp))
-                AccountRow(account, cash, Modifier.clip(RoundedCornerShape(14.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
-                    .clickable { pickAccount = true }.testTag("add-account").padding(10.dp), arrow = true)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(value = payee, onValueChange = { payee = it }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Rounded.Person, null, tint = ZColor.Muted, modifier = Modifier.size(18.dp)) },
+                    trailingIcon = if (payee.isNotEmpty()) ({ ClearDot { payee = "" } }) else null,
+                    placeholder = { Text(stringResource(R.string.paid_to_from)) }, modifier = Modifier.fillMaxWidth().testTag("add-payee"))
+                Spacer(Modifier.height(4.dp))
+                // Date and account on one row. When a friend paid, no account was used, so only the date shows.
+                val showAcct = isIn || !byOther
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(if (showAcct) Modifier.weight(5f) else Modifier.fillMaxWidth()) {
+                        Eyebrow(stringResource(R.string.date_label))
+                        Spacer(Modifier.height(6.dp))
+                        Row(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
+                            .clickable { pickDate(screen, day) { day = it } }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(Icons.Rounded.CalendarMonth, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            androidx.compose.material3.Icon(Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    if (showAcct) Column(Modifier.weight(7f)) {
+                        Eyebrow(stringResource(R.string.account_label))
+                        Spacer(Modifier.height(6.dp))
+                        Row(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
+                            .clickable { pickAccount = true }.testTag("add-account").padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (account == cash) Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.Icon(Icons.Rounded.Payments, null, tint = ZColor.AccentInk, modifier = Modifier.size(16.dp))
+                            } else AcctLogo(account, 26)
+                            Spacer(Modifier.width(8.dp))
+                            Text(account, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            androidx.compose.material3.Icon(Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 Eyebrow(stringResource(R.string.category))
                 Spacer(Modifier.height(6.dp))
@@ -513,14 +560,39 @@ internal fun AddTransactionDialog(s: AppState) {
                 }
                 if (!isIn) {
                     Spacer(Modifier.height(12.dp))
-                    MutedText(stringResource(R.string.paid_by), 12)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.paid_by), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        if (byOther) Text(stringResource(R.string.shared_expense), color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
                     Spacer(Modifier.height(6.dp))
                     SegRow(listOf("me" to stringResource(R.string.paid_by_me), "other" to stringResource(R.string.paid_by_other)),
                         if (byOther) "other" else "me") { byOther = it == "other" }
                     AnimatedVisibility(visible = byOther, enter = expandVertically(), exit = shrinkVertically()) {
                         Column {
                             Spacer(Modifier.height(10.dp))
-                            OutlinedTextField(value = friend, onValueChange = { friend = it }, singleLine = true,
+                            // Once someone is picked they show as a card with their initials and an × to clear; until then, a name field.
+                            if (picked && friend.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Accent.copy(alpha = 0.08f))
+                                    .border(1.dp, ZColor.Accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp).testTag("payer-card"),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(28.dp).clip(CircleShape).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                                        Text(initialsOf(friend), color = ZColor.AccentInk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(displayName(friend.trim()), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    ClearDot { friend = ""; picked = false }
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)).clickable {
+                                            if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
+                                                android.content.pm.PackageManager.PERMISSION_GRANTED) showContacts = true
+                                            else contactsAsk.launch(android.Manifest.permission.READ_CONTACTS)
+                                        },
+                                    contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(Icons.Rounded.Contacts, stringResource(R.string.contacts_title), tint = ZColor.Accent, modifier = Modifier.size(22.dp))
+                                }
+                            } else OutlinedTextField(value = friend, onValueChange = { friend = it }, singleLine = true,
                                 placeholder = { Text(stringResource(R.string.who_paid)) }, modifier = Modifier.fillMaxWidth().testTag("paid-by-name"),
                                 trailingIcon = {
                                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Contacts, stringResource(R.string.contacts_title),
@@ -542,7 +614,7 @@ internal fun AddTransactionDialog(s: AppState) {
                                     Text(displayName(k), color = if (on) ZColor.Paper else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.widthIn(max = 140.dp).clip(RoundedCornerShape(14.dp)).background(if (on) ZColor.Ink else ZColor.Tile)
-                                            .clickable { friend = displayName(k) }.padding(horizontal = 10.dp, vertical = 6.dp))
+                                            .clickable { friend = displayName(k); picked = true }.padding(horizontal = 10.dp, vertical = 6.dp))
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
@@ -550,14 +622,15 @@ internal fun AddTransactionDialog(s: AppState) {
                             Spacer(Modifier.height(6.dp))
                             SegRow(listOf("all" to stringResource(R.string.share_all), "equal" to stringResource(R.string.share_equal),
                                 "amount" to stringResource(R.string.share_amount)), shareMode) { shareMode = it }
-                            if (shareMode == "equal") Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                MutedText(stringResource(R.string.share_people), 13)
-                                Spacer(Modifier.weight(1f))
-                                Text("−", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).clickable { if (splitCount > 2) splitCount-- }.padding(horizontal = 12.dp, vertical = 2.dp))
-                                Text(splitCount.toString(), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                Text("+", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).clickable { if (splitCount < 30) splitCount++ }.padding(horizontal = 12.dp, vertical = 2.dp))
+                            // Split between 2, 3 or 4 in one tap; + goes past 4 (up to 30), and the bigger number shows as its own chip.
+                            if (shareMode == "equal") Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                MutedText(stringResource(R.string.split_between), 12)
+                                Spacer(Modifier.width(2.dp))
+                                (listOf(2, 3, 4) + listOfNotNull(splitCount.takeIf { it > 4 })).forEach { n ->
+                                    WaysChip(n.toString(), splitCount == n) { splitCount = n }
+                                }
+                                WaysChip("+", false) { splitCount = (maxOf(splitCount, 4) + 1).coerceAtMost(30) }
                             }
                             if (shareMode == "amount") OutlinedTextField(value = shareText, onValueChange = { shareText = it.filter { c -> c.isDigit() || c == '.' } },
                                 singleLine = true, placeholder = { Text(stringResource(R.string.your_share_amount)) },
@@ -566,8 +639,10 @@ internal fun AddTransactionDialog(s: AppState) {
                             // What saving will do, in one plain sentence.
                             val total = amtText.toDoubleOrNull() ?: 0.0
                             val share = myShare(total)
-                            if (total > 0 && share > 0 && friend.isNotBlank()) Text(
-                                stringResource(R.string.paid_by_summary, money(share), category?.let { if (CatIcons.forCategory(it) == null) customLabel(it) else it } ?: stringResource(R.string.spending_word), niceName(friend.trim())),
+                            Text(
+                                if (total > 0 && share > 0 && friend.isNotBlank())
+                                    stringResource(R.string.paid_by_summary, money(share), category?.let { if (CatIcons.forCategory(it) == null) customLabel(it) else it } ?: stringResource(R.string.spending_word), niceName(friend.trim()))
+                                else if (total <= 0) stringResource(R.string.split_preview_empty) else stringResource(R.string.split_preview_who),
                                 color = ZColor.Ink, fontSize = 12.sp, lineHeight = 17.sp,
                                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.AmberSoft).padding(10.dp))
                         }
@@ -588,7 +663,7 @@ internal fun AddTransactionDialog(s: AppState) {
                     modifier = Modifier.align(Alignment.CenterHorizontally).clickable { save(true) }.padding(12.dp))
             }
         }
-        if (showContacts) ContactsDialog(onPick = { friend = displayName(it); showContacts = false }, onDismiss = { showContacts = false })
+        if (showContacts) ContactsDialog(onPick = { friend = displayName(it); picked = true; showContacts = false }, onDismiss = { showContacts = false })
         // Made from the payment sheet; it picks the new category when it is saved.
         if (newCat) NewCategoryDialog(
             onCreate = { name, emoji, color ->
@@ -654,3 +729,22 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
         }
     }
 }
+
+// A small round × that clears one field.
+@Composable private fun ClearDot(onClick: () -> Unit) {
+    Box(Modifier.size(24.dp).clip(CircleShape).background(ZColor.Tile).clickable { onClick() }.testTag("clear"), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Icon(Icons.Rounded.Close, null, tint = ZColor.Muted, modifier = Modifier.size(13.dp))
+    }
+}
+
+// One "split between" choice.
+@Composable private fun WaysChip(label: String, on: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(width = 34.dp, height = 30.dp).clip(RoundedCornerShape(9.dp)).background(if (on) ZColor.Accent else androidx.compose.ui.graphics.Color.Transparent)
+        .border(1.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(9.dp)).clickable { onClick() }.testTag("ways-$label"), contentAlignment = Alignment.Center) {
+        Text(label, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+// "Shital Purushottam" → "SP"; one word → its first letter.
+private fun initialsOf(name: String): String =
+    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }

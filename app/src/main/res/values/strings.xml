@@ -866,4 +866,13 @@
     <string name="payback_sub">%1$s to %2$s on %3$s. You owe %4$s.</string>
     <string name="payback_yes">Yes, settle it</string>
     <string name="payback_no">Not this</string>
+    <string name="add_a_payment">Add a payment</string>
+    <string name="reset">Reset</string>
+    <string name="quick_add">Quick add:</string>
+    <string name="date_label">DATE</string>
+    <string name="shared_expense">Shared expense</string>
+    <string name="split_between">Split between</string>
+    <string name="split_preview_empty">Enter an amount above to preview the split</string>
+    <string name="split_preview_who">Pick who paid to preview the split</string>
+    <string name="payment_saved">Payment saved to Recent</string>
 </resources>

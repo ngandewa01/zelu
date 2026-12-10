@@ -1,8 +1,5 @@
-New in Zelu 1.4.01:
-- A friend paid for you? Add it with "Paid by someone else"; Dues › People shows what you owe
-- Paying them back on UPI? Zelu asks and settles it
-- Round + button on Home to add a payment
-- Cleaner Home: clearer chart, dots when you can swipe accounts, cards and loans
-- Dues and Payees: long names wrap, no clutter under the + button
-- Category icons grouped, about 135 to pick from
-- Exclude EMI stays on after you close the app
+New in Zelu 1.4.02:
+- Add a payment, redesigned: bigger amount, quick add +₹100/+₹500/+₹1,000, clear buttons, and date and account side by side
+- Friend paid? Pick them from contacts or a chip; they show as a card you can clear with one tap
+- Split between 2, 3, 4 or more in one tap, with a live preview of what you owe
+- Contact names show properly, even if saved in lower case

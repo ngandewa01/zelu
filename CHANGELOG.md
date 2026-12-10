@@ -2,7 +2,17 @@
 
 Each release lists what users see. Newest first.
 
-## 1.4.01 (internal) — 2026-12-10
+## 1.4.02 (internal) — 2026-12-10
+
+- Add a payment, redesigned: Reset and a close button at the top, a bigger amount with quick add (+₹100, +₹500, +₹1,000), and × buttons to clear the amount and payee.
+- Add a payment: date and account sit side by side. The account row hides when a friend paid, since no account was used.
+- Paid by someone else: the friend you pick shows as a card with their initials and an × to change them, next to a contacts button.
+- Your share: split between 2, 3 or 4 in one tap, or + for more (up to 30). A line under it always previews the split.
+- Paid by someone else: a name typed in lower or upper case shows properly ("shital" becomes "Shital"), and long names no longer clip.
+- Contacts: the "Pick from contacts" text is now a contacts icon, in the split sheet too. The contact list fades at the bottom.
+- After saving, a "Payment saved to Recent" message shows.
+
+## 1.4.01 — 2026-12-10
 
 - Menu: Exclude EMI now stays on or off after you close the app.
 - Categories: the icon picker is grouped by theme (Food, Transport, Shopping and so on), with about 135 icons to choose from. The selected icon and colour are easy to spot.
