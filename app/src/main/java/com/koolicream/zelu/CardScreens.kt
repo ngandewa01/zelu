@@ -2,6 +2,7 @@ package com.koolicream.zelu
 
 import androidx.compose.ui.res.stringResource
 
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.Icons
