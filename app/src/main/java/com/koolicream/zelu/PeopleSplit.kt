@@ -1,5 +1,8 @@
 package com.koolicream.zelu
 
+import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import android.content.Context
@@ -152,9 +155,13 @@ private const val YOU = "\u0000you"
                         }
                     }
                     (recent + extra).distinct().forEach { p -> SplitChip(niceName(p), p in people) { toggle(p) } }
-                    SplitChip(stringResource(R.string.from_contacts), false) {
-                        if (PhoneContacts.granted(context)) showContacts = true
-                        else try { contactsAsk.launch(Manifest.permission.READ_CONTACTS) } catch (e: Exception) { CrashLog.warn("PeopleSplit.contacts", e) }
+                    // The contacts picker as an icon, the same as on the payment sheet.
+                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Tile).border(1.dp, ZColor.Line, RoundedCornerShape(18.dp))
+                        .clickable {
+                            if (PhoneContacts.granted(context)) showContacts = true
+                            else try { contactsAsk.launch(Manifest.permission.READ_CONTACTS) } catch (e: Exception) { CrashLog.warn("PeopleSplit.contacts", e) }
+                        }.semantics { contentDescription = "Pick from contacts" }, contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Contacts, null, tint = ZColor.Accent, modifier = Modifier.size(20.dp))
                     }
                 }
                 // A few people picked together can be kept as a group, to pick them in one tap next time.
