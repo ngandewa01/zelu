@@ -1,7 +1,8 @@
 New in Zelu 1.4.01:
-- Exclude EMI stays on or off after you close the app
-- Category icons are grouped by theme, with about 135 to choose from
-- Add a payment: pick a category from a scrolling list, or make a new one
-- Card page: the date filter matches Home, with a billing day button
-- Home: a cleaner spend card, a clearer chart and a smaller checking sign
-- Accounts, cards, loans, deposits: dots show when there are more to swipe
+- A friend paid for you? Add it with "Paid by someone else"; Dues › People shows what you owe
+- Paying them back on UPI? Zelu asks and settles it
+- Round + button on Home to add a payment
+- Cleaner Home: clearer chart, dots when you can swipe accounts, cards and loans
+- Dues and Payees: long names wrap, no clutter under the + button
+- Category icons grouped, about 135 to pick from
+- Exclude EMI stays on after you close the app
