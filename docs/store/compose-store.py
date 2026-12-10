@@ -14,6 +14,7 @@ SCREENS = os.path.join(HERE, 'screens')
 OUT = os.path.join(HERE, 'screenshots')
 FEATURE = os.path.join(HERE, 'feature-graphic.png')
 BANNER = os.path.join(HERE, 'banner-1920x600.png')
+VIDEO = os.path.join(HERE, 'video')
 ICON = os.path.join(HERE, 'icon-512.png')
 CHROME = os.environ.get('CHROME', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome')
 
@@ -197,6 +198,27 @@ body{{background:linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%);col
 <div class="fdev" style="left:1460px;top:120px;z-index:3"><img src="{shot_payees}"></div>
 </body></html>"""
 
+def endcard_html():
+    icon = data_uri(ICON)
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
+html,body{{width:1080px;height:1920px}}
+body{{background:linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%);color:#FFFFFF}}
+.glow{{position:absolute;inset:0;background:{AURORA_GLOW_BRIGHT}}}
+.mark{{position:absolute;left:340px;top:640px;width:400px;height:400px;border-radius:92px;box-shadow:0 30px 80px rgba(0,0,0,.2)}}
+.word{{position:absolute;left:0;right:0;top:1100px;text-align:center;font-size:150px;font-weight:800;letter-spacing:-5px}}
+.sub{{position:absolute;left:0;right:0;top:1290px;text-align:center;font-size:44px;font-weight:600;color:#E6FBFF;letter-spacing:.5px}}
+.tag{{position:absolute;left:0;right:0;top:1410px;text-align:center;font-size:64px;font-weight:800;letter-spacing:-1.8px;line-height:1.1}}
+.pills{{position:absolute;left:0;right:0;top:1640px;display:flex;justify-content:center;gap:18px}}
+.pills div{{padding:14px 30px;border-radius:999px;border:2px solid rgba(255,255,255,.85);font-size:30px;font-weight:600}}
+</style></head><body>
+<div class="glow"></div>
+<img class="mark" src="{icon}">
+<div class="word">Zelu</div>
+<div class="sub">Expense Tracker</div>
+<div class="tag">Your bank SMS,<br><span style="color:#E6FBFF">sorted. Privately.</span></div>
+<div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
+</body></html>"""
+
 def shoot(html_path, png_path, w, h):
     cmd = [CHROME, '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
            '--default-background-color=00000000', f'--window-size={w},{h}', f'--screenshot={png_path}',
@@ -224,6 +246,12 @@ def main():
         f.write(banner_html())
     shoot(html, BANNER, 1920, 600)
     print('wrote', BANNER)
+    os.makedirs(VIDEO, exist_ok=True)
+    html = os.path.join(build, 'endcard.html')
+    with open(html, 'w', encoding='utf-8') as f:
+        f.write(endcard_html())
+    shoot(html, os.path.join(VIDEO, 'endcard.png'), 1080, 1920)
+    print('wrote', os.path.join(VIDEO, 'endcard.png'))
 
 if __name__ == '__main__':
     main()
