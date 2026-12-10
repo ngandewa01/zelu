@@ -185,8 +185,6 @@
     <string name="received">Received</string>
     <string name="paid_to_from">Paid to / from</string>
     <string name="choose_category">Choose a category</string>
-    <string name="billing_cycle_view">Billing cycle</string>
-    <string name="calendar_year_view">Calendar year</string>
     <string name="billing_day_button">Billing day %d</string>
     <string name="do_the_same_for_similar">Do the same for similar messages</string>
     <string name="zelu_learns_this_message_s">Zelu learns this message\'s form and reads the next ones itself</string>

@@ -7,6 +7,8 @@ Each release lists what users see. Newest first.
 - Menu: Exclude EMI now stays on or off after you close the app.
 - Categories: the icon picker is grouped by theme (Food, Transport, Shopping and so on), with about 135 icons to choose from. The selected icon and colour are easy to spot.
 - Add a payment: the category list drops down, so the form stays short. You can also make a new spending category from there.
+- Card page: the date filter matches Home. By month shows billing cycles, with arrows and a billing day button under the bar. Other ranges (last 3 or 6 months, this year, all time, custom) show the whole period.
+- Card page: a card bill logged twice for the same payment shows once.
 
 ## 0.3.774 (production, run 774) — 2026-12-09
 
