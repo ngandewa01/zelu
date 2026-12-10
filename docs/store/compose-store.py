@@ -17,9 +17,11 @@ ICON = os.path.join(HERE, 'icon-512.png')
 CHROME = os.environ.get('CHROME', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome')
 
 DARK = dict(bg='linear-gradient(172deg,#3B2F25 0%,#2A221B 48%,#1A1511 100%)', ink='#F4EADC', accent='#F2C27A',
-            chip_bg='#F2C27A', chip_ink='#211A14', line='#A8845A', sub='#D9CBB8')
-SAND = dict(bg='linear-gradient(172deg,#F6EEE1 0%,#EADBC3 100%)', ink='#211A14', accent='#8E5B24',
-            chip_bg='#211A14', chip_ink='#F4EADC', line='#B9925F', sub='#5B4B3C')
+            chip_bg='#F2C27A', chip_ink='#211A14', line='#A8845A', sub='#D9CBB8', glow='rgba(242,194,122,.5)',
+            edge='rgba(242,194,122,.9)', dot='#F2C27A')
+SAND = dict(bg='linear-gradient(172deg,#F4C784 0%,#E3A65A 100%)', ink='#211A14', accent='#4A2A0C',
+            chip_bg='#211A14', chip_ink='#F4EADC', line='#211A14', sub='#4A3520', glow='rgba(255,246,226,.65)',
+            edge='rgba(33,26,20,.85)', dot='#211A14')
 
 SLIDES = [
     # file, eyebrow, headline (plain, accent), screen, layout, theme, chip, bullets
@@ -63,6 +65,7 @@ body{font-family:Inter,sans-serif;position:relative}
 
 def slide_html(s):
     t = s['theme']
+    dots = ''.join(f'<circle cx="{860 + c * 36}" cy="{1560 + r * 36}" r="5"/>' for r in range(6) for c in range(5))
     body_bg = t['bg']
     img = data_uri(os.path.join(SCREENS, s['screen'] + '.png'))
     glow = ('radial-gradient(600px 420px at 50% 62%,rgba(242,194,122,.22),rgba(242,194,122,0) 70%)'
@@ -79,10 +82,10 @@ h1{{position:absolute;top:168px;left:40px;right:40px;margin:0;text-align:center;
   font-weight:800;letter-spacing:-2.6px}}
 h1 span{{color:{t['accent']}}}
 .device{{position:absolute;left:160px;top:478px;width:760px;padding:18px;border-radius:92px;background:#0E0C0B;
-  box-shadow:0 0 0 3px #4A433C,0 50px 110px rgba(0,0,0,.42)}}
+  box-shadow:0 0 0 3px #4A433C,0 0 90px {t['glow']},0 50px 110px rgba(0,0,0,.42);transform:rotate(-4deg)}}
 .device img{{display:block;width:724px;border-radius:74px}}
 .card{{position:absolute;left:178px;top:500px;border-radius:58px;overflow:hidden;
-  box-shadow:0 44px 100px rgba(0,0,0,.38),0 0 0 2px rgba(255,255,255,.08)}}
+  box-shadow:0 0 0 2px {t['edge']},0 0 80px {t['glow']},0 44px 100px rgba(0,0,0,.38)}}
 .card img{{display:block}}
 .chip{{position:absolute;padding:24px 40px;border-radius:999px;font-size:36px;font-weight:700;letter-spacing:-.4px;
   background:{t['chip_bg']};color:{t['chip_ink']};box-shadow:0 18px 40px rgba(0,0,0,.28);white-space:nowrap}}
@@ -95,7 +98,7 @@ h1 span{{color:{t['accent']}}}
 .footer span{{font-weight:500;color:{t['sub']}}}
 </style></head><body>
 <div class="glow"></div>
-<svg class="arc" width="1080" height="1920"><path d="M-30,1560 C96,1380 36,1080 214,940" stroke="{t['line']}"
+<svg class="arc" width="1080" height="1920"><g fill="{t['dot']}" opacity=".3">{dots}</g><path d="M-30,1560 C96,1380 36,1080 214,940" stroke="{t['line']}"
   stroke-width="7" fill="none" stroke-linecap="round" opacity=".55"/></svg>
 <div class="eyebrow">{esc(s['eyebrow'])}</div>
 <h1>{esc(head1)}<br><span>{esc(head2)}</span></h1>
