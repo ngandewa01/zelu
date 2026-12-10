@@ -848,4 +848,22 @@
     <string name="contacts_search">Search names</string>
     <string name="contacts_loading">Loading contacts…</string>
     <string name="contacts_none">No contacts match</string>
+    <string name="paid_by">Paid by</string>
+    <string name="paid_by_me">Me</string>
+    <string name="paid_by_other">Someone else</string>
+    <string name="who_paid">Who paid?</string>
+    <string name="your_share">Your share</string>
+    <string name="share_all">All of it</string>
+    <string name="share_equal">Split equally</string>
+    <string name="share_amount">Amount</string>
+    <string name="share_people">People, you included</string>
+    <string name="your_share_amount">Your share in ₹</string>
+    <string name="spending_word">spending</string>
+    <string name="paid_by_summary">%1$s counts as your %2$s. You owe %3$s %1$s. Nothing leaves your bank.</string>
+    <string name="paid_by_note">Paid by %1$s</string>
+    <string name="you_owe_saved">Saved. You owe %1$s %2$s</string>
+    <string name="payback_title">Paying %1$s back?</string>
+    <string name="payback_sub">%1$s to %2$s on %3$s. You owe %4$s.</string>
+    <string name="payback_yes">Yes, settle it</string>
+    <string name="payback_no">Not this</string>
 </resources>

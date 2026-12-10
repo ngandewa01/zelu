@@ -3,6 +3,8 @@ package com.koolicream.zelu
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -344,15 +346,62 @@ internal fun AddTransactionDialog(s: AppState) {
         var pickAccount by remember { mutableStateOf(false) }
         var catOpen by remember { mutableStateOf(false) }
         var newCat by remember { mutableStateOf(false) }
+        // Paid by someone else: a friend paid, and part (or all) of it was yours. No money left your bank.
+        var byOther by remember { mutableStateOf(false) }
+        var friend by remember { mutableStateOf("") }
+        var shareMode by remember { mutableStateOf("equal") }   // "all", "equal" or "amount"
+        var splitCount by remember { mutableStateOf(2) }
+        var shareText by remember { mutableStateOf("") }
+        var showContacts by remember { mutableStateOf(false) }
+        val contactsAsk = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) showContacts = true }
         val scope = rememberCoroutineScope()
         // Every account and card Zelu knows (from payments and balances), as on the Accounts screen; cash first.
         val accountNames = remember(rows, balances) {
             listOf(cash) + (rows.map { it.account } + balances.keys).filter { it.isNotBlank() && it != cash }.distinct().sorted()
         }
 
+        // Your part of what the friend paid.
+        fun myShare(total: Double): Double = when (shareMode) {
+            "all" -> total
+            "amount" -> (shareText.toDoubleOrNull() ?: 0.0).coerceAtMost(total)
+            else -> Math.round(total / splitCount.coerceAtLeast(1) * 100) / 100.0
+        }
+
         fun save(another: Boolean) {
             val amount = amtText.toDoubleOrNull() ?: 0.0
             if (amount <= 0) return
+            if (!isIn && byOther) {
+                val who = friend.trim()
+                val share = myShare(amount)
+                if (who.isEmpty() || share <= 0) return
+                val id = "cash-" + java.util.UUID.randomUUID().toString().take(12)
+                val cal = Dates.parse(day).apply {
+                    val now = java.util.GregorianCalendar(Dates.IST)
+                    set(java.util.Calendar.HOUR_OF_DAY, now.get(java.util.Calendar.HOUR_OF_DAY))
+                    set(java.util.Calendar.MINUTE, now.get(java.util.Calendar.MINUTE))
+                }
+                val ms = cal.timeInMillis
+                val name = payee.trim().ifBlank { null }
+                val text = context.getString(R.string.paid_by_note, who) + (note.trim().takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "")
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        val own = Storage.splitList(Storage.loadSettings(context).ownAccounts)
+                        val guess = Classifier.classify(Txn(id, day, paiseOf(share), Dir.DEBIT, name, null, text, "manual", cash, ms), own)
+                        val cat = category ?: guess.category
+                        // Two rows that cancel out: your share as spending, and the same amount as money you owe the friend.
+                        // The second is marked "-owe" and kept off the Recent strip.
+                        Storage.addManualTxn(context, Row(id, day, paiseOf(share), Dir.DEBIT, name, null, text, "manual", cash,
+                            if (cat == "Investment") Kind.INVEST else Kind.EXPENSE, cat, ms), null)
+                        Storage.addManualTxn(context, Row("$id-owe", day, paiseOf(share), Dir.CREDIT, who, null, text, "manual", cash,
+                            Kind.BORROWED, "Borrowed", ms), null)
+                    }
+                    reload()
+                    Toast.makeText(context, context.getString(R.string.you_owe_saved, who, money(share)), Toast.LENGTH_SHORT).show()
+                    if (another) { amtText = ""; payee = ""; note = ""; category = null; shareText = "" } else addNew = false
+                }
+                return
+            }
             val dir = if (isIn) Dir.CREDIT else Dir.DEBIT
             val name = payee.trim().ifBlank { null }
             val id = "cash-" + java.util.UUID.randomUUID().toString().take(12)
@@ -458,6 +507,68 @@ internal fun AddTransactionDialog(s: AppState) {
                         }
                     }
                 }
+                if (!isIn) {
+                    Spacer(Modifier.height(12.dp))
+                    MutedText(stringResource(R.string.paid_by), 12)
+                    Spacer(Modifier.height(6.dp))
+                    SegRow(listOf("me" to stringResource(R.string.paid_by_me), "other" to stringResource(R.string.paid_by_other)),
+                        if (byOther) "other" else "me") { byOther = it == "other" }
+                    AnimatedVisibility(visible = byOther, enter = expandVertically(), exit = shrinkVertically()) {
+                        Column {
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(value = friend, onValueChange = { friend = it }, singleLine = true,
+                                    placeholder = { Text(stringResource(R.string.who_paid)) }, modifier = Modifier.weight(1f).testTag("paid-by-name"))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.contacts_title), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                                        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
+                                            android.content.pm.PackageManager.PERMISSION_GRANTED) showContacts = true
+                                        else contactsAsk.launch(android.Manifest.permission.READ_CONTACTS)
+                                    }.padding(10.dp))
+                            }
+                            // People you already have money with, one tap each.
+                            val known = remember(rows) {
+                                rows.filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }
+                                    .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(8)
+                            }
+                            if (known.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                known.forEach { k ->
+                                    val on = friend.trim().equals(k, ignoreCase = true)
+                                    Text(niceName(k), color = if (on) ZColor.Paper else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) ZColor.Ink else ZColor.Tile)
+                                            .clickable { friend = k }.padding(horizontal = 10.dp, vertical = 6.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            MutedText(stringResource(R.string.your_share), 12)
+                            Spacer(Modifier.height(6.dp))
+                            SegRow(listOf("all" to stringResource(R.string.share_all), "equal" to stringResource(R.string.share_equal),
+                                "amount" to stringResource(R.string.share_amount)), shareMode) { shareMode = it }
+                            if (shareMode == "equal") Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                MutedText(stringResource(R.string.share_people), 13)
+                                Spacer(Modifier.weight(1f))
+                                Text("−", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape).clickable { if (splitCount > 2) splitCount-- }.padding(horizontal = 12.dp, vertical = 2.dp))
+                                Text(splitCount.toString(), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text("+", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape).clickable { if (splitCount < 30) splitCount++ }.padding(horizontal = 12.dp, vertical = 2.dp))
+                            }
+                            if (shareMode == "amount") OutlinedTextField(value = shareText, onValueChange = { shareText = it.filter { c -> c.isDigit() || c == '.' } },
+                                singleLine = true, placeholder = { Text(stringResource(R.string.your_share_amount)) },
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                            // What saving will do, in one plain sentence.
+                            val total = amtText.toDoubleOrNull() ?: 0.0
+                            val share = myShare(total)
+                            if (total > 0 && share > 0 && friend.isNotBlank()) Text(
+                                stringResource(R.string.paid_by_summary, money(share), category?.let { if (CatIcons.forCategory(it) == null) customLabel(it) else it } ?: stringResource(R.string.spending_word), niceName(friend.trim())),
+                                color = ZColor.Ink, fontSize = 12.sp, lineHeight = 17.sp,
+                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.AmberSoft).padding(10.dp))
+                        }
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = note, onValueChange = { note = it }, singleLine = true,
                     placeholder = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
@@ -473,6 +584,7 @@ internal fun AddTransactionDialog(s: AppState) {
                     modifier = Modifier.align(Alignment.CenterHorizontally).clickable { save(true) }.padding(12.dp))
             }
         }
+        if (showContacts) ContactsDialog(onPick = { friend = it; showContacts = false }, onDismiss = { showContacts = false })
         // Made from the payment sheet; it picks the new category when it is saved.
         if (newCat) NewCategoryDialog(
             onCreate = { name, emoji, color ->
@@ -523,5 +635,18 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (selected) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold)
+    }
+}
+
+// A row of equal options, one chosen: used for "Paid by" and "Your share" on the payment sheet.
+@Composable private fun SegRow(options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        options.forEach { (k, label) ->
+            val on = k == chosen
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) ZColor.Card else androidx.compose.ui.graphics.Color.Transparent)
+                .clickable { onPick(k) }.testTag("seg-$k").padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                Text(label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
     }
 }

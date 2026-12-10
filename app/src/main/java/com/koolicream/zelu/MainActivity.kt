@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.res.stringResource
 
@@ -456,7 +457,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             Column(
                 Modifier.fillMaxSize().verticalScroll(pageScroll)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (view == Tab.DUES) 170.dp else 110.dp),
+                    .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (view == Tab.DUES || view == Tab.LEDGER) 170.dp else 110.dp),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 var calcOpen by remember { mutableStateOf(false) }
@@ -669,6 +670,46 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         }
                     }
                 }
+                // You owe someone (they paid for you) and a payment to them has just gone out: ask if it is the payback.
+                // Yes settles what you owe and keeps the payment out of your spending, so it isn't counted twice.
+                if (pageView == Tab.LEDGER) {
+                    val hints = remember { context.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
+                    var payNo by remember { mutableStateOf(hints.getStringSet("payback_no", emptySet()) ?: emptySet()) }
+                    val ask = remember(rows, repaid, payNo) {
+                        val owed = personBalances(rows, repaid).filter { it.borrowedLeft > 0.5 }
+                        val since = Dates.shiftDays(Dates.today(), -10)
+                        rows.asSequence().filter { r -> r.direction == Dir.DEBIT && r.date >= since && r.id !in payNo && r.source != "manual" &&
+                            (r.kind == Kind.EXPENSE || r.kind == Kind.TRANSFER || r.kind == Kind.LENT) }
+                            .sortedByDescending { it.ms }
+                            .mapNotNull { r ->
+                                val cp = (r.counterparty ?: "").lowercase()
+                                owed.firstOrNull { p ->
+                                    val first = p.name.trim().split(" ").first().lowercase()
+                                    first.length >= 3 && cp.contains(first) && r.amount <= p.borrowedLeft + 1.0
+                                }?.let { r to it }
+                            }.firstOrNull()
+                    }
+                    ask?.let { (r, p) ->
+                        Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
+                            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).padding(14.dp)) {
+                            Text(stringResource(R.string.payback_title, niceName(p.name)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            MutedText(stringResource(R.string.payback_sub, money(r.amount), niceName(r.counterparty ?: p.name), prettyDate(r.date), money(p.borrowedLeft)), 12)
+                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.payback_yes), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Accent).clickable {
+                                        val key = "b:" + p.name.lowercase().trim()
+                                        setRepayment(key, (repaid[key] ?: 0.0) + r.amount)
+                                        decide(r.id, Kind.TRANSFER, "Repayment", r.counterparty, false)
+                                        payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
+                                    }.padding(horizontal = 14.dp, vertical = 8.dp))
+                                Text(stringResource(R.string.payback_no), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                                        payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
+                                    }.padding(horizontal = 12.dp, vertical = 8.dp))
+                            }
+                        }
+                    }
+                }
                 // The first read stopped before the oldest messages: say from when, and offer the rest.
                 if (pageView == Tab.LEDGER && olderSkippedFrom > 0L && !loading) Row(Modifier.fillMaxWidth().padding(top = 10.dp)
                     .clip(RoundedCornerShape(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
@@ -797,10 +838,13 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 }
             }
-            // Dues: add a bill from a round + button that stays put while the list scrolls.
-            if (view == Tab.DUES) Box(
+            // Dues: add a bill; Home: add a payment. A round + button that stays put while the page scrolls.
+            if (view == Tab.DUES || view == Tab.LEDGER) Box(
                 Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 18.dp, bottom = 84.dp)
-                    .size(56.dp).clip(CircleShape).background(ZColor.Accent).clickable { addingBill = true }.buttonLabel("Add bill"),
+                    .size(56.dp).clip(CircleShape).background(ZColor.Accent)
+                    .clickable { if (view == Tab.DUES) addingBill = true else addNew = true }
+                    .then(if (view == Tab.LEDGER) Modifier.testTag("add-transaction") else Modifier)
+                    .buttonLabel(if (view == Tab.DUES) "Add bill" else "Add payment"),
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(Icons.Rounded.Add, null, tint = ZColor.AccentInk, modifier = Modifier.size(28.dp)) }
             BottomNav(view, Modifier.align(Alignment.BottomCenter)) { view = it; daySel = 0 }

@@ -22,6 +22,9 @@ Each release lists what users see. Newest first.
 - Dues: the line under each name stays on one line, and no longer repeats the account when the name already says it.
 - Dues: the last card scrolls clear of the + button.
 - Payees: "First time" and "Regular" sit on the line under the name, so long names have room and the list lines up evenly.
+- Home: adding a payment is a round + button at the bottom right, like on Dues.
+- Add a payment: "Paid by someone else" for when a friend paid for you. Your share counts as your spending and the friend shows under Dues › People as "you owe".
+- Home: when a payment goes out to someone you owe, Zelu asks if you're paying them back. Yes settles it and keeps it out of your spending.
 
 ## 0.3.774 (production, run 774) — 2026-12-09
 

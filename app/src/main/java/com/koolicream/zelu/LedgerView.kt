@@ -494,7 +494,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // Recent — horizontal strip
     Panel(soft = true) {
         val linkedCards = remember(allRows) { Reconcile.linkedCardPayments(allRows) }
-        val recent = SplitMarks.forDisplay(list.filter { it.kind != Kind.INVEST && it.id !in linkedCards }).newestFirst()
+        val recent = SplitMarks.forDisplay(list.filter { it.kind != Kind.INVEST && it.id !in linkedCards && !it.id.endsWith("-owe") }).newestFirst()
         // A payment that wants a look wears a small mark on its card (red: nothing sorted it; amber: a refund or a message
         // twice to check). Tapping the card opens the payment, where it is settled. The cards stay in date and time order.
         val strip = recent.take(10)
@@ -502,13 +502,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Eyebrow(stringResource(R.string.recent))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { onAdd() }.testTag("add-transaction").padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Icon(Icons.Rounded.Add, null, tint = ZColor.Paper, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.add), color = ZColor.Paper, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(Modifier.width(12.dp))
+                // Adding a payment is the round + button at the bottom right.
                 Text(stringResource(R.string.see_all), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { onDrill("All payments", recent) })
             }
