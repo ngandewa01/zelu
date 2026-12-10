@@ -200,7 +200,7 @@ import java.util.Locale
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     androidx.compose.material3.Icon(CalendarMonth, null,
-                        tint = Color(if (ZTheme.dark) 0xFF3DD171 else 0xFF22B455), modifier = Modifier.size(18.dp))
+                        tint = ZColor.Income, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(summary, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.width(8.dp))
