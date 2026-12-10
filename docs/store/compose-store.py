@@ -16,12 +16,19 @@ FEATURE = os.path.join(HERE, 'feature-graphic.png')
 ICON = os.path.join(HERE, 'icon-512.png')
 CHROME = os.environ.get('CHROME', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome')
 
-DARK = dict(bg='linear-gradient(172deg,#3B2F25 0%,#2A221B 48%,#1A1511 100%)', ink='#F4EADC', accent='#F2C27A',
-            chip_bg='#F2C27A', chip_ink='#211A14', line='#A8845A', sub='#D9CBB8', glow='rgba(242,194,122,.5)',
-            edge='rgba(242,194,122,.9)', dot='#F2C27A')
-SAND = dict(bg='linear-gradient(172deg,#F4C784 0%,#E3A65A 100%)', ink='#211A14', accent='#4A2A0C',
-            chip_bg='#211A14', chip_ink='#F4EADC', line='#211A14', sub='#4A3520', glow='rgba(255,246,226,.65)',
-            edge='rgba(33,26,20,.85)', dot='#211A14')
+# Aurora palette, as in app/src/main/java/com/koolicream/zelu/Visuals.kt (light and dark variants).
+AURORA_GLOW_DARK = ('radial-gradient(620px 440px at 18% 14%,rgba(91,61,245,.55),rgba(91,61,245,0) 70%),'
+                    'radial-gradient(560px 420px at 92% 78%,rgba(28,200,238,.36),rgba(28,200,238,0) 70%)')
+AURORA_GLOW_LIGHT = ('radial-gradient(620px 440px at 14% 12%,rgba(91,61,245,.22),rgba(91,61,245,0) 70%),'
+                     'radial-gradient(560px 420px at 92% 80%,rgba(28,200,238,.26),rgba(28,200,238,0) 70%)')
+DARK = dict(bg='linear-gradient(172deg,#16143A 0%,#0B0A1F 100%)', aurora=AURORA_GLOW_DARK,
+            ink='#EEEBFF', accent='#8B7BFF', span='linear-gradient(90deg,#8B7BFF,#19C3E6)',
+            chip_bg='linear-gradient(90deg,#6D4DFF,#19C3E6)', chip_ink='#FFFFFF', line='#6D4DFF',
+            sub='#9C97CC', glow='rgba(109,77,255,.55)', edge='rgba(139,123,255,.9)', dot='#8B7BFF')
+SAND = dict(bg='linear-gradient(172deg,#FFFFFF 0%,#F4F2FF 55%,#E0DCF7 100%)', aurora=AURORA_GLOW_LIGHT,
+            ink='#1B1740', accent='#5B3DF5', span='linear-gradient(90deg,#5B3DF5,#1CC8EE)',
+            chip_bg='#1B1740', chip_ink='#FFFFFF', line='#5B3DF5', sub='#545078',
+            glow='rgba(91,61,245,.28)', edge='rgba(91,61,245,.85)', dot='#5B3DF5')
 
 SLIDES = [
     # file, eyebrow, headline (plain, accent), screen, layout, theme, chip, bullets
@@ -68,8 +75,7 @@ def slide_html(s):
     dots = ''.join(f'<circle cx="{860 + c * 36}" cy="{1560 + r * 36}" r="5"/>' for r in range(6) for c in range(5))
     body_bg = t['bg']
     img = data_uri(os.path.join(SCREENS, s['screen'] + '.png'))
-    glow = ('radial-gradient(600px 420px at 50% 62%,rgba(242,194,122,.22),rgba(242,194,122,0) 70%)'
-            if t is DARK else 'radial-gradient(640px 440px at 50% 60%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)')
+    glow = t['aurora']
     head1, head2 = s['head']
     parts = [f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
 html,body{{width:1080px;height:1920px}}
@@ -80,7 +86,7 @@ body{{background:{body_bg};color:{t['ink']}}}
   text-transform:uppercase;color:{t['accent']}}}
 h1{{position:absolute;top:168px;left:40px;right:40px;margin:0;text-align:center;font-size:84px;line-height:1.06;
   font-weight:800;letter-spacing:-2.6px}}
-h1 span{{color:{t['accent']}}}
+h1 span{{background:{t['span']};-webkit-background-clip:text;background-clip:text;color:transparent}}
 .device{{position:absolute;left:160px;top:478px;width:760px;padding:18px;border-radius:92px;background:#0E0C0B;
   box-shadow:0 0 0 3px #4A433C,0 0 90px {t['glow']},0 50px 110px rgba(0,0,0,.42);transform:rotate(-4deg)}}
 .device img{{display:block;width:724px;border-radius:74px}}
@@ -129,16 +135,16 @@ def feature_html():
     shot_dues = data_uri(os.path.join(SCREENS, 'dues.png'))
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
 html,body{{width:1024px;height:500px}}
-body{{background:linear-gradient(172deg,#3B2F25 0%,#2A221B 50%,#1A1511 100%);color:#F4EADC}}
-.glow{{position:absolute;inset:0;background:radial-gradient(520px 340px at 800px 260px,rgba(242,194,122,.24),rgba(242,194,122,0) 70%)}}
+body{{background:linear-gradient(172deg,#16143A 0%,#0B0A1F 100%);color:#EEEBFF}}
+.glow{{position:absolute;inset:0;background:{AURORA_GLOW_DARK}}}
 .mark{{position:absolute;left:72px;top:112px;width:112px;height:112px;border-radius:26px;box-shadow:0 14px 34px rgba(0,0,0,.35)}}
 .word{{position:absolute;left:204px;top:110px;font-size:92px;font-weight:800;letter-spacing:-3px;line-height:1}}
 .tag{{position:absolute;left:72px;top:262px;font-size:54px;font-weight:800;letter-spacing:-1.6px;line-height:1.08}}
-.tag span{{color:#F2C27A}}
+.tag span{{background:linear-gradient(90deg,#8B7BFF,#19C3E6);-webkit-background-clip:text;background-clip:text;color:transparent}}
 .pills{{position:absolute;left:72px;top:404px;display:flex;gap:14px}}
-.pills div{{padding:11px 24px;border-radius:999px;border:2px solid rgba(242,194,122,.7);font-size:25px;font-weight:600;color:#F4EADC}}
+.pills div{{padding:11px 24px;border-radius:999px;border:2px solid rgba(139,123,255,.8);font-size:25px;font-weight:600;color:#EEEBFF}}
 .fdev{{position:absolute;width:262px;padding:13px;border-radius:50px;background:#0E0C0B;
-  box-shadow:0 0 0 3px #4A433C,0 30px 70px rgba(0,0,0,.5)}}
+  box-shadow:0 0 0 3px #2A2760,0 0 70px rgba(109,77,255,.45),0 30px 70px rgba(0,0,0,.5)}}
 .fdev img{{display:block;width:236px;border-radius:40px}}
 </style></head><body>
 <div class="glow"></div>
