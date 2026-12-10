@@ -25,6 +25,8 @@ Each release lists what users see. Newest first.
 - Home: adding a payment is a round + button at the bottom right, like on Dues.
 - Add a payment: "Paid by someone else" for when a friend paid for you. Your share counts as your spending and the friend shows under Dues › People as "you owe".
 - Home: when a payment goes out to someone you owe, Zelu asks if you're paying them back. Yes settles it and keeps it out of your spending.
+- Add a payment: names in "Paid by" fit their box, quick-pick names end in … instead of being clipped, and the drop-down arrows line up with the text.
+- Pick from contacts: names show in a tidy case, and the last one fades out instead of being cut through.
 
 ## 0.3.774 (production, run 774) — 2026-12-09
 

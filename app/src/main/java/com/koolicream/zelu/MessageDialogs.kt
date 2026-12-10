@@ -1,5 +1,8 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.ArrowDropUp
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
@@ -280,7 +283,7 @@ internal fun AddPaymentDialog(s: AppState) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.CalendarMonth, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text("  ▾", color = ZColor.Muted, fontSize = 11.sp)
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted, modifier = Modifier.padding(start = 2.dp).size(20.dp))
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -465,7 +468,7 @@ internal fun AddTransactionDialog(s: AppState) {
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.CalendarMonth, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("  ▾", color = ZColor.Muted, fontSize = 11.sp)
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted, modifier = Modifier.padding(start = 2.dp).size(20.dp))
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -490,7 +493,8 @@ internal fun AddTransactionDialog(s: AppState) {
                         color = if (category == null) ZColor.Muted else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
-                    Text(if (catOpen) "▴" else "▾", color = ZColor.Muted, fontSize = 12.sp)
+                    androidx.compose.material3.Icon(if (catOpen) androidx.compose.material.icons.Icons.Rounded.ArrowDropUp else androidx.compose.material.icons.Icons.Rounded.ArrowDropDown,
+                        null, tint = ZColor.Muted, modifier = Modifier.size(22.dp))
                 }
                 AnimatedVisibility(visible = catOpen, enter = expandVertically(), exit = shrinkVertically()) {
                     // One category per row, in a box that scrolls, so a long list stays inside the form and Save stays in reach.
@@ -516,29 +520,29 @@ internal fun AddTransactionDialog(s: AppState) {
                     AnimatedVisibility(visible = byOther, enter = expandVertically(), exit = shrinkVertically()) {
                         Column {
                             Spacer(Modifier.height(10.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(value = friend, onValueChange = { friend = it }, singleLine = true,
-                                    placeholder = { Text(stringResource(R.string.who_paid)) }, modifier = Modifier.weight(1f).testTag("paid-by-name"))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.contacts_title), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
-                                        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
-                                            android.content.pm.PackageManager.PERMISSION_GRANTED) showContacts = true
-                                        else contactsAsk.launch(android.Manifest.permission.READ_CONTACTS)
-                                    }.padding(10.dp))
-                            }
+                            OutlinedTextField(value = friend, onValueChange = { friend = it }, singleLine = true,
+                                placeholder = { Text(stringResource(R.string.who_paid)) }, modifier = Modifier.fillMaxWidth().testTag("paid-by-name"),
+                                trailingIcon = {
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Contacts, stringResource(R.string.contacts_title),
+                                        tint = ZColor.Accent, modifier = Modifier.size(40.dp).clip(CircleShape).clickable {
+                                            if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
+                                                android.content.pm.PackageManager.PERMISSION_GRANTED) showContacts = true
+                                            else contactsAsk.launch(android.Manifest.permission.READ_CONTACTS)
+                                        }.padding(9.dp))
+                                })
                             // People you already have money with, one tap each.
                             val known = remember(rows) {
                                 rows.filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }
                                     .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(8)
                             }
-                            if (known.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()),
+                            if (known.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()).padding(end = 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 known.forEach { k ->
                                     val on = friend.trim().equals(k, ignoreCase = true)
-                                    Text(niceName(k), color = if (on) ZColor.Paper else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) ZColor.Ink else ZColor.Tile)
-                                            .clickable { friend = k }.padding(horizontal = 10.dp, vertical = 6.dp))
+                                    Text(displayName(k), color = if (on) ZColor.Paper else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 140.dp).clip(RoundedCornerShape(14.dp)).background(if (on) ZColor.Ink else ZColor.Tile)
+                                            .clickable { friend = displayName(k) }.padding(horizontal = 10.dp, vertical = 6.dp))
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
@@ -584,7 +588,7 @@ internal fun AddTransactionDialog(s: AppState) {
                     modifier = Modifier.align(Alignment.CenterHorizontally).clickable { save(true) }.padding(12.dp))
             }
         }
-        if (showContacts) ContactsDialog(onPick = { friend = it; showContacts = false }, onDismiss = { showContacts = false })
+        if (showContacts) ContactsDialog(onPick = { friend = displayName(it); showContacts = false }, onDismiss = { showContacts = false })
         // Made from the payment sheet; it picks the new category when it is saved.
         if (newCat) NewCategoryDialog(
             onCreate = { name, emoji, color ->

@@ -1,5 +1,7 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -66,13 +68,28 @@ internal object PhoneContacts {
             when {
                 list == null -> MutedText(stringResource(R.string.contacts_loading), 13)
                 shown.isEmpty() -> MutedText(stringResource(R.string.contacts_none), 13)
-                else -> LazyColumn(Modifier.fillMaxWidth().height(360.dp)) {
-                    items(shown) { name ->
-                        Text(name, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.fillMaxWidth().clickable { onPick(name) }.padding(vertical = 12.dp))
+                // Names in one tidy case; room under the last one, and a soft fade at the edge instead of a hard cut.
+                else -> Box(Modifier.fillMaxWidth().height(360.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+                        items(shown) { name ->
+                            Text(displayName(name), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth().clickable { onPick(displayName(name)) }.padding(vertical = 12.dp))
+                        }
                     }
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, ZColor.Card))))
                 }
             }
         }
     }
+}
+
+// A person's name in a tidy case: "abhimanyu kawatakwar" and "SHITAL PURU" become "Abhimanyu Kawatakwar" and "Shital Puru".
+// Names that already mix cases ("Abhilash VNIT") are left as they are.
+internal fun displayName(raw: String): String {
+    val n = raw.trim().replace(Regex("\\s+"), " ")
+    val letters = n.filter { it.isLetter() }
+    if (letters.isEmpty() || (letters != letters.lowercase() && letters != letters.uppercase())) return n
+    return n.split(" ").joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.titlecase() } }
 }
