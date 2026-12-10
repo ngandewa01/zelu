@@ -225,7 +225,7 @@ import java.util.Calendar
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(md.merchant, color = if (live) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
                     val live2 = md.status == "active" || md.status == "scheduled"
                     // A scheduled date in the past means that month's debit has happened: show the next monthly one.
                     val nxt = md.nextDate?.let { d0 -> var d = d0; var g = 0
@@ -234,7 +234,7 @@ import java.util.Calendar
                     // With the End pill on the right, the amount moves into this line.
                     val pill = live && miss == null
                     MutedText((if (live2 && nxt != null) "Monthly · next " + prettyDate(nxt) else "Set up " + prettyDate(Dates.fmtMs(md.since))) +
-                        (if (md.account.isNotBlank()) " · " + md.account else "") + (if (pill && md.amount != null) " · " + money(md.amount) else ""), 12)
+                        (if (md.account.isNotBlank()) " · " + md.account else "") + (if (pill && md.amount != null) " · " + money(md.amount) else ""), 12, oneLine = true)
                     val inDues = reminders.any { it.recurring && (it.counterparty ?: "").equals(md.merchant, ignoreCase = true) }
                     if (live2 && md.amount != null) {
                         if (inDues) Text(stringResource(R.string.in_your_dues), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -386,8 +386,8 @@ import java.util.Calendar
                 Column(Modifier.weight(1f)) {
                     Text(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" },
                         color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    MutedText(stringResource(R.string.due, prettyDate(r.dueDate)) + if (r.recurring) " · Monthly" else "", 12)
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
+                    MutedText(stringResource(R.string.due, prettyDate(r.dueDate)) + if (r.recurring) " · Monthly" else "", 12, oneLine = true)
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(money(r.amount), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -430,14 +430,16 @@ import java.util.Calendar
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false))
+                Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    lineHeight = 19.sp, modifier = Modifier.weight(1f, fill = false))
                 if (autopay) Text(stringResource(R.string.autopay_tag), color = ZColor.Income, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(ZColor.IncomeSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             }
-            val acct = r.account.takeIf { it.isNotBlank() && !it.equals(r.counterparty ?: "", ignoreCase = true) }
+            // The account is left out when the name already says it ("HDFC" under HDFC, "ICICI CC 8003" under ICICI CC 8003).
+            val acct = r.account.takeIf { a -> a.isNotBlank() && listOf(r.counterparty ?: "", name).none { n ->
+                n.isNotBlank() && (n.contains(a.trim(), ignoreCase = true) || a.contains(n.trim(), ignoreCase = true)) } }
             MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
-                r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12)
+                r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12, oneLine = true)
         }
         Spacer(Modifier.width(8.dp))
         Text(money(r.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)

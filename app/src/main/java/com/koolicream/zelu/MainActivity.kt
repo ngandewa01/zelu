@@ -456,7 +456,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             Column(
                 Modifier.fillMaxSize().verticalScroll(pageScroll)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 110.dp),
+                    .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (view == Tab.DUES) 170.dp else 110.dp),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 var calcOpen by remember { mutableStateOf(false) }

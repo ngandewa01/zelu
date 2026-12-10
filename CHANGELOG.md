@@ -18,6 +18,9 @@ Each release lists what users see. Newest first.
 - Accounts: with more than one account, the next one peeks in and dots under the strip show which one you are on.
 - Home: the Recent and Accounts cards have a softer outline.
 - Accounts, Cards, Loans and Deposits: with more than one, the next one peeks in and dots under the strip show which one you are on.
+- Dues and Payees: long names wrap onto two lines instead of being cut off.
+- Dues: the line under each name stays on one line, and no longer repeats the account when the name already says it.
+- Dues: the last card scrolls clear of the + button.
 
 ## 0.3.774 (production, run 774) — 2026-12-09
 

@@ -515,8 +515,10 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     Text(text.uppercase(), color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
 }
 
-@Composable internal fun MutedText(text: String, size: Int = 13) {
-    Text(text, color = ZColor.Muted, fontSize = size.sp)
+// oneLine: ends in "…" instead of wrapping, for the detail line under a name.
+@Composable internal fun MutedText(text: String, size: Int = 13, oneLine: Boolean = false) {
+    if (oneLine) Text(text, color = ZColor.Muted, fontSize = size.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    else Text(text, color = ZColor.Muted, fontSize = size.sp)
 }
 
 @Composable internal fun Meter(fraction: Float, color: Color = ZColor.Ink) {

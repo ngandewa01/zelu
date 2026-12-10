@@ -84,7 +84,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
                 if (members.isNotEmpty()) Row(Modifier.padding(top = 5.dp)) {
                     members.take(5).forEachIndexed { i, m ->
                         Box(Modifier.offset(x = (-6 * i).dp).size(24.dp).clip(CircleShape).background(ZColor.Tile).border(1.5.dp, ZColor.Card, CircleShape),
@@ -92,7 +92,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
                             Text(niceName(m).take(1).uppercase(), color = ZColor.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                } else MutedText(sub, 12)
+                } else MutedText(sub, 12, oneLine = true)
             }
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
