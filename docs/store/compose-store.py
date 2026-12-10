@@ -13,18 +13,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCREENS = os.path.join(HERE, 'screens')
 OUT = os.path.join(HERE, 'screenshots')
 FEATURE = os.path.join(HERE, 'feature-graphic.png')
+BANNER = os.path.join(HERE, 'banner-1920x600.png')
 ICON = os.path.join(HERE, 'icon-512.png')
 CHROME = os.environ.get('CHROME', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome')
 
 # Aurora palette, as in app/src/main/java/com/koolicream/zelu/Visuals.kt (light and dark variants).
 AURORA_GLOW_DARK = ('radial-gradient(620px 440px at 18% 14%,rgba(91,61,245,.55),rgba(91,61,245,0) 70%),'
                     'radial-gradient(560px 420px at 92% 78%,rgba(28,200,238,.36),rgba(28,200,238,0) 70%)')
+AURORA_GLOW_BRIGHT = ('radial-gradient(620px 440px at 16% 10%,rgba(255,255,255,.28),rgba(255,255,255,0) 70%),'
+                      'radial-gradient(560px 420px at 90% 88%,rgba(255,255,255,.22),rgba(255,255,255,0) 70%)')
 AURORA_GLOW_LIGHT = ('radial-gradient(620px 440px at 14% 12%,rgba(91,61,245,.22),rgba(91,61,245,0) 70%),'
                      'radial-gradient(560px 420px at 92% 80%,rgba(28,200,238,.26),rgba(28,200,238,0) 70%)')
-DARK = dict(bg='linear-gradient(172deg,#16143A 0%,#0B0A1F 100%)', aurora=AURORA_GLOW_DARK,
-            ink='#EEEBFF', accent='#8B7BFF', span='linear-gradient(90deg,#8B7BFF,#19C3E6)',
-            chip_bg='linear-gradient(90deg,#6D4DFF,#19C3E6)', chip_ink='#FFFFFF', line='#6D4DFF',
-            sub='#9C97CC', glow='rgba(109,77,255,.55)', edge='rgba(139,123,255,.9)', dot='#8B7BFF')
+DARK = dict(bg='linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%)', aurora=AURORA_GLOW_BRIGHT,
+            ink='#FFFFFF', accent='#E6E0FF', span='linear-gradient(90deg,#FFFFFF,#CFF8FF)',
+            chip_bg='#FFFFFF', chip_ink='#1B1740', line='#FFFFFF',
+            sub='#EEEBFF', glow='rgba(255,255,255,.35)', edge='rgba(255,255,255,.9)', dot='#FFFFFF')
 SAND = dict(bg='linear-gradient(172deg,#FFFFFF 0%,#F4F2FF 55%,#E0DCF7 100%)', aurora=AURORA_GLOW_LIGHT,
             ink='#1B1740', accent='#5B3DF5', span='linear-gradient(90deg,#5B3DF5,#1CC8EE)',
             chip_bg='#1B1740', chip_ink='#FFFFFF', line='#5B3DF5', sub='#545078',
@@ -140,16 +143,16 @@ def feature_html():
     shot_dues = data_uri(os.path.join(SCREENS, 'payees.png'))
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
 html,body{{width:1024px;height:500px}}
-body{{background:linear-gradient(172deg,#16143A 0%,#0B0A1F 100%);color:#EEEBFF}}
-.glow{{position:absolute;inset:0;background:{AURORA_GLOW_DARK}}}
+body{{background:linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%);color:#FFFFFF}}
+.glow{{position:absolute;inset:0;background:{AURORA_GLOW_BRIGHT}}}
 .rib{{position:absolute;border-radius:50%;filter:blur(64px)}}
-.rib.a{{background:linear-gradient(90deg,rgba(91,61,245,0),rgba(91,61,245,.5),rgba(28,200,238,.32),rgba(28,200,238,0));transform:rotate(-8deg)}}
+.rib.a{{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.3),rgba(255,255,255,.12),rgba(255,255,255,0));transform:rotate(-8deg)}}
 .mark{{position:absolute;left:72px;top:112px;width:112px;height:112px;border-radius:26px;box-shadow:0 14px 34px rgba(0,0,0,.35)}}
-.word{{position:absolute;left:204px;top:110px;font-size:92px;font-weight:800;letter-spacing:-3px;line-height:1}}
+.word{{position:absolute;left:204px;top:110px;font-size:92px;font-weight:800;letter-spacing:-3px;line-height:1;color:#FFFFFF}}
 .tag{{position:absolute;left:72px;top:262px;font-size:54px;font-weight:800;letter-spacing:-1.6px;line-height:1.08}}
-.tag span{{background:linear-gradient(90deg,#8B7BFF,#19C3E6);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.tag span{{color:#E6FBFF}}
 .pills{{position:absolute;left:72px;top:404px;display:flex;gap:14px}}
-.pills div{{padding:11px 24px;border-radius:999px;border:2px solid rgba(139,123,255,.8);font-size:25px;font-weight:600;color:#EEEBFF}}
+.pills div{{padding:11px 24px;border-radius:999px;border:2px solid rgba(255,255,255,.85);font-size:25px;font-weight:600;color:#FFFFFF}}
 .fdev{{position:absolute;width:250px;padding:12px;border-radius:50px;background:#0E0C0B;
   box-shadow:0 0 0 3px #2A2760,0 30px 70px rgba(0,0,0,.5)}}
 .fdev img{{display:block;width:226px;height:489px;object-fit:cover;object-position:top;border-radius:40px}}
@@ -162,6 +165,36 @@ body{{background:linear-gradient(172deg,#16143A 0%,#0B0A1F 100%);color:#EEEBFF}}
 <div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
 <div class="fdev" style="left:618px;top:70px;z-index:1"><img src="{shot_spend}"></div>
 <div class="fdev" style="left:768px;top:70px;z-index:2"><img src="{shot_dues}"></div>
+</body></html>"""
+
+def banner_html():
+    icon = data_uri(ICON)
+    shot_spend = data_uri(os.path.join(SCREENS, 'spend.png'))
+    shot_payees = data_uri(os.path.join(SCREENS, 'payees.png'))
+    shot_home = data_uri(os.path.join(SCREENS, 'home.png'))
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
+html,body{{width:1920px;height:600px}}
+body{{background:linear-gradient(160deg,#6D4DFF 0%,#5B3DF5 45%,#1CC8EE 100%);color:#FFFFFF}}
+.glow{{position:absolute;inset:0;background:{AURORA_GLOW_BRIGHT}}}
+.rib{{position:absolute;border-radius:50%;filter:blur(72px);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.3),rgba(255,255,255,.12),rgba(255,255,255,0))}}
+.mark{{position:absolute;left:120px;top:150px;width:124px;height:124px;border-radius:28px;box-shadow:0 14px 34px rgba(0,0,0,.18)}}
+.word{{position:absolute;left:272px;top:146px;font-size:104px;font-weight:800;letter-spacing:-3px;line-height:1}}
+.tag{{position:absolute;left:120px;top:318px;font-size:64px;font-weight:800;letter-spacing:-1.8px;line-height:1.1}}
+.tag span{{color:#E6FBFF}}
+.pills{{position:absolute;left:120px;top:478px;display:flex;gap:16px}}
+.pills div{{padding:12px 28px;border-radius:999px;border:2px solid rgba(255,255,255,.85);font-size:27px;font-weight:600}}
+.fdev{{position:absolute;width:270px;padding:13px;border-radius:54px;background:#0E0C0B;box-shadow:0 0 0 3px #2A2760,0 30px 70px rgba(0,0,0,.25)}}
+.fdev img{{display:block;width:244px;height:528px;object-fit:cover;object-position:top;border-radius:42px}}
+</style></head><body>
+<div class="glow"></div>
+<div class="rib" style="left:700px;top:-200px;width:1300px;height:380px;transform:rotate(-8deg)"></div>
+<img class="mark" src="{icon}">
+<div class="word">Zelu</div>
+<div class="tag">Your bank SMS,<br><span>sorted. Privately.</span></div>
+<div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
+<div class="fdev" style="left:1040px;top:60px;z-index:1"><img src="{shot_home}"></div>
+<div class="fdev" style="left:1250px;top:90px;z-index:2"><img src="{shot_spend}"></div>
+<div class="fdev" style="left:1460px;top:120px;z-index:3"><img src="{shot_payees}"></div>
 </body></html>"""
 
 def shoot(html_path, png_path, w, h):
@@ -186,6 +219,11 @@ def main():
         f.write(feature_html())
     shoot(html, FEATURE, 1024, 500)
     print('wrote', FEATURE)
+    html = os.path.join(build, 'banner.html')
+    with open(html, 'w', encoding='utf-8') as f:
+        f.write(banner_html())
+    shoot(html, BANNER, 1920, 600)
+    print('wrote', BANNER)
 
 if __name__ == '__main__':
     main()
