@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -28,11 +29,9 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Home
@@ -253,7 +252,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 
     // Home looks ahead: what you can still spend, what's due and where the month will end.
     // Where the money went is on the Spend tab, so it isn't repeated here.
-    Panel {
+    // On a gradient theme the spend card sits straight on the page, with no white card around it.
+    HeroPanel {
         val isMonth = f.period == "month"
         val liveMonth = isMonth && f.month == Dates.todayMonth()
         val budget = monthlyBudget
@@ -344,7 +344,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
-                if (onHero && hasBudget) Box(Modifier.padding(end = 8.dp, bottom = 14.dp).size(10.dp).clip(CircleShape).background(heat))
                 Text(money(shownSpent), color = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
@@ -352,12 +351,14 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 val lineColor = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink
                 Spacer(Modifier.height(10.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
-                    if (onHero) heroInk else ZColor.Ink, soft, if (onHero) heroInk.copy(alpha = 0.18f) else ZColor.Line,
+                    if (onHero) heroInk else ZColor.Ink, if (onHero) heroInk.copy(alpha = 0.95f) else soft, if (onHero) heroInk.copy(alpha = 0.18f) else ZColor.Line,
                     f.month, liveMonth, peaks, { d -> dayText(d) }, { scrubDay = it },
                     // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
                     { if (liveMonth && forecast > 0) explain = true else onEditBudget() },
                     Modifier.clip(RoundedCornerShape(12.dp)),
-                    tickLabel = { d -> if (MonthCycle.rule.payday) dayMonth(MonthCycle.dateAt(f.month, d)) else d.toString() })
+                    tickLabel = { d -> if (MonthCycle.rule.payday) dayMonth(MonthCycle.dateAt(f.month, d)) else d.toString() },
+                    // Amber on a gradient with white text; on the light (lime) gradient the dark ink reads better.
+                    budgetLine = if (onHero) (if (heroInk.luminance() > 0.5f) Color(0xFFFFC53D) else heroInk) else null)
                 if (explain) {
                     androidx.compose.material3.AlertDialog(onDismissRequest = { explain = false }, containerColor = ZColor.Card,
                         // ⓘ beside the title opens how the numbers are worked out, in a box of its own.
@@ -552,9 +553,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                                 Text(when (mark) { Attention.UNKNOWN -> "!"; Attention.REFUND -> "?"; Attention.DUPLICATE -> "=" },
                                     color = if (mark == Attention.UNKNOWN) ZColor.Warn else ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Unspoken)
                             }
-                        } else androidx.compose.material3.Icon(if (moneyIn) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast,
-                            if (moneyIn) "Money in" else "Spent", tint = if (moneyIn) ZColor.Income else ZColor.Muted,
-                            modifier = Modifier.size(18.dp))
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(rowTitle(t), color = ZColor.Ink, fontSize = 13.sp,
@@ -1003,3 +1002,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 }
 
 // ---------- Buckets ----------
+
+// The Panel around the spend card, left out when the card is drawn on its own gradient (a card inside a card).
+@Composable private fun HeroPanel(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    if (ZColor.Hero == null) Panel(content)
+    else Column(Modifier.fillMaxWidth().padding(top = 14.dp), content = content)
+}

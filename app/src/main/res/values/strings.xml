@@ -18,6 +18,7 @@
     <string name="category">Category</string>
     <string name="clear_all">Clear all</string>
     <string name="checking_for_new_payments">Checking for new payments…</string>
+    <string name="checking_short">Checking</string>
     <string name="alerts_are_off">Alerts are off</string>
     <string name="allow_notifications_to_get_instant">Allow notifications to get instant payment and balance alerts.</string>
     <string name="turn_on">Turn on</string>

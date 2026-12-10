@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -137,7 +138,7 @@ import androidx.compose.ui.semantics.semantics
 
 @Composable internal fun BrandBar(name: String = "") {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LogoMark(30f)
+        LogoMark(34f, round = true)
         Spacer(Modifier.width(9.dp))
         if (name.isNotBlank()) {
             // The greeting word stays small on top; the name is large below it and trims with "…" so it never runs under the icons.
@@ -939,3 +940,18 @@ internal object DatePick {
 // not a screen, and Android starts a screen from there only as a new task.
 internal fun android.content.Context.startScreen(intent: android.content.Intent) =
     startActivity(if (this is android.app.Activity) intent else intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+
+// Shown in the top bar while new messages are read: a pulsing green dot and one word. Holds still with animations off.
+@Composable internal fun CheckingPill() {
+    val still = noMotion()
+    val a = if (still) 1f else androidx.compose.animation.core.rememberInfiniteTransition(label = "checking").animateFloat(1f, 0.25f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "checking").value
+    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
+        .spoken(stringResource(R.string.checking_for_new_payments)).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Income))
+        Spacer(Modifier.width(5.dp))
+        Text(stringResource(R.string.checking_short), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Unspoken)
+    }
+}

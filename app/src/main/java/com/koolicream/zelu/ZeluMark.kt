@@ -69,19 +69,21 @@ object ZeluMark {
 
 // drawn: how much of each line is drawn (0..1), for the splash animation. In dark mode the tile is a little lighter
 // with a thin edge, so it doesn't vanish into a dark background.
-@Composable internal fun LogoMark(sizeDp: Float, drawn: FloatArray = FULL) {
+@Composable internal fun LogoMark(sizeDp: Float, drawn: FloatArray = FULL, round: Boolean = false) {
     val dark = ZTheme.dark
-    Canvas(Modifier.size(sizeDp.dp).clip(RoundedCornerShape((sizeDp * 0.24f).dp))) {
-        val k = size.width / 72f
+    Canvas(Modifier.size(sizeDp.dp).clip(if (round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape((sizeDp * 0.24f).dp))) {
+        // Round: the Z is drawn a little smaller, centred, so it has room inside the circle.
+        val k = size.width / 72f * (if (round) 0.8f else 1f)
+        val off = if (round) size.width * 0.1f else 0f
         drawRect(Brush.linearGradient(
             if (dark) listOf(Color(0xFF4A3B2E), Color(0xFF2B2219)) else listOf(Color(ZeluMark.TOP), Color(ZeluMark.BOTTOM)),
             Offset.Zero, Offset(size.width, size.height)))
-        if (dark) drawRoundRect(Color(0xFF5A4A3B), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.24f),
+        if (dark) drawRoundRect(Color(0xFF5A4A3B), cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (round) size.width / 2 else size.width * 0.24f),
             style = Stroke(width = 1.dp.toPx()))
         ZeluMark.LINES.forEachIndexed { i, (col, p) ->
             val part = drawn.getOrElse(i) { 1f }
             if (part <= 0f) return@forEachIndexed
-            val whole = Path().apply { moveTo(p[0] * k, p[1] * k); for (j in 2 until p.size step 2) lineTo(p[j] * k, p[j + 1] * k) }
+            val whole = Path().apply { moveTo(off + p[0] * k, off + p[1] * k); for (j in 2 until p.size step 2) lineTo(off + p[j] * k, off + p[j + 1] * k) }
             val path = if (part >= 1f) whole else Path().also { out ->
                 val m = androidx.compose.ui.graphics.PathMeasure(); m.setPath(whole, false); m.getSegment(0f, m.length * part, out, true)
             }

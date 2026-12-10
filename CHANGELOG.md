@@ -2,13 +2,18 @@
 
 Each release lists what users see. Newest first.
 
-## 1.4.01 (internal) — 2026-12-09
+## 1.4.01 (internal) — 2026-12-10
 
 - Menu: Exclude EMI now stays on or off after you close the app.
 - Categories: the icon picker is grouped by theme (Food, Transport, Shopping and so on), with about 135 icons to choose from. The selected icon and colour are easy to spot.
 - Add a payment: the category list drops down as a plain scrolling list, one category per row. You can also make a new spending category from there.
 - Card page: the date filter matches Home. By month shows billing cycles, with arrows and a billing day button under the bar. Other ranges (last 3 or 6 months, this year, all time, custom) show the whole period.
 - Card page: a card bill logged twice for the same payment shows once.
+- Home: the spend card sits straight on the page, without a white card around it. Other sections keep their cards.
+- Home chart: the budget line is a brighter amber dash, and the day labels are easier to read.
+- Home: the red dot next to the total is gone; the ▲ pill shows when you are over.
+- Home: "Checking for new payments" is a small pill in the top bar, and the logo is round.
+- Recent: the small arrows on each card are gone; money in still shows in green with a +.
 
 ## 0.3.774 (production, run 774) — 2026-12-09
 
