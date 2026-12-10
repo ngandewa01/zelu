@@ -21,6 +21,7 @@ Each release lists what users see. Newest first.
 - Dues and Payees: long names wrap onto two lines instead of being cut off.
 - Dues: the line under each name stays on one line, and no longer repeats the account when the name already says it.
 - Dues: the last card scrolls clear of the + button.
+- Payees: "First time" and "Regular" sit on the line under the name, so long names have room and the list lines up evenly.
 
 ## 0.3.774 (production, run 774) — 2026-12-09
 

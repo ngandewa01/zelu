@@ -99,19 +99,19 @@ import androidx.compose.ui.window.Dialog
             MerchantTile(p.name, c0, 36.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
+                // The name has the whole line (two if needed); the tag sits on the small line under it.
+                Text(niceName(p.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(niceName(p.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp,
-                        modifier = Modifier.weight(1f, fill = false))
-                    // "Regular" for someone paid month after month, "First time" for someone first paid this month.
+                    // "Regular" for someone paid month after month, "First time" for someone first paid this month. Same size for both.
                     val regular = p.name in regularNames
                     if (tags && (regular || p.name in freshNames)) Text(stringResource(if (regular) R.string.tag_regular else R.string.tag_first_time),
-                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                        modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(6.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
+                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 14.sp,
+                        modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(5.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
                             .padding(horizontal = 6.dp, vertical = 1.dp))
+                    MutedText(plural(p.count, "visit", "visits") + " · " + p.cats.joinToString(", ") { customLabel(it) }, 11, oneLine = true)
                 }
-                MutedText(plural(p.count, "visit", "visits") + " · " + p.cats.joinToString(", ") { customLabel(it) }, 11)
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(14.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(money(p.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 lastDate[p.name]?.let { MutedText(prettyDate(it) + if (share) " · " + Math.round(p.amount / periodTotal * 100) + "%" else "", 11) }
@@ -198,6 +198,7 @@ import androidx.compose.ui.window.Dialog
                         Text(niceName(r.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
                         MutedText(stringResource(R.string.months_of, r.months, r.of), 11)
                     }
+                    Spacer(Modifier.width(14.dp))
                     Text(stringResource(R.string.a_month_amount, money(r.perMonth)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
