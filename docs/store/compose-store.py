@@ -1,0 +1,174 @@
+# Play Store graphics for Zelu, rebuilt from the clean phone-screen crops in docs/store/screens/.
+#   screenshots/1-home.png ... 7-privacy.png   (1080x1920, Play phone screenshots, in upload order)
+#   feature-graphic.png                         (1024x500)
+#
+# To use real device captures instead: take each screen with sample data on (Menu > Help > Advanced > Show sample
+# data), crop to the screen area only (no status bar, no nav bar), and save it over the file of the same name in
+# docs/store/screens/. Any width works; the layout scales the image to fit.
+#
+# Needs Python with Pillow (only for the optional size check) and a Chromium binary. Set CHROME to override the path.
+import base64, os, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCREENS = os.path.join(HERE, 'screens')
+OUT = os.path.join(HERE, 'screenshots')
+FEATURE = os.path.join(HERE, 'feature-graphic.png')
+ICON = os.path.join(HERE, 'icon-512.png')
+CHROME = os.environ.get('CHROME', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome')
+
+DARK = dict(bg='linear-gradient(172deg,#3B2F25 0%,#2A221B 48%,#1A1511 100%)', ink='#F4EADC', accent='#F2C27A',
+            chip_bg='#F2C27A', chip_ink='#211A14', line='#A8845A', sub='#D9CBB8')
+SAND = dict(bg='linear-gradient(172deg,#F6EEE1 0%,#EADBC3 100%)', ink='#211A14', accent='#8E5B24',
+            chip_bg='#211A14', chip_ink='#F4EADC', line='#B9925F', sub='#5B4B3C')
+
+SLIDES = [
+    # file, eyebrow, headline (plain, accent), screen, layout, theme, chip, bullets
+    dict(file='1-home', eyebrow='Automatic', head=('Every rupee, tracked', 'from your bank SMS'), screen='home',
+         layout='card', theme=DARK, chip='₹82,632 spent in November',
+         bullets=['Debit, credit card and UPI alerts, read on the phone',
+                  'Amount, payee, account and date picked out',
+                  'No login, no bank linking, nothing uploaded']),
+    dict(file='2-spend', eyebrow='See your money', head=('See where your', 'money goes'), screen='spend',
+         layout='device', theme=SAND),
+    dict(file='3-patterns', eyebrow='Patterns', head=('Know your', 'spending habits'), screen='patterns',
+         layout='card', theme=DARK, chip=None,
+         bullets=['Your heaviest day of the week',
+                  'Your busiest time of day',
+                  'A calendar of daily spend']),
+    dict(file='4-cards', eyebrow='Accounts & cards', head=('Every account and', 'card in one place'), screen='cards',
+         layout='card-wide', theme=SAND, chip='₹92,700 available on AXIS',
+         bullets=['Bank, card and UPI accounts together',
+                  'Credit cards with spend per billing cycle',
+                  'Loans and EMIs in the same place']),
+    dict(file='5-dues', eyebrow='Bills & EMIs', head=('Bills and EMIs', 'before they’re due'), screen='dues',
+         layout='device', theme=DARK),
+    dict(file='6-payees', eyebrow='Payees', head=('Who you pay,', 'at a glance'), screen='payees',
+         layout='device', theme=SAND),
+    dict(file='7-privacy', eyebrow='Private by design', head=('No internet. No ads.', 'Stays on your phone.'),
+         screen='privacy', layout='device', theme=DARK),
+]
+
+def data_uri(path):
+    with open(path, 'rb') as f:
+        return 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
+
+def esc(s):
+    return s.replace('&', '&amp;').replace('<', '&lt;')
+
+BASE_CSS = """
+*{box-sizing:border-box}
+html,body{margin:0;overflow:hidden}
+body{font-family:Inter,sans-serif;position:relative}
+"""
+
+def slide_html(s):
+    t = s['theme']
+    body_bg = t['bg']
+    img = data_uri(os.path.join(SCREENS, s['screen'] + '.png'))
+    glow = ('radial-gradient(600px 420px at 50% 62%,rgba(242,194,122,.22),rgba(242,194,122,0) 70%)'
+            if t is DARK else 'radial-gradient(640px 440px at 50% 60%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)')
+    head1, head2 = s['head']
+    parts = [f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
+html,body{{width:1080px;height:1920px}}
+body{{background:{body_bg};color:{t['ink']}}}
+.glow{{position:absolute;inset:0;background:{glow}}}
+.arc{{position:absolute;left:0;top:0}}
+.eyebrow{{position:absolute;top:118px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;letter-spacing:7px;
+  text-transform:uppercase;color:{t['accent']}}}
+h1{{position:absolute;top:168px;left:40px;right:40px;margin:0;text-align:center;font-size:84px;line-height:1.06;
+  font-weight:800;letter-spacing:-2.6px}}
+h1 span{{color:{t['accent']}}}
+.device{{position:absolute;left:160px;top:478px;width:760px;padding:18px;border-radius:92px;background:#0E0C0B;
+  box-shadow:0 0 0 3px #4A433C,0 50px 110px rgba(0,0,0,.42)}}
+.device img{{display:block;width:724px;border-radius:74px}}
+.card{{position:absolute;left:178px;top:500px;border-radius:58px;overflow:hidden;
+  box-shadow:0 44px 100px rgba(0,0,0,.38),0 0 0 2px rgba(255,255,255,.08)}}
+.card img{{display:block}}
+.chip{{position:absolute;padding:24px 40px;border-radius:999px;font-size:36px;font-weight:700;letter-spacing:-.4px;
+  background:{t['chip_bg']};color:{t['chip_ink']};box-shadow:0 18px 40px rgba(0,0,0,.28);white-space:nowrap}}
+.bullets{{position:absolute;left:150px;right:150px;display:flex;flex-direction:column;gap:30px}}
+.bullet{{display:flex;align-items:center;gap:26px;font-size:38px;font-weight:500;line-height:1.25;color:{t['ink']}}}
+.bullet i{{flex:none;width:18px;height:18px;border-radius:50%;background:{t['accent']}}}
+.footer{{position:absolute;bottom:72px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:20px;
+  font-size:32px;font-weight:700;color:{t['ink']};opacity:.9}}
+.footer img{{width:60px;height:60px;border-radius:15px}}
+.footer span{{font-weight:500;color:{t['sub']}}}
+</style></head><body>
+<div class="glow"></div>
+<svg class="arc" width="1080" height="1920"><path d="M-30,1560 C96,1380 36,1080 214,940" stroke="{t['line']}"
+  stroke-width="7" fill="none" stroke-linecap="round" opacity=".55"/></svg>
+<div class="eyebrow">{esc(s['eyebrow'])}</div>
+<h1>{esc(head1)}<br><span>{esc(head2)}</span></h1>
+"""]
+    layout = s['layout']
+    if layout == 'device':
+        parts.append(f'<div class="device"><img src="{img}"></div>')
+    elif layout == 'card':
+        parts.append(f'<div class="card" style="width:724px;top:500px"><img src="{img}" style="width:724px"></div>')
+    elif layout == 'card-wide':
+        parts.append(f'<div class="card" style="left:140px;width:800px;top:500px"><img src="{img}" style="width:800px"></div>')
+    if s.get('chip'):
+        if layout == 'card-wide':
+            parts.append(f'<div class="chip" style="left:170px;top:990px">{esc(s["chip"])}</div>')
+        else:
+            parts.append(f'<div class="chip" style="left:120px;top:{1250 if layout == "card" else 1150}px">{esc(s["chip"])}</div>')
+    if s.get('bullets'):
+        top = {'card': 1420, 'card-wide': 1190}[layout]
+        rows = ''.join(f'<div class="bullet"><i></i><span>{esc(b)}</span></div>' for b in s['bullets'])
+        parts.append(f'<div class="bullets" style="top:{top}px">{rows}</div>')
+    parts.append(f'<div class="footer"><img src="{data_uri(ICON)}"><span>Zelu · Expense Tracker</span></div>')
+    parts.append('</body></html>')
+    return ''.join(parts)
+
+def feature_html():
+    icon = data_uri(ICON)
+    shot_spend = data_uri(os.path.join(SCREENS, 'spend.png'))
+    shot_dues = data_uri(os.path.join(SCREENS, 'dues.png'))
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{BASE_CSS}
+html,body{{width:1024px;height:500px}}
+body{{background:linear-gradient(172deg,#3B2F25 0%,#2A221B 50%,#1A1511 100%);color:#F4EADC}}
+.glow{{position:absolute;inset:0;background:radial-gradient(520px 340px at 800px 260px,rgba(242,194,122,.24),rgba(242,194,122,0) 70%)}}
+.mark{{position:absolute;left:72px;top:112px;width:112px;height:112px;border-radius:26px;box-shadow:0 14px 34px rgba(0,0,0,.35)}}
+.word{{position:absolute;left:204px;top:110px;font-size:92px;font-weight:800;letter-spacing:-3px;line-height:1}}
+.tag{{position:absolute;left:72px;top:262px;font-size:54px;font-weight:800;letter-spacing:-1.6px;line-height:1.08}}
+.tag span{{color:#F2C27A}}
+.pills{{position:absolute;left:72px;top:404px;display:flex;gap:14px}}
+.pills div{{padding:11px 24px;border-radius:999px;border:2px solid rgba(242,194,122,.7);font-size:25px;font-weight:600;color:#F4EADC}}
+.fdev{{position:absolute;width:262px;padding:13px;border-radius:50px;background:#0E0C0B;
+  box-shadow:0 0 0 3px #4A433C,0 30px 70px rgba(0,0,0,.5)}}
+.fdev img{{display:block;width:236px;border-radius:40px}}
+</style></head><body>
+<div class="glow"></div>
+<img class="mark" src="{icon}">
+<div class="word">Zelu</div>
+<div class="tag">Your bank SMS,<br><span>sorted. Privately.</span></div>
+<div class="pills"><div>No internet</div><div>No ads</div><div>No login</div></div>
+<div class="fdev" style="left:604px;top:58px;transform:rotate(-7deg);z-index:1"><img src="{shot_spend}"></div>
+<div class="fdev" style="left:744px;top:112px;transform:rotate(6deg);z-index:2"><img src="{shot_dues}"></div>
+</body></html>"""
+
+def shoot(html_path, png_path, w, h):
+    cmd = [CHROME, '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+           '--default-background-color=00000000', f'--window-size={w},{h}', f'--screenshot={png_path}',
+           'file://' + html_path]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if not os.path.exists(png_path):
+        sys.exit(f'Chromium did not write {png_path}: {r.stderr[-400:]}')
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    build = tempfile.mkdtemp(prefix='zelu-store-')
+    for s in SLIDES:
+        html = os.path.join(build, s['file'] + '.html')
+        with open(html, 'w', encoding='utf-8') as f:
+            f.write(slide_html(s))
+        shoot(html, os.path.join(OUT, s['file'] + '.png'), 1080, 1920)
+        print('wrote', os.path.join(OUT, s['file'] + '.png'))
+    html = os.path.join(build, 'feature.html')
+    with open(html, 'w', encoding='utf-8') as f:
+        f.write(feature_html())
+    shoot(html, FEATURE, 1024, 500)
+    print('wrote', FEATURE)
+
+if __name__ == '__main__':
+    main()

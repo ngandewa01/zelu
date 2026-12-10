@@ -181,7 +181,10 @@ Avoid adding words like "best", "#1" or long lists of bank names: Play treats th
 | Feature graphic | 1024×500 PNG/JPG | Zelu logo + "Your bank SMS, sorted. Privately." on the brand colour |
 | Phone screenshots | 2–8, 9:16, at least 1080 px wide recommended | See below |
 
-Screenshots (in this order), made by docs/store/compose-slides.py from sample-data phone captures in docs/store/raw (not committed):
+Screenshots (in this order), rebuilt by `python3 docs/store/compose-store.py` (needs Chromium; writes
+`docs/store/screenshots/` and `docs/store/feature-graphic.png`). It reads the phone-screen crops in `docs/store/screens/`.
+For sharper results, replace those crops with real sample-data captures of the same screens (same file names; crop to the
+screen only, no status bar) and run the script again:
 
 1. Home: "Every rupee, tracked from your bank SMS"
 2. Spend: "See where your money goes"
