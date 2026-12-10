@@ -91,6 +91,9 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
     val overWord = stringResource(R.string.chart_over_pace)
     val small = TextStyle(color = muted, fontSize = 10.sp)
     val bold = TextStyle(color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    // On the gradient card (budgetLine set) the day numbers and the budget word are full-strength, larger and bold.
+    val tickStyle = if (budgetLine != null) TextStyle(color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold) else small
+    val tagStyle = if (budgetLine != null) TextStyle(color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold) else small
     val still = noMotion()
 
     // Drawing in: from nothing to the whole line each time the month changes.
@@ -199,10 +202,10 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
         listOf(0.0, yMax / 2.16, yMax / 1.08).forEach { v -> drawLine(grid, Offset(left, y(v)), Offset(left + pw, y(v)), strokeWidth = 1.dp.toPx()) }
         if (budget > 0) {
             val by = y(budget)
-            drawLine(budgetLine ?: muted, Offset(left, by), Offset(left + pw + 4.dp.toPx(), by), strokeWidth = (if (budgetLine != null) 2.dp else 1.5.dp).toPx(),
+            drawLine(budgetLine ?: muted, Offset(left, by), Offset(left + pw + 4.dp.toPx(), by), strokeWidth = (if (budgetLine != null) 3.dp else 1.5.dp).toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 9f)))
             // On the left, just above the line, so the right side is free for the month-end estimate.
-            val tag = measurer.measure("$budgetWord ", small, softWrap = false)
+            val tag = measurer.measure("$budgetWord ", tagStyle, softWrap = false)
             val amt = measurer.measure(money(budget), bold, softWrap = false)
             val bw = tag.size.width + amt.size.width; val bh = maxOf(tag.size.height, amt.size.height).toFloat()
             val bo = placeLabel(bw.toFloat(), bh, listOf(
@@ -267,8 +270,8 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
             }
         }
         listOf(1, 10, 20, days).distinct().forEach { d ->
-            val t = measurer.measure(tickLabel(d), small)
-            drawText(t, topLeft = Offset(x(d) - t.size.width / 2f, size.height - 14.dp.toPx()))
+            val t = measurer.measure(tickLabel(d), tickStyle)
+            drawText(t, topLeft = Offset((x(d) - t.size.width / 2f).coerceIn(0f, (size.width - t.size.width).coerceAtLeast(0f)), size.height - t.size.height - 1.dp.toPx()))
         }
     }
 }

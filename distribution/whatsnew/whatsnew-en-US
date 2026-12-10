@@ -3,4 +3,5 @@ New in Zelu 1.4.01:
 - Category icons are grouped by theme, with about 135 to choose from
 - Add a payment: pick a category from a scrolling list, or make a new one
 - Card page: the date filter matches Home, with a billing day button
-- Home: a cleaner spend card, a clearer budget line and a smaller checking sign
+- Home: a cleaner spend card, a clearer chart and a smaller checking sign
+- Accounts: dots show when you can swipe to more accounts

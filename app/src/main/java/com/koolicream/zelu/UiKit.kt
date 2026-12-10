@@ -460,10 +460,11 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     }
 }
 
-@Composable internal fun Panel(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+// soft: a fainter outline, for the big Home cards (Recent, Accounts) that hold cards of their own.
+@Composable internal fun Panel(soft: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(18.dp))
-            .background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(18.dp)).padding(18.dp),
+            .background(ZColor.Card).border(1.dp, if (soft) ZColor.Line.copy(alpha = 0.45f) else ZColor.Line, RoundedCornerShape(18.dp)).padding(18.dp),
         content = content,
     )
 }

@@ -492,7 +492,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     }
 
     // Recent — horizontal strip
-    Panel {
+    Panel(soft = true) {
         val linkedCards = remember(allRows) { Reconcile.linkedCardPayments(allRows) }
         val recent = SplitMarks.forDisplay(list.filter { it.kind != Kind.INVEST && it.id !in linkedCards }).newestFirst()
         // A payment that wants a look wears a small mark on its card (red: nothing sorted it; amber: a refund or a message
@@ -653,12 +653,17 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }
     }
     if (hasAcc && moneyTabNow == "accounts") {
-        Panel {
+        Panel(soft = true) {
             MoneyTabs()
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // With more than one account the card is a little narrower, so the next one peeks in, and dots under the strip
+            // say how many there are and which one is showing.
+            val many = acctNames.size > 1
+            val acctScroll = rememberScrollState()
+            val cardW = if (many) 256.dp else 280.dp
+            Row(Modifier.horizontalScroll(acctScroll), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 acctNames.sortedBy { it in closedLoans }.forEach { a ->
-                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(280.dp), onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
+                    ClosableFrame(a in closedLoans, 16.dp, Modifier.width(cardW), onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth().clickable { onOpenAccount(a) }, allRows) }
                 }
@@ -667,6 +672,18 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { allAccountsOpen = true }
                     .padding(horizontal = 18.dp, vertical = 14.dp)) {
                     Text(stringResource(R.string.see_all_2), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            if (many) {
+                val step = with(androidx.compose.ui.platform.LocalDensity.current) { (cardW + 10.dp).toPx() }
+                val at = if (acctScroll.value >= acctScroll.maxValue && acctScroll.maxValue > 0) acctNames.size - 1
+                    else Math.round(acctScroll.value / step).coerceIn(0, acctNames.size - 1)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    repeat(acctNames.size) { i ->
+                        Box(Modifier.padding(horizontal = 3.dp).size(width = if (i == at) 16.dp else 6.dp, height = 6.dp)
+                            .clip(RoundedCornerShape(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
+                    }
                 }
             }
         }
@@ -743,7 +760,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 
     // Cards
     if (cardAccounts.isNotEmpty() && moneyTabNow == "cards") {
-        Panel {
+        Panel(soft = true) {
             MoneyTabs()
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -766,7 +783,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // Fixed and recurring deposits: accounts marked (or recognised) as one. A deposit has no balance of its own, so each card
     // shows its latest payment and how many there are; tap one for its payments.
     if (hasDep && moneyTabNow == "deposits") {
-        Panel {
+        Panel(soft = true) {
             MoneyTabs()
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -797,7 +814,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 
     // Loans — found from EMI payments named after the loan ("HDFC Loan 529"), all-time.
     if (loanGroups.isNotEmpty() && moneyTabNow == "loans") {
-        Panel {
+        Panel(soft = true) {
             MoneyTabs()
             Spacer(Modifier.height(10.dp))
             // Open loans as cards: the EMI is the one big number. Closed ones fold into a line each underneath.
@@ -1005,6 +1022,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 
 // The Panel around the spend card, left out when the card is drawn on its own gradient (a card inside a card).
 @Composable private fun HeroPanel(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    if (ZColor.Hero == null) Panel(content)
+    if (ZColor.Hero == null) Panel(content = content)
     else Column(Modifier.fillMaxWidth().padding(top = 14.dp), content = content)
 }
