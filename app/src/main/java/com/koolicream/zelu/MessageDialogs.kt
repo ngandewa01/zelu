@@ -444,15 +444,16 @@ internal fun AddTransactionDialog(s: AppState) {
                     Text(if (catOpen) "▴" else "▾", color = ZColor.Muted, fontSize = 12.sp)
                 }
                 AnimatedVisibility(visible = catOpen, enter = expandVertically(), exit = shrinkVertically()) {
-                    // A box of its own that scrolls, so a long list stays inside the form and Save stays in reach.
+                    // One category per row, in a box that scrolls, so a long list stays inside the form and Save stays in reach.
                     Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
-                        Spacer(Modifier.height(8.dp))
                         // Its own scroll position per kind, so switching from Spent to Received doesn't open the income list part-way along.
                         androidx.compose.runtime.key(isIn) {
-                            ChipScroll {
-                                // Spending categories can be made here too, first in the list.
-                                if (!isIn) KindTab("new", stringResource(R.string.new_label), false) { newCat = true }
-                                cats.forEach { c -> CatTab(c, category == c) { category = if (category == c) null else c; catOpen = false } }
+                            // Spending categories can be made here too, first in the list.
+                            if (!isIn) CategoryRow("+", stringResource(R.string.new_label), false) { newCat = true }
+                            cats.forEach { c ->
+                                CategoryRow(null, if (CatIcons.forCategory(c) == null) customLabel(c) else c, category == c, c) {
+                                    category = if (category == c) null else c; catOpen = false
+                                }
                             }
                         }
                     }
@@ -507,5 +508,20 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
             }
         }
         if (arrow) androidx.compose.material3.Icon(Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted)
+    }
+}
+
+// One category as a full-width row: its icon (or a plus sign), its name, and a tick when it is the chosen one.
+@Composable private fun CategoryRow(plus: String?, label: String, selected: Boolean, cat: String? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (cat != null) CatDot(cat, 24.dp)
+        else Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Text(plus ?: "+", color = ZColor.Muted, fontSize = 18.sp) }
+        Spacer(Modifier.width(12.dp))
+        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (selected) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold)
     }
 }
