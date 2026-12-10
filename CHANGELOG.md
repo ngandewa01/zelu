@@ -17,6 +17,7 @@ Each release lists what users see. Newest first.
 - Home chart: the day numbers and the budget label are bold white, and the budget line is thicker.
 - Accounts: with more than one account, the next one peeks in and dots under the strip show which one you are on.
 - Home: the Recent and Accounts cards have a softer outline.
+- Cards: with more than one card, the next one peeks in and dots under the strip show which one you are on.
 
 ## 0.3.774 (production, run 774) — 2026-12-09
 

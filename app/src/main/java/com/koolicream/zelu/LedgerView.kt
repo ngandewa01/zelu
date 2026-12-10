@@ -763,7 +763,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         Panel(soft = true) {
             MoneyTabs()
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            // Like Accounts: with more than one card the next one peeks in and dots under the strip follow the swipe.
+            val manyCards = cardsShown.size > 1
+            val cardScroll = rememberScrollState()
+            val tileW = if (manyCards) 256.dp else 290.dp
+            Row(Modifier.fillMaxWidth().horizontalScroll(cardScroll),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 cardsShown.sortedBy { it in closedLoans }.forEach { a ->
                     // Card totals follow only the date range, not the Show/Category filter.
@@ -774,7 +778,19 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         .minByOrNull { it.dueDate }
                     ClosableFrame(a in closedLoans, 18.dp, onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
-                    }) { CardTile(a, spent, limits[a], limits["$a#total"], due, usedSince = Analytics.cardUsedSince(allRows, a, limits[a])) { onOpenCard(a) } }
+                    }) { CardTile(a, spent, limits[a], limits["$a#total"], due, usedSince = Analytics.cardUsedSince(allRows, a, limits[a]), width = tileW) { onOpenCard(a) } }
+                }
+            }
+            if (manyCards) {
+                val step = with(androidx.compose.ui.platform.LocalDensity.current) { (tileW + 12.dp).toPx() }
+                val at = if (cardScroll.value >= cardScroll.maxValue && cardScroll.maxValue > 0) cardsShown.size - 1
+                    else Math.round(cardScroll.value / step).coerceIn(0, cardsShown.size - 1)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    repeat(cardsShown.size) { i ->
+                        Box(Modifier.padding(horizontal = 3.dp).size(width = if (i == at) 16.dp else 6.dp, height = 6.dp)
+                            .clip(RoundedCornerShape(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
+                    }
                 }
             }
         }

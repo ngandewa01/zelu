@@ -399,7 +399,7 @@ import java.util.Locale
 }
 
 
-@Composable internal fun CardTile(account: String, spent: Double, limit: Pair<Double, Long>?, total: Pair<Double, Long>?, due: Reminder?, usedSince: Double = 0.0, onClick: () -> Unit = {}) {
+@Composable internal fun CardTile(account: String, spent: Double, limit: Pair<Double, Long>?, total: Pair<Double, Long>?, due: Reminder?, usedSince: Double = 0.0, width: androidx.compose.ui.unit.Dp = 290.dp, onClick: () -> Unit = {}) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val info = LocalAccountInfo.current
     val parts = account.trim().split(" ")
@@ -415,7 +415,7 @@ import java.util.Locale
         else -> null
     }
     val soft = Color.White.copy(alpha = 0.72f)
-    Column(Modifier.width(290.dp)) {
+    Column(Modifier.width(width)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(18.dp))
                 .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(base, base.copy(alpha = 0.7f))))
