@@ -204,6 +204,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     onDeclineAccount: (String) -> Unit = {},
     onOpenAccount: (String) -> Unit = {},
     repayLog: List<Storage.RepayEntry> = emptyList(),
+    onMarkReminder: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val s = Analytics.summarize(list)
 
@@ -453,30 +454,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
         }
 
-        // A bill that is overdue or due in the next 3 days shows here as one line; the full list lives on Dues.
-        run {
-            val soonEnd = Dates.shiftDays(today, 3)
-            val soon = reminders.filter { r -> !(reminderState[r.id] ?: (r.done || r.id in autoPaid)) && r.dueDate <= soonEnd &&
-                r.dueDate.take(7) >= Dates.shiftMonth(Dates.todayMonth(), -1) }.sortedBy { it.dueDate }
-            soon.firstOrNull()?.let { r ->
-                val inDays = Dates.daysBetween(today, r.dueDate)
-                val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: "Bill")
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).clickable { onOpenDues() }
-                    .padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Icon(Icons.Rounded.Schedule, null, tint = if (inDays < 0) ZColor.Warn else Color(0xFFEAB308),
-                        modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(name, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false))
-                    Text(" " + money(r.amount) + " · " + when { inDays < 0 -> "overdue"; inDays == 0 -> "due today"; inDays == 1 -> "due tomorrow"; else -> "due in $inDays days" } +
-                        (if (soon.size > 1) " · +${soon.size - 1}" else ""),
-                        color = if (inDays < 0) ZColor.Warn else ZColor.InkSoft, fontSize = 13.sp, maxLines = 1, softWrap = false)
-                    Spacer(Modifier.weight(1f))
-                    Text("›", color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
         if (glanceAlerts.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -895,6 +872,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
         }
     }
+
+    // Upcoming payments: overdue first, then the next 15 days, each opening a sheet to pay, tick off or add loan details.
+    UpcomingPayments(reminders, allRows, reminderState, onMarkReminder, onOpenDues)
 
     // Your spending: calendar, money in vs out, and this month against your usual, behind one switch.
     YourSpending(allRows, excludeEmi, onDrill)
