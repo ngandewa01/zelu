@@ -991,4 +991,5 @@
     <string name="update_ready">Update ready</string>
     <string name="update_ready_sub">Restart to finish, takes a few seconds</string>
     <string name="update_restart">Restart</string>
+    <string name="event_your_share">Your share · you paid %1$s, %2$s is others\' share</string>
 </resources>

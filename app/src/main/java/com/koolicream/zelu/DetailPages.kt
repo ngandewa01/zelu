@@ -429,8 +429,11 @@ internal fun usualDays(rows: List<Row>): String {
     onBack: () -> Unit, onRowClick: (Row) -> Unit, onRename: (String) -> Unit = {}, onDelete: () -> Unit = {}) {
     OfferForPicking(history)
     // Money out counts; a refund back into the event takes it down.
-    val spent = history.filter { it.kind != Kind.IGNORE }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
-    val byCat = remember(history) { history.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE }
+    // Others' shares of a split are money lent, not your spending on the event.
+    fun othersShare(r: Row) = r.kind == Kind.LENT && r.id.contains('#')
+    val lentOut = history.filter(::othersShare).sumOf { it.amount }
+    val spent = history.filter { it.kind != Kind.IGNORE && !othersShare(it) }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
+    val byCat = remember(history) { history.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE && !(it.kind == Kind.LENT && it.id.contains('#')) }
         .groupBy { it.category.ifBlank { "Unknown" } }
         .mapValues { (_, v) -> v.sumOf { it.amount } }.entries.sortedByDescending { it.value } }
     val list = remember(history) { SplitMarks.forDisplay(history).newestFirst() }
@@ -458,6 +461,7 @@ internal fun usualDays(rows: List<Row>): String {
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(money(spent), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    if (lentOut > 0) MutedText(stringResource(R.string.event_your_share, money(spent + lentOut), money(lentOut)), 13)
                     if (budget > 0) {
                         MutedText(if (spent <= budget) stringResource(R.string.event_budget_left, money(budget), money(budget - spent))
                             else stringResource(R.string.event_budget_over, money(budget), money(spent - budget)), 13)
@@ -529,7 +533,7 @@ internal fun usualDays(rows: List<Row>): String {
     }
     Spacer(Modifier.height(6.dp))
     byEvent.entries.sortedByDescending { e -> e.value.maxOf { it.date } }.forEach { (name, rs) ->
-        val spent = rs.filter { it.kind != Kind.IGNORE }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
+        val spent = rs.filter { it.kind != Kind.IGNORE && !(it.kind == Kind.LENT && it.id.contains('#')) }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card).clickable { onOpen(name) }
             .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
@@ -846,7 +850,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 byEvent.entries.sortedByDescending { e -> e.value.maxOf { it.date } }.forEach { (name, rs) ->
-                    val spent = rs.filter { it.kind != Kind.IGNORE }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
+                    val spent = rs.filter { it.kind != Kind.IGNORE && !(it.kind == Kind.LENT && it.id.contains('#')) }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(name) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
