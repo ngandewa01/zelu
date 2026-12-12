@@ -105,7 +105,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
     // Overdue first, oldest first; then the next 15 days in date order.
     val overdue = pending.filter { it.dueDate < today }.sortedBy { it.dueDate }
     val soon = pending.filter { it.dueDate in today..end }.sortedBy { it.dueDate }
-    if (overdue.isEmpty() && soon.isEmpty()) return
+    // The card always shows, so the timeline is there even when nothing is due.
     var open by remember { mutableStateOf<Reminder?>(null) }
     var all by remember { mutableStateOf(false) }
 
