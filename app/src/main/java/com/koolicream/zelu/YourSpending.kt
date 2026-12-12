@@ -270,7 +270,3 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
         MutedText(stringResource(R.string.usual_months, Dates.monthLong(Dates.shiftMonth(month, -3)).take(3), Dates.monthLong(Dates.shiftMonth(month, -1)).take(3)), 12)
     }
 }
-
-private fun ordinal(n: Int): String = n.toString() + when {
-    n % 100 in 11..13 -> "th"; n % 10 == 1 -> "st"; n % 10 == 2 -> "nd"; n % 10 == 3 -> "rd"; else -> "th"
-}
