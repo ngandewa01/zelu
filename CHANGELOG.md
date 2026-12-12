@@ -11,6 +11,10 @@ Each release lists what users see. Newest first.
 - Paid by someone else: a name typed in lower or upper case shows properly ("shital" becomes "Shital"), and long names no longer clip.
 - Contacts: the "Pick from contacts" text is now a contacts icon, in the split sheet too. The contact list fades at the bottom.
 - After saving, a "Payment saved to Recent" message shows.
+- Home: new Your spending section with a switch that steps through three views: a spending calendar, credits vs spent for 6 months, and this month against your usual.
+- Home: new Upcoming payments section. It shows the next 15 days' total and a timeline, with overdue items first, then today and later ones.
+- Upcoming payments: tap an item to open its sheet. Pay opens your payment apps with the amount copied, I paid it ticks it off, and card bills show the minimum due and what carrying the rest costs.
+- EMIs: Add loan details fills in what it can from your SMS and shows what is left to repay. An EMI uses your usual monthly debit, not a one-off payment to the lender.
 
 ## 1.4.01 — 2026-12-10
 

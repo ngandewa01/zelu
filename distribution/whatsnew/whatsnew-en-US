@@ -1,5 +1,6 @@
 New in Zelu 1.4.02:
-- Add a payment, redesigned: bigger amount, quick add +₹100/+₹500/+₹1,000, clear buttons, and date and account side by side
-- Friend paid? Pick them from contacts or a chip; they show as a card you can clear with one tap
-- Split between 2, 3, 4 or more in one tap, with a live preview of what you owe
-- Contact names show properly, even if saved in lower case
+- Upcoming payments on Home: next 15 days, overdue first, tap to pay with your UPI app or mark paid
+- Add loan details to see what's left to repay
+- Your spending: calendar, in vs out, and vs your usual, one tap to switch
+- Add a payment redesigned: quick add, clear buttons, split 2/3/4 or more with a live preview
+- Contact names show properly
