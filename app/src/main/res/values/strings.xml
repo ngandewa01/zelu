@@ -982,4 +982,5 @@
     <string name="prepay_on">Prepay on %1$s</string>
     <string name="prepay_result">Saves about %1$s in interest · %2$d fewer EMIs</string>
     <string name="see_all_loans">See all loans</string>
+    <string name="nothing_next_15">Nothing due in the next 15 days</string>
 </resources>

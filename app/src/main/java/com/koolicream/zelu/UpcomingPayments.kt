@@ -128,10 +128,12 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
             }
         }
         // The 15 days as a line: a dot per due, coloured by kind; the biggest one is ringed and named.
-        if (soon.isNotEmpty()) {
-            val biggest = soon.maxByOrNull { shownAmount(it, rows) }!!
+        // The timeline always shows, even when only overdue items are left, so the card keeps its shape.
+        run {
+            val biggest = soon.maxByOrNull { shownAmount(it, rows) }
             Spacer(Modifier.height(10.dp))
-            Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            if (biggest != null) Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            else MutedText(stringResource(R.string.nothing_next_15), 11)
             val cols = soon.map { typeColor(dueType(it)) }; val line = ZColor.Line; val ring = ZColor.Card
             androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(26.dp)) {
                 val y = size.height / 2; val w = size.width - 16.dp.toPx(); val x0 = 8.dp.toPx()

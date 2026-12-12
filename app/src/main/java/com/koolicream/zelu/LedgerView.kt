@@ -880,9 +880,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // Upcoming payments: overdue first, then the next 15 days, each opening a sheet to pay, tick off or add loan details.
     UpcomingPayments(reminders, allRows, reminderState, onMarkReminder, onOpenDues)
 
-    // Your spending: calendar, money in vs out, and this month against your usual, behind one switch.
-    YourSpending(allRows, excludeEmi, onDrill)
-
     // People: one line with what you are owed and what you owe; the people themselves are on Dues › People.
     val peopleBal = remember(allRows, repaid) { personBalances(allRows, repaid) }
     if (peopleBal.isNotEmpty()) {

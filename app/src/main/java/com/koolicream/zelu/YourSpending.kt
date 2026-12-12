@@ -45,42 +45,41 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// "Your spending" on Home: one switch between two views — money in against money out for the last six months, and
-// this month's running spend against your usual. (The spending calendar lives on Spend.) The last view picked is remembered.
-@Composable internal fun YourSpending(allRows: List<Row>, excludeEmi: Boolean, onDrill: (String, List<Row>) -> Unit) {
+// "Your spending" on Spend: one switch that steps through three views — the spending calendar ([calendar], the Daily spend
+// card), money in against money out for the last six months, and this month's running spend against your usual.
+// The last view picked is remembered.
+@Composable internal fun YourSpending(allRows: List<Row>, excludeEmi: Boolean, calendar: @Composable () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
-    var view by remember { mutableIntStateOf(prefs.getInt("spend_view2", 0).coerceIn(0, 1)) }
+    var view by remember { mutableIntStateOf(prefs.getInt("spend_view3", 0).coerceIn(0, 2)) }
     val rows = remember(allRows, excludeEmi) { if (excludeEmi) allRows.filter { it.category != "EMI" } else allRows }
-    if (rows.none { it.kind == Kind.EXPENSE }) return
-    val labels = listOf(stringResource(R.string.view_in_out), stringResource(R.string.view_usual))
+    val labels = listOf(stringResource(R.string.view_calendar), stringResource(R.string.view_in_out), stringResource(R.string.view_usual))
 
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.your_spending), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         // A three-step switch: each tap moves the knob one place along and shows the next view.
         Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable {
-            view = (view + 1) % 2; prefs.edit().putInt("spend_view2", view).apply()
+            view = (view + 1) % 3; prefs.edit().putInt("spend_view3", view).apply()
         }.testTag("spend-view-switch").semantics { contentDescription = labels[view] }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(labels[view], color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val knob by animateDpAsState((4 + view * 34).dp, label = "knob")
+                val knob by animateDpAsState((4 + view * 17).dp, label = "knob")
                 Box(Modifier.size(width = 64.dp, height = 30.dp).clip(RoundedCornerShape(15.dp)).background(ZColor.Line)) {
                     Box(Modifier.offset(x = knob, y = 4.dp).size(22.dp).clip(CircleShape).background(ZColor.Accent))
                 }
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
-                    repeat(2) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (it == view) ZColor.Accent else ZColor.Line)) }
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    repeat(3) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (it == view) ZColor.Accent else ZColor.Line)) }
                 }
             }
         }
     }
     Spacer(Modifier.height(8.dp))
-    Panel(soft = true) {
-        when (view) {
-            0 -> InOutView(rows)
-            else -> UsualView(rows)
-        }
+    when (view) {
+        0 -> calendar()
+        1 -> Panel(soft = true) { InOutView(rows) }
+        else -> Panel(soft = true) { UsualView(rows) }
     }
 }
 

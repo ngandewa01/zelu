@@ -798,10 +798,15 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         } }
                         PatternsBlock(pats, { detailRow = it }, pOpen, pPick, { pOpen = it }, { pPick = it },
                             last4 = if (isMonth) patternsLast4 else null, onLast4 = { patternsLast4 = it })
-                        if (isMonth) DailyCalendarBlock(rows, shown, f, month, account, daySel,
-                            { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI",
-                            budget = if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0,
-                            mark = mark, onClearMark = { pOpen = null; pPick = null }, onMonth = { month = it; daySel = 0 })
+                        if (isMonth) {
+                            // Your spending: the calendar, in vs out and vs usual behind one switch. The picked day's payments stay under it.
+                            val calBlock: @Composable (Boolean, Boolean) -> Unit = { cal, list -> DailyCalendarBlock(rows, shown, f, month, account, daySel,
+                                { daySel = if (daySel == it) 0 else it }, { detailRow = it }, showCal = cal, showList = list, excludeEmi = excludeEmi && cat != "EMI",
+                                budget = if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0,
+                                mark = mark, onClearMark = { pOpen = null; pPick = null }, onMonth = { month = it; daySel = 0 }) }
+                            YourSpending(rows, excludeEmi && cat != "EMI") { calBlock(true, false) }
+                            calBlock(false, true)
+                        }
                     }
                     Tab.BUCKETS -> {
                         // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.
