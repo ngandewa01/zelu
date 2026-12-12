@@ -537,48 +537,7 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
                 if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-        if (soon.isEmpty()) { Spacer(Modifier.height(8.dp)); MutedText(stringResource(R.string.nothing_next_15), 12) }
-        else {
-            val biggest = soon.maxBy { shownAmount(it, rows) }
-            val line = ZColor.Line; val ring = ZColor.Card
-            val dots = soon.map { Triple(Dates.daysBetween(today, it.dueDate) / 15f, typeColor(dueType(it)), it === biggest) }
-            Spacer(Modifier.height(14.dp))
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val mw = maxWidth; val pad = 8.dp; val w = mw - pad * 2
-                val bx = pad + w * (Dates.daysBetween(today, biggest.dueDate) / 15f)
-                Column {
-                    // The biggest one's amount sits over its dot, kept inside the card.
-                    Box(Modifier.fillMaxWidth().height(16.dp)) {
-                        Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                            modifier = Modifier.offset(x = (bx - 40.dp).coerceIn(0.dp, (mw - 110.dp).coerceAtLeast(0.dp))))
-                    }
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(28.dp)) {
-                        val y = size.height / 2; val x0 = pad.toPx(); val ww = size.width - 2 * x0
-                        drawLine(line, androidx.compose.ui.geometry.Offset(x0, y), androidx.compose.ui.geometry.Offset(x0 + ww, y), 2.dp.toPx())
-                        for (k in 0..3) { val x = x0 + ww * k / 3f
-                            drawLine(line, androidx.compose.ui.geometry.Offset(x, y - 6.dp.toPx()), androidx.compose.ui.geometry.Offset(x, y + 6.dp.toPx()), 2.dp.toPx()) }
-                        dots.forEach { (p, c, big) ->
-                            val o = androidx.compose.ui.geometry.Offset(x0 + ww * p, y)
-                            if (big) { drawCircle(Color(0xFF6C5CE7), 13.dp.toPx(), o); drawCircle(ring, 9.dp.toPx(), o); drawCircle(c, 6.dp.toPx(), o) }
-                            else drawCircle(c, 5.dp.toPx(), o)
-                        }
-                    }
-                    Box(Modifier.fillMaxWidth().height(16.dp)) {
-                        listOf(stringResource(R.string.today), "+5d", "+10d", "+15d").forEachIndexed { k, t ->
-                            val x = pad + w * (k / 3f)
-                            Text(t, color = ZColor.Muted, fontSize = 11.sp, maxLines = 1,
-                                modifier = Modifier.offset(x = when (k) { 0 -> 0.dp; 3 -> mw - 34.dp; else -> x - 14.dp }))
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                soon.map { dueType(it) }.distinct().sorted().forEach { t ->
-                    Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(CircleShape).background(typeColor(t))); Spacer(Modifier.width(6.dp)); MutedText(typeWord(t), 13) }
-                }
-            }
-        }
+        if (soon.isEmpty()) { Spacer(Modifier.height(4.dp)); MutedText(stringResource(R.string.nothing_next_15), 12) }
         val sorted = items.sortedBy { it.dueDate }
         GroupHead(stringResource(R.string.today_label, prettyDay(today)).uppercase(), ZColor.Accent)
         val shown = if (all) sorted else sorted.take(4)
@@ -623,8 +582,10 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
             if (a > 0) Text(privateMoney(a), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
-            Text(when { paid -> stringResource(R.string.paid_word); days < 0 -> stringResource(R.string.overdue_word); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
-                color = when { paid -> ZColor.Income; days < 0 -> ZColor.Warn; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            if (paid) Text(stringResource(R.string.paid_2), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 3.dp))
+            else Text(when { days < 0 -> stringResource(R.string.overdue_word); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
+                color = when { days < 0 -> ZColor.Warn; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
