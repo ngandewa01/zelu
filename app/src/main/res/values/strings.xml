@@ -875,4 +875,28 @@
     <string name="split_preview_empty">Enter an amount above to preview the split</string>
     <string name="split_preview_who">Pick who paid to preview the split</string>
     <string name="payment_saved">Payment saved to Recent</string>
+    <string name="view_calendar">Calendar</string>
+    <string name="view_in_out">In vs out</string>
+    <string name="view_usual">Vs usual</string>
+    <string name="your_spending">Your spending</string>
+    <string name="spending_calendar">Your spending calendar</string>
+    <string name="back_to_month">Back to %1$s</string>
+    <string name="busiest_day">busiest · %1$s</string>
+    <string name="most_on_day">most on %1$ss</string>
+    <string name="last_6_months">LAST 6 MONTHS</string>
+    <string name="credits_vs_spent">Credits vs spent</string>
+    <string name="spent_more_than_credits">Spent %1$d%% more than credits</string>
+    <string name="kept_of_credits">Kept %1$d%% of credits</string>
+    <string name="so_far">so far</string>
+    <string name="over_word">over</string>
+    <string name="kept_pct">kept %1$d%%</string>
+    <string name="credits_word">Credits</string>
+    <string name="spent_word">Spent</string>
+    <string name="in_out_key" formatted="false">kept % = what you saved that month · over = spent more than came in · * month not over</string>
+    <string name="month_so_far">%1$s SO FAR</string>
+    <string name="ahead_of_usual">%1$s ahead of usual</string>
+    <string name="behind_usual">%1$s under usual</string>
+    <string name="usual_by_day">Your usual by the %1$s is %2$s</string>
+    <string name="this_month_word">This month</string>
+    <string name="usual_months">Usual (%1$s–%2$s)</string>
 </resources>
