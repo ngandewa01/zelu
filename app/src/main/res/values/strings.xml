@@ -992,4 +992,6 @@
     <string name="update_ready_sub">Restart to finish, takes a few seconds</string>
     <string name="update_restart">Restart</string>
     <string name="event_your_share">Your share · you paid %1$s, %2$s is others\' share</string>
+    <string name="show_n_more_sum">Show %1$d more · %2$s</string>
+    <string name="confirm_word">Confirm</string>
 </resources>

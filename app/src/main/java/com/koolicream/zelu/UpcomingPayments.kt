@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.ui.draw.drawBehind
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -97,23 +98,28 @@ private fun dueName(r: Reminder): String {
 private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
 
 @Composable internal fun UpcomingPayments(reminders: List<Reminder>, rows: List<Row>, state: Map<String, Boolean>,
-                                          onMark: (String, Boolean) -> Unit, onOpenDues: () -> Unit) {
+                                          onMark: (String, Boolean) -> Unit, onOpenDues: () -> Unit,
+                                          pendingIn: List<Reminder>? = null, header: Boolean = true, onOpenRow: ((Reminder) -> Boolean)? = null) {
     val today = Dates.today()
     val autoPaid = remember(reminders, rows) { autoSettledReminders(reminders, rows) }
-    val pending = reminders.filter { r -> !(state[r.id] ?: (r.done || r.id in autoPaid)) && r.dueDate.take(7) >= Dates.shiftMonth(Dates.todayMonth(), -1) }
+    val pending = pendingIn ?: reminders.filter { r -> !(state[r.id] ?: (r.done || r.id in autoPaid)) && r.dueDate.take(7) >= Dates.shiftMonth(Dates.todayMonth(), -1) }
     val end = Dates.shiftDays(today, 15)
     // Overdue first, oldest first; then the next 15 days in date order.
     val overdue = pending.filter { it.dueDate < today }.sortedBy { it.dueDate }
     val soon = pending.filter { it.dueDate in today..end }.sortedBy { it.dueDate }
+    // On Dues the list also carries bills past the 15 days, so nothing is dropped; the timeline stays 15 days.
+    val later = if (pendingIn != null) pending.filter { it.dueDate > end }.sortedBy { it.dueDate } else emptyList()
     // The card always shows, so the timeline is there even when nothing is due.
     var open by remember { mutableStateOf<Reminder?>(null) }
     var all by remember { mutableStateOf(false) }
 
+    if (header) {
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.upcoming_payments), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.view_all) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onOpenDues() }.padding(6.dp))
+    }
     }
     Spacer(Modifier.height(8.dp))
     Panel(soft = true) {
@@ -162,14 +168,22 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
                 }
             }
         }
-        val list = overdue + soon
+        val list = overdue + soon + later
         val shown = if (all) list else list.take(4)
-        if (overdue.isNotEmpty()) GroupHead(stringResource(R.string.overdue).uppercase(), ZColor.Warn)
-        shown.forEachIndexed { i, r ->
-            if (i == overdue.size) GroupHead(stringResource(R.string.today_label, prettyDay(today)).uppercase(), ZColor.Accent)
-            DueRow(r, rows, today) { open = r }
+        val railColor = ZColor.Line
+        // The rows hang on one vertical line through their dots, dates on the left.
+        @Composable fun railed(part: List<Reminder>) {
+            if (part.isEmpty()) return
+            Column(Modifier.fillMaxWidth().drawBehind {
+                val x = 56.dp.toPx()
+                drawLine(railColor, androidx.compose.ui.geometry.Offset(x, 22.dp.toPx()), androidx.compose.ui.geometry.Offset(x, size.height - 22.dp.toPx()), 2.dp.toPx())
+            }) { part.forEach { r -> DueRow(r, rows, today) { if (onOpenRow?.invoke(r) != true) open = r } } }
         }
-        if (list.size > 4) Text(if (all) stringResource(R.string.show_less) else stringResource(R.string.show_all_n, list.size),
+        val shownOver = shown.take(overdue.size)
+        val shownRest = shown.drop(overdue.size)
+        if (shownOver.isNotEmpty()) { GroupHead(stringResource(R.string.overdue).uppercase(), ZColor.Warn); railed(shownOver) }
+        if (shownRest.isNotEmpty()) { GroupHead(stringResource(R.string.today_label, prettyDay(today)).uppercase(), ZColor.Accent); railed(shownRest) }
+        if (list.size > 4) Text(if (all) stringResource(R.string.show_less) else stringResource(R.string.show_n_more_sum, list.size - 4, privateMoney(list.drop(4).sumOf { shownAmount(it, rows) })),
             color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { all = !all }.padding(11.dp))
     }
@@ -200,7 +214,10 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(privateMoney(shownAmount(r, rows)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            val a = shownAmount(r, rows)
+            if (a > 0) Text(privateMoney(a), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
             Text(when { days < 0 -> stringResource(R.string.days_overdue, -days); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
                 color = if (days < 0) ZColor.Warn else ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }

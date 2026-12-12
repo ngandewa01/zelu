@@ -102,75 +102,11 @@ import java.util.Calendar
     // The fixed plan sits first under Upcoming: what to set aside each month, and how this month is going.
     if (duesTab == 0) fixedCard()
 
-    // Summary: what is overdue, what lands this week, and where the month is heading.
-    val weekEnd = Dates.shiftDays(today, 7)
-    val overdueList = pending.filter { it.dueDate < today }
-    val weekList = pending.filter { it.dueDate >= today && it.dueDate <= weekEnd }
-    val laterList = pending.filter { it.dueDate > weekEnd }
-    val stripHas = pending.any { it.dueDate >= today && it.dueDate <= Dates.shiftDays(today, 29) }
-    val groupsUsed = listOf(overdueList, weekList, laterList).count { it.isNotEmpty() }
-    if (duesTab == 0 && pending.isNotEmpty() && (groupsUsed >= 2 || stripHas)) Panel {
-        run {
-        // Only the totals that have something in them: a "₹0" box says nothing.
-        val od = overdueList.sumOf { it.amount }
-        val wk = weekList.sumOf { it.amount }
-        val lt = laterList.sumOf { it.amount }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (od > 0) Fact(stringResource(R.string.overdue), money(od), ZColor.Warn)
-            if (wk > 0) Fact(stringResource(R.string.next_7_days), money(wk))
-            if (lt > 0) Fact(stringResource(R.string.later), money(lt))
-        }
-        // The 30-day strip shows whenever a bill falls inside it, so it never shows only empty days.
-        // Today has an outline; a day with a bill takes the theme colour and opens it; swipe for later days.
-        val stripEnd = Dates.shiftDays(today, 29)
-        if (pending.any { it.dueDate >= today && it.dueDate <= stripEnd }) {
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (i in 0..29) {
-                val d = Dates.shiftDays(today, i)
-                val due = pending.filter { it.dueDate == d }
-                val letter = "SMTWTFS"[Dates.parse(d).get(java.util.Calendar.DAY_OF_WEEK) - 1].toString()
-                val dayN = d.substring(8, 10).toInt()
-                val shape = RoundedCornerShape(10.dp)
-                Column(Modifier.width(50.dp).clip(shape)
-                    .background(if (due.isNotEmpty()) ZColor.Accent.copy(alpha = 0.16f) else ZColor.Paper)
-                    .then(if (due.isNotEmpty()) Modifier.border(1.dp, ZColor.Accent.copy(alpha = 0.55f), shape) else Modifier)
-                    .then(if (i == 0) Modifier.border(2.dp, ZColor.Ink, shape) else Modifier)
-                    .then(if (due.isNotEmpty()) Modifier.clickable { detail = due.first() } else Modifier)
-                    .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (i == 0) "Today" else if (dayN == 1) MONTH_ABBR[d.substring(5, 7).toInt() - 1] else letter,
-                        color = if (i == 0) ZColor.Ink else ZColor.Muted, fontSize = 10.sp,
-                        fontWeight = if (i == 0 || dayN == 1) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
-                    Text(dayN.toString(), color = ZColor.Ink, fontSize = 15.sp,
-                        fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Medium)
-                    // A bill day shows its amount; an empty day shows nothing, so bill days stand out.
-                    Text(if (due.isNotEmpty()) "₹" + shortAmt(due.sumOf { it.amount }) else " ",
-                        color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
-        }
-        }
-        }
-    }
-
-    if (duesTab != 0) { /* the Upcoming list is only on its own tab */ }
-    else if (pending.isEmpty()) {
-        Spacer(Modifier.height(10.dp))
-        MutedText(stringResource(R.string.nothing_due), 13)
-    } else {
+    // Upcoming: the 15-day timeline card, then every bill on one dated line (overdue first). A bill with a live autopay opens the autopay.
+    if (duesTab == 0) {
         Spacer(Modifier.height(4.dp))
-        OnceHint("dues_tick", "Tap ✓ when a bill is paid.")
-        @Composable fun group(label: String, list: List<Reminder>, overdue: Boolean) {
-            if (list.isEmpty()) return
-            Spacer(Modifier.height(14.dp))
-            // The total for each group is already in the summary above, so the heading is just its name.
-            Text(label.uppercase(), color = if (overdue) ZColor.Warn else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            list.forEach { r -> val md = mandateFor(r)
-                ReminderCard(r, overdue = overdue, autopay = md != null, onOpen = { if (md != null) mandateOpen = md else detail = r }) { onMark(r.id, true) } }
-        }
-        group("Overdue", overdueList, true)
-        group("This week", weekList, false)
-        group("Later", laterList, false)
+        UpcomingPayments(reminders, rows, state, onMark, onOpenDues = {}, pendingIn = pending, header = false,
+            onOpenRow = { r -> mandateFor(r)?.let { mandateOpen = it; true } ?: if (r.id.startsWith("man-")) { detail = r; true } else false })
     }
     if (duesTab == 1) {
         Spacer(Modifier.height(14.dp))
