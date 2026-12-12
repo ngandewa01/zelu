@@ -725,7 +725,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     Tab.LEDGER -> LedgerView(rows, shown, f, accounts, month, account, daySel,
                         { daySel = if (daySel == it) 0 else it },
                         { detailRow = it }, { title, r -> drill = title to r }, excludeEmi,
-                        repaid, { lendPerson = it }, { borrowPerson = it }, fixed, { budgetsOpen = true }, balances, limits, reminders, { open(Page.Card(it)) }, { excludeEmi = !excludeEmi }, { budgetDlg = true }, { view = Tab.DUES }, reminderState, attention, budgets = budgets, onMarkReminder = s::markReminder,
+                        repaid, { lendPerson = it }, { borrowPerson = it }, fixed, { budgetsOpen = true }, balances, limits, reminders, { open(Page.Card(it)) }, { excludeEmi = !excludeEmi }, { budgetDlg = true }, { view = Tab.DUES }, reminderState, attention, budgets = budgets, onMarkReminder = s::markReminder, onOpenLoans = { open(Page.Loans) },
                         onChangeType = { a -> acctFocus = a; stage = Stage.ACCOUNTS },
                         onDeclineAccount = { a -> declineAcct(a, AccountBook.guessType(a)) },
                         onSetBudget = { amt, noEmi ->
@@ -801,7 +801,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         if (isMonth) DailyCalendarBlock(rows, shown, f, month, account, daySel,
                             { daySel = if (daySel == it) 0 else it }, { detailRow = it }, excludeEmi = excludeEmi && cat != "EMI",
                             budget = if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0,
-                            mark = mark, onClearMark = { pOpen = null; pPick = null })
+                            mark = mark, onClearMark = { pOpen = null; pPick = null }, onMonth = { month = it; daySel = 0 })
                     }
                     Tab.BUCKETS -> {
                         // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.
@@ -927,6 +927,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onDelete = { to -> back(); deleteCategory(c, to) }, allOpen = period != "month",
                     )
                 }
+                Page.Loans -> LoansPage(rows, onBack = { back() }, onOpenRows = { title, r -> drill = title to r })
                 Page.Fixed -> FixedPlanPage(fixedPlan, rows, marked = fixedPaid, onToggle = { toggleFixedPaid(it, Dates.todayMonth()) },
                     payees = remember(rows) { fixedPayees(rows) },
                     onSave = { saveFixedItem(it) }, onDelete = { deleteFixedItem(it) }, onBack = { back() })

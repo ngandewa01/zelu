@@ -45,32 +45,32 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// "Your spending" on Home: one switch that steps through three views — a spending calendar, money in against money out
-// for the last six months, and this month's running spend against your usual. The last view picked is remembered.
+// "Your spending" on Home: one switch between two views — money in against money out for the last six months, and
+// this month's running spend against your usual. (The spending calendar lives on Spend.) The last view picked is remembered.
 @Composable internal fun YourSpending(allRows: List<Row>, excludeEmi: Boolean, onDrill: (String, List<Row>) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
-    var view by remember { mutableIntStateOf(prefs.getInt("spend_view", 0).coerceIn(0, 2)) }
+    var view by remember { mutableIntStateOf(prefs.getInt("spend_view2", 0).coerceIn(0, 1)) }
     val rows = remember(allRows, excludeEmi) { if (excludeEmi) allRows.filter { it.category != "EMI" } else allRows }
     if (rows.none { it.kind == Kind.EXPENSE }) return
-    val labels = listOf(stringResource(R.string.view_calendar), stringResource(R.string.view_in_out), stringResource(R.string.view_usual))
+    val labels = listOf(stringResource(R.string.view_in_out), stringResource(R.string.view_usual))
 
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.your_spending), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         // A three-step switch: each tap moves the knob one place along and shows the next view.
         Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable {
-            view = (view + 1) % 3; prefs.edit().putInt("spend_view", view).apply()
+            view = (view + 1) % 2; prefs.edit().putInt("spend_view2", view).apply()
         }.testTag("spend-view-switch").semantics { contentDescription = labels[view] }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(labels[view], color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val knob by animateDpAsState((4 + view * 17).dp, label = "knob")
+                val knob by animateDpAsState((4 + view * 34).dp, label = "knob")
                 Box(Modifier.size(width = 64.dp, height = 30.dp).clip(RoundedCornerShape(15.dp)).background(ZColor.Line)) {
                     Box(Modifier.offset(x = knob, y = 4.dp).size(22.dp).clip(CircleShape).background(ZColor.Accent))
                 }
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    repeat(3) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (it == view) ZColor.Accent else ZColor.Line)) }
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+                    repeat(2) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (it == view) ZColor.Accent else ZColor.Line)) }
                 }
             }
         }
@@ -78,8 +78,7 @@ import androidx.compose.ui.unit.sp
     Spacer(Modifier.height(8.dp))
     Panel(soft = true) {
         when (view) {
-            0 -> CalendarView(rows, onDrill)
-            1 -> InOutView(rows)
+            0 -> InOutView(rows)
             else -> UsualView(rows)
         }
     }
@@ -89,59 +88,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
     rows.filter { it.date in from..to && (it.kind == Kind.EXPENSE || Analytics.isPairedRefund(it)) }
         .sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0)
 
-@Composable private fun CalendarView(rows: List<Row>, onDrill: (String, List<Row>) -> Unit) {
-    val today = Dates.todayMonth()
-    var month by remember { mutableStateOf(today) }
-    val daily = remember(rows, month) { Analytics.dailyTotals(rows, month, "All") }
-    val dim = Dates.daysInMonth(month)
-    val total = daily.sum()
-    val prev = remember(rows, month) { Analytics.dailyTotals(rows, Dates.shiftMonth(month, -1), "All").sum() }
-    val name = Dates.monthLong(month).take(3)
-    Row(verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.spending_calendar), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MutedText(money(total) + " in " + name + " · ", 13)
-                val diff = total - prev
-                if (prev > 0) Text((if (diff > 0) "▲ " else "▼ ") + money(Math.abs(diff)), color = if (diff > 0) ZColor.Warn else ZColor.Income,
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                if (prev > 0) MutedText(" vs " + Dates.monthLong(Dates.shiftMonth(month, -1)).take(3), 13)
-            }
-            if (month != today) Text(stringResource(R.string.back_to_month, Dates.monthLong(today)) + " ›", color = ZColor.Accent, fontSize = 13.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp).clickable { month = today })
-        }
-        // Month arrows; the next one stops at this month.
-        Row(Modifier.clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavKey("‹", true) { month = Dates.shiftMonth(month, -1) }
-            Text(name, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
-            NavKey("›", month < today) { if (month < today) month = Dates.shiftMonth(month, 1) }
-        }
-    }
-    // The busiest day, and the weekday you spend most on.
-    val busiest = (1..dim).maxByOrNull { daily[it] }?.takeIf { daily[it] > 0 }
-    if (busiest != null) {
-        val dow = { d: Int -> java.util.GregorianCalendar(Dates.IST).apply { time = Dates.parse("%s-%02d".format(month, d)).time }.get(java.util.Calendar.DAY_OF_WEEK) }
-        val names = listOf("", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
-        val top = (1..dim).groupBy { dow(it) }.maxByOrNull { (_, ds) -> ds.sumOf { daily[it] } }?.key ?: 1
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(money(daily[busiest]), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(" " + stringResource(R.string.busiest_day, names[dow(busiest)].take(3) + " " + busiest + " " + name), color = ZColor.Ink, fontSize = 12.sp,
-                maxLines = 1, modifier = Modifier.weight(1f))
-            MutedText(stringResource(R.string.most_on_day, names[top]), 12)
-        }
-    }
-    Spacer(Modifier.height(8.dp))
-    val thisMonth = Dates.todayMonth()
-    val lastPast = if (month == thisMonth) Dates.dayOfMonth() else if (month < thisMonth) dim else 0
-    Calendar(month, daily, 0, { d ->
-        val day = "%s-%02d".format(month, d)
-        onDrill(prettyDate(day), rows.filter { it.date == day && it.kind == Kind.EXPENSE }.sortedByDescending { it.ms })
-    }, noSpendFrom = 1, noSpendTo = lastPast)
-}
-
-@Composable private fun NavKey(t: String, on: Boolean, onClick: () -> Unit) {
+@Composable internal fun NavKey(t: String, on: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Card).clickable(enabled = on) { onClick() }, contentAlignment = Alignment.Center) {
         Text(t, color = if (on) ZColor.Ink else ZColor.Line, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }

@@ -1,0 +1,315 @@
+package com.koolicream.zelu
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val LOAN_ROW_NAME = Regex(".*\\bLoan \\d{3,4}$")
+
+/** Loans as Home's Loans tab finds them: EMI payments to a "… Loan 1234" name, and accounts you marked as a loan. */
+internal fun findLoans(context: Context, rows: List<Row>): Map<String, List<Row>> {
+    val types = Storage.accountRegistry(context).mapValues { it.value.second }
+    return rows.filter { it.category == "EMI" && LOAN_ROW_NAME.matches(it.counterparty ?: "") }.groupBy { it.counterparty!! } +
+        types.filter { it.value == "loan" }.keys.associateWith { a -> rows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
+}
+
+// Part-payments you confirmed (and payments you said weren't), kept per payment id.
+private object LoanExtras {
+    private fun p(c: Context) = c.getSharedPreferences("loan_terms", Context.MODE_PRIVATE)
+    fun prepaid(c: Context): Set<String> = p(c).getStringSet("prepaid", emptySet()) ?: emptySet()
+    fun dismissed(c: Context): Set<String> = p(c).getStringSet("prepay_no", emptySet()) ?: emptySet()
+    fun notLoans(c: Context): Set<String> = p(c).getStringSet("not_loans", emptySet()) ?: emptySet()
+    fun add(c: Context, key: String, v: String) { p(c).edit().putStringSet(key, (p(c).getStringSet(key, emptySet()) ?: emptySet()) + v).apply() }
+}
+
+@Composable internal fun LoansPage(rows: List<Row>, onBack: () -> Unit, onOpenRows: (String, List<Row>) -> Unit) {
+    val ctx = LocalContext.current
+    var version by remember { mutableIntStateOf(0) }   // bumps after a save, so cards re-read loan details
+    val closed = remember { Storage.closedLoans(ctx) }
+    val notLoans = remember(version) { LoanExtras.notLoans(ctx) }
+    val loans = remember(rows, version) { findLoans(ctx, rows).filterKeys { it !in closed && it !in notLoans }.entries.sortedByDescending { e -> e.value.maxOf { it.date } } }
+    val prepaid = remember(version) { LoanExtras.prepaid(ctx) }
+    val dismissed = remember(version) { LoanExtras.dismissed(ctx) }
+    val today = Dates.todayMonth()
+    var formFor by remember { mutableStateOf<Pair<String, List<Row>>?>(null) }
+    var emiCalc by remember { mutableStateOf(false) }
+    var prepayCalc by remember { mutableStateOf(false) }
+
+    // The EMI each loan usually takes, and the date the next one is due (a month after the last one).
+    fun emiOf(rs: List<Row>) = rs.filter { it.direction == Dir.DEBIT }.sortedByDescending { it.date }.take(3).map { it.amount }.sorted().let { it.getOrNull(it.size / 2) ?: 0.0 }
+    fun nextOf(rs: List<Row>): String = Dates.shiftMonth(rs.maxOf { it.date }.take(7), 1) + rs.maxOf { it.date }.substring(7)
+    // A one-off payment to a lender you already have: much bigger than the EMI. Asked as a part-payment.
+    val partAsk = loans.firstNotNullOfOrNull { (name, rs) ->
+        val emi = emiOf(rs); val key = name.lowercase().substringBefore(" loan").take(8)
+        rows.filter { it.direction == Dir.DEBIT && it.id !in prepaid && it.id !in dismissed && it.amount > emi * 3 && emi > 0 &&
+            (it.counterparty ?: "").lowercase().startsWith(key) && it.date >= Dates.shiftMonth(today, -12) }.maxByOrNull { it.date }?.let { Triple(name, emi, it) }
+    }
+
+    LazyColumn(Modifier.fillMaxSize().background(ZColor.Paper), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 40.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(stringResource(R.string.loans), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    MutedText(stringResource(R.string.loans_sub), 13)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        if (loans.isNotEmpty()) item {
+            val perMonth = loans.sumOf { emiOf(it.value) }
+            val next = loans.minOf { nextOf(it.value) }
+            val credits = (1..3).map { m -> val mm = Dates.shiftMonth(today, -m); rows.filter { it.kind == Kind.INCOME && it.date.startsWith(mm) }.sumOf { it.amount } }.average()
+            Panel(soft = true) {
+                Eyebrow(stringResource(R.string.your_emis))
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LoanFact(stringResource(R.string.emis_month), privateMoney(perMonth), Modifier.weight(1f))
+                    LoanFact(stringResource(R.string.next_emi), prettyDay(next), Modifier.weight(1f))
+                    if (credits > 0) {
+                        val pct = Math.round(perMonth / credits * 100).toInt()
+                        LoanFact(stringResource(R.string.of_your_credits), "$pct%", Modifier.weight(1f), if (pct > 30) ZColor.AmberInk else ZColor.Income)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                MutedText(stringResource(R.string.emi_comfort), 12)
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(R.string.your_loans), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                MutedText(stringResource(R.string.n_active, loans.size), 13)
+            }
+        }
+        if (loans.isEmpty()) item { MutedText(stringResource(R.string.no_loans_yet), 14) }
+        loans.forEach { (name, rs) ->
+            item(key = name) {
+                Spacer(Modifier.height(10.dp))
+                val emi = emiOf(rs)
+                val terms = remember(version) { LoanBook.get(ctx, name) }
+                Panel(soft = true) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpenRows(name, rs.sortedByDescending { it.date }) }, verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                            Text(loanName(name).take(1).uppercase(), color = ZColor.AccentInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(loanName(name), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            MutedText(stringResource(R.string.loan_line, privateMoney(emi), prettyDay(nextOf(rs))) +
+                                (name.filter { it.isDigit() }.takeLast(4).takeIf { it.length == 4 }?.let { " · ··$it" } ?: ""), 12, oneLine = true)
+                        }
+                        Text("›", color = ZColor.Muted, fontSize = 18.sp)
+                    }
+                    if (terms != null) {
+                        // Prepayments you confirmed come off what is left.
+                        val extra = rows.filter { it.id in prepaid && (it.counterparty ?: "").lowercase().startsWith(name.lowercase().substringBefore(" loan").take(8)) }.sumOf { it.amount }
+                        val left = (LoanBook.left(terms) - extra).coerceAtLeast(0.0)
+                        val repaid = (terms.amount - left).coerceAtLeast(0.0)
+                        val frac = (repaid / terms.amount).toFloat().coerceIn(0f, 1f)
+                        Spacer(Modifier.height(12.dp))
+                        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Tile)) {
+                            Box(Modifier.fillMaxWidth(frac).height(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Income))
+                        }
+                        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                            MutedText(stringResource(R.string.repaid_amt, privateMoney(repaid)), 12)
+                            Spacer(Modifier.weight(1f))
+                            MutedText(stringResource(R.string.left_ends, privateMoney(left), Dates.monthLong(LoanBook.endMonth(terms)).take(3) + " " + LoanBook.endMonth(terms).take(4)), 12)
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { formFor = name to rs }
+                            .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.add_terms_hint), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("›", color = ZColor.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    // The last three months, then the next EMI. A month after the first EMI with no debit shows as missed.
+                    val first = rs.minOf { it.date }.take(7)
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (3 downTo 1).map { Dates.shiftMonth(today, -it + 1) }.forEach { m ->
+                            val paid = rs.any { it.date.startsWith(m) }
+                            val name3 = Dates.monthLong(m).take(3)
+                            val (t, bg, fg) = when {
+                                paid -> Triple("$name3 ✓", ZColor.IncomeSoft, ZColor.Income)
+                                m < first || m == today -> Triple(name3, ZColor.Tile, ZColor.Muted)
+                                else -> Triple("$name3 ✕", ZColor.WarnSoft, ZColor.Warn)
+                            }
+                            Chip(t, bg, fg, Modifier.weight(1f))
+                        }
+                        val nx = nextOf(rs)
+                        Chip(Dates.monthLong(nx.take(7)).take(3) + " · " + Dates.daysBetween(Dates.today(), nx).coerceAtLeast(0) + "d", ZColor.Tile, ZColor.Muted, Modifier.weight(1.3f))
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        MutedText(stringResource(R.string.found_emi_sms), 12)
+                        Spacer(Modifier.weight(1f))
+                        Text(stringResource(R.string.not_a_loan_q), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { LoanExtras.add(ctx, "not_loans", name); version++ }.padding(4.dp))
+                    }
+                }
+            }
+        }
+        partAsk?.let { (name, emi, r) ->
+            item {
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(ZColor.Card).border(1.5.dp, ZColor.AmberInk, RoundedCornerShape(22.dp)).padding(16.dp)) {
+                    Eyebrow(stringResource(R.string.part_payment_q), ZColor.AmberInk)
+                    Text(stringResource(R.string.part_payment_line, money(r.amount), loanName(name), prettyDay(r.date)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    MutedText(stringResource(R.string.part_payment_sub, money(emi)), 13)
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.not_loan_payment), color = ZColor.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 13.sp,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).clickable { LoanExtras.add(ctx, "prepay_no", r.id); version++ }.padding(11.dp))
+                        Text(stringResource(R.string.yes_part_payment), color = ZColor.AccentInk, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 13.sp,
+                            modifier = Modifier.weight(1.3f).clip(RoundedCornerShape(12.dp)).background(ZColor.Accent).clickable { LoanExtras.add(ctx, "prepaid", r.id); version++ }.padding(11.dp))
+                    }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(18.dp))
+            Text(stringResource(R.string.calculators), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+            Spacer(Modifier.height(8.dp))
+            CalcRow("%", stringResource(R.string.emi_calculator), stringResource(R.string.emi_calculator_sub)) { emiCalc = true }
+            Spacer(Modifier.height(10.dp))
+            val withTerms = loans.firstOrNull { LoanBook.get(ctx, it.key) != null }
+            CalcRow("◎", stringResource(R.string.prepay_calculator),
+                if (withTerms != null) stringResource(R.string.prepay_sub_ready, loanName(withTerms.key))
+                else stringResource(R.string.prepay_sub_need, loans.firstOrNull()?.key?.let { loanName(it) } ?: stringResource(R.string.a_loan))) {
+                if (withTerms != null) prepayCalc = true else loans.firstOrNull()?.let { formFor = it.key to it.value }
+            }
+        }
+    }
+    formFor?.let { (name, rs) -> LoanForm(name, name, emiOf(rs), rows) { formFor = null; version++ } }
+    if (emiCalc) EmiCalculator { emiCalc = false }
+    if (prepayCalc) loans.firstOrNull { LoanBook.get(ctx, it.key) != null }?.let { PrepayCalculator(LoanBook.get(ctx, it.key)!!, loanName(it.key)) { prepayCalc = false } }
+}
+
+private fun loanName(n: String): String {
+    val m = Regex("(.*)\\bLoan (\\d{3,4})$").find(n)
+    return fullBankName(niceName(m?.groupValues?.get(1)?.trim()?.ifBlank { null } ?: n))
+}
+
+@Composable private fun LoanFact(k: String, v: String, modifier: Modifier, tone: Color? = null) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(if (tone == ZColor.AmberInk) ZColor.AmberSoft else ZColor.Tile).padding(10.dp)) {
+        Text(k, color = tone ?: ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(v, color = tone ?: ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+@Composable private fun Chip(t: String, bg: Color, fg: Color, modifier: Modifier) {
+    Text(t, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
+        modifier = modifier.clip(RoundedCornerShape(10.dp)).background(bg).padding(vertical = 6.dp))
+}
+
+@Composable private fun CalcRow(icon: String, title: String, sub: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(20.dp))
+        .clickable { onClick() }.testTag("calc-$icon").padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+            Text(icon, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            MutedText(sub, 12)
+        }
+        Text("›", color = ZColor.Muted, fontSize = 18.sp)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun EmiCalculator(onDismiss: () -> Unit) {
+    var amount by remember { mutableStateOf("500000") }
+    var rate by remember { mutableStateOf("14") }
+    var months by remember { mutableStateOf("48") }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.emi_calculator), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            CalcField(stringResource(R.string.loan_amount), amount) { amount = it.filter { c -> c.isDigit() } }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { CalcField(stringResource(R.string.rate_pct), rate, KeyboardType.Decimal) { rate = it.filter { c -> c.isDigit() || c == '.' } } }
+                Box(Modifier.weight(1f)) { CalcField(stringResource(R.string.tenure_months), months) { months = it.filter { c -> c.isDigit() }.take(3) } }
+            }
+            val a = amount.toDoubleOrNull(); val r = rate.toDoubleOrNull(); val n = months.toIntOrNull()
+            if (a != null && r != null && n != null && n > 0) {
+                val e = LoanBook.emiFor(a, r, n)
+                Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(14.dp)) {
+                    MutedText(stringResource(R.string.your_emi), 12)
+                    Text(money(e), color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                    MutedText(stringResource(R.string.total_interest, money(e * n - a)), 12)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun PrepayCalculator(t: LoanBook.Terms, name: String, onDismiss: () -> Unit) {
+    val left = LoanBook.left(t)
+    var pay by remember { mutableFloatStateOf((25000.0.coerceAtMost(left)).toFloat()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.prepay_on, name), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            MutedText(stringResource(R.string.left_to_repay) + " " + money(left), 13)
+            Spacer(Modifier.height(10.dp))
+            Text(money(pay.toDouble()), color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Slider(pay, { pay = (Math.round(it / 1000f) * 1000f) }, valueRange = 0f..left.toFloat().coerceAtLeast(1000f))
+            // Same EMI, smaller balance: count the months it takes now, and the interest that leaves.
+            val r = t.rate / 1200
+            fun monthsFor(p: Double): Int {
+                if (t.emi <= p * r) return t.months
+                return Math.ceil(-Math.log(1 - p * r / t.emi) / Math.log(1 + r)).toInt()
+            }
+            val before = monthsFor(left); val after = monthsFor((left - pay).coerceAtLeast(0.0))
+            val saved = (before * t.emi - left) - (after * t.emi - (left - pay))
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.IncomeSoft).padding(14.dp)) {
+                Text(stringResource(R.string.prepay_result, money(saved.coerceAtLeast(0.0)), before - after), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable private fun CalcField(label: String, v: String, kb: KeyboardType = KeyboardType.Number, onChange: (String) -> Unit) {
+    Column {
+        Text(label, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+        OutlinedTextField(v, onChange, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = kb))
+    }
+}

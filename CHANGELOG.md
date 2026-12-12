@@ -15,6 +15,8 @@ Each release lists what users see. Newest first.
 - Home: new Upcoming payments section. It shows the next 15 days' total and a timeline, with overdue items first, then today and later ones.
 - Upcoming payments: tap an item to open its sheet. Pay opens your payment apps with the amount copied, I paid it ticks it off, and card bills show the minimum due and what carrying the rest costs.
 - EMIs: Add loan details fills in what it can from your SMS and shows what is left to repay. An EMI uses your usual monthly debit, not a one-off payment to the lender.
+- Spend › Daily spend: month arrows, the month's total against last month, and the busiest day and weekday sit on the calendar. Home no longer has a second calendar; Your spending switches between In vs out and Vs usual.
+- New Loans page (Home › Loans › See all loans): EMIs a month and their share of your credits, each loan's last 3 months (a missed one shows ✕), what is repaid and left once you add loan details, part-payments to a lender you already have, and EMI and prepay calculators.
 
 ## 1.4.01 — 2026-12-10
 

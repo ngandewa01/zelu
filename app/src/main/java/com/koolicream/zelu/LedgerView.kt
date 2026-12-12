@@ -205,6 +205,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     onOpenAccount: (String) -> Unit = {},
     repayLog: List<Storage.RepayEntry> = emptyList(),
     onMarkReminder: (String, Boolean) -> Unit = { _, _ -> },
+    onOpenLoans: () -> Unit = {},
 ) {
     val s = Analytics.summarize(list)
 
@@ -854,6 +855,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 }
             }
             if (openLoans.size > 1) SwipeDots(loanScroll, openLoans.size, loanW + 12.dp)
+            Text(stringResource(R.string.see_all_loans) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { onOpenLoans() }.testTag("see-all-loans").padding(4.dp))
             byLatest.filter { it.key in closedLoans }.forEach { (name, rs) ->
                 val ice = Color(0xFF6FA8D6)
                 val (title, sub) = loanTitle(name)
@@ -903,6 +906,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     daySel: Int, onDay: (Int) -> Unit, onRowClick: (Row) -> Unit,
     showCal: Boolean = true, showList: Boolean = true, excludeEmi: Boolean = false,
     budget: Double = 0.0, mark: PatternMark? = null, onClearMark: () -> Unit = {},
+    onMonth: ((String) -> Unit)? = null,
 ) {
     val bigIds = Analytics.bigSpendIds(list)
     // The days follow "Exclude EMI" like the rest of the page.
@@ -918,6 +922,44 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Eyebrow(stringResource(R.string.daily_spend))
             InfoDot(stringResource(R.string.darker_days_cost_more_tap))
+            Spacer(Modifier.weight(1f))
+            // Month arrows: they move the whole Spend page; the next one stops at this month.
+            if (onMonth != null) Row(Modifier.clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                NavKey("‹", true) { onMonth(Dates.shiftMonth(month, -1)) }
+                Text(Dates.monthLong(month).take(3), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
+                NavKey("›", month < thisMonth) { if (month < thisMonth) onMonth(Dates.shiftMonth(month, 1)) }
+            }
+        }
+        // The month's total against the month before, as one line of text so it wraps as words, never letter by letter.
+        val total = daily.sum()
+        val prevTotal = remember(allRows, month, account, excludeEmi) {
+            Analytics.dailyTotals(if (excludeEmi) allRows.filter { it.category != "EMI" } else allRows, Dates.shiftMonth(month, -1), account).sum() }
+        val mName = Dates.monthLong(month).take(3)
+        Spacer(Modifier.height(4.dp))
+        Text(androidx.compose.ui.text.buildAnnotatedString {
+            withStyle(androidx.compose.ui.text.SpanStyle(color = ZColor.Muted)) { append(money(total) + " in " + mName) }
+            if (prevTotal > 0) {
+                val diff = total - prevTotal
+                withStyle(androidx.compose.ui.text.SpanStyle(color = ZColor.Muted)) { append(" · ") }
+                withStyle(androidx.compose.ui.text.SpanStyle(color = if (diff > 0) ZColor.Warn else ZColor.Income, fontWeight = FontWeight.Bold)) {
+                    append((if (diff > 0) "▲\u00A0" else "▼\u00A0") + money(Math.abs(diff))) }
+                withStyle(androidx.compose.ui.text.SpanStyle(color = ZColor.Muted)) { append("\u00A0vs\u00A0" + Dates.monthLong(Dates.shiftMonth(month, -1)).take(3)) }
+            }
+        }, fontSize = 13.sp)
+        // The busiest day, and the weekday you spend most on.
+        val busiest = (1..dim).maxByOrNull { daily[it] }?.takeIf { daily[it] > 0 }
+        if (busiest != null) {
+            val dow = { d: Int -> Dates.parse("%s-%02d".format(month, d)).get(java.util.Calendar.DAY_OF_WEEK) }
+            val names = listOf("", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+            val top = (1..dim).groupBy { dow(it) }.maxByOrNull { (_, ds) -> ds.sumOf { daily[it] } }?.key ?: 1
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(money(daily[busiest]), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(" " + stringResource(R.string.busiest_day, names[dow(busiest)].take(3) + " " + busiest + " " + mName), color = ZColor.Ink, fontSize = 12.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                MutedText(stringResource(R.string.most_on_day, names[top]), 12)
+            }
         }
         // A pattern bar is open above: its days are ringed here, the rest dimmed.
         if (mark != null) {

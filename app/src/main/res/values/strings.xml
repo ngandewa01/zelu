@@ -950,4 +950,36 @@
     <string name="usual_emi">usual monthly EMI</string>
     <string name="usual_monthly_debit">usual monthly debit</string>
     <string name="view_all">View all</string>
+    <string name="loans_sub">Your loans, from EMI SMS</string>
+    <string name="your_emis">YOUR EMIS</string>
+    <string name="emis_month">EMIs / month</string>
+    <string name="next_emi">Next EMI</string>
+    <string name="of_your_credits">Of your credits</string>
+    <string name="emi_comfort" formatted="false">Under 30% of what comes in is comfortable. Credits are your average of the last 3 months.</string>
+    <string name="your_loans">Your loans</string>
+    <string name="n_active">%1$d active</string>
+    <string name="no_loans_yet">No loans found yet. Zelu finds them from your EMI SMS.</string>
+    <string name="loan_line">EMI %1$s · next %2$s</string>
+    <string name="repaid_amt">%1$s repaid</string>
+    <string name="left_ends">%1$s left · ends %2$s</string>
+    <string name="add_terms_hint">Add amount, rate and tenure to see what\'s left</string>
+    <string name="found_emi_sms">Found from your EMI SMS</string>
+    <string name="not_a_loan_q">Not a loan?</string>
+    <string name="part_payment_q">PART-PAYMENT?</string>
+    <string name="part_payment_line">%1$s to %2$s on %3$s</string>
+    <string name="part_payment_sub">Much bigger than its %1$s EMI</string>
+    <string name="not_loan_payment">Not a loan payment</string>
+    <string name="yes_part_payment">Yes, part-payment</string>
+    <string name="calculators">Calculators</string>
+    <string name="emi_calculator">EMI calculator</string>
+    <string name="emi_calculator_sub">your EMI if amount, rate or tenure changes</string>
+    <string name="prepay_calculator">Prepay calculator</string>
+    <string name="prepay_sub_ready">See what prepaying %1$s saves</string>
+    <string name="prepay_sub_need">Add %1$s\'s loan details to see what prepaying saves</string>
+    <string name="a_loan">a loan</string>
+    <string name="your_emi">Your EMI</string>
+    <string name="total_interest">Total interest %1$s</string>
+    <string name="prepay_on">Prepay on %1$s</string>
+    <string name="prepay_result">Saves about %1$s in interest · %2$d fewer EMIs</string>
+    <string name="see_all_loans">See all loans</string>
 </resources>

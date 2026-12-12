@@ -90,7 +90,7 @@ private fun shownAmount(r: Reminder, rows: List<Row>): Double {
 private fun dueName(r: Reminder): String {
     val n = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: "Bill")
     // "Union Bank OF" (cut off in the SMS) reads as the bank's full name.
-    return n.replace(Regex("(?i)^union bank of?$"), "Union Bank of India").replace(Regex("(?i)\\bhdfc\\b"), "HDFC").replace(Regex("(?i)\\bicici\\b"), "ICICI")
+    return fullBankName(n)
         .replace(Regex("\\s*[•·]+\\s*\\d{4}\\s*bill$", RegexOption.IGNORE_CASE), " card bill")
 }
 
@@ -269,7 +269,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         }
     }
     if (pay) PayAppsSheet(amt, dueName(r)) { pay = false }
-    if (loan) LoanForm(r, rows) { loan = false }
+    if (loan) LoanForm(r.counterparty ?: "", r.account, r.amount, rows) { loan = false }
 }
 
 @Composable private fun SheetLine(k: String, v: String) {
@@ -370,19 +370,18 @@ internal object LoanBook {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun LoanForm(r: Reminder, rows: List<Row>, onDismiss: () -> Unit) {
+@Composable internal fun LoanForm(lenderName: String, account: String, fallbackEmi: Double, rows: List<Row>, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val lenderName = r.counterparty ?: ""
     val saved = remember { LoanBook.get(ctx, lenderName) }
     // Filled from the SMS where we can: the usual EMI, the account and the first month an EMI was seen.
     val firstSeen = remember(rows) {
         val key = lenderName.lowercase().take(8)
         rows.filter { it.category == "EMI" && (it.counterparty ?: "").lowercase().startsWith(key) }.minOfOrNull { it.date }?.take(7)
     }
-    var lender by remember { mutableStateOf(saved?.lender ?: dueName(r)) }
-    var acct by remember { mutableStateOf(saved?.last4 ?: last4(r.account)) }
+    var lender by remember { mutableStateOf(saved?.lender ?: fullBankName(niceName(lenderName))) }
+    var acct by remember { mutableStateOf(saved?.last4 ?: last4(account)) }
     var type by remember { mutableStateOf(saved?.type ?: "Personal loan") }
-    var emi by remember { mutableStateOf((saved?.emi ?: usualEmi(lenderName, rows) ?: r.amount).let { Math.round(it).toString() }) }
+    var emi by remember { mutableStateOf((saved?.emi ?: usualEmi(lenderName, rows) ?: fallbackEmi).let { Math.round(it).toString() }) }
     var start by remember { mutableStateOf(saved?.startMonth ?: firstSeen ?: Dates.todayMonth()) }
     var amount by remember { mutableStateOf(saved?.amount?.let { Math.round(it).toString() } ?: "") }
     var rate by remember { mutableStateOf(saved?.rate?.toString() ?: "") }
@@ -453,3 +452,8 @@ internal object LoanBook {
             keyboardOptions = KeyboardOptions(keyboardType = kb), placeholder = placeholder?.let { { Text(it) } })
     }
 }
+
+/** Bank names as people write them: "Union Bank OF" (cut off in the SMS) → "Union Bank of India", "Hdfc" → "HDFC". */
+internal fun fullBankName(n: String): String =
+    n.replace(Regex("(?i)^union bank of?$"), "Union Bank of India").replace(Regex("(?i)^hdfc$"), "HDFC Bank").replace(Regex("(?i)\\bhdfc\\b"), "HDFC")
+        .replace(Regex("(?i)\\bicici\\b"), "ICICI").replace(Regex("(?i)\\bsbi\\b"), "SBI")
