@@ -994,4 +994,6 @@
     <string name="event_your_share">Your share · you paid %1$s, %2$s is others\' share</string>
     <string name="show_n_more_sum">Show %1$d more · %2$s</string>
     <string name="confirm_word">Confirm</string>
+    <string name="paid_word">paid</string>
+    <string name="bills_tab">Bills</string>
 </resources>

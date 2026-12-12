@@ -86,7 +86,16 @@ import java.util.Calendar
         .filter { (k, v) -> stillOn[k] != v.first }.toMap() }
     val paid = reminders.filter { settled(it) }.sortedByDescending { it.dueDate }
     // Dues page tabs: what is coming (with the autopay set-ups under it), what is paid, and people you share money with.
-    val duesTab = tab.coerceIn(0, 2)
+    // Bills and People; the old Paid tab (1) is now part of the Bills timeline.
+    val duesTab = tab.coerceIn(0, 2).let { if (it == 1) 0 else it }
+    // One timeline for Bills: paid or not, 15 days back (45 for one still unpaid) to 45 ahead; older ones fold.
+    fun billPaid(r: Reminder) = state[r.id] ?: (r.id in autoSet || r.done)
+    val allBills = remember(reminders, implied, state, autoSet) { (reminders + implied).distinctBy { it.id } }
+    val winStart = Dates.shiftDays(today, -15)
+    val billItems = allBills.filter { r -> r.dueDate <= Dates.shiftDays(today, 45) &&
+        (r.dueDate >= winStart || (!billPaid(r) && r.dueDate >= Dates.shiftDays(today, -45))) }
+    val billOlder = (allBills - billItems.toSet()).filter { it.dueDate < winStart }.sortedByDescending { it.dueDate }.take(25)
+    val unpaidCount = billItems.count { !billPaid(it) }
     var showOlderPaid by remember { mutableStateOf(false) }
     val paidNow = paid.filter { it.dueDate.take(7) >= curMonth }
     val paidOlder = paid.filter { it.dueDate.take(7) < curMonth }
@@ -97,8 +106,7 @@ import java.util.Calendar
 
     Spacer(Modifier.height(12.dp))
     TabRowWrap {
-        IconTab(Icons.Rounded.Schedule, stringResource(R.string.upcoming_tab), 0xFFEAB308, 0xFFFACC15, duesTab == 0, pending.size, modifier = Modifier.weight(1f)) { onTab(0) }
-        IconTab(Icons.Rounded.TaskAlt, stringResource(R.string.paid_2), 0xFF22B455, 0xFF3DD171, duesTab == 1, modifier = Modifier.weight(1f)) { onTab(1) }
+        IconTab(Icons.Rounded.Schedule, stringResource(R.string.bills_tab), 0xFFEAB308, 0xFFFACC15, duesTab == 0, unpaidCount, modifier = Modifier.weight(1f)) { onTab(0) }
         IconTab(Icons.Rounded.Group, stringResource(R.string.people_tab), 0xFF3B82F6, 0xFF60A5FA, duesTab == 2, modifier = Modifier.weight(1f)) { onTab(2) }
     }
     // The fixed plan sits first under Upcoming: what to set aside each month, and how this month is going.
@@ -107,7 +115,7 @@ import java.util.Calendar
     // Upcoming: the 15-day timeline card, then every bill on one dated line (overdue first). A bill with a live autopay opens the autopay.
     if (duesTab == 0) {
         Spacer(Modifier.height(4.dp))
-        UpcomingPayments(reminders, rows, state, onMark, onOpenDues = {}, pendingIn = pending, header = false,
+        BillsTimeline(billItems, billOlder, rows, ::billPaid, onMark,
             onOpenRow = { r -> mandateFor(r)?.let { mandateOpen = it; true } ?: if (r.id.startsWith("man-")) { detail = r; true } else false })
     }
     if (duesTab == 1) {
