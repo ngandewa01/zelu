@@ -256,6 +256,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // Home looks ahead: what you can still spend, what's due and where the month will end.
     // Where the money went is on the Spend tab, so it isn't repeated here.
     // On a gradient theme the spend card sits straight on the page, with no white card around it.
+    // A newer version on Play shows as a banner first thing on Home.
+    UpdateBanner()
     HeroPanel {
         val isMonth = f.period == "month"
         val liveMonth = isMonth && f.month == Dates.todayMonth()

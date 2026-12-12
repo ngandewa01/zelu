@@ -983,4 +983,12 @@
     <string name="prepay_result">Saves about %1$s in interest · %2$d fewer EMIs</string>
     <string name="see_all_loans">See all loans</string>
     <string name="nothing_next_15">Nothing due in the next 15 days</string>
+    <string name="update_title">New version of Zelu</string>
+    <string name="update_sub">A new version is ready on Google Play</string>
+    <string name="update_button">Update</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_downloading_sub">Keep using Zelu meanwhile</string>
+    <string name="update_ready">Update ready</string>
+    <string name="update_ready_sub">Restart to finish, takes a few seconds</string>
+    <string name="update_restart">Restart</string>
 </resources>

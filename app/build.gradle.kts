@@ -121,6 +121,8 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
     // Google Play's own rating pop-up (ReviewPrompt.kt). The rating is given inside Play; Zelu gets no data back.
     implementation("com.google.android.play:review:2.0.2")
+    // In-app updates: a banner on Home when Play has a newer version.
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
     implementation(platform("androidx.compose:compose-bom:2025.01.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")

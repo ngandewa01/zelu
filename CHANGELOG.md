@@ -17,6 +17,7 @@ Each release lists what users see. Newest first.
 - EMIs: Add loan details fills in what it can from your SMS and shows what is left to repay. An EMI uses your usual monthly debit, not a one-off payment to the lender.
 - Your spending moves from Home to Spend, in place of the Daily spend card. Its switch steps through Calendar (now with month arrows, the total against last month, and the busiest day and weekday), In vs out, and Vs usual.
 - Upcoming payments: the timeline shows even when only overdue items are left.
+- Home: when Google Play has a newer version, a banner offers Update. It downloads in the background, then Restart installs it. ✕ hides it until the next version.
 - New Loans page (Home › Loans › See all loans): EMIs a month and their share of your credits, each loan's last 3 months (a missed one shows ✕), what is repaid and left once you add loan details, part-payments to a lender you already have, and EMI and prepay calculators.
 
 ## 1.4.01 — 2026-12-10
