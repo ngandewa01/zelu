@@ -135,7 +135,9 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         }
         // The 15 days as a line: a dot per due, coloured by kind; the biggest one is ringed and named.
         // The timeline always shows, even when only overdue items are left, so the card keeps its shape.
-        run {
+        // No dots to place: one quiet line instead of an empty timeline.
+        if (soon.isEmpty()) { Spacer(Modifier.height(8.dp)); MutedText(stringResource(R.string.nothing_next_15), 12) }
+        else run {
             val biggest = soon.maxByOrNull { shownAmount(it, rows) }
             Spacer(Modifier.height(10.dp))
             if (biggest != null) Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -476,3 +478,37 @@ internal object LoanBook {
 internal fun fullBankName(n: String): String =
     n.replace(Regex("(?i)^union bank of?$"), "Union Bank of India").replace(Regex("(?i)^hdfc$"), "HDFC Bank").replace(Regex("(?i)\\bhdfc\\b"), "HDFC")
         .replace(Regex("(?i)\\bicici\\b"), "ICICI").replace(Regex("(?i)\\bsbi\\b"), "SBI")
+
+/** Dues that have no bill SMS of their own: each live autopay's next debit, and each loan's next EMI (a month after
+ *  the last one). One already in [reminders] for the same name within 5 days is not added twice. */
+internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>, mandates: List<Mandate>, rows: List<Row>, today: String): List<Reminder> {
+    val out = mutableListOf<Reminder>()
+    fun known(name: String, date: String) = (reminders + out).any { r ->
+        val a = (r.counterparty ?: "").lowercase(); val b = name.lowercase()
+        val w = b.split(Regex("[^a-z0-9]+")).firstOrNull { it.length >= 3 } ?: b
+        (a.contains(w) || b.contains(a.take(6).ifBlank { "\u0000" })) && kotlin.math.abs(Dates.daysBetween(r.dueDate, date)) <= 5 }
+    fun rollFrom(d0: String, notBefore: String): String {
+        var d = d0; var g = 0
+        while (d < notBefore && g++ < 60) {
+            val ym = Dates.shiftMonth(d.take(7), 1)
+            d = ym + "-" + minOf(d0.substring(8, 10).toInt(), Dates.daysInMonth(ym)).toString().padStart(2, '0')
+        }
+        return d
+    }
+    mandates.filter { it.status == "active" || it.status == "scheduled" }.forEach { md ->
+        val d = rollFrom(md.nextDate ?: return@forEach, today)
+        if (!known(md.merchant, d)) out += Reminder("auto-${md.key}-$d", d, md.amount ?: 0.0, null, md.merchant, md.account, true, "autopay", "mandate")
+    }
+    val closed = Storage.closedLoans(ctx); val notLoans = LoanExtras.notLoans(ctx)
+    findLoans(ctx, rows).filterKeys { it !in closed && it !in notLoans }.forEach { (name, rs) ->
+        val debits = rs.filter { it.direction == Dir.DEBIT }.sortedByDescending { it.date }
+        if (debits.isEmpty()) return@forEach
+        val last = debits.first().date
+        val next0 = Dates.shiftMonth(last.take(7), 1) + "-" + minOf(last.substring(8, 10).toInt(), Dates.daysInMonth(Dates.shiftMonth(last.take(7), 1))).toString().padStart(2, '0')
+        // A loan that stopped more than two months ago is likely closed; don't invent an EMI for it.
+        if (Dates.daysBetween(next0, today) > 40) return@forEach
+        val emi = debits.take(3).map { it.amount }.sorted().let { it[it.size / 2] }
+        if (!known(name, next0)) out += Reminder("loan-$name-$next0", next0, emi, null, name, debits.first().account, true, "EMI loan", "loan")
+    }
+    return out
+}

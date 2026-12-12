@@ -72,7 +72,9 @@ import java.util.Calendar
     // one is assumed paid.
     fun settled(r: Reminder) = state[r.id] ?: (r.dueDate.take(7) < curMonth || r.id in autoSet || r.done)
 
-    val pending = reminders.filter { !settled(it) }.sortedBy { it.dueDate }
+    // Bills from SMS, plus each live autopay's and loan's next debit, so Upcoming shows everything that will go out.
+    val implied = remember(reminders, mandates, rows) { impliedDues(ctxAdd, reminders, mandates, rows, today) }
+    val pending = (reminders.filter { !settled(it) } + implied.filter { state[it.id] != true }).sortedBy { it.dueDate }
     // A live autopay that is also a bill in the list: the bill shows once, with an Autopay tag, and opens the autopay.
     fun isLive(md: Mandate) = md.status == "active" || md.status == "scheduled"
     fun mandateFor(r: Reminder): Mandate? = if (!r.recurring) null else

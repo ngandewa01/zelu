@@ -55,7 +55,7 @@ internal fun findLoans(context: Context, rows: List<Row>): Map<String, List<Row>
 }
 
 // Part-payments you confirmed (and payments you said weren't), kept per payment id.
-private object LoanExtras {
+internal object LoanExtras {
     private fun p(c: Context) = c.getSharedPreferences("loan_terms", Context.MODE_PRIVATE)
     fun prepaid(c: Context): Set<String> = p(c).getStringSet("prepaid", emptySet()) ?: emptySet()
     fun dismissed(c: Context): Set<String> = p(c).getStringSet("prepay_no", emptySet()) ?: emptySet()
