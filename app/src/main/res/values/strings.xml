@@ -500,7 +500,7 @@
     <string name="usual_month_is">A usual month is %1$s</string>
     <string name="patterns_title">Patterns</string>
     <string name="pattern_list_head">%1$s: %2$d payments · %3$s</string>
-    <string name="heaviest_day_sub">heaviest day · %1$s</string>
+    <string name="heaviest_day_sub">heaviest day · avg %1$s each</string>
     <string name="busiest_time_sub">busiest time · %1$s</string>
     <string name="small_card_head">%1$d small</string>
     <string name="small_card_sub">under %1$s · %2$s</string>
