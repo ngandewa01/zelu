@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -227,7 +228,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun DueSheet(r: Reminder, rows: List<Row>, today: String, onDismiss: () -> Unit, onPaid: () -> Unit, onOpenDues: () -> Unit) {
+@Composable private fun DueSheet(r: Reminder, rows: List<Row>, today: String, onDismiss: () -> Unit, onPaid: () -> Unit, onOpenDues: () -> Unit, paid: Boolean = false) {
     val t = dueType(r)
     val amt = shownAmount(r, rows)
     val days = Dates.daysBetween(today, r.dueDate)
@@ -284,7 +285,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t == DueType.EMI) SheetAct("›", stringResource(R.string.loan_details_short), Modifier.weight(1f)) { loan = true }
                 else SheetAct("₹", stringResource(R.string.pay_bill), Modifier.weight(1f)) { pay = true }
-                SheetAct("✓", stringResource(R.string.i_paid_it), Modifier.weight(1f)) { onPaid() }
+                SheetAct(if (paid) "↺" else "✓", stringResource(if (paid) R.string.not_paid_yet else R.string.i_paid_it), Modifier.weight(1f)) { onPaid() }
                 SheetAct("☰", stringResource(R.string.open_dues), Modifier.weight(1f)) { onOpenDues() }
             }
         }
@@ -513,15 +514,17 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
     return out
 }
 
-/** Dues › Bills: one timeline, paid or not. The line runs 15 days back to 15 days ahead (paid dots green, late ones red);
- *  under it every bill in date order with a "Today" marker, each with a ✓ to mark it paid or undo. Older bills fold at the top. */
+/** Dues › Bills, laid out like the reference: the next 15 days as a line (Today, +5d, +10d, +15d ticks) with a dot per
+ *  unpaid bill and the biggest ringed and named; then every bill in date order on one rail, paid ones marked "paid".
+ *  Tapping a bill opens its sheet (Pay, I paid it / Not paid yet). Older months fold at the end. */
 @Composable internal fun BillsTimeline(items: List<Reminder>, older: List<Reminder>, rows: List<Row>, isPaid: (Reminder) -> Boolean,
                                        onMark: (String, Boolean) -> Unit, onOpenRow: (Reminder) -> Boolean) {
     val today = Dates.today()
     var open by remember { mutableStateOf<Reminder?>(null) }
+    var all by remember { mutableStateOf(false) }
     var showOlder by remember { mutableStateOf(false) }
-    val end = Dates.shiftDays(today, 15); val start = Dates.shiftDays(today, -15)
-    val soon = items.filter { !isPaid(it) && it.dueDate in today..end }
+    val end = Dates.shiftDays(today, 15)
+    val soon = items.filter { !isPaid(it) && it.dueDate in today..end }.sortedBy { it.dueDate }
     val overdue = items.filter { !isPaid(it) && it.dueDate < today }
     Panel(soft = true) {
         Row(verticalAlignment = Alignment.Top) {
@@ -534,66 +537,71 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
                 if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-        val onLine = items.filter { it.dueDate in start..end }
-        if (onLine.isEmpty()) { Spacer(Modifier.height(8.dp)); MutedText(stringResource(R.string.nothing_next_15), 12) }
+        if (soon.isEmpty()) { Spacer(Modifier.height(8.dp)); MutedText(stringResource(R.string.nothing_next_15), 12) }
         else {
-            val biggest = soon.maxByOrNull { shownAmount(it, rows) }
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.fillMaxWidth()) {
-                if (biggest != null) {
-                    val f = (Dates.daysBetween(start, biggest.dueDate) / 30f).coerceIn(0.1f, 0.8f)
-                    Row(Modifier.fillMaxWidth()) {
-                        Spacer(Modifier.weight(f))
-                        Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Spacer(Modifier.weight(1f - f))
+            val biggest = soon.maxBy { shownAmount(it, rows) }
+            val line = ZColor.Line; val ring = ZColor.Card
+            val dots = soon.map { Triple(Dates.daysBetween(today, it.dueDate) / 15f, typeColor(dueType(it)), it === biggest) }
+            Spacer(Modifier.height(14.dp))
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val pad = 8.dp; val w = maxWidth - pad * 2
+                val bx = pad + w * (Dates.daysBetween(today, biggest.dueDate) / 15f)
+                Column {
+                    // The biggest one's amount sits over its dot, kept inside the card.
+                    Box(Modifier.fillMaxWidth().height(16.dp)) {
+                        Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                            modifier = Modifier.offset(x = (bx - 40.dp).coerceIn(0.dp, (maxWidth - 110.dp).coerceAtLeast(0.dp))))
                     }
-                } else Text(" ", fontSize = 11.sp)
-            }
-            val paidC = ZColor.Income; val warnC = ZColor.Warn; val line = ZColor.Line; val ring = ZColor.Card; val ink = ZColor.Ink
-            val dots = onLine.map { r -> Triple(Dates.daysBetween(start, r.dueDate) / 30f, when { isPaid(r) -> paidC; r.dueDate < today -> warnC; else -> typeColor(dueType(r)) }, r === biggest) }
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(28.dp)) {
-                val y = size.height / 2; val x0 = 8.dp.toPx(); val w = size.width - 16.dp.toPx()
-                drawLine(line, androidx.compose.ui.geometry.Offset(x0, y), androidx.compose.ui.geometry.Offset(x0 + w, y), 3.dp.toPx())
-                drawLine(ink, androidx.compose.ui.geometry.Offset(x0 + w / 2, y - 11.dp.toPx()), androidx.compose.ui.geometry.Offset(x0 + w / 2, y + 11.dp.toPx()), 2.dp.toPx())
-                dots.forEach { (p, c, big) ->
-                    val o = androidx.compose.ui.geometry.Offset(x0 + w * p, y)
-                    if (big) { drawCircle(c, 11.dp.toPx(), o); drawCircle(ring, 8.dp.toPx(), o); drawCircle(c, 5.dp.toPx(), o) } else drawCircle(c, 5.dp.toPx(), o)
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(28.dp)) {
+                        val y = size.height / 2; val x0 = pad.toPx(); val ww = size.width - 2 * x0
+                        drawLine(line, androidx.compose.ui.geometry.Offset(x0, y), androidx.compose.ui.geometry.Offset(x0 + ww, y), 2.dp.toPx())
+                        for (k in 0..3) { val x = x0 + ww * k / 3f
+                            drawLine(line, androidx.compose.ui.geometry.Offset(x, y - 6.dp.toPx()), androidx.compose.ui.geometry.Offset(x, y + 6.dp.toPx()), 2.dp.toPx()) }
+                        dots.forEach { (p, c, big) ->
+                            val o = androidx.compose.ui.geometry.Offset(x0 + ww * p, y)
+                            if (big) { drawCircle(Color(0xFF6C5CE7), 13.dp.toPx(), o); drawCircle(ring, 9.dp.toPx(), o); drawCircle(c, 6.dp.toPx(), o) }
+                            else drawCircle(c, 5.dp.toPx(), o)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(16.dp)) {
+                        listOf(stringResource(R.string.today), "+5d", "+10d", "+15d").forEachIndexed { k, t ->
+                            val x = pad + w * (k / 3f)
+                            Text(t, color = ZColor.Muted, fontSize = 11.sp, maxLines = 1,
+                                modifier = Modifier.offset(x = when (k) { 0 -> 0.dp; 3 -> maxWidth - 34.dp; else -> x - 14.dp }))
+                        }
+                    }
                 }
             }
-            Row(Modifier.fillMaxWidth()) {
-                listOf("−15d", stringResource(R.string.today), "+15d").forEachIndexed { i, t ->
-                    Text(t, color = ZColor.Muted, fontSize = 10.sp, modifier = Modifier.weight(1f),
-                        textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; 1 -> androidx.compose.ui.text.style.TextAlign.Center; else -> androidx.compose.ui.text.style.TextAlign.End })
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                soon.map { dueType(it) }.distinct().sorted().forEach { t ->
+                    Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).clip(CircleShape).background(typeColor(t))); Spacer(Modifier.width(6.dp)); MutedText(typeWord(t), 13) }
                 }
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                (items.filter { !isPaid(it) }.map { dueType(it) }.distinct().sorted()).forEach { t ->
-                    Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(CircleShape).background(typeColor(t))); Spacer(Modifier.width(5.dp)); MutedText(typeWord(t), 12) }
-                }
-                if (items.any(isPaid)) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(CircleShape).background(ZColor.Income)); Spacer(Modifier.width(5.dp)); MutedText(stringResource(R.string.paid_2), 12) }
             }
         }
-        if (older.isNotEmpty()) Text((if (showOlder) "⌃ " else "‹ ") + stringResource(R.string.earlier_months) + " · " + older.size, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 52.dp, top = 12.dp).clip(RoundedCornerShape(8.dp)).clickable { showOlder = !showOlder }.padding(4.dp))
-        val railColor = ZColor.Line
-        @Composable fun railed(part: List<Reminder>) {
-            if (part.isEmpty()) return
-            Column(Modifier.fillMaxWidth().drawBehind {
-                val x = 56.dp.toPx()
-                drawLine(railColor, androidx.compose.ui.geometry.Offset(x, 22.dp.toPx()), androidx.compose.ui.geometry.Offset(x, size.height - 22.dp.toPx()), 2.dp.toPx())
-            }) { part.forEach { r -> TickRow(r, rows, today, isPaid(r), onTick = { onMark(r.id, !isPaid(r)) }) { if (!onOpenRow(r)) open = r } } }
-        }
-        if (showOlder) railed(older.sortedBy { it.dueDate })
         val sorted = items.sortedBy { it.dueDate }
-        railed(sorted.filter { it.dueDate < today })
         GroupHead(stringResource(R.string.today_label, prettyDay(today)).uppercase(), ZColor.Accent)
-        railed(sorted.filter { it.dueDate >= today })
+        val shown = if (all) sorted else sorted.take(4)
+        val railColor = ZColor.Line
+        Column(Modifier.fillMaxWidth().drawBehind {
+            val x = 56.dp.toPx()
+            if (size.height > 44.dp.toPx()) drawLine(railColor, androidx.compose.ui.geometry.Offset(x, 22.dp.toPx()), androidx.compose.ui.geometry.Offset(x, size.height - 22.dp.toPx()), 2.dp.toPx())
+        }) {
+            if (all && showOlder) older.sortedBy { it.dueDate }.forEach { r -> TickRow(r, rows, today, isPaid(r)) { if (!onOpenRow(r)) open = r } }
+            shown.forEach { r -> TickRow(r, rows, today, isPaid(r)) { if (!onOpenRow(r)) open = r } }
+        }
+        if (sorted.size > 4) Text(if (all) stringResource(R.string.show_less) else stringResource(R.string.show_n_more_sum, sorted.size - 4, privateMoney(sorted.drop(4).filter { !isPaid(it) }.sumOf { shownAmount(it, rows) })),
+            color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { all = !all }.padding(11.dp))
+        if (all && older.isNotEmpty()) Text(stringResource(R.string.earlier_months) + " · " + older.size + if (showOlder) " ⌃" else " ⌄",
+            color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(8.dp)).clickable { showOlder = !showOlder }.padding(6.dp))
     }
-    open?.let { r -> DueSheet(r, rows, today, onDismiss = { open = null }, onPaid = { onMark(r.id, true); open = null }, onOpenDues = { open = null }) }
+    open?.let { r -> val pd = isPaid(r)
+        DueSheet(r, rows, today, onDismiss = { open = null }, onPaid = { onMark(r.id, !pd); open = null }, onOpenDues = { open = null }, paid = pd) }
 }
 
-@Composable private fun TickRow(r: Reminder, rows: List<Row>, today: String, paid: Boolean, onTick: () -> Unit, onClick: () -> Unit) {
+@Composable private fun TickRow(r: Reminder, rows: List<Row>, today: String, paid: Boolean, onClick: () -> Unit) {
     val days = Dates.daysBetween(today, r.dueDate)
     val t = dueType(r)
     val c = if (paid) ZColor.Income else typeColor(t)
@@ -615,13 +623,8 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
             if (a > 0) Text(privateMoney(a), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
-            Text(when { paid -> stringResource(R.string.paid_word); days < 0 -> stringResource(R.string.days_overdue, -days); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
+            Text(when { paid -> stringResource(R.string.paid_word); days < 0 -> stringResource(R.string.overdue_word); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
                 color = when { paid -> ZColor.Income; days < 0 -> ZColor.Warn; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.size(34.dp).clip(CircleShape).background(if (paid) ZColor.Income else Color.Transparent)
-            .border(2.dp, if (paid) ZColor.Income else ZColor.Line, CircleShape).clickable { onTick() }, contentAlignment = Alignment.Center) {
-            Text("✓", color = if (paid) Color.White else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -996,4 +996,6 @@
     <string name="confirm_word">Confirm</string>
     <string name="paid_word">paid</string>
     <string name="bills_tab">Bills</string>
+    <string name="not_paid_yet">Not paid yet</string>
+    <string name="overdue_word">overdue</string>
 </resources>
