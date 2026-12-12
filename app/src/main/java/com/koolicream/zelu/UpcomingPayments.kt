@@ -544,13 +544,13 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
             val dots = soon.map { Triple(Dates.daysBetween(today, it.dueDate) / 15f, typeColor(dueType(it)), it === biggest) }
             Spacer(Modifier.height(14.dp))
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val pad = 8.dp; val w = maxWidth - pad * 2
+                val mw = maxWidth; val pad = 8.dp; val w = mw - pad * 2
                 val bx = pad + w * (Dates.daysBetween(today, biggest.dueDate) / 15f)
                 Column {
                     // The biggest one's amount sits over its dot, kept inside the card.
                     Box(Modifier.fillMaxWidth().height(16.dp)) {
                         Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                            modifier = Modifier.offset(x = (bx - 40.dp).coerceIn(0.dp, (maxWidth - 110.dp).coerceAtLeast(0.dp))))
+                            modifier = Modifier.offset(x = (bx - 40.dp).coerceIn(0.dp, (mw - 110.dp).coerceAtLeast(0.dp))))
                     }
                     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(28.dp)) {
                         val y = size.height / 2; val x0 = pad.toPx(); val ww = size.width - 2 * x0
@@ -567,7 +567,7 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
                         listOf(stringResource(R.string.today), "+5d", "+10d", "+15d").forEachIndexed { k, t ->
                             val x = pad + w * (k / 3f)
                             Text(t, color = ZColor.Muted, fontSize = 11.sp, maxLines = 1,
-                                modifier = Modifier.offset(x = when (k) { 0 -> 0.dp; 3 -> maxWidth - 34.dp; else -> x - 14.dp }))
+                                modifier = Modifier.offset(x = when (k) { 0 -> 0.dp; 3 -> mw - 34.dp; else -> x - 14.dp }))
                         }
                     }
                 }
