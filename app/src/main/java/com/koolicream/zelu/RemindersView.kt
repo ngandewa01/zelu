@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 @Composable internal fun RemindersView(
-    reminders: List<Reminder>, rows: List<Row>, state: Map<String, Boolean>, onMark: (String, Boolean) -> Unit,
+    smsReminders: List<Reminder>, rows: List<Row>, state: Map<String, Boolean>, onMark: (String, Boolean) -> Unit,
     onAdd: (String, Double, String, Boolean) -> Unit = { _, _, _, _ -> }, onRemove: (String) -> Unit = {},
     adding: Boolean = false, setAdding: (Boolean) -> Unit = {},
     tab: Int = 0, onTab: (Int) -> Unit = {}, people: @Composable () -> Unit = {},
@@ -60,6 +60,8 @@ import java.util.Calendar
 ) {
     var detail by remember { mutableStateOf<Reminder?>(null) }
     val ctxAdd = LocalContext.current
+    // Quarterly, half-yearly and yearly items in your Fixed plan join the bills on their next due date.
+    val reminders = remember(smsReminders, rows) { smsReminders + planReminders(Storage.loadFixedPlan(ctxAdd), rows, Dates.today()) }
     var mandates by remember { mutableStateOf<List<Mandate>>(emptyList()) }
     var mandateOpen by remember { mutableStateOf<Mandate?>(null) }
     LaunchedEffect(reminders) { mandates = withContext(Dispatchers.IO) { Storage.loadMandates(ctxAdd) } }
@@ -438,6 +440,9 @@ import java.util.Calendar
             // The account is left out when the name already says it ("HDFC" under HDFC, "ICICI CC 8003" under ICICI CC 8003).
             val acct = r.account.takeIf { a -> a.isNotBlank() && listOf(r.counterparty ?: "", name).none { n ->
                 n.isNotBlank() && (n.contains(a.trim(), ignoreCase = true) || a.contains(n.trim(), ignoreCase = true)) } }
+            if (r.source == "plan") Text(stringResource(when (r.raw.removePrefix("plan:")) { "3" -> R.string.plan_tag_quarterly; "6" -> R.string.plan_tag_half; else -> R.string.plan_tag_yearly }),
+                color = ZColor.AmberInk, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                modifier = Modifier.padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(ZColor.AmberSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
                 r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12, oneLine = true)
         }
@@ -506,4 +511,16 @@ internal fun missedDebit(md: Mandate, rows: List<Row>, today: String): Pair<Stri
     val hits = rows.filter { it.kind == Kind.EXPENSE && it.amount <= cap && (it.counterparty ?: "").lowercase().contains(word) }
     if (hits.any { it.date >= Dates.shiftDays(due, -5) }) return null
     return due to hits.maxOfOrNull { it.date }
+}
+
+
+/** Fixed-plan items paid every 3, 6 or 12 months, as dues on their next date (this month's, if it falls now). A payment to
+ *  the item's payee that month marks it paid. */
+internal fun planReminders(items: List<FixedItem>, rows: List<Row>, today: String): List<Reminder> = items.filter { it.every > 1 && it.months.isNotEmpty() }.mapNotNull { i ->
+    var ym = today.take(7); var g = 0
+    while (!FixedPlan.dueIn(i, ym) && g++ < 12) ym = Dates.shiftMonth(ym, 1)
+    if (!FixedPlan.dueIn(i, ym)) return@mapNotNull null
+    val d = ym + "-" + i.day.coerceIn(1, Dates.daysInMonth(ym)).toString().padStart(2, '0')
+    val paid = FixedPlan.paidBy(i, ym, rows) != null
+    Reminder("plan-${i.id}-$ym", d, i.amount, null, i.name, "", false, "plan:${i.every}", "plan", paid)
 }

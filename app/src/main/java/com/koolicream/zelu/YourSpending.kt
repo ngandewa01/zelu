@@ -124,7 +124,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
             val (t, col) = when {
                 live -> stringResource(R.string.so_far) to ZColor.Muted
                 c <= 0 && s <= 0 -> "" to ZColor.Muted
-                s > c -> stringResource(R.string.over_word) to ZColor.Warn
+                s > c -> stringResource(R.string.over_pct, if (c > 0) Math.round((s - c) / c * 100).toInt() else 100) to ZColor.Warn
                 else -> stringResource(R.string.kept_pct, Math.round((c - s) / c * 100)) to ZColor.Income
             }
             Text(t, color = col, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f))

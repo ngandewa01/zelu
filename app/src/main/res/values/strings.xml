@@ -889,10 +889,10 @@
     <string name="kept_of_credits">Kept %1$d%% of credits</string>
     <string name="so_far">so far</string>
     <string name="over_word">over</string>
-    <string name="kept_pct">kept %1$d%%</string>
+    <string name="kept_pct">+%1$d%%</string>
     <string name="credits_word">Credits</string>
     <string name="spent_word">Spent</string>
-    <string name="in_out_key" formatted="false">kept % = what you saved that month · over = spent more than came in · * month not over</string>
+    <string name="in_out_key" formatted="false">+% = kept that share of what came in · −% = spent that much more than came in · * month not over</string>
     <string name="month_so_far">%1$s SO FAR</string>
     <string name="ahead_of_usual">%1$s ahead of usual</string>
     <string name="behind_usual">%1$s under usual</string>
@@ -998,4 +998,8 @@
     <string name="bills_tab">Bills</string>
     <string name="not_paid_yet">Not paid yet</string>
     <string name="overdue_word">overdue</string>
+    <string name="over_pct">−%1$d%%</string>
+    <string name="plan_tag_quarterly">Quarterly · from your plan</string>
+    <string name="plan_tag_half">Half-yearly · from your plan</string>
+    <string name="plan_tag_yearly">Yearly · from your plan</string>
 </resources>

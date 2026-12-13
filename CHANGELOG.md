@@ -5,6 +5,8 @@ Each release lists what users see. Newest first.
 ## 1.4.02 (internal) — 2026-12-10
 
 - Events: a split trip shows your share as the total, with a line for what you paid and what is others' share. Others' shares no longer appear as "Lent" in By category, and the Events list and budgets use your share too.
+- Dues: quarterly, half-yearly and yearly items in your Fixed plan (like insurance) show in Upcoming on their next date, tagged "from your plan", and tick themselves when the payment comes.
+- Spend › In vs out: each month shows +% kept or −% over, so nothing is cut off.
 - Add a payment, redesigned: Reset and a close button at the top, a bigger amount with quick add (+₹100, +₹500, +₹1,000), and × buttons to clear the amount and payee.
 - Add a payment: date and account sit side by side. The account row hides when a friend paid, since no account was used.
 - Paid by someone else: the friend you pick shows as a card with their initials and an × to change them, next to a contacts button.
