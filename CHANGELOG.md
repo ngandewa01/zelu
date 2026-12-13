@@ -2,7 +2,7 @@
 
 Each release lists what users see. Newest first.
 
-## 1.4.02 (internal) — 2026-12-10
+## 1.4.02 — 2026-12-10
 
 - Events: a split trip shows your share as the total, with a line for what you paid and what is others' share. Others' shares no longer appear as "Lent" in By category, and the Events list and budgets use your share too.
 - Dues: quarterly, half-yearly and yearly items in your Fixed plan (like insurance) show in Upcoming on their next date, tagged "from your plan", and tick themselves when the payment comes.
