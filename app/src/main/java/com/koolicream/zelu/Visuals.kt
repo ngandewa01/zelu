@@ -119,7 +119,25 @@ fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.
     ZStyle.soft -> this.softRaise(shape).clip(shape).background(ZColor.Card)
     ZStyle.glass -> this.clip(shape).background(ZColor.Card.copy(alpha = if (ZTheme.dark) 0.55f else 0.62f))
         .border(1.dp, Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.75f), shape)
-    else -> this.clip(shape).background(ZColor.Card)
+    else -> this.lift(shape, 1).clip(shape).background(ZColor.Card)
+}
+
+/** Elevation shadow, lit from above and tinted with the theme's ink instead of black. Level 1 = cards (one faint shadow),
+ *  3 = menus and popovers (a tight edge shadow plus a soft far one). Light mode only: dark mode shows height with lighter surfaces. */
+fun Modifier.lift(shape: androidx.compose.ui.graphics.Shape, level: Int): Modifier {
+    if (ZTheme.dark || ZStyle.passbook) return this
+    val ink = ZColor.Ink
+    val layers = if (level >= 3) listOf(Triple(2f, 4f, 0.10f), Triple(12f, 32f, 0.08f)) else listOf(Triple(3f, 8f, 0.08f))
+    return this.drawBehind {
+        val path = androidx.compose.ui.graphics.Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
+        drawIntoCanvas { c ->
+            layers.forEach { (y, blur, a) ->
+                val p = androidx.compose.ui.graphics.Paint().apply { color = Card0 }
+                p.asFrameworkPaint().setShadowLayer(blur.dp.toPx() / 2f, 0f, y.dp.toPx(), ink.copy(alpha = a).toArgb())
+                c.drawPath(path, p)
+            }
+        }
+    }
 }
 
 private fun Modifier.softRaise(shape: androidx.compose.ui.graphics.Shape): Modifier {

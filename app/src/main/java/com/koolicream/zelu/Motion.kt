@@ -120,8 +120,9 @@ fun ZMenu(expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = 
         val al by tr.animateFloat({ tween(if (targetState) 140 else 110) }, "a") { if (it) 1f else 0f }
         val shape = zRound(14.dp)
         androidx.compose.foundation.layout.Column(modifier
+            .padding(start = 12.dp, end = 12.dp, bottom = 28.dp)
             .graphicsLayer { scaleX = sc; scaleY = sc; alpha = al; transformOrigin = origin.value }
-            .shadow(8.dp, shape).clip(shape)
+            .lift(shape, 3).clip(shape)
             .background(ZColor.Card, shape)
             .width(IntrinsicSize.Max).widthIn(min = 160.dp)
             .verticalScroll(androidx.compose.foundation.rememberScrollState())
