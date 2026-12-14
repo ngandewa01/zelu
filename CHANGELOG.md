@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.09 (internal) — 2026-12-14
+
+- New theme: Ocean Breeze — navy, sky blue and aqua with a soft 3D finish on cards, buttons and the spend block.
+- Sand theme removed (Minimal is its replacement); Sand users move to Minimal automatically.
+
 ## 1.4.08 (internal) — 2026-12-14
 
 - Three new themes: Minimal (warm paper, black ink, one orange), Soft (raised cards with soft shadows) and Glass (frosted cards over a soft glow).
