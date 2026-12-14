@@ -326,8 +326,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
         }
         val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: heroSpent
-        Column(if (hero == null) Modifier.pageTurn(f.month + f.period).fillMaxWidth().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier) else Modifier.fillMaxWidth().clip(zRound(16.dp))
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
+        Column(if (hero == null) Modifier.pageTurn(f.month + f.period).fillMaxWidth().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier) else Modifier.fillMaxWidth().lift(zRound(16.dp), 3).clip(zRound(16.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).puffShine(zRound(16.dp), 0.28f).padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // The label gives way to the chip, which stays on one line.
                 Box(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -555,7 +555,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Box(Modifier.matchParentSize()) {
                 Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(56.dp).background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, ZColor.Card))))
-                Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(32.dp).clip(CircleShape).background(ZColor.Accent)
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp).size(32.dp).zFill(CircleShape, ZColor.Accent)
                     .clickable { stripScope.launch { stripScroll.animateScrollBy(with(density) { 160.dp.toPx() }) } },
                     contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(Icons.Rounded.ChevronRight, stringResource(R.string.recent_more),
@@ -964,7 +964,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(ZColor.Accent))
+                Box(Modifier.size(8.dp).zFill(CircleShape, ZColor.Accent))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.highlighting, mark.label), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

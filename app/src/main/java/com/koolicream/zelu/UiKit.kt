@@ -110,14 +110,14 @@ import androidx.compose.ui.semantics.semantics
 
 @Composable internal fun Cta(text: String, onClick: () -> Unit) {
     Box(
-        Modifier.clip(zRound(26.dp)).background(ZColor.Accent)
+        Modifier.zFill(zRound(26.dp), ZColor.Accent)
             .clickable { onClick() }.padding(horizontal = 30.dp, vertical = 13.dp),
     ) { Text(text, color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
 }
 
 @Composable internal fun OnbPoint(title: String, sub: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(9.dp).clip(zRound(5.dp)).background(ZColor.Accent))
+        Box(Modifier.size(9.dp).zFill(zRound(5.dp), ZColor.Accent))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -251,7 +251,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         contentAlignment = Alignment.Center,
     ) {
         content()
-        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(zRound(4.dp)).background(ZColor.Accent))
+        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).zFill(zRound(4.dp), ZColor.Accent))
     }
 }
 

@@ -131,7 +131,7 @@ internal object LoanExtras {
                 val terms = remember(version) { LoanBook.get(ctx, name) }
                 Panel(soft = true) {
                     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { onOpenRows(name, rs.sortedByDescending { it.date }) }, verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).clip(zRound(13.dp)).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(44.dp).zFill(zRound(13.dp), ZColor.Accent), contentAlignment = Alignment.Center) {
                             Text(loanName(name).take(1).uppercase(), color = ZColor.AccentInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Spacer(Modifier.width(12.dp))
@@ -200,7 +200,7 @@ internal object LoanExtras {
                         Text(stringResource(R.string.not_loan_payment), color = ZColor.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 13.sp,
                             modifier = Modifier.weight(1f).clip(zRound(12.dp)).background(ZColor.Tile).clickable { LoanExtras.add(ctx, "prepay_no", r.id); version++ }.padding(11.dp))
                         Text(stringResource(R.string.yes_part_payment), color = ZColor.AccentInk, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 13.sp,
-                            modifier = Modifier.weight(1.3f).clip(zRound(12.dp)).background(ZColor.Accent).clickable { LoanExtras.add(ctx, "prepaid", r.id); version++ }.padding(11.dp))
+                            modifier = Modifier.weight(1.3f).zFill(zRound(12.dp), ZColor.Accent).clickable { LoanExtras.add(ctx, "prepaid", r.id); version++ }.padding(11.dp))
                     }
                 }
             }

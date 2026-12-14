@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -91,12 +92,18 @@ val PALETTES: List<Pal> = listOf(
         PalSet(0xFFEEF0F5, 0xFFF7F8FB, 0xFF18202E, 0xFF566072, 0xFFDCE1EA, 0xFF2F5BE0, 0xFFFFFFFF, 0xFF1F8A5B, 0xFFC7423A),
         PalSet(0xFF14171D, 0xFF1E222B, 0xFFE6E8EB, 0xFFA3AAB6, 0xFF2E3440, 0xFF6F8EE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
         style = "glass"),
+    // Ocean Breeze: navy, sky blue and aqua on a pale blue page, with a puffy 3D finish (lit from the top, soft shade below).
+    Pal("Ocean Breeze",
+        PalSet(0xFFE8F6FF, 0xFFFFFFFF, 0xFF0E2440, 0xFF4F6378, 0xFFCFE6F5, 0xFF0B3D91, 0xFFFFFFFF, 0xFF17806F, 0xFFC0392B, Hero(0xFF0B3D91, 0xFF3BA7F2, 0xFFFFFFFF)),
+        PalSet(0xFF111820, 0xFF1A232E, 0xFFE3ECF4, 0xFF98A8B8, 0xFF2A3644, 0xFF6FB4EC, 0xFF111820, 0xFF7FD9C9, 0xFFE58B81, Hero(0xFF2E5A9E, 0xFF3C8CC4, 0xFFFFFFFF)),
+        style = "puffy"),
 )
 
 // The current theme's look beyond colour: type and corner shapes.
 object ZStyle {
     val passbook: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "passbook"
     val soft: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "soft"
+    val puffy: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "puffy"
     val glass: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "glass"
     private val plexSans by lazy { androidx.compose.ui.text.font.FontFamily(
         androidx.compose.ui.text.font.Font(R.font.ibmplexsans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
@@ -117,9 +124,23 @@ object ZStyle {
 /** A card surface in the theme's style: a plain fill, raised soft shadows (Soft) or frosted glass (Glass). Replaces clip+background. */
 fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape): Modifier = when {
     ZStyle.soft -> this.softRaise(shape).clip(shape).background(ZColor.Card)
+    ZStyle.puffy -> this.lift(shape, 3).clip(shape).background(ZColor.Card).puffShine(shape, if (ZTheme.dark) 0.06f else 0.55f)
     ZStyle.glass -> this.clip(shape).background(ZColor.Card.copy(alpha = if (ZTheme.dark) 0.55f else 0.62f))
         .border(1.dp, Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.75f), shape)
     else -> this.lift(shape, 1).clip(shape).background(ZColor.Card)
+}
+
+/** A filled surface (buttons, chips): plain, or puffy with shine and shadow in Ocean Breeze. */
+fun Modifier.zFill(shape: androidx.compose.ui.graphics.Shape, color: Color): Modifier =
+    if (!ZStyle.puffy) this.clip(shape).background(color)
+    else this.lift(shape, 2).clip(shape).background(color).puffShine(shape, if (ZTheme.dark) 0.18f else 0.30f)
+
+/** Puffy 3D finish: a shine on the top half, a bright top edge and a soft shade along the bottom. No-op outside Ocean Breeze. */
+fun Modifier.puffShine(shape: androidx.compose.ui.graphics.Shape, shine: Float): Modifier = if (!ZStyle.puffy) this else this.drawWithContent {
+    drawContent()
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = shine), 0.5f to Color.Transparent))
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0.8f to Color.Transparent, 1f to Color.Black.copy(alpha = if (ZTheme.dark) 0.22f else 0.07f)))
+    drawRect(Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.9f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
 }
 
 /** Elevation shadow, lit from above and tinted with the theme's ink instead of black. Level 1 = cards (one faint shadow),
@@ -127,7 +148,7 @@ fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.
 fun Modifier.lift(shape: androidx.compose.ui.graphics.Shape, level: Int): Modifier {
     if (ZTheme.dark || ZStyle.passbook) return this
     val ink = ZColor.Ink
-    val layers = if (level >= 3) listOf(Triple(2f, 4f, 0.10f), Triple(12f, 32f, 0.08f)) else listOf(Triple(3f, 8f, 0.08f))
+    val layers = if (level == 2) listOf(Triple(2f, 4f, 0.10f), Triple(8f, 18f, 0.14f)) else if (level >= 3) listOf(Triple(2f, 4f, 0.10f), Triple(12f, 32f, 0.08f)) else listOf(Triple(3f, 8f, 0.08f))
     return this.drawBehind {
         val path = androidx.compose.ui.graphics.Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
         drawIntoCanvas { c ->

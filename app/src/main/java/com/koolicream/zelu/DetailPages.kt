@@ -831,7 +831,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
             MutedText(stringResource(R.string.events_intro_sub), 12)
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("+ " + stringResource(R.string.new_event), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(zRound(16.dp)).background(ZColor.Accent).clickable { onNew() }.padding(horizontal = 14.dp, vertical = 8.dp))
+                    modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 14.dp, vertical = 8.dp))
                 Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(10.dp)).clickable { sp.edit().putBoolean("events_intro_off", true).apply(); off = true }
                         .padding(horizontal = 12.dp, vertical = 8.dp))
@@ -866,7 +866,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                     modifier = Modifier.clip(zRound(10.dp)).clickable { onDismiss() }.padding(10.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("+ " + stringResource(R.string.new_event), color = ZColor.AccentInk, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(zRound(20.dp)).background(ZColor.Accent).clickable { onNew() }.padding(horizontal = 18.dp, vertical = 10.dp))
+                    modifier = Modifier.zFill(zRound(20.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 18.dp, vertical = 10.dp))
             }
         }
     }

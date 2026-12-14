@@ -658,7 +658,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 MutedText(stringResource(R.string.trip_guess_sub, t.rows.size, money(t.rows.sumOf { it.amount })), 12)
                                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(R.string.trip_guess_make), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clip(zRound(16.dp)).background(ZColor.Accent).clickable {
+                                        modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable {
                                             newEventPreset = (context.getString(R.string.trip_guess_name, MONTH_ABBR[t.from.substring(5, 7).toInt() - 1])) to t.rows
                                             newEventOpen = true
                                         }.padding(horizontal = 14.dp, vertical = 8.dp))
@@ -697,7 +697,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             MutedText(stringResource(R.string.payback_sub, money(r.amount), niceName(r.counterparty ?: p.name), prettyDate(r.date), money(p.borrowedLeft)), 12)
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.payback_yes), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(zRound(16.dp)).background(ZColor.Accent).clickable {
+                                    modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable {
                                         val key = "b:" + p.name.lowercase().trim()
                                         setRepayment(key, (repaid[key] ?: 0.0) + r.amount)
                                         decide(r.id, Kind.TRANSFER, "Repayment", r.counterparty, false)
@@ -847,7 +847,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             // Dues: add a bill; Home: add a payment. A round + button that stays put while the page scrolls.
             if (view == Tab.DUES || view == Tab.LEDGER) Box(
                 Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 18.dp, bottom = 84.dp)
-                    .size(56.dp).clip(CircleShape).background(ZColor.Accent)
+                    .size(56.dp).zFill(CircleShape, ZColor.Accent)
                     .clickable { if (view == Tab.DUES) addingBill = true else addNew = true }
                     .then(if (view == Tab.LEDGER) Modifier.testTag("add-transaction") else Modifier)
                     .buttonLabel(if (view == Tab.DUES) "Add bill" else "Add payment"),

@@ -126,7 +126,7 @@ internal fun HelpDialog(s: AppState) {
                             f.steps.forEachIndexed { i, st ->
                                 Spacer(Modifier.height(10.dp))
                                 Row(verticalAlignment = Alignment.Top) {
-                                    Box(Modifier.size(22.dp).clip(CircleShape).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(22.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
                                         Text((i + 1).toString(), color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(Modifier.width(10.dp))
@@ -485,6 +485,7 @@ internal fun ThemeDialog(s: AppState) {
                                 "passbook" -> "New look · ledger type, square corners"
                                 "soft" -> "New look · soft raised cards"
                                 "glass" -> "New look · frosted glass cards"
+                                "puffy" -> "New look · soft 3D cards and buttons"
                                 else -> null
                             }?.let { Text(it, color = ZColor.Muted, fontSize = 12.sp) }
                         }

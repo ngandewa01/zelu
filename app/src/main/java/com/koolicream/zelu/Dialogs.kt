@@ -438,7 +438,7 @@ import androidx.compose.ui.window.Dialog
                                 Spacer(Modifier.width(6.dp)); MutedText(stringResource(R.string.you_put_in) + inr(invested), 12)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(8.dp).clip(zRound(4.dp)).background(ZColor.Accent))
+                                Box(Modifier.size(8.dp).zFill(zRound(4.dp), ZColor.Accent))
                                 Spacer(Modifier.width(6.dp)); MutedText(stringResource(R.string.growth) + inr(fv - invested), 12)
                             }
                         }

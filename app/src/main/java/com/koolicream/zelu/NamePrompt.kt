@@ -69,8 +69,7 @@ import androidx.compose.ui.window.DialogProperties
                 })
             Box(Modifier.fillMaxWidth().height(2.dp).background(ZColor.Accent))
             Spacer(Modifier.weight(1f))
-            Box(Modifier.fillMaxWidth().height(56.dp).clip(zRound(28.dp))
-                .background(ZColor.Accent).clickable {
+            Box(Modifier.fillMaxWidth().height(56.dp).zFill(zRound(28.dp), ZColor.Accent).clickable {
                     if (name.isNotBlank()) Profile.save(context, name)
                     finish()
                 },

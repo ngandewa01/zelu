@@ -226,7 +226,7 @@ import kotlinx.coroutines.launch
             // The lock closes under them, on its own line, once they are all in.
             Spacer(Modifier.height(5.dp))
             Box(Modifier.graphicsLayer { alpha = closed; scaleX = 0.6f + 0.4f * closed; scaleY = 0.6f + 0.4f * closed }
-                .size(40.dp).clip(CircleShape).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                .size(40.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Lock, null, tint = ZColor.AccentInk, modifier = Modifier.size(21.dp))
             }
         }

@@ -271,7 +271,7 @@ import java.util.Calendar
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.weight(1f).clip(zRound(10.dp)).background(ZColor.Accent)
+                            modifier = Modifier.weight(1f).zFill(zRound(10.dp), ZColor.Accent)
                                 .clickable { setEnded(md, true); endedUndo = md }.padding(vertical = 8.dp))
                         Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.sp
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val knob by animateDpAsState((4 + view * 17).dp, label = "knob")
                 Box(Modifier.size(width = 64.dp, height = 30.dp).clip(zRound(15.dp)).background(ZColor.Line)) {
-                    Box(Modifier.offset(x = knob, y = 4.dp).size(22.dp).clip(CircleShape).background(ZColor.Accent))
+                    Box(Modifier.offset(x = knob, y = 4.dp).size(22.dp).zFill(CircleShape, ZColor.Accent))
                 }
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     repeat(3) { Box(Modifier.size(4.dp).clip(CircleShape).background(if (it == view) ZColor.Accent else ZColor.Line)) }

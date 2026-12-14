@@ -278,7 +278,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
                     Text("⚡ " + stringResource(R.string.save_on_this), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.save_on_this_sub, money(amt), money((amt - r.minAmount) * 0.035)), color = ZColor.Ink, fontSize = 13.sp)
                     Text(stringResource(R.string.pay), color = ZColor.AccentInk, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)
-                        .clip(zRound(12.dp)).background(ZColor.Accent).clickable { pay = true }.padding(horizontal = 18.dp, vertical = 8.dp))
+                        .zFill(zRound(12.dp), ZColor.Accent).clickable { pay = true }.padding(horizontal = 18.dp, vertical = 8.dp))
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -345,7 +345,7 @@ private val PAY_APPS = listOf(
                             onDismiss()
                         }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             if (icon != null) Image(icon, null, Modifier.size(46.dp).clip(zRound(12.dp)))
-                            else Box(Modifier.size(46.dp).clip(zRound(12.dp)).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                            else Box(Modifier.size(46.dp).zFill(zRound(12.dp), ZColor.Accent), contentAlignment = Alignment.Center) {
                                 Text(label.take(1), color = ZColor.AccentInk, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.height(4.dp))

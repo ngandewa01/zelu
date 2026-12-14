@@ -513,7 +513,7 @@ internal fun AddTransactionDialog(s: AppState) {
                         Spacer(Modifier.height(6.dp))
                         Row(Modifier.fillMaxWidth().height(46.dp).clip(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
                             .clickable { pickAccount = true }.testTag("add-account").padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (account == cash) Box(Modifier.size(26.dp).clip(zRound(8.dp)).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                            if (account == cash) Box(Modifier.size(26.dp).zFill(zRound(8.dp), ZColor.Accent), contentAlignment = Alignment.Center) {
                                 androidx.compose.material3.Icon(Icons.Rounded.Payments, null, tint = ZColor.AccentInk, modifier = Modifier.size(16.dp))
                             } else AcctLogo(account, 26)
                             Spacer(Modifier.width(8.dp))
@@ -575,7 +575,7 @@ internal fun AddTransactionDialog(s: AppState) {
                                 Row(Modifier.weight(1f).height(48.dp).clip(zRound(14.dp)).background(ZColor.Accent.copy(alpha = 0.08f))
                                     .border(1.dp, ZColor.Accent.copy(alpha = 0.35f), zRound(14.dp)).padding(horizontal = 10.dp).testTag("payer-card"),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(28.dp).clip(CircleShape).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(28.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
                                         Text(initialsOf(friend), color = ZColor.AccentInk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(Modifier.width(8.dp))
@@ -684,7 +684,7 @@ internal fun AddTransactionDialog(s: AppState) {
 @Composable
 private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (account == cash) Box(Modifier.size(38.dp).clip(zRound(11.dp)).background(ZColor.Accent), contentAlignment = Alignment.Center) {
+        if (account == cash) Box(Modifier.size(38.dp).zFill(zRound(11.dp), ZColor.Accent), contentAlignment = Alignment.Center) {
             androidx.compose.material3.Icon(Icons.Rounded.Payments, null, tint = ZColor.AccentInk, modifier = Modifier.size(22.dp))
         } else AcctLogo(account)
         Spacer(Modifier.width(12.dp))
