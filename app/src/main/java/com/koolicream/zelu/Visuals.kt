@@ -288,7 +288,7 @@ private val PAY_LOGOS: List<Pair<Regex, Int>> = listOf(
     "niyo" to R.drawable.pay_niyo, "omni ?card" to R.drawable.pay_omnicard,
     // Batch 2 to 4 shop and brand logos. Longer names come before the short ones they contain.
     "first ?club" to R.drawable.pay_firstclub, "domino" to R.drawable.pay_dominos, "mc ?donald" to R.drawable.pay_mcdonalds,
-    "kfc" to R.drawable.pay_kfc, "pvr" to R.drawable.pay_pvr, "tata ?aia" to R.drawable.pay_tataaia,
+    "kfc" to R.drawable.pay_kfc, "pvr" to R.drawable.pay_pvr, "tata ?aia" to R.drawable.pay_tataaia, "kisetsu|credit ?saison" to R.drawable.pay_creditsaison, "myntra" to R.drawable.pay_myntra, "rapido|roppen" to R.drawable.pay_rapido, "meesho|fashnear" to R.drawable.pay_meesho, "zerodha" to R.drawable.pay_zerodha, "upstox|rksv" to R.drawable.pay_upstox, "ola ?cabs|ola ?money|ani technologies|olacabs" to R.drawable.pay_ola,
     "hdfc ?ergo" to R.drawable.pay_hdfcergo, "hdfc ?life" to R.drawable.pay_hdfclife, "niva" to R.drawable.pay_niva,
     "aditya birla health" to R.drawable.pay_abhealth, "max ?fashion" to R.drawable.pay_max, "ajio" to R.drawable.pay_ajio,
     "centro" to R.drawable.pay_centro, "zudio" to R.drawable.pay_zudio, "bajaj ?electric" to R.drawable.pay_bajajelectricals,
