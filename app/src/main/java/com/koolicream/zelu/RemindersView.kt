@@ -424,6 +424,7 @@ import java.util.Calendar
 // One bill on one compact line: name with "Due 2 Oct · Monthly" under it, the amount, and the ✓ to mark it paid.
 @Composable internal fun ReminderCard(r: Reminder, overdue: Boolean, paid: Boolean = false, autopay: Boolean = false, onOpen: () -> Unit = {}, onTick: () -> Unit) {
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" })
+    Box(Modifier.fillMaxWidth()) {
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(zRound(14.dp))
             .background(ZColor.Card).border(1.dp, ZColor.Line, zRound(14.dp))
@@ -460,9 +461,11 @@ import java.util.Calendar
             Modifier.size(32.dp).clip(zRound(16.dp))
                 .background(if (paid) ZColor.Income.copy(alpha = 0.15f) else Color.Transparent)
                 .border(1.5.dp, if (paid) ZColor.Income else ZColor.Line, zRound(16.dp))
-                .checkRow(paid) { onTick() }.spoken("Bill paid"),
+                .checkRow(paid) { if (!paid) Stamps.at[r.id] = System.currentTimeMillis(); onTick() }.spoken("Bill paid"),
             contentAlignment = Alignment.Center,
         ) { Text("✓", color = if (paid) ZColor.Income else ZColor.Muted, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Unspoken) }
+    }
+    PaidStamp(paid, r.id, Modifier.align(Alignment.CenterEnd).padding(end = 120.dp, top = 8.dp))
     }
 }
 

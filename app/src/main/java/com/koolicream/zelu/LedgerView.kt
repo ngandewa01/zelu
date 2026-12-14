@@ -103,7 +103,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
     // Hold a payment to start picking several (see Picking); while picking, a tap ticks or unticks it.
     val picking = Picking.active
     val on = picking && Picking.has(t)
-    Row(Modifier.staggerIn().fillMaxWidth().clip(zRound(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
+    Row(Modifier.staggerIn().writeIn(t.id, t.ms).fillMaxWidth().clip(zRound(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
         .combinedClickable(onClick = { if (picking) Picking.toggle(t) else onClick(t) }, onLongClick = { Picking.toggle(t) })
         .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -326,7 +326,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
         }
         val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: heroSpent
-        Column(if (hero == null) Modifier.fillMaxWidth().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier) else Modifier.fillMaxWidth().clip(zRound(16.dp))
+        Column(if (hero == null) Modifier.pageTurn(f.month + f.period).fillMaxWidth().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier) else Modifier.fillMaxWidth().clip(zRound(16.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // The label gives way to the chip, which stays on one line.
@@ -349,7 +349,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(money(shownSpent), fontFamily = ZStyle.num, color = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                RollingText(money(shownSpent), color = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
             if (isMonth && s.spent > 0) {

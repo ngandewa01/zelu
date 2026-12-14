@@ -34,6 +34,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.foundation.border
 
 /** Zelu's motion: fast start, soft landing. Used for every UI move; linear is kept only for progress and loops. */
 val ZEaseOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -125,3 +129,74 @@ fun ZMenu(expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = 
     }
 }
 
+
+// ---------- Passbook signature motions ----------
+
+/** Text whose characters roll like an odometer when they change (Passbook); a plain Text in other themes.
+ *  Characters are matched from the right, so ₹1,240 → ₹1,180 rolls only the digits that changed. */
+@androidx.compose.runtime.Composable
+fun RollingText(text: String, color: androidx.compose.ui.graphics.Color, fontSize: androidx.compose.ui.unit.TextUnit,
+                fontWeight: androidx.compose.ui.text.font.FontWeight, fontFamily: androidx.compose.ui.text.font.FontFamily? = ZStyle.num) {
+    if (!ZStyle.passbook) { androidx.compose.material3.Text(text, color = color, fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily); return }
+    androidx.compose.foundation.layout.Row {
+        text.forEachIndexed { i, ch ->
+            androidx.compose.runtime.key(text.length - i) {
+                androidx.compose.animation.AnimatedContent(ch, transitionSpec = {
+                    val up = (targetState.digitToIntOrNull() ?: 0) <= (initialState.digitToIntOrNull() ?: 0)
+                    (androidx.compose.animation.slideInVertically(tween(420, easing = ZEaseOut)) { h -> if (up) h else -h } +
+                        androidx.compose.animation.fadeIn(tween(200))) togetherWith
+                        (androidx.compose.animation.slideOutVertically(tween(420, easing = ZEaseOut)) { h -> if (up) -h else h } +
+                            androidx.compose.animation.fadeOut(tween(200)))
+                }, label = "roll") { c ->
+                    androidx.compose.material3.Text(c.toString(), color = color, fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily)
+                }
+            }
+        }
+    }
+}
+
+/** Payments that arrive while Zelu is open are written into the list, left to right, once each (Passbook only). */
+object WriteIn {
+    val since: Long = System.currentTimeMillis()
+    val done = java.util.Collections.synchronizedSet(HashSet<String>())
+}
+
+fun Modifier.writeIn(id: String, ms: Long): Modifier = composed {
+    val fresh = remember(id) { ZStyle.passbook && ms > WriteIn.since && WriteIn.done.add(id) }
+    if (!fresh) return@composed this
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(650, easing = androidx.compose.animation.core.LinearEasing)) }
+    this.drawWithContent { clipRect(right = size.width * a.value) { this@drawWithContent.drawContent() } }
+}
+
+/** The month turns like a page when it changes (Passbook only): the old view folds away from the left edge. */
+fun Modifier.pageTurn(key: String): Modifier = composed {
+    if (!ZStyle.passbook) return@composed this
+    val prev = remember { androidx.compose.runtime.mutableStateOf(key) }
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(key) {
+        if (prev.value != key) { val fwd = key > prev.value; prev.value = key; a.snapTo(if (fwd) 1f else -1f); a.animateTo(0f, tween(340, easing = ZEaseOut)) }
+    }
+    graphicsLayer {
+        rotationY = a.value * 60f; alpha = 1f - kotlin.math.abs(a.value) * 0.7f
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (a.value >= 0) 0f else 1f, 0.5f)
+        cameraDistance = 12f * density
+    }
+}
+
+object Stamps { val at = java.util.concurrent.ConcurrentHashMap<String, Long>() }
+
+/** A PAID stamp that comes down onto a due the moment it is marked paid (Passbook only). Shown still on dues already paid. */
+@androidx.compose.runtime.Composable
+fun PaidStamp(paid: Boolean, id: String, modifier: Modifier = Modifier) {
+    if (!ZStyle.passbook || !paid) return
+    // Stamped just now (the card may have moved to the Paid list since): bring the stamp down; otherwise it is already there.
+    val start = remember { System.currentTimeMillis() - (Stamps.at[id] ?: 0L) > 2000L }
+    val a = remember { Animatable(if (start) 1f else 0f) }
+    LaunchedEffect(Unit) { if (a.value < 1f) a.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)) }
+    androidx.compose.material3.Text("PAID", color = ZColor.Warn, fontFamily = ZStyle.num, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp),
+        modifier = modifier.graphicsLayer {
+            val s = 2.2f - 1.2f * a.value; scaleX = s; scaleY = s; alpha = a.value.coerceIn(0f, 1f) * 0.9f; rotationZ = -12f
+        }.border(2.dp, ZColor.Warn, zRound(4.dp)).padding(horizontal = 8.dp, vertical = 1.dp))
+}
