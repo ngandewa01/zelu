@@ -103,7 +103,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
     // Hold a payment to start picking several (see Picking); while picking, a tap ticks or unticks it.
     val picking = Picking.active
     val on = picking && Picking.has(t)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
+    Row(Modifier.staggerIn().fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
         .combinedClickable(onClick = { if (picking) Picking.toggle(t) else onClick(t) }, onLongClick = { Picking.toggle(t) })
         .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -502,9 +502,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             if (sp.getBoolean("recent_nudged", false)) return@LaunchedEffect
             kotlinx.coroutines.delay(700)
             if (stripScroll.maxValue <= 0 || stripScroll.maxValue == Int.MAX_VALUE) return@LaunchedEffect
-            stripScroll.animateScrollTo(with(density) { 56.dp.roundToPx() }, androidx.compose.animation.core.tween(450))
+            stripScroll.animateScrollTo(with(density) { 56.dp.roundToPx() }, androidx.compose.animation.core.tween(300, easing = ZEaseOut))
             kotlinx.coroutines.delay(200)
-            stripScroll.animateScrollTo(0, androidx.compose.animation.core.tween(450))
+            stripScroll.animateScrollTo(0, androidx.compose.animation.core.tween(300, easing = ZEaseOut))
             sp.edit().putBoolean("recent_nudged", true).apply()
         }
         Box {

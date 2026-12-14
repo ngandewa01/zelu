@@ -118,14 +118,14 @@ import kotlinx.coroutines.launch
                 // other, which read as a mess; this hands over cleanly.
                 val handover = initialState == Stage.SPLASH || targetState == Stage.SPLASH
                 val leaving = if (handover) 220 else 190
-                val comesIn = if (handover) fadeIn(tween(420, delayMillis = leaving))
-                    else slideInHorizontally(tween(460, delayMillis = leaving, easing = FastOutSlowInEasing)) { it / 5 } +
-                        fadeIn(tween(360, delayMillis = leaving))
+                val comesIn = if (handover) fadeIn(tween(260, delayMillis = leaving))
+                    else slideInHorizontally(tween(320, delayMillis = leaving, easing = ZEaseOut)) { it / 5 } +
+                        fadeIn(tween(260, delayMillis = leaving))
                 val goesOut = if (handover) fadeOut(tween(leaving))
-                    else slideOutHorizontally(tween(leaving, easing = FastOutSlowInEasing)) { -it / 6 } + fadeOut(tween(leaving))
+                    else slideOutHorizontally(tween(leaving, easing = ZEaseOut)) { -it / 6 } + fadeOut(tween(leaving))
                 // Nothing is clipped while the box grows from one screen's size to the next.
                 ContentTransform(comesIn, goesOut,
-                    sizeTransform = SizeTransform(clip = false) { _, _ -> tween(460, delayMillis = leaving, easing = FastOutSlowInEasing) })
+                    sizeTransform = SizeTransform(clip = false) { _, _ -> tween(320, delayMillis = leaving, easing = ZEaseOut) })
             },
             label = "onboarding",
         ) { shownStage ->
@@ -200,7 +200,7 @@ import kotlinx.coroutines.launch
     var shown by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { repeat(lines.size) { delay(620); shown++ } }
     val closed by animateFloatAsState(if (shown >= lines.size) 1f else 0f,
-        tween(600, easing = FastOutSlowInEasing), label = "privacy-lock")
+        tween(600, easing = ZEaseOut), label = "privacy-lock")
     Column(Modifier.fillMaxWidth().spoken(stringResource(R.string.privacy_picture_description)),
         horizontalAlignment = Alignment.CenterHorizontally) {
         // Nothing goes up to the cloud; it fades back as the phone closes.
@@ -213,7 +213,7 @@ import kotlinx.coroutines.launch
             Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ZColor.Line))
             Spacer(Modifier.height(12.dp))
             lines.forEachIndexed { i, (sender, text, bank) ->
-                val a by animateFloatAsState(if (shown > i) 1f else 0f, tween(450, easing = FastOutSlowInEasing), label = "privacy-line$i")
+                val a by animateFloatAsState(if (shown > i) 1f else 0f, tween(450, easing = ZEaseOut), label = "privacy-line$i")
                 Column(Modifier.padding(bottom = 7.dp).graphicsLayer { alpha = a; translationY = (1f - a) * 12.dp.toPx() }
                     .fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(ZColor.Tile)
                     .border(1.dp, if (bank) ZColor.Accent else ZColor.Line, RoundedCornerShape(11.dp))
@@ -299,8 +299,8 @@ import kotlinx.coroutines.launch
             contentAlignment = Alignment.Center,
             transitionSpec = {
                 ContentTransform(
-                    slideInHorizontally(tween(560, easing = FastOutSlowInEasing)) { it },
-                    slideOutHorizontally(tween(560, easing = FastOutSlowInEasing)) { -it },
+                    slideInHorizontally(tween(320, easing = ZEaseOut)) { it },
+                    slideOutHorizontally(tween(320, easing = ZEaseOut)) { -it },
                     sizeTransform = SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() },
                 )
             },
@@ -403,7 +403,7 @@ private val WELCOME_SAMPLES = listOf(
 // A payment the icon found: its logo, who, how much. It grows into the list.
 @Composable private fun WelcomeCardRow(c: WelcomeCard) {
     val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
-    androidx.compose.animation.AnimatedVisibility(shown, enter = androidx.compose.animation.expandVertically(tween(450)) + androidx.compose.animation.fadeIn(tween(450))) {
+    androidx.compose.animation.AnimatedVisibility(shown, enter = androidx.compose.animation.expandVertically(tween(300, easing = ZEaseOut)) + androidx.compose.animation.fadeIn(tween(260))) {
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).height(44.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Card)
             .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
             if (c.brand != null) BrandTile(c.brand, 30.dp)
@@ -500,8 +500,8 @@ private val NUDGES = listOf(
 @Composable private fun NudgeRow(title: Int, sub: Int, visible: Boolean) {
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
-        enter = androidx.compose.animation.expandVertically(tween(430, easing = FastOutSlowInEasing)) +
-            androidx.compose.animation.slideInVertically(tween(430, easing = FastOutSlowInEasing)) { -it / 2 } + fadeIn(tween(380)),
+        enter = androidx.compose.animation.expandVertically(tween(300, easing = ZEaseOut)) +
+            androidx.compose.animation.slideInVertically(tween(300, easing = ZEaseOut)) { -it / 2 } + fadeIn(tween(260)),
     ) {
         Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
             .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp))

@@ -212,7 +212,7 @@ class MainActivity : FragmentActivity() {
             val appContext = androidx.compose.runtime.remember(demoOn) { if (demoOn) DemoContext(this) else this }
             MaterialTheme(colorScheme = scheme) {
                 if (locked) LockScreen { askUnlock() }
-                else androidx.compose.runtime.CompositionLocalProvider(LocalContext provides appContext) {
+                else androidx.compose.runtime.CompositionLocalProvider(LocalContext provides appContext, androidx.compose.foundation.LocalIndication provides PressScale) {
                     androidx.compose.runtime.key(demoOn) {
                         // While sample data is on, a strip on top of every screen says so, with a way straight out.
                         if (demoOn) androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
@@ -438,16 +438,17 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         var lastTab by remember { mutableStateOf(view) }
         // After the first read, Home is not simply there: it rises into view.
         val intro = remember { Animatable(if (homeIntro) 0f else 1f) }
-        LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(900)); homeIntro = false } }
+        LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(500, easing = ZEaseOut)); homeIntro = false } }
         // The payments marked on Home's Recent strip: nothing sorted them, a refund may belong to a purchase, or a message came twice.
         val attention = remember(rows, refundSuggestions, dupOk) { Analytics.attention(rows, refundSuggestions, Analytics.possibleDuplicates(rows, dupOk)) }
         LaunchedEffect(view) {                              // each tab opens at its top and fades in
             pageScroll.scrollTo(0)
+            Stagger.mark()
             // From the side of the tab you tapped: right for one further along, left for one before.
             val dir = (Tab.values().indexOf(view) - Tab.values().indexOf(lastTab)).let { if (it > 0) 1f else if (it < 0) -1f else 0f }
             lastTab = view
             pageAlpha.snapTo(0.6f); pageShift.snapTo(dir)
-            launch { pageShift.animateTo(0f, tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+            launch { pageShift.animateTo(0f, tween(240, easing = ZEaseOut)) }
             pageAlpha.animateTo(1f, tween(200))
         }
         Box(Modifier.fillMaxSize().background(ZColor.Paper)) {

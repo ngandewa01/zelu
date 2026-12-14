@@ -108,7 +108,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
         }
         maxOf(peak * 1.15, avg * 1.35, budget, 1.0)
     }
-    val max = androidx.compose.animation.core.animateFloatAsState(ceilTarget.toFloat(), tween(if (scroll.isScrollInProgress) 160 else 420, easing = FastOutSlowInEasing), label = "scale").value.toDouble()
+    val max = androidx.compose.animation.core.animateFloatAsState(ceilTarget.toFloat(), tween(if (scroll.isScrollInProgress) 160 else 420, easing = ZEaseOut), label = "scale").value.toDouble()
     // Zoomed in on part of the range: say so, since the same bar height then means a smaller amount.
     val zoomed = !fit && ceilTarget < fullMax * 1.1
     Column {
@@ -145,7 +145,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
                         fontWeight = if (cut || on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
                 // The amount eases to a new value (another month's data); the scale above eases on its own as you scroll.
-                val vShown by androidx.compose.animation.core.animateFloatAsState(v.toFloat(), tween(520, easing = FastOutSlowInEasing), label = "bar")
+                val vShown by androidx.compose.animation.core.animateFloatAsState(v.toFloat(), tween(320, easing = ZEaseOut), label = "bar")
                 val h: Dp = if (v > 0) (plot * (vShown / max).toFloat().coerceAtMost(1f)).coerceAtLeast(6.dp) else 5.dp
                 Box((if (fit) Modifier.fillMaxWidth(0.8f) else Modifier.width(30.dp)).height(h)
                     .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))

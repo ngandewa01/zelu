@@ -157,7 +157,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     // Pages opened over Home (a card, a payee, a category), newest last; Back closes the top one. Saved as their routes.
     private var pageRoutes by saved("pages", "")
     val page: Page? get() = pageRoutes.lines().lastOrNull { it.isNotEmpty() }?.let { Page.of(it) }
-    fun open(p: Page) { pageRoutes = (pageRoutes.lines().filter { it.isNotEmpty() } + p.route).joinToString("\n") }
+    fun open(p: Page) { Stagger.mark(); pageRoutes = (pageRoutes.lines().filter { it.isNotEmpty() } + p.route).joinToString("\n") }
     fun back(): Boolean {
         val open = pageRoutes.lines().filter { it.isNotEmpty() }
         if (open.isEmpty()) return false
