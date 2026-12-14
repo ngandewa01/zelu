@@ -1002,4 +1002,10 @@
     <string name="plan_tag_quarterly">Quarterly · from your plan</string>
     <string name="plan_tag_half">Half-yearly · from your plan</string>
     <string name="plan_tag_yearly">Yearly · from your plan</string>
+    <string name="plan_tag_monthly">Monthly · from your plan</string>
+    <string name="loan_tag">EMI · from your loans</string>
+    <string name="repeat_tag_monthly">Repeats monthly</string>
+    <string name="repeat_tag_quarterly">Repeats quarterly</string>
+    <string name="repeat_tag_half">Repeats half-yearly</string>
+    <string name="repeat_tag_yearly">Repeats yearly</string>
 </resources>

@@ -61,7 +61,9 @@ import java.util.Calendar
     var detail by remember { mutableStateOf<Reminder?>(null) }
     val ctxAdd = LocalContext.current
     // Quarterly, half-yearly and yearly items in your Fixed plan join the bills on their next due date.
-    val reminders = remember(smsReminders, rows) { smsReminders + planReminders(Storage.loadFixedPlan(ctxAdd), rows, Dates.today()) }
+    // Plus what leaves your account on a schedule with no bill SMS: Fixed plan items, loan EMIs, and other payments
+    // Zelu sees repeat every month or quarter. Each shows once, on its next date, and ticks itself when the debit comes.
+    val reminders = remember(smsReminders, rows) { scheduledDues(ctxAdd, smsReminders, rows, Dates.today()) }
     var mandates by remember { mutableStateOf<List<Mandate>>(emptyList()) }
     var mandateOpen by remember { mutableStateOf<Mandate?>(null) }
     LaunchedEffect(reminders) { mandates = withContext(Dispatchers.IO) { Storage.loadMandates(ctxAdd) } }
@@ -440,7 +442,12 @@ import java.util.Calendar
             // The account is left out when the name already says it ("HDFC" under HDFC, "ICICI CC 8003" under ICICI CC 8003).
             val acct = r.account.takeIf { a -> a.isNotBlank() && listOf(r.counterparty ?: "", name).none { n ->
                 n.isNotBlank() && (n.contains(a.trim(), ignoreCase = true) || a.contains(n.trim(), ignoreCase = true)) } }
-            if (r.source == "plan") Text(stringResource(when (r.raw.removePrefix("plan:")) { "3" -> R.string.plan_tag_quarterly; "6" -> R.string.plan_tag_half; else -> R.string.plan_tag_yearly }),
+            val tagRes = when (r.source) {
+                "plan" -> when (r.raw.removePrefix("plan:")) { "1" -> R.string.plan_tag_monthly; "3" -> R.string.plan_tag_quarterly; "6" -> R.string.plan_tag_half; else -> R.string.plan_tag_yearly }
+                "loan" -> R.string.loan_tag
+                "repeat" -> when (r.raw.removePrefix("repeat:")) { "1" -> R.string.repeat_tag_monthly; "3" -> R.string.repeat_tag_quarterly; "6" -> R.string.repeat_tag_half; else -> R.string.repeat_tag_yearly }
+                else -> null }
+            if (tagRes != null) Text(stringResource(tagRes),
                 color = ZColor.AmberInk, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 modifier = Modifier.padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(ZColor.AmberSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
@@ -516,11 +523,34 @@ internal fun missedDebit(md: Mandate, rows: List<Row>, today: String): Pair<Stri
 
 /** Fixed-plan items paid every 3, 6 or 12 months, as dues on their next date (this month's, if it falls now). A payment to
  *  the item's payee that month marks it paid. */
-internal fun planReminders(items: List<FixedItem>, rows: List<Row>, today: String): List<Reminder> = items.filter { it.every > 1 && it.months.isNotEmpty() }.mapNotNull { i ->
+internal fun planReminders(items: List<FixedItem>, rows: List<Row>, today: String, source: String = "plan"): List<Reminder> = items.filter { it.every <= 1 || it.months.isNotEmpty() }.mapNotNull { i ->
     var ym = today.take(7); var g = 0
     while (!FixedPlan.dueIn(i, ym) && g++ < 12) ym = Dates.shiftMonth(ym, 1)
     if (!FixedPlan.dueIn(i, ym)) return@mapNotNull null
     val d = ym + "-" + i.day.coerceIn(1, Dates.daysInMonth(ym)).toString().padStart(2, '0')
     val paid = FixedPlan.paidBy(i, ym, rows) != null
-    Reminder("plan-${i.id}-$ym", d, i.amount, null, i.name, "", false, "plan:${i.every}", "plan", paid)
+    Reminder("$source-${i.id.ifBlank { i.payee }}-$ym", d, i.amount, null, i.name, "", false, "$source:${i.every}", source, paid)
+}
+
+/** Bills from SMS, then whatever else goes out on a schedule: your Fixed plan, each loan's next EMI, and payees Zelu
+ *  sees paid every 1, 3, 6 or 12 months at a steady amount and date. One already listed for the same name within
+ *  5 days is not added again. */
+internal fun scheduledDues(ctx: android.content.Context, sms: List<Reminder>, rows: List<Row>, today: String): List<Reminder> {
+    val out = sms.toMutableList()
+    fun known(name: String, date: String): Boolean {
+        val b = name.lowercase(); val w = b.split(Regex("[^a-z0-9]+")).firstOrNull { it.length >= 3 } ?: b
+        return out.any { r -> val a = (r.counterparty ?: "").lowercase()
+            a.isNotBlank() && (a.contains(w) || b.contains(a.split(Regex("[^a-z0-9]+")).firstOrNull { it.length >= 3 } ?: a)) &&
+                kotlin.math.abs(Dates.daysBetween(r.dueDate, date)) <= 5 }
+    }
+    fun addAll(list: List<Reminder>) = list.forEach { if (!known(it.counterparty ?: "", it.dueDate)) out += it }
+    val plan = Storage.loadFixedPlan(ctx)
+    addAll(planReminders(plan, rows, today))
+    // Loan EMIs a month after the last one (impliedDues also covers autopays, which the SMS bills already hold).
+    addAll(impliedDues(ctx, emptyList(), emptyList(), rows, today).map { it.copy(source = "loan", recurring = false) }
+        .map { r -> r.copy(done = rows.any { it.direction == Dir.DEBIT && it.date.take(7) == r.dueDate.take(7) && it.date >= Dates.shiftDays(r.dueDate, -5) &&
+            (it.counterparty ?: "") == r.counterparty }) })
+    val spotted = FixedPlan.suggestions(rows, plan, Storage.notFixed(ctx), today.take(7)).map { it.item }
+    addAll(planReminders(spotted, rows, today, "repeat"))
+    return out
 }
