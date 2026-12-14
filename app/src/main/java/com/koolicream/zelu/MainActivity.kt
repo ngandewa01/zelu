@@ -210,7 +210,7 @@ class MainActivity : FragmentActivity() {
             // Sample data runs the whole app on its own storage; switching it rebuilds the app from scratch.
             val demoOn = Demo.on
             val appContext = androidx.compose.runtime.remember(demoOn) { if (demoOn) DemoContext(this) else this }
-            MaterialTheme(colorScheme = scheme) {
+            MaterialTheme(colorScheme = scheme, typography = zTypography()) {
                 if (locked) LockScreen { askUnlock() }
                 else androidx.compose.runtime.CompositionLocalProvider(LocalContext provides appContext, androidx.compose.foundation.LocalIndication provides PressScale) {
                     androidx.compose.runtime.key(demoOn) {
@@ -481,7 +481,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     else accountBook.orEmpty().filter { !it.declined && it.key !in registry && it.count > 0 && (it.count >= 2 || it.balance != null || it.limit != null || it.type == "loan") }
                 }
                 pendingAccts.firstOrNull()?.let { c ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card).border(1.dp, ZColor.Accent, RoundedCornerShape(16.dp))
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(zRound(16.dp)).background(ZColor.Card).border(1.dp, ZColor.Accent, zRound(16.dp))
                         .clickable { stage = Stage.ACCOUNTS }.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (pendingAccts.size == 1) "New account found" else "${pendingAccts.size} new accounts found", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -491,7 +491,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                 }
                 if (!smsOk) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card).border(1.dp, ZColor.Warn, RoundedCornerShape(16.dp))
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(zRound(16.dp)).background(ZColor.Card).border(1.dp, ZColor.Warn, zRound(16.dp))
                         .clickable {
                             try {
                                 context.startScreen(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -520,7 +520,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     verticalAlignment = Alignment.CenterVertically) {
                     if (period == "month") NavButton("‹", "Previous month") { month = Dates.shiftMonth(month, -1); daySel = 0 }
                     Row(
-                        Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
+                        Modifier.weight(1f).clip(zRound(22.dp))
                             .clickable { rangeOpen = true }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -542,7 +542,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     if (period == "month") NavButton("›", "Next month") { month = Dates.shiftMonth(month, 1); daySel = 0 }
                 }
                 if (rangeOpen) Dialog(onDismissRequest = { rangeOpen = false }) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
                         Text(stringResource(R.string.date_range), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                         RANGE_OPTS.forEach { (k, label) ->
@@ -562,14 +562,14 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 DateChip(customTo) { pickDate(screen, customTo) { customTo = it } }
                             }
                             Box(
-                                Modifier.align(Alignment.End).padding(end = 20.dp, top = 4.dp).clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
+                                Modifier.align(Alignment.End).padding(end = 20.dp, top = 4.dp).clip(zRound(20.dp)).background(ZColor.Ink)
                                     .clickable { rangeOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp),
                             ) { Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }
                 if (controlsOpen) Dialog(onDismissRequest = { controlsOpen = false }) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)
+                    Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)
                         .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
                         Text(stringResource(R.string.filters), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
@@ -609,12 +609,12 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         Spacer(Modifier.height(16.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.clear_all), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable {
+                                modifier = Modifier.clip(zRound(12.dp)).clickable {
                                     query = ""; account = "All"; type = "all"; cat = "All"; daySel = 0
                                 }.padding(horizontal = 14.dp, vertical = 10.dp))
                             Spacer(Modifier.width(8.dp))
                             Box(
-                                Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
+                                Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
                                     .clickable { controlsOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp),
                             ) { Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
                         }
@@ -624,7 +624,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
 
                 Spacer(Modifier.height(8.dp))
                 if (notifBlocked) Row(
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.OrangeSoft)
+                    Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(zRound(16.dp)).background(ZColor.OrangeSoft)
                         .clickable { fixNotif() }.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -647,8 +647,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     val trip = remember(rows, Events.byId, tripNo) { TripGuess.find(rows, Dates.today(), tripNo) { Events.of(it) != null } }
                     trip?.let { t ->
                         val span = if (t.from == t.to) prettyDate(t.from) else prettyDate(t.from) + " – " + prettyDate(t.to)
-                        Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
-                            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(16.dp)).background(ZColor.Card)
+                            .border(1.dp, ZColor.Line, zRound(16.dp)).padding(14.dp)) {
                             Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Flight, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
                             }
@@ -658,12 +658,12 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 MutedText(stringResource(R.string.trip_guess_sub, t.rows.size, money(t.rows.sumOf { it.amount })), 12)
                                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(R.string.trip_guess_make), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Accent).clickable {
+                                        modifier = Modifier.clip(zRound(16.dp)).background(ZColor.Accent).clickable {
                                             newEventPreset = (context.getString(R.string.trip_guess_name, MONTH_ABBR[t.from.substring(5, 7).toInt() - 1])) to t.rows
                                             newEventOpen = true
                                         }.padding(horizontal = 14.dp, vertical = 8.dp))
                                     Text(stringResource(R.string.no_label), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                                        modifier = Modifier.clip(zRound(10.dp)).clickable {
                                             tripNo = tripNo + t.key; hints.edit().putStringSet("trip_no", tripNo).apply()
                                         }.padding(horizontal = 12.dp, vertical = 8.dp))
                                 }
@@ -691,20 +691,20 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             }.firstOrNull()
                     }
                     ask?.let { (r, p) ->
-                        Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
-                            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).padding(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(16.dp)).background(ZColor.Card)
+                            .border(1.dp, ZColor.Line, zRound(16.dp)).padding(14.dp)) {
                             Text(stringResource(R.string.payback_title, niceName(p.name)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             MutedText(stringResource(R.string.payback_sub, money(r.amount), niceName(r.counterparty ?: p.name), prettyDate(r.date), money(p.borrowedLeft)), 12)
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.payback_yes), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Accent).clickable {
+                                    modifier = Modifier.clip(zRound(16.dp)).background(ZColor.Accent).clickable {
                                         val key = "b:" + p.name.lowercase().trim()
                                         setRepayment(key, (repaid[key] ?: 0.0) + r.amount)
                                         decide(r.id, Kind.TRANSFER, "Repayment", r.counterparty, false)
                                         payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
                                     }.padding(horizontal = 14.dp, vertical = 8.dp))
                                 Text(stringResource(R.string.payback_no), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                                    modifier = Modifier.clip(zRound(10.dp)).clickable {
                                         payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
                                     }.padding(horizontal = 12.dp, vertical = 8.dp))
                             }
@@ -713,13 +713,13 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 // The first read stopped before the oldest messages: say from when, and offer the rest.
                 if (pageView == Tab.LEDGER && olderSkippedFrom > 0L && !loading) Row(Modifier.fillMaxWidth().padding(top = 10.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
+                    .clip(zRound(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(12.dp))
                     .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.payments_from, prettyDate(Dates.fmtMs(olderSkippedFrom))), color = ZColor.InkSoft, fontSize = 13.sp,
                         modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.read_older) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { rescan(notify = true, depth = 100_000) }.padding(10.dp))
-                    Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                        modifier = Modifier.clip(zRound(10.dp)).clickable { rescan(notify = true, depth = 100_000) }.padding(10.dp))
+                    Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.clip(zRound(10.dp))
                         .clickable { dismissOlder() }.padding(10.dp))
                 }
                 when (pageView) {
@@ -857,11 +857,11 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             undo?.let { u ->
                 LaunchedEffect(u) { delay(6000); if (undo === u) undo = null }
                 Row(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 88.dp).fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp)).background(ZColor.Ink).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .clip(zRound(14.dp)).background(ZColor.Ink).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(u.first, color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { undoLast() }.padding(horizontal = 14.dp, vertical = 12.dp))
+                        modifier = Modifier.clip(zRound(10.dp)).clickable { undoLast() }.padding(horizontal = 14.dp, vertical = 12.dp))
                 }
             }
             // A page opened over Home; Back closes it.
@@ -962,7 +962,7 @@ private fun SampleDataStrip(onTurnOff: () -> Unit) {
         Text(stringResource(R.string.sample_strip), color = Color(if (dark) 0xFFFFDA9A else 0xFF6B4400), fontSize = 12.5.sp,
             fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.turn_off_sample), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Card).clickable { onTurnOff() }
+            modifier = Modifier.clip(zRound(12.dp)).background(ZColor.Card).clickable { onTurnOff() }
                 .padding(horizontal = 10.dp, vertical = 5.dp))
     }
 }

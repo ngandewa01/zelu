@@ -78,10 +78,10 @@ import com.google.android.play.core.install.model.UpdateAvailability
     if (stage == 0 && hiddenFor == i.availableVersionCode()) return
     val ready = stage == 2
     val tone = if (ready) ZColor.Income else ZColor.Accent
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
-        .border(1.5.dp, tone, RoundedCornerShape(18.dp)).testTag("update-banner").padding(horizontal = 14.dp, vertical = 12.dp),
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(zRound(18.dp)).background(ZColor.Card)
+        .border(1.5.dp, tone, zRound(18.dp)).testTag("update-banner").padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(tone.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp).clip(zRound(12.dp)).background(tone.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
             Text(when (stage) { 1 -> "⬇"; 2 -> "✓"; else -> "⬆" }, color = tone, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
@@ -94,7 +94,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
         if (stage != 1) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(if (ready) R.string.update_restart else R.string.update_button), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(tone).clickable {
+                modifier = Modifier.clip(zRound(12.dp)).background(tone).clickable {
                     if (ready) manager.completeUpdate()
                     else runCatching {
                         manager.startUpdateFlowForResult(i, launcher, AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build())
@@ -102,7 +102,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
                     }
                 }.testTag("update-action").padding(horizontal = 14.dp, vertical = 8.dp))
         }
-        if (stage == 0) Text("✕", color = ZColor.Muted, fontSize = 16.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+        if (stage == 0) Text("✕", color = ZColor.Muted, fontSize = 16.sp, modifier = Modifier.clip(zRound(10.dp)).clickable {
             hiddenFor = i.availableVersionCode(); prefs.edit().putInt("update_hidden", hiddenFor).apply()
         }.padding(8.dp))
     }

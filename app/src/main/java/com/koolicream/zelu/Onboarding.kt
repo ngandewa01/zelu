@@ -92,13 +92,13 @@ import kotlinx.coroutines.launch
     val step = when (stage) { Stage.PRIVACY -> 0; Stage.NAME -> 1; Stage.MONTH -> 2; Stage.PERM -> 3; Stage.NOTIF -> 4; Stage.BACKUP -> 5; else -> -1 }
     Box(Modifier.fillMaxSize().background(ZColor.Paper).padding(28.dp)) {
         if (step >= 0) Row(Modifier.align(Alignment.TopCenter).padding(top = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable(enabled = step > 0) { onBack() }
+            Box(Modifier.size(36.dp).clip(zRound(18.dp)).clickable(enabled = step > 0) { onBack() }
                 .then(if (step > 0) Modifier.buttonLabel("Back") else Unspoken), contentAlignment = Alignment.Center) {
                 if (step > 0) Text("‹", color = ZColor.Ink, fontSize = 24.sp, modifier = Unspoken)
             }
             Spacer(Modifier.width(10.dp))
             (0..5).forEach { i ->
-                Box(Modifier.weight(1f).padding(horizontal = 3.dp).height(4.dp).clip(RoundedCornerShape(2.dp))
+                Box(Modifier.weight(1f).padding(horizontal = 3.dp).height(4.dp).clip(zRound(2.dp))
                     .background(if (i <= step) ZColor.Ink else ZColor.Line))
             }
             Spacer(Modifier.width(46.dp))
@@ -140,7 +140,7 @@ import kotlinx.coroutines.launch
                     Cta(stringResource(R.string.continue_label), onNext)
                     // A new install of Zelu: bring back what was set up before (categories, accounts, budgets...).
                     Text(stringResource(R.string.restore_from_backup), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onRestore() }.padding(horizontal = 18.dp, vertical = 8.dp))
+                        modifier = Modifier.clip(zRound(10.dp)).clickable { onRestore() }.padding(horizontal = 18.dp, vertical = 8.dp))
                 }
                 Stage.PERM -> {
                     // The ask shows the thing it is asking to do: messages fall into the icon and come out as payments.
@@ -148,11 +148,11 @@ import kotlinx.coroutines.launch
                     Text(stringResource(R.string.welcome_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center)
                     // The written disclosure Google asks for: what is read, where it stays, what is ignored.
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
-                        .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Card)
+                        .border(1.dp, ZColor.Line, zRound(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                         listOf(R.string.sms_why_1, R.string.sms_why_2, R.string.sms_why_3).forEach { id ->
                             Row(Modifier.padding(vertical = 4.dp)) {
-                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Line), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(20.dp).clip(zRound(10.dp)).background(ZColor.Line), contentAlignment = Alignment.Center) {
                                     Text("✓", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.width(10.dp))
@@ -164,7 +164,7 @@ import kotlinx.coroutines.launch
                         if (smsGiven) onNext() else onAllow(true, false)
                     }
                     if (!smsGiven) Text(stringResource(R.string.try_sample_data), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onDemo() }.padding(horizontal = 18.dp, vertical = 8.dp))
+                        modifier = Modifier.clip(zRound(10.dp)).clickable { onDemo() }.padding(horizontal = 18.dp, vertical = 8.dp))
                     if (denied) Text(stringResource(R.string.sms_is_needed_to_read),
                         color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
@@ -181,7 +181,7 @@ import kotlinx.coroutines.launch
                         if (notifGiven) onNext() else onAllow(false, true)
                     }
                     Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
+                        modifier = Modifier.clip(zRound(10.dp)).clickable { onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
                 }
                 else -> SplashBrand()
             }
@@ -207,16 +207,16 @@ import kotlinx.coroutines.launch
         Icon(Icons.Rounded.CloudOff, null, tint = ZColor.Muted,
             modifier = Modifier.size(40.dp).graphicsLayer { alpha = 1f - 0.55f * closed })
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.width(200.dp).clip(RoundedCornerShape(28.dp)).background(ZColor.Card)
-            .border(2.dp, ZColor.Ink, RoundedCornerShape(28.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
+        Column(Modifier.width(200.dp).clip(zRound(28.dp)).background(ZColor.Card)
+            .border(2.dp, ZColor.Ink, zRound(28.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ZColor.Line))
+            Box(Modifier.width(44.dp).height(4.dp).clip(zRound(2.dp)).background(ZColor.Line))
             Spacer(Modifier.height(12.dp))
             lines.forEachIndexed { i, (sender, text, bank) ->
                 val a by animateFloatAsState(if (shown > i) 1f else 0f, tween(450, easing = ZEaseOut), label = "privacy-line$i")
                 Column(Modifier.padding(bottom = 7.dp).graphicsLayer { alpha = a; translationY = (1f - a) * 12.dp.toPx() }
-                    .fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(ZColor.Tile)
-                    .border(1.dp, if (bank) ZColor.Accent else ZColor.Line, RoundedCornerShape(11.dp))
+                    .fillMaxWidth().clip(zRound(11.dp)).background(ZColor.Tile)
+                    .border(1.dp, if (bank) ZColor.Accent else ZColor.Line, zRound(11.dp))
                     .padding(horizontal = 9.dp, vertical = 7.dp).then(Unspoken)) {
                     Text(sender, color = ZColor.Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                     Text(stringResource(text), color = ZColor.Ink, fontSize = 11.sp, maxLines = 1,
@@ -287,8 +287,8 @@ import kotlinx.coroutines.launch
     )
     var at by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(3400); at = (at + 1) % tips.size } }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card)
-        .border(1.dp, ZColor.Line, RoundedCornerShape(20.dp)).padding(vertical = 28.dp, horizontal = 20.dp),
+    Column(modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card)
+        .border(1.dp, ZColor.Line, zRound(20.dp)).padding(vertical = 28.dp, horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Spacer(Modifier.weight(1f))
         // A filmstrip: one slide moves out to the left exactly as the next moves in from the right, both whole, both the
@@ -391,8 +391,8 @@ private val WELCOME_SAMPLES = listOf(
     val sc = if (m.bank && t > 0.66f) lerp(1f, 0.3f, (t - 0.66f) / 0.34f) else 1f
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.width(210.dp).graphicsLayer { translationY = y.dp.toPx(); alpha = a; scaleX = sc; scaleY = sc }
-            .clip(RoundedCornerShape(13.dp)).background(ZColor.Card)
-            .border(1.dp, if (m.bank) ZColor.Accent else ZColor.Line, RoundedCornerShape(13.dp)).padding(horizontal = 12.dp, vertical = 7.dp)
+            .clip(zRound(13.dp)).background(ZColor.Card)
+            .border(1.dp, if (m.bank) ZColor.Accent else ZColor.Line, zRound(13.dp)).padding(horizontal = 12.dp, vertical = 7.dp)
             .then(Unspoken)) {
             Text(m.sender, color = ZColor.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
             Text(stringResource(m.text), color = ZColor.Ink, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -404,8 +404,8 @@ private val WELCOME_SAMPLES = listOf(
 @Composable private fun WelcomeCardRow(c: WelcomeCard) {
     val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
     androidx.compose.animation.AnimatedVisibility(shown, enter = androidx.compose.animation.expandVertically(tween(300, easing = ZEaseOut)) + androidx.compose.animation.fadeIn(tween(260))) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).height(44.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Card)
-            .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).height(44.dp).clip(zRound(14.dp)).background(ZColor.Card)
+            .border(1.dp, ZColor.Line, zRound(14.dp)).padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
             if (c.brand != null) BrandTile(c.brand, 30.dp)
             else Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Income), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Payments, null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -431,30 +431,30 @@ private fun Modifier.fadeEdge(top: Boolean): Modifier = this
 @Composable private fun TipArt(which: Int) {
     Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
         when (which) {
-            0 -> Column(Modifier.fillMaxWidth(0.82f).clip(RoundedCornerShape(16.dp)).background(ZColor.Tile).padding(14.dp).then(Unspoken)) {
+            0 -> Column(Modifier.fillMaxWidth(0.82f).clip(zRound(16.dp)).background(ZColor.Tile).padding(14.dp).then(Unspoken)) {
                 Text(stringResource(R.string.setup_art_safe), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(money(1240.0), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(money(1240.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.a_day), color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Line)) {
+                Row(Modifier.fillMaxWidth().height(8.dp).clip(zRound(4.dp)).background(ZColor.Line)) {
                     Box(Modifier.weight(0.44f).fillMaxHeight().background(ZColor.Accent))
                     Box(Modifier.weight(0.16f).fillMaxHeight().background(Color(0xFFEAB308)))
                     Box(Modifier.weight(0.40f).fillMaxHeight())
                 }
             }
             1 -> Column(Modifier.fillMaxWidth(0.82f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(12.dp).then(Unspoken),
+                Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).padding(12.dp).then(Unspoken),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(28.dp).clip(CircleShape).background(ZColor.Card), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Notifications, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.nudge_bill), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text(money(649.0), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(money(649.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                Box(Modifier.fillMaxWidth(0.84f).height(34.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile.copy(alpha = 0.45f))
+                Box(Modifier.fillMaxWidth(0.84f).height(34.dp).clip(zRound(14.dp)).background(ZColor.Tile.copy(alpha = 0.45f))
                     .align(Alignment.CenterHorizontally))
             }
             else -> Column(Modifier.fillMaxWidth(0.82f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -464,7 +464,7 @@ private fun Modifier.fadeEdge(top: Boolean): Modifier = this
                 ).forEach { (name, colour, share) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(name), color = ZColor.InkSoft, fontSize = 12.sp, modifier = Modifier.width(66.dp))
-                        Row(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Line)) {
+                        Row(Modifier.weight(1f).height(8.dp).clip(zRound(4.dp)).background(ZColor.Line)) {
                             // The biggest category fills the whole bar, so the rest of it is only drawn when there is some.
                             val filled = (share / 0.34f).coerceIn(0.01f, 1f)
                             Box(Modifier.weight(filled).fillMaxHeight().background(Color(colour)))
@@ -503,10 +503,10 @@ private val NUDGES = listOf(
         enter = androidx.compose.animation.expandVertically(tween(300, easing = ZEaseOut)) +
             androidx.compose.animation.slideInVertically(tween(300, easing = ZEaseOut)) { -it / 2 } + fadeIn(tween(260)),
     ) {
-        Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
-            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp))
+        Row(Modifier.fillMaxWidth().height(58.dp).clip(zRound(16.dp)).background(ZColor.Card)
+            .border(1.dp, ZColor.Line, zRound(16.dp))
             .padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { LogoMark(32f) }
+            Box(Modifier.size(32.dp).clip(zRound(9.dp)), contentAlignment = Alignment.Center) { LogoMark(32f) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(title), color = ZColor.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -560,7 +560,7 @@ private val NUDGES = listOf(
         onNext()
     }
     Text(stringResource(R.string.skip_label), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { Profile.markAsked(context); onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
+        modifier = Modifier.clip(zRound(10.dp)).clickable { Profile.markAsked(context); onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
 }
 
 // The last question: a password for the weekly backup. A backup is what lets a new phone, or a new install, get everything
@@ -598,7 +598,7 @@ private val NUDGES = listOf(
         val lit = if (pw.isEmpty()) 0 else if (score >= 3) 3 else if (score == 2) 2 else 1
         val tone = when { score >= 3 -> ZColor.Income; score == 2 -> ZColor.Accent; else -> ZColor.Warn }
         repeat(3) { i ->
-            Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(if (i < lit) tone else ZColor.Line))
+            Box(Modifier.weight(1f).height(5.dp).clip(zRound(3.dp)).background(if (i < lit) tone else ZColor.Line))
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -627,5 +627,5 @@ private val NUDGES = listOf(
         }
     }
     Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onSkip() }.padding(horizontal = 18.dp, vertical = 8.dp))
+        modifier = Modifier.clip(zRound(10.dp)).clickable { onSkip() }.padding(horizontal = 18.dp, vertical = 8.dp))
 }

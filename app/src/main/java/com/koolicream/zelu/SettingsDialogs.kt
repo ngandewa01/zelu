@@ -58,7 +58,7 @@ import kotlinx.coroutines.withContext
 internal fun EraseDialog(s: AppState) {
     with(s) {
         if (eraseOpen) Dialog(onDismissRequest = { eraseOpen = false }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
                 Text(stringResource(R.string.erase_everything), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 MutedText(stringResource(R.string.deletes_all_zelu_data_on), 13)
@@ -66,7 +66,7 @@ internal fun EraseDialog(s: AppState) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { eraseOpen = false }.padding(12.dp))
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Warn).clickable {
+                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Warn).clickable {
                         eraseOpen = false
                         scope.launch {
                             withContext(Dispatchers.IO) { Storage.eraseAll(context); ZeluWidget.refresh(context) }
@@ -112,13 +112,13 @@ internal fun HelpDialog(s: AppState) {
             val q = hq.trim().lowercase()
             val fx = fixes.filter { q.isEmpty() || (it.title + " " + it.steps.joinToString(" ")).lowercase().contains(q) }
             val tp = topics.filter { q.isEmpty() || (it.first + " " + it.second).lowercase().contains(q) }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 640.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 640.dp)) {
                 Text(stringResource(R.string.help), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = hq, onValueChange = { hq = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_help)) }, modifier = Modifier.fillMaxWidth())
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Paper).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Paper).padding(14.dp)) {
                         val f = fixes.firstOrNull { "fix:" + it.key == hsel }
                         val t = topics.firstOrNull { "topic:" + it.first == hsel }
                         if (f != null) {
@@ -145,10 +145,10 @@ internal fun HelpDialog(s: AppState) {
                             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 pair.forEach { f ->
                                     val on = hsel == "fix:" + f.key
-                                    Column(Modifier.weight(1f).heightIn(min = 92.dp).clip(RoundedCornerShape(16.dp)).background(if (on) ZColor.Paper else ZColor.Card)
-                                        .border(1.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(16.dp))
+                                    Column(Modifier.weight(1f).heightIn(min = 92.dp).clip(zRound(16.dp)).background(if (on) ZColor.Paper else ZColor.Card)
+                                        .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(16.dp))
                                         .clickable { hsel = "fix:" + f.key }.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                                        Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Paper), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(32.dp).clip(zRound(10.dp)).background(ZColor.Paper), contentAlignment = Alignment.Center) {
                                             androidx.compose.material3.Icon(f.icon, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
                                         }
                                         Spacer(Modifier.height(10.dp))
@@ -173,7 +173,7 @@ internal fun HelpDialog(s: AppState) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.still_stuck_report_a_problem), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { helpOpen = false; reportOpen = true }.padding(vertical = 8.dp))
-                    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { helpOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
+                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { helpOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
                         Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -188,7 +188,7 @@ internal fun ReportAddressDialog(s: AppState) {
         if (emailOpen) {
             var addr by remember { mutableStateOf(Storage.reportEmail(context)) }
             Dialog(onDismissRequest = { emailOpen = false }) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
                     Text(stringResource(R.string.report_address), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.problem_reports_are_emailed_here), 12)
@@ -199,7 +199,7 @@ internal fun ReportAddressDialog(s: AppState) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { emailOpen = false }.padding(12.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
                             if (addr.contains("@") && addr.contains(".")) { Storage.setReportEmail(context, addr); emailOpen = false }
                             else Toast.makeText(context, context.getString(R.string.enter_a_valid_email_address), Toast.LENGTH_SHORT).show()
                         }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
@@ -214,7 +214,7 @@ internal fun ReportAddressDialog(s: AppState) {
 internal fun PrivacyDialog(s: AppState) {
     with(s) {
         if (privacyOpen) Dialog(onDismissRequest = { privacyOpen = false }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
                 Text(stringResource(R.string.privacy_policy), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.last_updated) + PrivacyText.UPDATED, 12)
@@ -224,7 +224,7 @@ internal fun PrivacyDialog(s: AppState) {
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrivacyText.facts.forEach { (t, d) ->
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.IncomeSoft).padding(10.dp)) {
+                            Column(Modifier.weight(1f).clip(zRound(14.dp)).background(ZColor.IncomeSoft).padding(10.dp)) {
                                 Text("✓", color = ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
                                 Text(t, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 Text(d, color = ZColor.InkSoft, fontSize = 11.sp)
@@ -233,7 +233,7 @@ internal fun PrivacyDialog(s: AppState) {
                     }
                     PrivacyText.sections.forEach { sec ->
                         Spacer(Modifier.height(12.dp))
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Paper).padding(14.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Paper).padding(14.dp)) {
                             Text(sec.title, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             sec.points.forEach { pt ->
                                 Row(Modifier.padding(top = 6.dp)) {
@@ -246,7 +246,7 @@ internal fun PrivacyDialog(s: AppState) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Box(Modifier.align(Alignment.End).clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
+                Box(Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
                     .clickable { privacyOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
                     Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
                 }
@@ -262,16 +262,16 @@ internal fun CrashDialog(s: AppState) {
         if (crashAsk) {
             fun seen() { crashAsk = false; scope.launch(Dispatchers.IO) { CrashLog.markSeen(context) } }
             Dialog(onDismissRequest = { seen() }) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
                     Text(stringResource(R.string.zelu_closed_unexpectedly), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     MutedText(stringResource(R.string.sorry_sending_the_error_details), 13)
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.align(Alignment.End)) {
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).clickable { seen() }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Box(Modifier.clip(zRound(20.dp)).clickable { seen() }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                             Text(stringResource(R.string.not_now), color = ZColor.Muted, fontWeight = FontWeight.SemiBold)
                         }
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
+                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
                             .clickable { seen(); reportOpen = true }.padding(horizontal = 18.dp, vertical = 10.dp)) {
                             Text(stringResource(R.string.send_report), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
                         }
@@ -293,7 +293,7 @@ internal fun ReportDialog(s: AppState) {
             var withCrash by remember { mutableStateOf(crash != null) }
             val to = remember { Storage.reportEmail(context) }
             Dialog(onDismissRequest = { reportOpen = false }) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)
+                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)
                     .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.report_a_problem), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
@@ -303,9 +303,9 @@ internal fun ReportDialog(s: AppState) {
                         minLines = 3, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(10.dp))
                     @Composable fun tick(on: Boolean, title: String, sub: String, flip: () -> Unit) {
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).checkRow(on) { flip() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (on) ZColor.Accent else ZColor.Paper)
-                                .border(1.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                        Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).checkRow(on) { flip() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(22.dp).clip(zRound(6.dp)).background(if (on) ZColor.Accent else ZColor.Paper)
+                                .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
                                 if (on) Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
                             }
                             Spacer(Modifier.width(10.dp))
@@ -322,7 +322,7 @@ internal fun ReportDialog(s: AppState) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { reportOpen = false }.padding(12.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
                             scope.launch {
                                 val sb = StringBuilder(what.trim()).append("\n\n")
                                 if (withInfo) {
@@ -359,7 +359,7 @@ internal fun BackupPasswordDialog(s: AppState) {
             var pw by remember { mutableStateOf("") }
             var pw2 by remember { mutableStateOf("") }
             Dialog(onDismissRequest = { backupPwOpen = false }) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
                     Text(if (Backup.hasPassword(context)) "Change backup password" else "Set a backup password", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     MutedText(stringResource(R.string.locks_your_backups_if_you), 12)
@@ -375,7 +375,7 @@ internal fun BackupPasswordDialog(s: AppState) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { backupPwOpen = false }.padding(12.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
                             when {
                                 pw.length < BackupCrypto.MIN_PASSWORD -> Toast.makeText(context, context.getString(R.string.use_at_least_characters, BackupCrypto.MIN_PASSWORD), Toast.LENGTH_SHORT).show()
                                 pw != pw2 -> Toast.makeText(context, context.getString(R.string.the_two_passwords_don_t), Toast.LENGTH_SHORT).show()
@@ -402,7 +402,7 @@ internal fun RestoreDialog(s: AppState) {
             var pw by remember(uri) { mutableStateOf("") }
             var wrong by remember(uri) { mutableStateOf(false) }
             Dialog(onDismissRequest = { restoreUri = null }) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
                     Text(stringResource(R.string.restore_this_backup), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     MutedText(stringResource(R.string.replaces_everything_on_this_phone), 13)
@@ -418,7 +418,7 @@ internal fun RestoreDialog(s: AppState) {
                         Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable { restoreUri = null }.padding(12.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
                             scope.launch {
                                 val r = withContext(Dispatchers.IO) {
                                     try {
@@ -457,7 +457,7 @@ internal fun RestoreDialog(s: AppState) {
 internal fun ThemeDialog(s: AppState) {
     with(s) {
         if (themeOpen) Dialog(onDismissRequest = { themeOpen = false }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)
                 .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.theme), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
@@ -471,14 +471,18 @@ internal fun ThemeDialog(s: AppState) {
                         }.padding(horizontal = 20.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(10.dp))) {
+                        Row(Modifier.clip(zRound(10.dp)).border(1.dp, ZColor.Line, zRound(10.dp))) {
                             listOf(set.paper, set.card, set.ink, set.accent).forEach { c ->
                                 Box(Modifier.size(width = 24.dp, height = 32.dp).background(Color(c)))
                             }
                         }
                         Spacer(Modifier.width(14.dp))
-                        Text(p.name, color = ZColor.Ink, fontSize = 15.sp,
-                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, color = ZColor.Ink, fontSize = 15.sp,
+                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+                            // A whole new look, not only colours.
+                            if (p.style == "passbook") Text("New look · ledger type, square corners", color = ZColor.Muted, fontSize = 12.sp)
+                        }
                         if (sel) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Unspoken)
                     }
                 }

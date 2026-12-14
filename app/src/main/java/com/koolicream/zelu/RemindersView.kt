@@ -135,7 +135,7 @@ import java.util.Calendar
                 val due = pending.filter { it.dueDate == d }
                 val letter = "SMTWTFS"[Dates.parse(d).get(java.util.Calendar.DAY_OF_WEEK) - 1].toString()
                 val dayN = d.substring(8, 10).toInt()
-                val shape = RoundedCornerShape(10.dp)
+                val shape = zRound(10.dp)
                 Column(Modifier.width(50.dp).clip(shape)
                     .background(if (due.isNotEmpty()) ZColor.Accent.copy(alpha = 0.16f) else ZColor.Paper)
                     .then(if (due.isNotEmpty()) Modifier.border(1.dp, ZColor.Accent.copy(alpha = 0.55f), shape) else Modifier)
@@ -222,8 +222,8 @@ import java.util.Calendar
             val live = md.status == "active" || md.status == "scheduled"
             val tone = when (md.status) { "paused" -> ZColor.Warn; "ended" -> ZColor.Muted; else -> ZColor.Income }
             val miss = missed[md.key]
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Card)
-                .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)).clickable { mandateOpen = md }.padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(zRound(14.dp)).background(ZColor.Card)
+                .border(1.dp, ZColor.Line, zRound(14.dp)).clickable { mandateOpen = md }.padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile(md.merchant, "Bills", 38.dp, Kind.EXPENSE)
                 Spacer(Modifier.width(12.dp))
@@ -247,36 +247,36 @@ import java.util.Calendar
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    if (md.amount != null && !(live && miss == null)) Text(money(md.amount), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    if (md.amount != null && !(live && miss == null)) Text(money(md.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     if (!live || miss != null) Text(when (md.status) { "paused" -> "PAUSED"; "ended" -> "ENDED"; else -> "ACTIVE" }, color = tone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 // Cancelled in your UPI app and no message came: end it right here, with Undo.
                 if (live && miss == null) {
                     Spacer(Modifier.width(10.dp))
                     // A soft red pill with a small stop sign.
-                    Row(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.WarnSoft)
+                    Row(Modifier.clip(zRound(20.dp)).background(ZColor.WarnSoft)
                         .clickable { setEnded(md, true); endedUndo = md }.padding(start = 9.dp, end = 11.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(ZColor.Warn))
+                        Box(Modifier.size(9.dp).clip(zRound(2.dp)).background(ZColor.Warn))
                         Spacer(Modifier.width(5.dp))
                         Text(stringResource(R.string.end_autopay), color = ZColor.Warn, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
             if (miss != null) {
-                Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.WarnSoft).padding(10.dp)) {
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(12.dp)).background(ZColor.WarnSoft).padding(10.dp)) {
                     Text(if (miss.second != null) stringResource(R.string.autopay_no_debit_since, money(md.amount ?: 0.0), prettyDate(miss.second!!))
                         else stringResource(R.string.autopay_no_debit_seen), color = ZColor.Ink, fontSize = 12.5.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(ZColor.Accent)
+                            modifier = Modifier.weight(1f).clip(zRound(10.dp)).background(ZColor.Accent)
                                 .clickable { setEnded(md, true); endedUndo = md }.padding(vertical = 8.dp))
                         Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(ZColor.Card)
-                                .border(1.dp, ZColor.Line, RoundedCornerShape(10.dp))
+                            modifier = Modifier.weight(1f).clip(zRound(10.dp)).background(ZColor.Card)
+                                .border(1.dp, ZColor.Line, zRound(10.dp))
                                 .clickable { Storage.markMandateStillOn(ctxAdd, md.key, miss.first); stillOn = stillOn + (md.key to miss.first) }
                                 .padding(vertical = 8.dp))
                     }
@@ -285,7 +285,7 @@ import java.util.Calendar
             }
         }
         endedUndo?.let { u ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.Ink).padding(horizontal = 12.dp, vertical = 10.dp),
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(zRound(12.dp)).background(ZColor.Ink).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.autopay_moved_ended, u.merchant), color = ZColor.Paper, fontSize = 12.5.sp, modifier = Modifier.weight(1f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -306,14 +306,14 @@ import java.util.Calendar
 
     mandateOpen?.let { md ->
         Dialog(onDismissRequest = { mandateOpen = null }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 560.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 560.dp)) {
                 Text(md.merchant, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.upi_autopay) + when (md.status) { "paused" -> "paused"; "ended" -> "cancelled or expired"; else -> "active" } +
                     (md.amount?.let { " · up to " + money(it) } ?: ""), 12)
                 Spacer(Modifier.height(10.dp))
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                    .clip(RoundedCornerShape(12.dp)).background(ZColor.Paper).padding(12.dp)) {
+                    .clip(zRound(12.dp)).background(ZColor.Paper).padding(12.dp)) {
                     MutedText(md.source + " · " + prettyDate(Dates.fmtMs(md.lastMs)), 11)
                     Spacer(Modifier.height(4.dp))
                     Text(md.raw, color = ZColor.Ink, fontSize = 12.sp)
@@ -327,12 +327,12 @@ import java.util.Calendar
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     // Ending is the row's End button; the box only offers to make an ended one active again.
                     if (ended) Text(stringResource(R.string.mark_active), color = ZColor.Accent,
-                        fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(10.dp)).clickable {
                             Storage.setMandateStatus(ctxAdd, md.key, if (ended) "active" else "ended")
                             mandates = Storage.loadMandates(ctxAdd); mandateOpen = null; onMandatesChanged()
                         }.padding(12.dp))
                     Spacer(Modifier.width(6.dp))
-                    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
+                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
                         .clickable { mandateOpen = null }.padding(horizontal = 22.dp, vertical = 10.dp)) {
                         Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
                     }
@@ -347,7 +347,7 @@ import java.util.Calendar
         var due by remember { mutableStateOf(Dates.today()) }
         var monthly by remember { mutableStateOf(true) }
         Dialog(onDismissRequest = { setAdding(false) }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
                 Text(stringResource(R.string.add_a_bill), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.for_bills_with_no_sms), 12)
@@ -358,7 +358,7 @@ import java.util.Calendar
                     placeholder = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(20.dp))
+                    Box(Modifier.clip(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp))
                         .clickable { pickDate(ctxAdd, due) { due = it } }.padding(horizontal = 16.dp, vertical = 9.dp)) {
                         Text(stringResource(R.string.due, prettyDate(due)), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
@@ -369,7 +369,7 @@ import java.util.Calendar
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { setAdding(false) }.padding(12.dp))
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable {
+                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
                         val a = amt.toDoubleOrNull() ?: 0.0
                         if (name.isNotBlank() && a > 0) { onAdd(name.trim(), a, due, monthly); setAdding(false) }
                     }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
@@ -382,7 +382,7 @@ import java.util.Calendar
 @Composable internal fun ReminderDetailDialog(r: Reminder, onRemove: (() -> Unit)? = null, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp),
+            Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile(r.counterparty ?: "Bill", "Bills", 40.dp)
@@ -394,7 +394,7 @@ import java.util.Calendar
                     MutedText(stringResource(R.string.due, prettyDate(r.dueDate)) + if (r.recurring) " · Monthly" else "", 12, oneLine = true)
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(money(r.amount), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             if (r.minAmount != null) { Spacer(Modifier.height(6.dp)); MutedText(stringResource(R.string.minimum_due, money(r.minAmount)), 12) }
             if (r.account.isNotBlank()) { Spacer(Modifier.height(4.dp)); MutedText(stringResource(R.string.account_2, r.account), 12) }
@@ -413,7 +413,7 @@ import java.util.Calendar
                     Spacer(Modifier.width(8.dp))
                 }
                 Box(
-                    Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink)
+                    Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
                         .clickable { onDismiss() }.padding(horizontal = 22.dp, vertical = 10.dp),
                 ) { Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
             }
@@ -425,8 +425,8 @@ import java.util.Calendar
 @Composable internal fun ReminderCard(r: Reminder, overdue: Boolean, paid: Boolean = false, autopay: Boolean = false, onOpen: () -> Unit = {}, onTick: () -> Unit) {
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" })
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp))
-            .background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().padding(top = 8.dp).clip(zRound(14.dp))
+            .background(ZColor.Card).border(1.dp, ZColor.Line, zRound(14.dp))
             .clickable { onOpen() }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -437,7 +437,7 @@ import java.util.Calendar
                 Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     lineHeight = 19.sp, modifier = Modifier.weight(1f, fill = false))
                 if (autopay) Text(stringResource(R.string.autopay_tag), color = ZColor.Income, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                    modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(ZColor.IncomeSoft).padding(horizontal = 7.dp, vertical = 2.dp))
+                    modifier = Modifier.padding(start = 6.dp).clip(zRound(8.dp)).background(ZColor.IncomeSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             }
             // The account is left out when the name already says it ("HDFC" under HDFC, "ICICI CC 8003" under ICICI CC 8003).
             val acct = r.account.takeIf { a -> a.isNotBlank() && listOf(r.counterparty ?: "", name).none { n ->
@@ -449,17 +449,17 @@ import java.util.Calendar
                 else -> null }
             if (tagRes != null) Text(stringResource(tagRes),
                 color = ZColor.AmberInk, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                modifier = Modifier.padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(ZColor.AmberSoft).padding(horizontal = 7.dp, vertical = 2.dp))
+                modifier = Modifier.padding(vertical = 2.dp).clip(zRound(8.dp)).background(ZColor.AmberSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
                 r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12, oneLine = true)
         }
         Spacer(Modifier.width(8.dp))
-        Text(money(r.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(10.dp))
         Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(16.dp))
+            Modifier.size(32.dp).clip(zRound(16.dp))
                 .background(if (paid) ZColor.Income.copy(alpha = 0.15f) else Color.Transparent)
-                .border(1.5.dp, if (paid) ZColor.Income else ZColor.Line, RoundedCornerShape(16.dp))
+                .border(1.5.dp, if (paid) ZColor.Income else ZColor.Line, zRound(16.dp))
                 .checkRow(paid) { onTick() }.spoken("Bill paid"),
             contentAlignment = Alignment.Center,
         ) { Text("✓", color = if (paid) ZColor.Income else ZColor.Muted, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Unspoken) }

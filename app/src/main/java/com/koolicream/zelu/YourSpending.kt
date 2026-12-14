@@ -59,14 +59,14 @@ import androidx.compose.ui.unit.sp
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.your_spending), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         // A three-step switch: each tap moves the knob one place along and shows the next view.
-        Row(Modifier.clip(RoundedCornerShape(16.dp)).clickable {
+        Row(Modifier.clip(zRound(16.dp)).clickable {
             view = (view + 1) % 3; prefs.edit().putInt("spend_view3", view).apply()
         }.testTag("spend-view-switch").semantics { contentDescription = labels[view] }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(labels[view], color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val knob by animateDpAsState((4 + view * 17).dp, label = "knob")
-                Box(Modifier.size(width = 64.dp, height = 30.dp).clip(RoundedCornerShape(15.dp)).background(ZColor.Line)) {
+                Box(Modifier.size(width = 64.dp, height = 30.dp).clip(zRound(15.dp)).background(ZColor.Line)) {
                     Box(Modifier.offset(x = knob, y = 4.dp).size(22.dp).clip(CircleShape).background(ZColor.Accent))
                 }
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -88,7 +88,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
         .sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0)
 
 @Composable internal fun NavKey(t: String, on: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Card).clickable(enabled = on) { onClick() }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(30.dp).clip(zRound(10.dp)).background(ZColor.Card).clickable(enabled = on) { onClick() }, contentAlignment = Alignment.Center) {
         Text(t, color = if (on) ZColor.Ink else ZColor.Line, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -113,7 +113,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
             val pct = Math.round(Math.abs(sp - cr) / cr * 100)
             Text(stringResource(if (over) R.string.spent_more_than_credits else R.string.kept_of_credits, pct), color = if (over) ZColor.Warn else ZColor.Income,
                 fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (over) ZColor.WarnSoft else ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 5.dp))
+                modifier = Modifier.clip(zRound(12.dp)).background(if (over) ZColor.WarnSoft else ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 5.dp))
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -150,9 +150,9 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(inc)); Spacer(Modifier.width(5.dp)); MutedText(stringResource(R.string.credits_word), 12)
+        Box(Modifier.size(10.dp).clip(zRound(3.dp)).background(inc)); Spacer(Modifier.width(5.dp)); MutedText(stringResource(R.string.credits_word), 12)
         Spacer(Modifier.width(14.dp))
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(acc)); Spacer(Modifier.width(5.dp)); MutedText(stringResource(R.string.spent_word), 12)
+        Box(Modifier.size(10.dp).clip(zRound(3.dp)).background(acc)); Spacer(Modifier.width(5.dp)); MutedText(stringResource(R.string.spent_word), 12)
     }
     Spacer(Modifier.height(4.dp))
     MutedText(stringResource(R.string.in_out_key), 11)
@@ -179,9 +179,9 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
         Spacer(Modifier.weight(1f))
         if (usualNow > 0) Text(stringResource(if (ahead > 0) R.string.ahead_of_usual else R.string.behind_usual, money(Math.abs(ahead))),
             color = if (ahead > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (ahead > 0) ZColor.WarnSoft else ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 5.dp))
+            modifier = Modifier.clip(zRound(12.dp)).background(if (ahead > 0) ZColor.WarnSoft else ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 5.dp))
     }
-    Text(money(now), color = if (ahead > 0 && usualNow > 0) ZColor.Warn else ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+    Text(money(now), fontFamily = ZStyle.num, color = if (ahead > 0 && usualNow > 0) ZColor.Warn else ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
     if (usualNow > 0) MutedText(stringResource(R.string.usual_by_day, ordinal(day), money(usualNow)), 13)
     val top = maxOf(usual[dim], mine[day]).coerceAtLeast(1.0) * 1.08
     val acc = ZColor.Accent; val mut = ZColor.Muted; val line = ZColor.Line

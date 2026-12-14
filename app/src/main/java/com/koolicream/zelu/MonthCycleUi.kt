@@ -44,11 +44,11 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
 
 // Fixed date or a working day: two tabs in one rounded track, each with a short example so the choice is plain.
 @Composable private fun Tabs(fixed: Boolean, onPick: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Card).padding(4.dp),
+    Row(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Card).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf(Triple(true, "Fixed date", "like the 1st or 25th"), Triple(false, "Working day", "like last working day")).forEach { (value, label, hint) ->
             val on = fixed == value
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Line else ZColor.Card)
+            Column(Modifier.weight(1f).clip(zRound(12.dp)).background(if (on) ZColor.Line else ZColor.Card)
                 .clickable { onPick(value) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(hint, color = if (on) ZColor.InkSoft else ZColor.Muted, fontSize = 12.sp)
@@ -78,14 +78,14 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
         val side = (maxWidth - itemWidth) / 2
-        Box(Modifier.width(itemWidth).height(56.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Ink))
+        Box(Modifier.width(itemWidth).height(56.dp).clip(zRound(16.dp)).background(ZColor.Ink))
         androidx.compose.foundation.lazy.LazyRow(state = state, modifier = Modifier.fillMaxWidth(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = side),
             horizontalArrangement = Arrangement.spacedBy(gap),
             flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state)) {
             items(labels.size) { i ->
                 val on = i == centred
-                Box(Modifier.width(itemWidth).height(56.dp).clip(RoundedCornerShape(16.dp))
+                Box(Modifier.width(itemWidth).height(56.dp).clip(zRound(16.dp))
                     .clickable { if (i != selected) onSelect(i) }, contentAlignment = Alignment.Center) {
                     Text(labels[i], color = if (on) ZColor.Paper else ZColor.Muted, fontWeight = FontWeight.Bold,
                         fontSize = if (labels[i].length > 3) 16.sp else 22.sp, maxLines = 1)
@@ -100,7 +100,7 @@ private val WORK_STEPS: List<Pair<Boolean, Int>> = (1..8).map { false to it } + 
 private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Last" else MonthCycle.ord(n) + " last") else MonthCycle.ord(n)
 
 @Composable private fun QuickPick(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).border(if (on) 2.dp else 1.dp, if (on) ZColor.Ink else ZColor.Line, RoundedCornerShape(24.dp))
+    Box(modifier.height(48.dp).clip(zRound(24.dp)).border(if (on) 2.dp else 1.dp, if (on) ZColor.Ink else ZColor.Line, zRound(24.dp))
         .clickable { onClick() }, contentAlignment = Alignment.Center) {
         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
@@ -117,13 +117,13 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // What the salary messages say, and the rule that fits them.
         if (salary.size >= 2) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Card).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Card).padding(16.dp)) {
                 Text("From your messages, salary arrived on " + salary.joinToString(", ") { dayLabel(it) } + ".",
                     color = ZColor.Ink, fontSize = 13.sp)
                 if (suggestion != null) {
                     MutedText("That fits: " + MonthCycle.describe(suggestion).removePrefix("Payday, ") + ".", 13)
                     if (suggestion != draft) Text("Use this", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { onChange(suggestion) }
+                        modifier = Modifier.padding(top = 4.dp).clip(zRound(8.dp)).clickable { onChange(suggestion) }
                             .padding(vertical = 4.dp))
                 } else MutedText("These dates don't follow one rule. Pick the closest below.", 13)
             }
@@ -164,7 +164,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
     val at = Dates.daysBetween(from, today) + 1
     val next = Dates.shiftDays(to, 1)
     val left = Dates.daysBetween(today, next)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(16.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 MutedText("This month starts", 13)
@@ -178,7 +178,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
         Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth().height(28.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
             (1..len).forEach { d ->
-                Box(Modifier.weight(1f).height(if (d == at) 28.dp else 16.dp).clip(RoundedCornerShape(4.dp))
+                Box(Modifier.weight(1f).height(if (d == at) 28.dp else 16.dp).clip(zRound(4.dp))
                     .background(when { d < at -> ZColor.Ink; d == at -> ZColor.Accent; else -> ZColor.Line }))
             }
         }
@@ -193,7 +193,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
     val context = LocalContext.current
     var draft by remember { mutableStateOf(MonthCycle.rule) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 24.dp).clip(RoundedCornerShape(22.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 24.dp).clip(zRound(22.dp))
             .background(ZColor.Paper).verticalScroll(rememberScrollState()).padding(18.dp)) {
             Text("When does your month begin?", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
@@ -207,7 +207,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
                 Cta("Save") { MonthCycle.save(context, draft); onSaved() }
             }
             Text("Cancel", color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).clickable { onClose() }
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(zRound(10.dp)).clickable { onClose() }
                     .padding(vertical = 10.dp))
         }
     }

@@ -103,7 +103,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
     // Hold a payment to start picking several (see Picking); while picking, a tap ticks or unticks it.
     val picking = Picking.active
     val on = picking && Picking.has(t)
-    Row(Modifier.staggerIn().fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
+    Row(Modifier.staggerIn().fillMaxWidth().clip(zRound(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
         .combinedClickable(onClick = { if (picking) Picking.toggle(t) else onClick(t) }, onLongClick = { Picking.toggle(t) })
         .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -115,7 +115,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Money you are to get back says so.
             if (lentTag && t.kind == Kind.LENT) Text(stringResource(R.string.to_get_tag), color = ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(6.dp)).background(ZColor.IncomeSoft).padding(horizontal = 6.dp, vertical = 1.dp))
+                modifier = Modifier.padding(start = 6.dp).clip(zRound(6.dp)).background(ZColor.IncomeSoft).padding(horizontal = 6.dp, vertical = 1.dp))
             }
             val at = TxnTime.label(t)
             // Under a day heading the date is not repeated: just the time of day.
@@ -140,7 +140,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
                 if (sortable) {
                     MutedText(whenText + lead, 12)
                     Text(stringResource(R.string.categorise_pill), color = ZColor.Warn, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.WarnSoft).clickable { onPickCategory?.invoke(t) }
+                        modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).clickable { onPickCategory?.invoke(t) }
                             .padding(horizontal = 8.dp, vertical = 2.dp))
                 } else
                 MutedText(whenText + lead + (if (nt != null) "📝 $nt" else if (t.category == "Bank charges") "⚠️ " + subtitleFor(t) else subtitleFor(t)) +
@@ -157,14 +157,14 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
 @Composable internal fun AmountText(t: Row, highlight: Boolean) {
     when (t.kind) {
         // Money between your own accounts: its amount in grey with ⇄, so every row has an amount to scan.
-        Kind.TRANSFER -> Text("⇄ " + money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Kind.INVEST -> Text(money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Kind.TRANSFER -> Text("⇄ " + money(t.amount), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Kind.INVEST -> Text(money(t.amount), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         // Switched off on its page: the amount, struck through. Other ignored rows (duplicates and such) show a dash.
-        Kind.IGNORE -> if (t.id in Analytics.notCounted) Text(money(t.amount), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+        Kind.IGNORE -> if (t.id in Analytics.notCounted) Text(money(t.amount), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else Text("—", color = ZColor.Muted, fontSize = 14.sp)
         Kind.INCOME, Kind.REFUND, Kind.BORROWED ->
-            Text("+" + money(t.amount), color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        else -> Text(money(t.amount),   // spending as a plain amount; only money in gets a +
+            Text("+" + money(t.amount), fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        else -> Text(money(t.amount), fontFamily = ZStyle.num,   // spending as a plain amount; only money in gets a +
             color = if (highlight && t.kind == Kind.EXPENSE) ZColor.Accent else ZColor.Ink,   // spending is normal: not red
             fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
@@ -326,7 +326,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
         }
         val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: heroSpent
-        Column(if (hero == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        Column(if (hero == null) Modifier.fillMaxWidth().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier) else Modifier.fillMaxWidth().clip(zRound(16.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(hero.from), Color(hero.to)))).padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // The label gives way to the chip, which stays on one line.
@@ -336,7 +336,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 if (prevSpent > 0 && s.spent > 0) {
                     val diff = Math.round((s.spent - prevSpent) / prevSpent * 100).toInt()
                     val down = diff <= 0
-                    Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if (down) ZColor.IncomeSoft else ZColor.WarnSoft)
+                    Box(Modifier.clip(zRound(10.dp)).background(if (down) ZColor.IncomeSoft else ZColor.WarnSoft)
                         .padding(horizontal = 9.dp, vertical = 4.dp)) {
                         // Says which days it compares: while the month runs, the same days of last month ("vs 1–8 Oct").
                         val vs = if (MonthCycle.rule.payday) {
@@ -349,7 +349,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(money(shownSpent), color = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                Text(money(shownSpent), fontFamily = ZStyle.num, color = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
             if (isMonth && s.spent > 0) {
@@ -360,7 +360,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     f.month, liveMonth, peaks, { d -> dayText(d) }, { scrubDay = it },
                     // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
                     { if (liveMonth && forecast > 0) explain = true else onEditBudget() },
-                    Modifier.clip(RoundedCornerShape(12.dp)),
+                    Modifier.clip(zRound(12.dp)),
                     tickLabel = { d -> if (MonthCycle.rule.payday) dayMonth(MonthCycle.dateAt(f.month, d)) else d.toString() },
                     // Amber on a gradient with white text; on the light (lime) gradient the dark ink reads better.
                     budgetLine = if (onHero) (if (heroInk.luminance() > 0.5f) Color(0xFFFFC53D) else heroInk) else null)
@@ -382,25 +382,25 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                             line(stringResource(R.string.estimate_spent, untilDay), money(s.spent))
                             if (billsLeft > 0) line(stringResource(R.string.estimate_bills), "+ " + money(billsLeft))
                             // "Next 22 days ▾": tap to see the weekdays it was built from.
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { openDays = !openDays }.padding(vertical = 3.dp)) {
+                            Row(Modifier.fillMaxWidth().clip(zRound(8.dp)).clickable { openDays = !openDays }.padding(vertical = 3.dp)) {
                                 Text(stringResource(R.string.estimate_next, restDays) + if (openDays) "  ▴" else "  ▾", color = ZColor.Accent, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                Text("+ " + money(rest), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text("+ " + money(rest), fontFamily = ZStyle.num, color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            if (openDays) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Tile)
+                            if (openDays) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(zRound(10.dp)).background(ZColor.Tile)
                                 .padding(horizontal = 10.dp, vertical = 6.dp)) {
                                 val names = java.text.DateFormatSymbols.getInstance().shortWeekdays
                                 left.forEach { (wd, n) ->
                                     val u = usual[wd] ?: 0.0
                                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                         Text(stringResource(R.string.estimate_weekday, n, names[wd], money(u)), color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                        Text(money(n * u), color = ZColor.Ink, fontSize = 13.sp)
+                                        Text(money(n * u), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp)
                                     }
                                 }
                             }
                             Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(ZColor.Line))
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                 Text(stringResource(R.string.estimate_total), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                Text("≈ " + money(forecast), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text("≈ " + money(forecast), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.height(8.dp))
                             MutedText(stringResource(R.string.estimate_note), 12)
@@ -427,18 +427,18 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                             }
                             if (wd != null && working.isNotEmpty()) {
                                 Spacer(Modifier.height(10.dp))
-                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                Column(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Tile).padding(horizontal = 10.dp, vertical = 6.dp)) {
                                     val dayName = java.text.DateFormatSymbols.getInstance().shortWeekdays[wd]
                                     working.forEach { (d, amt, w) ->
                                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                             Text("$dayName ${prettyDate(d)} · ${money(amt)} × ${Math.round(w * 100)}%", color = ZColor.Ink, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                            Text(money(amt * w), color = ZColor.Ink, fontSize = 12.sp)
+                                            Text(money(amt * w), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 12.sp)
                                         }
                                     }
                                     Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(1.dp).background(ZColor.Line))
                                     Row(Modifier.fillMaxWidth()) {
                                         Text(stringResource(R.string.estimate_how_usual, longNames[wd]), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                        Text(money(usual[wd] ?: 0.0), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(money(usual[wd] ?: 0.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -452,7 +452,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (!hasBudget && isMonth) Text(stringResource(R.string.set_budget_action), color = if (onHero) heroInk else ZColor.Accent, fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onEditBudget() }.padding(vertical = 8.dp, horizontal = 4.dp))
+                        fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clip(zRound(10.dp)).clickable { onEditBudget() }.padding(vertical = 8.dp, horizontal = 4.dp))
                     Spacer(Modifier.weight(1f))
                 }
             }
@@ -464,7 +464,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 glanceAlerts.forEachIndexed { i, (what, over, go) ->
                     val tone = if (over) ZColor.Warn else ZColor.AmberInk
                     val soft = if (over) ZColor.WarnSoft else ZColor.AmberSoft
-                    Box(Modifier.clip(RoundedCornerShape(10.dp)).background(soft).clickable { go() }.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    Box(Modifier.clip(zRound(10.dp)).background(soft).clickable { go() }.padding(horizontal = 10.dp, vertical = 6.dp)) {
                         Text(what + " " + glanceAlertPct[i] + "%", color = tone, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
@@ -511,8 +511,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         Row(Modifier.horizontalScroll(stripScroll), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             strip.forEach { t ->
                 Column(
-                    Modifier.width(150.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Paper)
-                        .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
+                    Modifier.width(150.dp).clip(zRound(14.dp)).background(ZColor.Paper)
+                        .border(1.dp, ZColor.Line, zRound(14.dp))
                         .clickable { onRowClick(t) }.padding(12.dp),
                 ) {
                     // Like a bank app's card: icon, which way the money went, name, amount and when.
@@ -643,8 +643,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     }) { AccountCard(a, balances[a], spentBy[a] ?: 0.0, Modifier.fillMaxWidth().clickable { onOpenAccount(a) }, allRows) }
                 }
                 // Every account, with where each one came from, sits at the end of the strip.
-                Box(Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { allAccountsOpen = true }
+                Box(Modifier.align(Alignment.CenterVertically).clip(zRound(16.dp))
+                    .border(1.dp, ZColor.Line, zRound(16.dp)).clickable { allAccountsOpen = true }
                     .padding(horizontal = 18.dp, vertical = 14.dp)) {
                     Text(stringResource(R.string.see_all_2), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -657,7 +657,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     repeat(acctNames.size) { i ->
                         Box(Modifier.padding(horizontal = 3.dp).size(width = if (i == at) 16.dp else 6.dp, height = 6.dp)
-                            .clip(RoundedCornerShape(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
+                            .clip(zRound(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
                     }
                 }
             }
@@ -665,7 +665,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     }
     if (allAccountsOpen) {
         Dialog(onDismissRequest = { allAccountsOpen = false }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Paper).padding(16.dp)
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Paper).padding(16.dp)
                 .heightIn(max = 640.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.all_accounts), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -699,7 +699,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     }
     sourceFor?.let { a ->
         Dialog(onDismissRequest = { sourceFor = null }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 640.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 640.dp)) {
                 Text(a, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.made_from_these_messages_not), 12)
@@ -710,7 +710,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         refs == null -> MutedText(stringResource(R.string.looking_for_the_messages), 13)
                         refs.isEmpty() -> MutedText(stringResource(R.string.no_message_found_for_it), 13)
                         else -> refs.forEach { r ->
-                            Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.Paper).padding(12.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(zRound(12.dp)).background(ZColor.Paper).padding(12.dp)) {
                                 MutedText(r.why + " · " + r.sender + " · " + (if (r.date.length == 10) prettyDate(r.date) else r.date), 11)
                                 Spacer(Modifier.height(4.dp))
                                 Text(r.body, color = ZColor.Ink, fontSize = 12.sp, maxLines = 8, overflow = TextOverflow.Ellipsis)
@@ -726,7 +726,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Text(stringResource(R.string.hide_account), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx); sourceFor = null }.padding(10.dp))
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { sourceFor = null }
+                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { sourceFor = null }
                         .padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.keep), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
                 }
             }
@@ -764,7 +764,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     repeat(cardsShown.size) { i ->
                         Box(Modifier.padding(horizontal = 3.dp).size(width = if (i == at) 16.dp else 6.dp, height = 6.dp)
-                            .clip(RoundedCornerShape(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
+                            .clip(zRound(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
                     }
                 }
             }
@@ -783,8 +783,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 depositNames.forEach { a ->
                     val rs = allRows.filter { it.account == a }.newestFirst()
                     val last = rs.firstOrNull()
-                    Column(Modifier.width(depW).clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
-                        .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { onDrill(a, rs) }.padding(14.dp)) {
+                    Column(Modifier.width(depW).clip(zRound(16.dp)).background(ZColor.Paper)
+                        .border(1.dp, ZColor.Line, zRound(16.dp)).clickable { onDrill(a, rs) }.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AcctLogo(a)
                             Spacer(Modifier.width(10.dp))
@@ -829,10 +829,10 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     ClosableFrame(false, 16.dp, Modifier.width(loanW), onToggle = {
                         Storage.setLoanClosed(acctCtx, name, true); closedLoans = Storage.closedLoans(acctCtx)
                     }) {
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Paper)
-                            .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { onDrill(name, rs.newestFirst()) }.padding(14.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Paper)
+                            .border(1.dp, ZColor.Line, zRound(16.dp)).clickable { onDrill(name, rs.newestFirst()) }.padding(14.dp)) {
                             Row(Modifier.padding(end = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color.White).border(1.dp, ZColor.Line, RoundedCornerShape(11.dp)),
+                                Box(Modifier.size(38.dp).clip(zRound(11.dp)).background(Color.White).border(1.dp, ZColor.Line, zRound(11.dp)),
                                     contentAlignment = Alignment.Center) {
                                     if (logo != null) androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo),
                                         contentDescription = null, modifier = Modifier.size(26.dp))
@@ -859,12 +859,12 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             if (openLoans.size > 1) SwipeDots(loanScroll, openLoans.size, loanW + 12.dp)
             Text(stringResource(R.string.see_all_loans) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { onOpenLoans() }.testTag("see-all-loans").padding(4.dp))
+                modifier = Modifier.padding(top = 10.dp).clip(zRound(10.dp)).clickable { onOpenLoans() }.testTag("see-all-loans").padding(4.dp))
             byLatest.filter { it.key in closedLoans }.forEach { (name, rs) ->
                 val ice = Color(0xFF6FA8D6)
                 val (title, sub) = loanTitle(name)
                 Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
+                Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp))
                     .clickable { onDrill(name, rs.newestFirst()) }.padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("❄", color = ice, fontSize = 14.sp)
@@ -872,7 +872,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Text("$title $sub · closed · ${plural(rs.size, "EMI", "EMIs")}", color = ZColor.Muted, fontSize = 13.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.reopen), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { Storage.setLoanClosed(acctCtx, name, false); closedLoans = Storage.closedLoans(acctCtx) }
+                        modifier = Modifier.clip(zRound(8.dp)).clickable { Storage.setLoanClosed(acctCtx, name, false); closedLoans = Storage.closedLoans(acctCtx) }
                             .padding(horizontal = 4.dp, vertical = 2.dp))
                 }
             }
@@ -886,7 +886,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val get = peopleBal.sumOf { it.net.coerceAtLeast(0.0) }
         val pay = peopleBal.sumOf { (-it.net).coerceAtLeast(0.0) }
         Panel {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpenPeople() }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { onOpenPeople() }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Eyebrow(stringResource(R.string.people_card))
                     Spacer(Modifier.height(4.dp))
@@ -922,7 +922,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             InfoDot(stringResource(R.string.darker_days_cost_more_tap))
             Spacer(Modifier.weight(1f))
             // Month arrows: they move the whole Spend page; the next one stops at this month.
-            if (onMonth != null) Row(Modifier.clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onMonth != null) Row(Modifier.clip(zRound(14.dp)).background(ZColor.Tile).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
                 NavKey("‹", true) { onMonth(Dates.shiftMonth(month, -1)) }
                 Text(Dates.monthLong(month).take(3), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
                 NavKey("›", month < thisMonth) { if (month < thisMonth) onMonth(Dates.shiftMonth(month, 1)) }
@@ -951,9 +951,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             val names = listOf("", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
             val top = (1..dim).groupBy { dow(it) }.maxByOrNull { (_, ds) -> ds.sumOf { daily[it] } }?.key ?: 1
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(horizontal = 12.dp, vertical = 8.dp),
+            Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Tile).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(money(daily[busiest]), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(money(daily[busiest]), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text(" " + stringResource(R.string.busiest_day, names[dow(busiest)].take(3) + " " + busiest + " " + mName), color = ZColor.Ink, fontSize = 12.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 MutedText(stringResource(R.string.most_on_day, names[top]), 12)
@@ -962,14 +962,14 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         // A pattern bar is open above: its days are ringed here, the rest dimmed.
         if (mark != null) {
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+            Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(ZColor.Accent))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.highlighting, mark.label), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(stringResource(R.string.clear) + " ✕", color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onClearMark() }.padding(horizontal = 10.dp, vertical = 6.dp))
+                    modifier = Modifier.clip(zRound(10.dp)).clickable { onClearMark() }.padding(horizontal = 10.dp, vertical = 6.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -1033,13 +1033,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     val ringed = lit != null && d in lit
                     val dashColor = ZColor.Muted.copy(alpha = 0.55f)
                     Box(
-                        Modifier.weight(1f).aspectRatio(0.8f).alpha(if (lit != null && !ringed && daySel != d) 0.35f else 1f).clip(RoundedCornerShape(9.dp))
+                        Modifier.weight(1f).aspectRatio(0.8f).alpha(if (lit != null && !ringed && daySel != d) 0.35f else 1f).clip(zRound(9.dp))
                             .background(bg)
                             .then(if (noSpend) Modifier.drawBehind {
                                 drawRoundRect(dashColor, cornerRadius = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx()),
                                     style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))))
                             } else Modifier)
-                            .border(if (daySel == d) 3.dp else if (ringed) 2.dp else 0.dp, if (daySel == d) ZColor.Ink else if (ringed) ZColor.Accent else Color.Transparent, RoundedCornerShape(9.dp))
+                            .border(if (daySel == d) 3.dp else if (ringed) 2.dp else 0.dp, if (daySel == d) ZColor.Ink else if (ringed) ZColor.Accent else Color.Transparent, zRound(9.dp))
                             .padding(if (daySel == d) 2.dp else 0.dp)
                             .clickable { onDay(d) },
                         contentAlignment = Alignment.Center,
@@ -1074,7 +1074,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         repeat(count) { i ->
             Box(Modifier.padding(horizontal = 3.dp).size(width = if (i == at) 16.dp else 6.dp, height = 6.dp)
-                .clip(RoundedCornerShape(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
+                .clip(zRound(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
         }
     }
 }

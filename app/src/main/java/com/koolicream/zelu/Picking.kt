@@ -68,9 +68,9 @@ object Picking {
 /** The tick box shown in place of a payment's icon while picking. */
 @Composable internal fun PickBox(on: Boolean) {
     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp))
+        Box(Modifier.size(24.dp).clip(zRound(7.dp))
             .background(if (on) ZColor.Accent else ZColor.Paper)
-            .border(2.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(7.dp)),
+            .border(2.dp, if (on) ZColor.Accent else ZColor.Line, zRound(7.dp)),
             contentAlignment = Alignment.Center) {
             if (on) Text("✓", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
@@ -88,7 +88,7 @@ object Picking {
     Popup(alignment = Alignment.BottomCenter) {
         // Two rows so nothing wraps: the count and total on top, the four actions evenly below.
         Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp)).background(ZColor.Ink).padding(horizontal = 10.dp, vertical = 8.dp)) {
+            .clip(zRound(18.dp)).background(ZColor.Ink).padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).clip(CircleShape).clickable { Picking.clear() }, contentAlignment = Alignment.Center) {
                     Text("✕", color = ZColor.Paper, fontSize = 16.sp)
@@ -96,7 +96,7 @@ object Picking {
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(money(rows.sumOf { it.amount }), color = ZColor.Paper.copy(alpha = 0.8f), fontSize = 13.sp,
+                Text(money(rows.sumOf { it.amount }), fontFamily = ZStyle.num, color = ZColor.Paper.copy(alpha = 0.8f), fontSize = 13.sp,
                     maxLines = 1, softWrap = false)
             }
             Spacer(Modifier.height(6.dp))
@@ -124,7 +124,7 @@ object Picking {
         val out = rows.any { it.direction == Dir.DEBIT }
         val inn = rows.any { it.direction == Dir.CREDIT }
         Dialog(onDismissRequest = { choosing = false }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
                 Text(stringResource(R.string.move_n_payments_to, rows.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 PickList(buildList {
@@ -143,10 +143,10 @@ object Picking {
                 })
                 Spacer(Modifier.height(10.dp))
                 // Off by default: only the ticked payments change unless you say their payees' other payments should too.
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { remember = !remember }.padding(vertical = 6.dp),
+                Row(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { remember = !remember }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (remember) ZColor.Accent else ZColor.Paper)
-                        .border(2.dp, if (remember) ZColor.Accent else ZColor.Line, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(20.dp).clip(zRound(6.dp)).background(if (remember) ZColor.Accent else ZColor.Paper)
+                        .border(2.dp, if (remember) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
                         if (remember) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(stringResource(R.string.also_remember_payees), color = ZColor.Ink, fontSize = 13.sp)
@@ -167,7 +167,7 @@ object Picking {
     var future by remember(ask) { mutableStateOf(true) }
     val what = ask.title ?: ask.category?.let { if (it in CustomCats.names) customLabel(it) else it } ?: ""
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
             Text(stringResource(R.string.similar_title, ask.others.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             MutedText(stringResource(R.string.similar_sub, what), 12)
@@ -175,7 +175,7 @@ object Picking {
             Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
                 ask.others.forEach { r ->
                     val on = ticked[r.id] == true
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { ticked[r.id] = !on }.padding(vertical = 6.dp),
+                    Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { ticked[r.id] = !on }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         PickBox(on)
                         Column(Modifier.weight(1f)) {
@@ -183,15 +183,15 @@ object Picking {
                             Text(r.raw, color = ZColor.Muted, fontSize = 11.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text(money(r.amount), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { future = !future }.padding(vertical = 6.dp),
+            Row(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { future = !future }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (future) ZColor.Accent else ZColor.Paper)
-                    .border(2.dp, if (future) ZColor.Accent else ZColor.Line, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(20.dp).clip(zRound(6.dp)).background(if (future) ZColor.Accent else ZColor.Paper)
+                    .border(2.dp, if (future) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
                     if (future) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(stringResource(R.string.similar_future), color = ZColor.Ink, fontSize = 13.sp)
@@ -199,10 +199,10 @@ object Picking {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.only_this_one), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onDismiss() }.padding(12.dp))
+                    modifier = Modifier.clip(zRound(10.dp)).clickable { onDismiss() }.padding(12.dp))
                 Spacer(Modifier.width(6.dp))
                 val n = ticked.count { it.value }
-                Box(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Ink).clickable { onApply(ticked.filterValues { it }.keys, future) }
+                Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { onApply(ticked.filterValues { it }.keys, future) }
                     .padding(horizontal = 18.dp, vertical = 10.dp)) {
                     Text(stringResource(R.string.apply_to_n, n), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -215,14 +215,14 @@ object Picking {
 @Composable internal fun TextForAll(title: String, hint: String, chips: List<String>, onDismiss: () -> Unit, initial: String = "", onSave: (String) -> Unit) {
     var draft by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
             Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             androidx.compose.foundation.text.BasicTextField(
                 value = draft, onValueChange = { draft = it.take(200) },
                 textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 15.sp),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Ink),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(14.dp).heightIn(min = 44.dp),
+                modifier = Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).padding(14.dp).heightIn(min = 44.dp),
                 decorationBox = { inner -> if (draft.isEmpty()) Text(hint, color = ZColor.Muted, fontSize = 15.sp); inner() },
             )
             val shown = chips.filter { !it.equals(draft, ignoreCase = true) }
@@ -232,9 +232,9 @@ object Picking {
             }
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onDismiss() }.padding(10.dp))
+                    modifier = Modifier.clip(zRound(10.dp)).clickable { onDismiss() }.padding(10.dp))
                 Spacer(Modifier.width(6.dp))
-                Box(Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.Ink).clickable(enabled = draft.isNotBlank()) { onSave(draft) }
+                Box(Modifier.clip(zRound(16.dp)).background(ZColor.Ink).clickable(enabled = draft.isNotBlank()) { onSave(draft) }
                     .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
             }
         }
@@ -249,12 +249,12 @@ object Picking {
         return
     }
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
             Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
                 Events.names().forEach { (name, n) ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (name == current) ZColor.Tile else ZColor.Card)
+                    Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(if (name == current) ZColor.Tile else ZColor.Card)
                         .clickable { onPick(name) }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(17.dp))
@@ -266,7 +266,7 @@ object Picking {
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.5.dp, ZColor.Line, RoundedCornerShape(12.dp))
+            Box(Modifier.fillMaxWidth().clip(zRound(12.dp)).border(1.5.dp, ZColor.Line, zRound(12.dp))
                 .clickable { naming = true }.padding(10.dp), contentAlignment = Alignment.Center) {
                 Text("＋ " + stringResource(R.string.new_event), color = ZColor.Muted, fontSize = 13.sp)
             }
@@ -277,7 +277,7 @@ object Picking {
 /** One action on the picking bar: evenly spaced, one line, shaded when it is the main one. */
 @Composable private fun PickAction(label: String, ink: androidx.compose.ui.graphics.Color, modifier: Modifier,
     fill: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(12.dp)).then(if (fill != null) Modifier.background(fill) else Modifier)
+    Box(modifier.clip(zRound(12.dp)).then(if (fill != null) Modifier.background(fill) else Modifier)
         .clickable { onClick() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
         Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
             overflow = TextOverflow.Ellipsis)

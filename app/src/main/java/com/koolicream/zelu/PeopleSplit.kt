@@ -74,14 +74,14 @@ object SplitMarks {
 @Composable internal fun SplitChoiceDialog(s: AppState) {
     val t = s.splitChoice ?: return
     Dialog(onDismissRequest = { s.splitChoice = null }) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().clip(zRound(22.dp)).background(ZColor.Card).padding(18.dp)) {
             Text(stringResource(R.string.split_this_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             MutedText(niceName(t.counterparty ?: t.category) + " · " + money(t.amount), 12)
             @Composable fun option(title: String, sub: String, go: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Tile)
-                    .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { go() }.padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Tile)
+                    .border(1.dp, ZColor.Line, zRound(16.dp)).clickable { go() }.padding(14.dp)) {
                     Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     MutedText(sub, 12)
                 }
@@ -156,7 +156,7 @@ private const val YOU = "\u0000you"
                     }
                     (recent + extra).distinct().forEach { p -> SplitChip(niceName(p), p in people) { toggle(p) } }
                     // The contacts picker as an icon, the same as on the payment sheet.
-                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(18.dp)).background(ZColor.Tile).border(1.dp, ZColor.Line, RoundedCornerShape(18.dp))
+                    Box(Modifier.size(38.dp).clip(zRound(18.dp)).background(ZColor.Tile).border(1.dp, ZColor.Line, zRound(18.dp))
                         .clickable {
                             if (PhoneContacts.granted(context)) showContacts = true
                             else try { contactsAsk.launch(Manifest.permission.READ_CONTACTS) } catch (e: Exception) { CrashLog.warn("PeopleSplit.contacts", e) }
@@ -168,12 +168,12 @@ private const val YOU = "\u0000you"
                 if (n >= 3 && chosenGroup == null) {
                     Spacer(Modifier.height(10.dp))
                     if (!naming) Text(stringResource(R.string.save_as_group), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { naming = true }.padding(vertical = 4.dp))
+                        modifier = Modifier.clip(zRound(10.dp)).clickable { naming = true }.padding(vertical = 4.dp))
                     else Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(value = groupName, onValueChange = { groupName = it }, singleLine = true, modifier = Modifier.weight(1f),
                             placeholder = { Text(stringResource(R.string.group_name)) })
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.save), color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                        Text(stringResource(R.string.save), color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clip(zRound(10.dp))
                             .clickable { if (groupName.isNotBlank()) { s.saveGroup(groupName.trim(), people.filter { it != YOU }); naming = false } }.padding(10.dp))
                     }
                 }
@@ -182,9 +182,9 @@ private const val YOU = "\u0000you"
             Panel {
                 Eyebrow(stringResource(R.string.split_how))
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Tile).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Tile).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     listOf("eq" to R.string.split_equally, "amt" to R.string.split_by_amount, "pct" to R.string.split_by_share).forEach { (k, label) ->
-                        Box(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(if (mode == k) ZColor.Card else ZColor.Tile)
+                        Box(Modifier.weight(1f).clip(zRound(15.dp)).background(if (mode == k) ZColor.Card else ZColor.Tile)
                             .clickable { mode = k; typed.clear() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                             Text(stringResource(label), color = if (mode == k) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
                                 fontWeight = if (mode == k) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
@@ -201,7 +201,7 @@ private const val YOU = "\u0000you"
                         Spacer(Modifier.width(10.dp))
                         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (mode == "eq") Text(money(shares[p] ?: 0.0), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        if (mode == "eq") Text(money(shares[p] ?: 0.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         else {
                             val shown = typed[p] ?: if (mode == "amt") fmtPlain(Math.round(total / n * 100) / 100.0) else fmtPlain(Math.round(1000.0 / n) / 10.0)
                             OutlinedTextField(value = shown, onValueChange = { v -> typed[p] = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
@@ -226,7 +226,7 @@ private const val YOU = "\u0000you"
                         }
                     }
                 }
-                Box(Modifier.clip(RoundedCornerShape(20.dp)).background(if (ok) ZColor.Ink else ZColor.Line).clickable {
+                Box(Modifier.clip(zRound(20.dp)).background(if (ok) ZColor.Ink else ZColor.Line).clickable {
                     if (ok) {
                         s.savePeopleSplit(t, shares[YOU] ?: 0.0, people.filter { it != YOU }.map { it to (shares[it] ?: 0.0) }, chosenGroup)
                         s.peopleSplitFor = null
@@ -241,8 +241,8 @@ private const val YOU = "\u0000you"
 }
 
 @Composable private fun SplitChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if (on) ZColor.Accent.copy(alpha = 0.16f) else ZColor.Tile)
-        .border(1.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(18.dp)).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Box(Modifier.clip(zRound(18.dp)).background(if (on) ZColor.Accent.copy(alpha = 0.16f) else ZColor.Tile)
+        .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(18.dp)).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(label, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

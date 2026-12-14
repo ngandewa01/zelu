@@ -16,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +46,9 @@ class PalSet(
 // The big "Safe to spend" block of a bolder theme: a two-colour gradient with its own text colour.
 class Hero(val from: Long, val to: Long, val ink: Long)
 
-class Pal(val name: String, val light: PalSet, val dark: PalSet)
+// [style] is the theme's whole look, not just its colours: "classic" keeps Zelu's usual fonts and shapes; "passbook"
+// uses a printed-ledger look (IBM Plex type with typewriter numbers, square corners, ruled lines, no gradients).
+class Pal(val name: String, val light: PalSet, val dark: PalSet, val style: String = "classic")
 
 val PALETTES: List<Pal> = listOf(
     Pal("Sand",
@@ -66,7 +70,34 @@ val PALETTES: List<Pal> = listOf(
     Pal("Mint",
         PalSet(0xFFF2FFF8, 0xFFFFFFFF, 0xFF06281A, 0xFF3D6351, 0xFFCFF3E0, 0xFF059669, 0xFFFFFFFF, 0xFF0E8A3E, 0xFFD9344F, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A)),
         PalSet(0xFF04140D, 0xFF0B281B, 0xFFE4FBEF, 0xFF84BB9F, 0xFF15432F, 0xFF34D399, 0xFF04140D, 0xFF4ADE80, 0xFFFF6B81, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A))),
+    // A whole different look: a bank passbook. Blue-black ink on white, teal for actions and money in, red for overdue.
+    Pal("Passbook",
+        PalSet(0xFFFBFBF8, 0xFFFFFFFF, 0xFF14202E, 0xFF5B6573, 0xFFD7DCE0, 0xFF0B6E69, 0xFFFFFFFF, 0xFF0B6E69, 0xFFB4281E),
+        PalSet(0xFF0E141B, 0xFF151D26, 0xFFE6ECF2, 0xFF93A0AE, 0xFF26313D, 0xFF3FB8B0, 0xFF0E141B, 0xFF3FB8B0, 0xFFF07A6E),
+        style = "passbook"),
 )
+
+// The current theme's look beyond colour: type and corner shapes.
+object ZStyle {
+    val passbook: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "passbook"
+    private val plexSans by lazy { androidx.compose.ui.text.font.FontFamily(
+        androidx.compose.ui.text.font.Font(R.font.ibmplexsans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(R.font.ibmplexsans_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+        androidx.compose.ui.text.font.Font(R.font.ibmplexsans_bold, androidx.compose.ui.text.font.FontWeight.Bold)) }
+    private val plexMono by lazy { androidx.compose.ui.text.font.FontFamily(
+        androidx.compose.ui.text.font.Font(R.font.ibmplexmono_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(R.font.ibmplexmono_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+        androidx.compose.ui.text.font.Font(R.font.ibmplexmono_bold, androidx.compose.ui.text.font.FontWeight.Bold)) }
+    /** Body text family, or null for the system font. */
+    val text: androidx.compose.ui.text.font.FontFamily? get() = if (passbook) plexSans else null
+    /** Family for money amounts: typewriter figures in Passbook. */
+    val num: androidx.compose.ui.text.font.FontFamily? get() = if (passbook) plexMono else null
+    /** Passbook squares every rounded corner off to at most 4dp; other themes keep theirs. */
+    fun corner(r: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp = if (passbook && r > 4.dp) 4.dp else r
+}
+
+/** A rounded corner that follows the theme's shape (square-ish in Passbook). */
+fun zRound(r: androidx.compose.ui.unit.Dp) = androidx.compose.foundation.shape.RoundedCornerShape(ZStyle.corner(r))
 
 // The chosen palette is saved by name ("colours"). Older versions saved a position in a longer list ("palette");
 // those palettes are gone, so each maps to the closest one here.
@@ -480,3 +511,25 @@ object Privacy {
     fun load(c: android.content.Context) { hideBalance = sp(c).getBoolean("hide_balance", false) }
     fun setBalance(c: android.content.Context, on: Boolean) { hideBalance = on; sp(c).edit().putBoolean("hide_balance", on).apply() }
 }
+
+/** Material type scale in the theme's text family (IBM Plex Sans in Passbook; the system font otherwise). */
+fun zTypography(): androidx.compose.material3.Typography {
+    val t = androidx.compose.material3.Typography()
+    val f = ZStyle.text ?: return t
+    return androidx.compose.material3.Typography(
+        displayLarge = t.displayLarge.copy(fontFamily = f), displayMedium = t.displayMedium.copy(fontFamily = f), displaySmall = t.displaySmall.copy(fontFamily = f),
+        headlineLarge = t.headlineLarge.copy(fontFamily = f), headlineMedium = t.headlineMedium.copy(fontFamily = f), headlineSmall = t.headlineSmall.copy(fontFamily = f),
+        titleLarge = t.titleLarge.copy(fontFamily = f), titleMedium = t.titleMedium.copy(fontFamily = f), titleSmall = t.titleSmall.copy(fontFamily = f),
+        bodyLarge = t.bodyLarge.copy(fontFamily = f), bodyMedium = t.bodyMedium.copy(fontFamily = f), bodySmall = t.bodySmall.copy(fontFamily = f),
+        labelLarge = t.labelLarge.copy(fontFamily = f), labelMedium = t.labelMedium.copy(fontFamily = f), labelSmall = t.labelSmall.copy(fontFamily = f),
+    )
+}
+
+/** Passbook's header rule: a double line across the top, like the ruled head of a ledger page. */
+fun androidx.compose.ui.Modifier.ledgerRule(): androidx.compose.ui.Modifier = this
+    .drawBehind {
+        val w = 1.dp.toPx(); val c = ZColor.Ink
+        drawLine(c, androidx.compose.ui.geometry.Offset(0f, w / 2), androidx.compose.ui.geometry.Offset(size.width, w / 2), w)
+        drawLine(c, androidx.compose.ui.geometry.Offset(0f, w * 3.5f), androidx.compose.ui.geometry.Offset(size.width, w * 3.5f), w)
+    }
+    .padding(top = 12.dp)

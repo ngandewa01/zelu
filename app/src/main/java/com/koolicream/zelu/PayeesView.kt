@@ -94,7 +94,7 @@ import androidx.compose.ui.window.Dialog
 
     @Composable fun payeeRow(p: Analytics.Payee, tags: Boolean = true, share: Boolean = false) {
         val c0 = p.cats.firstOrNull() ?: "Unknown"
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onOpenPayee(p.name) }.padding(vertical = 9.dp),
+        Row(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { onOpenPayee(p.name) }.padding(vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
             MerchantTile(p.name, c0, 36.dp)
             Spacer(Modifier.width(12.dp))
@@ -106,14 +106,14 @@ import androidx.compose.ui.window.Dialog
                     val regular = p.name in regularNames
                     if (tags && (regular || p.name in freshNames)) Text(stringResource(if (regular) R.string.tag_regular else R.string.tag_first_time),
                         color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 14.sp,
-                        modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(5.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
+                        modifier = Modifier.padding(end = 6.dp).clip(zRound(5.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
                             .padding(horizontal = 6.dp, vertical = 1.dp))
                     MutedText(plural(p.count, "visit", "visits") + " · " + p.cats.joinToString(", ") { customLabel(it) }, 11, oneLine = true)
                 }
             }
             Spacer(Modifier.width(14.dp))
             Column(horizontalAlignment = Alignment.End) {
-                Text(money(p.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(money(p.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 lastDate[p.name]?.let { MutedText(prettyDate(it) + if (share) " · " + Math.round(p.amount / periodTotal * 100) + "%" else "", 11) }
             }
         }
@@ -122,7 +122,7 @@ import androidx.compose.ui.window.Dialog
     // Search first: typing turns the page into one list of matches.
     Spacer(Modifier.height(12.dp))
     OutlinedTextField(
-        value = query, onValueChange = { query = it; limit = 10 }, singleLine = true, shape = RoundedCornerShape(22.dp),
+        value = query, onValueChange = { query = it; limit = 10 }, singleLine = true, shape = zRound(22.dp),
         placeholder = { Text(stringResource(R.string.search_payee)) }, modifier = Modifier.fillMaxWidth(),
         leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp)) },
         trailingIcon = if (query.isEmpty()) null else ({
@@ -147,7 +147,7 @@ import androidx.compose.ui.window.Dialog
         // The less-used name becomes the more-used one.
         val (from, into) = if (dup.first.count > dup.second.count) dup.second to dup.first else dup.first to dup.second
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Tile).padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+        Row(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Tile).padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.dup_payee_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
@@ -156,7 +156,7 @@ import androidx.compose.ui.window.Dialog
             Text("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { dismissedDup = dup.first.name + "|" + dup.second.name }.padding(10.dp))
             Text(stringResource(R.string.merge_word), color = ZColor.AccentInk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Accent).clickable { onMerge(from.name, into.name) }.padding(horizontal = 14.dp, vertical = 8.dp))
+                modifier = Modifier.clip(zRound(12.dp)).background(ZColor.Accent).clickable { onMerge(from.name, into.name) }.padding(horizontal = 14.dp, vertical = 8.dp))
             Spacer(Modifier.width(4.dp))
         }
     }
@@ -167,7 +167,7 @@ import androidx.compose.ui.window.Dialog
         ranked.take(5).forEach { payeeRow(it, share = true) }
         if (loanPayees.isNotEmpty()) {
             val loanRows = spend.filter { r -> r.category == "EMI" && loanPayees.any { it.name == nameOf(r) } }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onDrill("Loan EMIs", loanRows) }.padding(vertical = 9.dp),
+            Row(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { onDrill("Loan EMIs", loanRows) }.padding(vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile("", "EMI", 36.dp)
                 Spacer(Modifier.width(12.dp))
@@ -175,7 +175,7 @@ import androidx.compose.ui.window.Dialog
                     Text(stringResource(R.string.loan_emis), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(plural(loanPayees.size, "loan", "loans") + " ›", 11)
                 }
-                Text(money(loanPayees.sumOf { it.amount }), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(money(loanPayees.sumOf { it.amount }), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -190,7 +190,7 @@ import androidx.compose.ui.window.Dialog
             Eyebrow(stringResource(R.string.regulars))
             MutedText(stringResource(R.string.regulars_sub), 11)
             regulars.forEach { r ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onOpenPayee(r.name) }.padding(vertical = 9.dp),
+                Row(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { onOpenPayee(r.name) }.padding(vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     MerchantTile(r.name, lastCat[r.name] ?: "Unknown", 36.dp)
                     Spacer(Modifier.width(12.dp))
@@ -245,7 +245,7 @@ import androidx.compose.ui.window.Dialog
             Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.everyone) + " · " + ordered.size) }
             Box {
                 Text((sortLabels[sort] ?: "") + " ▾", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
+                    modifier = Modifier.clip(zRound(10.dp)).clickable { sortOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
                 ZMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
                     sortLabels.forEach { (k, label) ->
                         androidx.compose.material3.DropdownMenuItem(text = { Text(label) }, onClick = { sort = k; sortOpen = false; limit = 10 })
@@ -313,7 +313,7 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
     Panel {
         Eyebrow(stringResource(R.string.contributed))
         Spacer(Modifier.height(4.dp))
-        Text(money(putIn.sumOf { it.amount }), color = ZColor.Income, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(money(putIn.sumOf { it.amount }), fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         if (cameBack.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.came_back_to_you, money(cameBack.sumOf { it.amount })), color = ZColor.Muted, fontSize = 13.sp,
@@ -331,7 +331,7 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
         Eyebrow(stringResource(R.string.by_type))
         byType.forEachIndexed { i, (name, amt, cnt) ->
             Spacer(Modifier.height(if (i == 0) 8.dp else 14.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            Column(Modifier.fillMaxWidth().clip(zRound(10.dp))
                 .clickable { onDrill(name, putIn.filter { typeOf(it) == name }) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MerchantTile(name, "Investment", 32.dp)
@@ -341,7 +341,7 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         MutedText("$cnt ${if (cnt == 1) "contribution" else "contributions"}", 11)
                     }
-                    Text(money(amt), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(money(amt), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(7.dp))
                 Meter((amt / top).toFloat(), catColor("Investment"))
@@ -354,7 +354,7 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
 
 // One style for every show more / show less button on this page: a full-width soft bar with the label centred.
 @Composable internal fun MoreButton(label: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).clickable { onClick() }.padding(vertical = 11.dp),
+    Box(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Tile).clickable { onClick() }.padding(vertical = 11.dp),
         contentAlignment = Alignment.Center) {
         Text(label, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }

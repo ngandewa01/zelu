@@ -102,7 +102,7 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @Composable internal fun SheetButton(text: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(if (main) ZColor.Accent else ZColor.Card).clickable { onClick() }.padding(vertical = 13.dp),
+    Box(modifier.clip(zRound(14.dp)).background(if (main) ZColor.Accent else ZColor.Card).clickable { onClick() }.padding(vertical = 13.dp),
         contentAlignment = Alignment.Center) {
         Text(text, color = if (main) ZColor.AccentInk else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
@@ -110,14 +110,14 @@ import androidx.compose.ui.semantics.semantics
 
 @Composable internal fun Cta(text: String, onClick: () -> Unit) {
     Box(
-        Modifier.clip(RoundedCornerShape(26.dp)).background(ZColor.Accent)
+        Modifier.clip(zRound(26.dp)).background(ZColor.Accent)
             .clickable { onClick() }.padding(horizontal = 30.dp, vertical = 13.dp),
     ) { Text(text, color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
 }
 
 @Composable internal fun OnbPoint(title: String, sub: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(ZColor.Accent))
+        Box(Modifier.size(9.dp).clip(zRound(5.dp)).background(ZColor.Accent))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -172,7 +172,7 @@ import androidx.compose.ui.semantics.semantics
         if (closed) {
             Box(Modifier.matchParentSize().clip(RoundedCornerShape(radius)).background(ice.copy(alpha = 0.34f)))
             Text(stringResource(R.string.closed_reopen), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(ice)
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(zRound(8.dp)).background(ice)
                     .clickable { onToggle() }.padding(horizontal = 8.dp, vertical = 3.dp))
         } else Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
             Box(Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.18f)).clickable { menu = true }
@@ -199,12 +199,12 @@ import androidx.compose.ui.semantics.semantics
         Text("ⓘ", color = tint, fontSize = 15.sp, modifier = Unspoken)
     }
     if (open) androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card).padding(20.dp)) {
             if (title.isNotEmpty()) { Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(8.dp)) }
             Text(text, color = ZColor.InkSoft, fontSize = 14.sp, lineHeight = 20.sp)
             Spacer(Modifier.height(14.dp))
             Text(stringResource(R.string.ok), color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(8.dp)).clickable { open = false }.padding(horizontal = 10.dp, vertical = 6.dp))
+                modifier = Modifier.align(Alignment.End).clip(zRound(8.dp)).clickable { open = false }.padding(horizontal = 10.dp, vertical = 6.dp))
         }
     }
 }
@@ -215,11 +215,11 @@ import androidx.compose.ui.semantics.semantics
     val sp = remember { ctx.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
     var seen by remember { mutableStateOf(sp.getBoolean(key, false)) }
     if (seen) return
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(ZColor.OrangeSoft).padding(horizontal = 12.dp, vertical = 8.dp),
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(12.dp)).background(ZColor.OrangeSoft).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = ZColor.InkSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.got_it), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(8.dp)).clickable { sp.edit().putBoolean(key, true).apply(); seen = true }
+            modifier = Modifier.padding(start = 8.dp).clip(zRound(8.dp)).clickable { sp.edit().putBoolean(key, true).apply(); seen = true }
                 .padding(horizontal = 6.dp, vertical = 4.dp))
     }
 }
@@ -251,7 +251,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         contentAlignment = Alignment.Center,
     ) {
         content()
-        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Accent))
+        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(zRound(4.dp)).background(ZColor.Accent))
     }
 }
 
@@ -287,7 +287,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun MenuIcon() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(3) { Box(Modifier.width(16.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(ZColor.Ink)) }
+        repeat(3) { Box(Modifier.width(16.dp).height(2.dp).clip(zRound(1.dp)).background(ZColor.Ink)) }
     }
 }
 
@@ -299,7 +299,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 18.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(tint.copy(alpha = 0.16f)),
+        Box(Modifier.size(38.dp).clip(zRound(11.dp)).background(tint.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center) {
             androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         }
@@ -315,8 +315,8 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun PickChip(label: String, selected: Boolean, lead: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) ZColor.Ink else ZColor.Card)
-            .border(1.dp, if (selected) ZColor.Ink else ZColor.Line, RoundedCornerShape(20.dp))
+        Modifier.clip(zRound(20.dp)).background(if (selected) ZColor.Ink else ZColor.Card)
+            .border(1.dp, if (selected) ZColor.Ink else ZColor.Line, zRound(20.dp))
             .clickable { onClick() }.padding(start = if (lead != null) 6.dp else 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -377,8 +377,8 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun DateChip(value: String, onClick: () -> Unit) {
     Box(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(ZColor.Card)
-            .border(1.dp, ZColor.Line, RoundedCornerShape(10.dp)).clickable { onClick() }
+        Modifier.clip(zRound(10.dp)).background(ZColor.Card)
+            .border(1.dp, ZColor.Line, zRound(10.dp)).clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 9.dp),
     ) { Text(prettyDate(value), color = ZColor.Ink, fontSize = 13.sp) }
 }
@@ -394,8 +394,8 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
             modifier = Modifier.width(92.dp))
         Box(Modifier.weight(1f)) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Card)
-                    .border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Card)
+                    .border(1.dp, ZColor.Line, zRound(12.dp))
                     .clickable { expanded = true }.padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -419,7 +419,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun IconDot(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(zRound(8.dp)).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
         androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.58f))
     }
 }
@@ -451,8 +451,8 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     val border = if (selected) (if (filled) ZColor.Accent else ZColor.Ink) else ZColor.Line
     val fg = if (selected && filled) ZColor.AccentInk else if (selected) ZColor.Ink else ZColor.Muted
     Box(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(bg)
-            .border(1.dp, border, RoundedCornerShape(20.dp))
+        Modifier.clip(zRound(20.dp)).background(bg)
+            .border(1.dp, border, zRound(20.dp))
             .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         Text(label, color = fg, fontSize = 13.sp,
@@ -463,8 +463,8 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 // soft: a fainter outline, for the big Home cards (Recent, Accounts) that hold cards of their own.
 @Composable internal fun Panel(soft: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(18.dp))
-            .background(ZColor.Card).border(1.dp, if (soft) ZColor.Line.copy(alpha = 0.45f) else ZColor.Line, RoundedCornerShape(18.dp)).padding(18.dp),
+        Modifier.fillMaxWidth().padding(top = 14.dp).clip(zRound(18.dp))
+            .background(ZColor.Card).border(1.dp, if (soft) ZColor.Line.copy(alpha = 0.45f) else ZColor.Line, zRound(18.dp)).padding(18.dp),
         content = content,
     )
 }
@@ -504,7 +504,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun FoldHeading(title: String, count: Int, open: Boolean, onToggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onToggle() }.padding(vertical = 8.dp),
+    Row(Modifier.fillMaxWidth().clip(zRound(8.dp)).clickable { onToggle() }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Eyebrow("$title · $count")
         FoldArrow(open)
@@ -522,9 +522,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun Meter(fraction: Float, color: Color = ZColor.Ink) {
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(ZColor.Line)) {
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(zRound(3.dp)).background(ZColor.Line)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp)
-            .clip(RoundedCornerShape(3.dp)).background(color))
+            .clip(zRound(3.dp)).background(color))
     }
 }
 
@@ -536,7 +536,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun TonePill(text: String, fg: Color, bg: Color) {
-    Box(Modifier.clip(RoundedCornerShape(10.dp)).background(bg).padding(horizontal = 8.dp, vertical = 3.dp)) {
+    Box(Modifier.clip(zRound(10.dp)).background(bg).padding(horizontal = 8.dp, vertical = 3.dp)) {
         Text(text, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -615,8 +615,8 @@ internal fun treemap(values: List<Double>): List<TmCell> {
 
 @Composable internal fun Pill(text: String) {
     Box(
-        Modifier.clip(RoundedCornerShape(8.dp)).background(ZColor.Paper)
-            .border(1.dp, ZColor.Line, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
+        Modifier.clip(zRound(8.dp)).background(ZColor.Paper)
+            .border(1.dp, ZColor.Line, zRound(8.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
     ) { Text(text, color = ZColor.InkSoft, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
 }
 
@@ -628,12 +628,12 @@ internal fun treemap(values: List<Double>): List<TmCell> {
         options.forEach { a ->
             val sel = a == selected
             Row(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) ZColor.Ink else ZColor.Card)
-                    .border(1.dp, if (sel) ZColor.Ink else ZColor.Line, RoundedCornerShape(20.dp))
+                Modifier.clip(zRound(20.dp)).background(if (sel) ZColor.Ink else ZColor.Card)
+                    .border(1.dp, if (sel) ZColor.Ink else ZColor.Line, zRound(20.dp))
                     .clickable { onPick(a) }.padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(22.dp).clip(zRound(11.dp)).background(Color.White), contentAlignment = Alignment.Center) {
                     val logo = if (a == "All") null else bankLogoRes(a)
                     when {
                         a == "All" -> androidx.compose.material3.Icon(Icons.Rounded.AccountBalance, null, tint = ZColor.Ink, modifier = Modifier.size(14.dp))
@@ -667,8 +667,8 @@ internal fun treemap(values: List<Double>): List<TmCell> {
     // Outside a tab row (a scrolling list of choices) there is room for the whole name.
     if (fit == null) {
         Row(
-            modifier.clip(RoundedCornerShape(22.dp)).background(bg)
-                .border(if (selected) 1.5.dp else 1.dp, border, RoundedCornerShape(22.dp))
+            modifier.clip(zRound(22.dp)).background(bg)
+                .border(if (selected) 1.5.dp else 1.dp, border, zRound(22.dp))
                 .clickable { onClick() }.padding(start = 4.dp, end = endPad, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -684,8 +684,8 @@ internal fun treemap(values: List<Double>): List<TmCell> {
     // In a tab row the name is measured before it is drawn (in bold, so choosing a tab never makes it longer), at
     // the tab's real width: the row then picks one text size, and drops the round icons if a name can't otherwise fit.
     androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier.clip(RoundedCornerShape(22.dp)).background(bg)
-            .border(if (selected) 1.5.dp else 1.dp, border, RoundedCornerShape(22.dp))
+        modifier.clip(zRound(22.dp)).background(bg)
+            .border(if (selected) 1.5.dp else 1.dp, border, zRound(22.dp))
             .clickable { onClick() },
     ) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -764,7 +764,7 @@ internal class Pick(val icon: androidx.compose.ui.graphics.vector.ImageVector, v
 @Composable internal fun PickList(sections: List<Pair<String, List<Pick>>>) {
     var q by remember { mutableStateOf("") }
     val f = q.trim().lowercase()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Tile).border(1.dp, ZColor.Line, RoundedCornerShape(18.dp))) {
+    Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Tile).border(1.dp, ZColor.Line, zRound(18.dp))) {
         androidx.compose.foundation.text.BasicTextField(
             value = q, onValueChange = { q = it }, singleLine = true,
             textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 15.sp),
@@ -840,7 +840,7 @@ internal val LocalTabFit = androidx.compose.runtime.compositionLocalOf<TabFit?> 
 @Composable internal fun ActionCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, light: Long, dark: Long,
                                       selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val tint = Color(if (ZTheme.dark) dark else light)
-    Column(modifier.clip(RoundedCornerShape(14.dp)).clickable { onClick() }.padding(vertical = 4.dp),
+    Column(modifier.clip(zRound(14.dp)).clickable { onClick() }.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(48.dp).clip(CircleShape).background(if (selected) tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f) else ZColor.Tile)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) tint else ZColor.Line, CircleShape), contentAlignment = Alignment.Center) {
@@ -951,7 +951,7 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
     val a = if (still) 1f else androidx.compose.animation.core.rememberInfiniteTransition(label = "checking").animateFloat(1f, 0.25f,
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse),
         label = "checking").value
-    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(12.dp))
+    Row(Modifier.clip(zRound(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(12.dp))
         .spoken(stringResource(R.string.checking_for_new_payments)).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Income))

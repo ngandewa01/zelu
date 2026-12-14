@@ -385,7 +385,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         Icon(Icons.Rounded.Close, null, tint = ZColor.Muted)
                     }
                 }),
-                shape = RoundedCornerShape(16.dp),
+                shape = zRound(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             )
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -409,8 +409,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     Spacer(Modifier.height(6.dp))
                     // What needs fixing, each with its own button; or one calm line saying all is well.
                     if (fixes.isNotEmpty()) {
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
-                            .border(1.dp, ZColor.Warn.copy(alpha = 0.45f), RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card)
+                            .border(1.dp, ZColor.Warn.copy(alpha = 0.45f), zRound(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(stringResource(R.string.fix_in_one_tap, fixes.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             fixes.forEach { e ->
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -426,7 +426,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             if (lastBackup > 0) "Backed up " + agoText(lastBackup) else "No backup yet",
                             if (spendOn || duesOn) "Alerts on" else "Alerts off",
                         )
-                        if (!goodHidden) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.IncomeSoft).padding(horizontal = 14.dp, vertical = 12.dp),
+                        if (!goodHidden) Row(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.IncomeSoft).padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.CheckCircle, null, tint = ZColor.Income, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
@@ -440,7 +440,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         // Shown under the status while EMI is left out of spending.
                         if (s.excludeEmi) {
                             Spacer(Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(14.dp))
+                            Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(14.dp))
                                 .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Savings, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(10.dp))
@@ -487,7 +487,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     }
                     suggestions.firstOrNull { !MenuUse.dismissed(context, it.id) }?.let { sg ->
                         Spacer(Modifier.height(10.dp))
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.OrangeSoft).padding(14.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.OrangeSoft).padding(14.dp)) {
                             Text(stringResource(R.string.suggested_for_you), color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
                             Text(sg.title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -515,9 +515,9 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             val lit = e.on == true
                             // Same size for every tile: a bright icon on a round tile, and a one-line name.
                             val tint = menuTint(e)
-                            Column(Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(16.dp))
+                            Column(Modifier.weight(1f).height(88.dp).clip(zRound(16.dp))
                                 .background(if (lit) tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f) else ZColor.Card)
-                                .border(if (lit) 1.5.dp else 1.dp, if (lit) tint else ZColor.Line, RoundedCornerShape(16.dp))
+                                .border(if (lit) 1.5.dp else 1.dp, if (lit) tint else ZColor.Line, zRound(16.dp))
                                 .clickable { runEntry(e) }.padding(vertical = 10.dp, horizontal = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Box(Modifier.size(38.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
@@ -550,7 +550,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         Triple(HELP, Icons.Rounded.SupportAgent, "" to false),
                     )
                     Spacer(Modifier.height(16.dp))
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(18.dp))) {
+                    Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(18.dp))) {
                         topics.forEachIndexed { i, (name, icon, status) ->
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -576,11 +576,11 @@ private fun MenuPage(s: AppState, v: Filtered) {
             // A switch just changed: Undo instead of "Are you sure?".
             undo?.let { (title, nowOn) ->
                 LaunchedEffect(undo) { kotlinx.coroutines.delay(4000); undo = null }
-                Row(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                Row(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().clip(zRound(14.dp))
                     .background(ZColor.Ink).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(title + if (nowOn) " turned on" else " turned off", color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.undo), color = ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
+                        modifier = Modifier.clip(zRound(8.dp)).clickable {
                             all.firstOrNull { it.title == title && it.on != null }?.act()
                             undo = null
                         }.padding(horizontal = 8.dp, vertical = 4.dp))
@@ -590,7 +590,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
 
         if (leadPick) Dialog(onDismissRequest = { leadPick = false }) {
             val cur = NotifyPrefs.leadIndex(context)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
                 Text(stringResource(R.string.remind_me), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 NotifyPrefs.LEAD_PRESETS.forEachIndexed { i, (label, _) ->
@@ -605,7 +605,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
         }
 
         if (startPick) Dialog(onDismissRequest = { startPick = false }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
                 Text(stringResource(R.string.open_zelu_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 START_PAGES.forEach { (key, label) ->
@@ -628,7 +628,7 @@ private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean =
                       onRun: (Entry) -> Unit) {
     if (title != null) Text(title.uppercase(), color = if (title == ATTENTION) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(18.dp))) {
+    Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(18.dp))) {
         items.forEachIndexed { i, e ->
             if (i > 0) RowDivider()
             EntryRow(e, showSection, onRun)
@@ -699,8 +699,8 @@ private fun shortName(e: Entry): String = when (e.title) {
 
 @Composable
 private fun SmallButton(label: String, filled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if (filled) ZColor.Ink else ZColor.Card)
-        .border(1.dp, if (filled) ZColor.Ink else ZColor.Line, RoundedCornerShape(12.dp))
+    Box(Modifier.clip(zRound(12.dp)).background(if (filled) ZColor.Ink else ZColor.Card)
+        .border(1.dp, if (filled) ZColor.Ink else ZColor.Line, zRound(12.dp))
         .clickable { onClick() }.padding(horizontal = 12.dp, vertical = 7.dp)) {
         Text(label, color = if (filled) ZColor.Paper else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }

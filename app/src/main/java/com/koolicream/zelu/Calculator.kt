@@ -263,7 +263,7 @@ private fun showNum(v: Double): String = when {
             AnimatedVisibility(visibleState = visible, enter = fadeIn() + scaleIn(initialScale = 0.92f), exit = fadeOut() + scaleOut(targetScale = 0.92f)) {
                 Box(Modifier.offset(cx.dp, cy.dp).size(cw.dp, ch.dp)) {
                     Column(Modifier.fillMaxSize()
-                        .clip(RoundedCornerShape(26.dp))
+                        .clip(zRound(26.dp))
                         .background(ZColor.Card.copy(alpha = opacity))
                         .clickable(enabled = false) { }
                         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
@@ -275,7 +275,7 @@ private fun showNum(v: Double): String = when {
                             }
                         }) {
                             Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(ZColor.Muted.copy(alpha = 0.5f)))
+                                Box(Modifier.size(width = 44.dp, height = 5.dp).clip(zRound(3.dp)).background(ZColor.Muted.copy(alpha = 0.5f)))
                             }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -297,7 +297,7 @@ private fun showNum(v: Double): String = when {
                         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 120.dp)) {
                             items(history.size) { i ->
                                 val (sum, result) = history[i]
-                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                Row(Modifier.fillMaxWidth().clip(zRound(10.dp))
                                     .clickable { entry = result; tokens = emptyList(); done = false; doneLine = "" }
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
@@ -308,7 +308,7 @@ private fun showNum(v: Double): String = when {
                         }
                         Spacer(Modifier.height(10.dp))
                     }
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).padding(horizontal = 14.dp, vertical = 12.dp),
+                    Box(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).padding(horizontal = 14.dp, vertical = 12.dp),
                         contentAlignment = Alignment.CenterEnd) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(line.ifEmpty { " " }, color = ZColor.Muted, fontSize = 15.sp, maxLines = 1)
@@ -318,7 +318,7 @@ private fun showNum(v: Double): String = when {
                     Spacer(Modifier.height(10.dp))
                     Text(if (sci) stringResource(R.string.basic_keys) else stringResource(R.string.scientific_keys), color = ZColor.Accent,
                         fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally)
-                            .clip(RoundedCornerShape(10.dp)).clickable { sci = !sci }.padding(horizontal = 12.dp, vertical = 6.dp))
+                            .clip(zRound(10.dp)).clickable { sci = !sci }.padding(horizontal = 12.dp, vertical = 6.dp))
                     if (sci) {
                         Spacer(Modifier.height(6.dp))
                         KeyRows(listOf(
@@ -377,7 +377,7 @@ private fun showNum(v: Double): String = when {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { k ->
                     val isOp = k in listOf("÷", "×", "-", "+", "=", "^")
-                    Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
+                    Box(Modifier.weight(1f).fillMaxHeight().clip(zRound(14.dp))
                         .background(if (isOp) ZColor.Accent else if (sci) ZColor.Paper else ZColor.Tile).clickable { onKey(k) },
                         contentAlignment = Alignment.Center) {
                         Text(if (k == "^") "xʸ" else k, color = if (isOp) ZColor.AccentInk else if (sci) ZColor.Muted else ZColor.Ink,

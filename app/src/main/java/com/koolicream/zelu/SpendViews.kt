@@ -62,9 +62,9 @@ import androidx.compose.ui.unit.sp
                                         on: Boolean, onClick: () -> Unit) {
         val tint = Color(if (ZTheme.dark) dark else light)
         Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
+            Modifier.weight(1f).clip(zRound(22.dp))
                 .background(if (on) tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f) else ZColor.Tile)
-                .border(if (on) 1.5.dp else 1.dp, if (on) tint else ZColor.Line, RoundedCornerShape(22.dp))
+                .border(if (on) 1.5.dp else 1.dp, if (on) tint else ZColor.Line, zRound(22.dp))
                 .clickable { onClick() }.padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -78,7 +78,7 @@ import androidx.compose.ui.unit.sp
     if (dayLabel != null) {
         Spacer(Modifier.height(10.dp))
         Row(
-            Modifier.clip(RoundedCornerShape(16.dp)).background(ZColor.OrangeSoft).clickable(onClickLabel = "Show every day") { onClearDay() }
+            Modifier.clip(zRound(16.dp)).background(ZColor.OrangeSoft).clickable(onClickLabel = "Show every day") { onClearDay() }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -135,7 +135,7 @@ import androidx.compose.ui.unit.sp
             if (dayLabel == null) Text(
                 if (monthlyBudget > 0) stringResource(R.string.budget_amount, money(monthlyBudget)) else stringResource(R.string.set_monthly_budget),
                 color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onEditMonthly() }.padding(horizontal = 6.dp, vertical = 4.dp))
+                modifier = Modifier.clip(zRound(8.dp)).clickable { onEditMonthly() }.padding(horizontal = 6.dp, vertical = 4.dp))
         }
         // The arrow folds the whole list away (just this heading stays) or opens all of it.
         // Longer lists open on the five biggest, with a button for the rest.
@@ -144,13 +144,13 @@ import androidx.compose.ui.unit.sp
         shownCats.forEachIndexed { i, (c, v) ->
             Spacer(Modifier.height(if (i == 0) 10.dp else 16.dp))
             // A day picked on the calendar keeps the short list of that day's payments; otherwise a category is a page of its own.
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { if (dayLabel == null) onOpenCategory(c) else onDrill(c, rowsFor(c)) }) {
+            Column(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { if (dayLabel == null) onOpenCategory(c) else onDrill(c, rowsFor(c)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MerchantTile("", c, 34.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(if (c in CustomCats.names) customLabel(c) else catName(c), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(money(v), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(money(v), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(" ${Math.round(v / total * 100)}%", color = ZColor.Muted, fontSize = 12.sp,
                         modifier = Modifier.width(42.dp), textAlign = TextAlign.End)
                 }
@@ -178,7 +178,7 @@ import androidx.compose.ui.unit.sp
                         Spacer(Modifier.weight(1f))
                         val label = if (c == "Unknown") stringResource(R.string.categorise_action) else stringResource(R.string.budget_action)
                         Text(label, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                            modifier = Modifier.clip(zRound(8.dp))
                                 .clickable { if (c == "Unknown") onDrill(c, rowsFor(c)) else onSetBudget(c) }
                                 .padding(horizontal = 6.dp, vertical = 3.dp))
                     }
@@ -194,7 +194,7 @@ import androidx.compose.ui.unit.sp
             Spacer(Modifier.height(14.dp))
             Text(if (catsMore) stringResource(R.string.show_top_5) else stringResource(R.string.show_all_categories_n, cats.size), color = ZColor.Accent, fontSize = 13.sp,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { catsMore = !catsMore }.padding(vertical = 10.dp))
+                modifier = Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).clickable { catsMore = !catsMore }.padding(vertical = 10.dp))
         }
     }
 }

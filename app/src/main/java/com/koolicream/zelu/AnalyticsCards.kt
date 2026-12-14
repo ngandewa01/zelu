@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.sp
 @Composable internal fun CategoryChips(items: List<Triple<String, Color, Int>>, onClick: (String) -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { (name, color, pct) ->
-            Row(Modifier.clip(RoundedCornerShape(20.dp)).background(ZColor.Tile).clickable { onClick(name) }.padding(horizontal = 12.dp, vertical = 8.dp),
+            Row(Modifier.clip(zRound(20.dp)).background(ZColor.Tile).clickable { onClick(name) }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(color))
                 Spacer(Modifier.width(6.dp))

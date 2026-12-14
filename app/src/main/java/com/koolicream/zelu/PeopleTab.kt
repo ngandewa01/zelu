@@ -60,10 +60,10 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         @Composable fun androidx.compose.foundation.layout.RowScope.tile(label: String, amount: Double, tone: androidx.compose.ui.graphics.Color, arrow: String) {
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(18.dp))
+            Column(Modifier.weight(1f).clip(zRound(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(18.dp))
                 .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 MutedText(label, 12)
-                Text(money(amount) + " " + arrow, color = tone, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(money(amount) + " " + arrow, fontFamily = ZStyle.num, color = tone, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
         tile(stringResource(R.string.you_get), get, ZColor.Income, "↙")
@@ -77,7 +77,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
     val byName = people.associateBy { it.name }
     @Composable fun card(initial: String, title: String, sub: String, net: Double, members: List<String>, onClick: () -> Unit) {
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(20.dp))
+        Row(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(20.dp))
             .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                 Text(initial, color = if (net > 0.5) ZColor.Income else if (net < -0.5) ZColor.Warn else ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -97,8 +97,8 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
                 when {
-                    net > 0.5 -> { Text(money(net) + " ↙", color = ZColor.Income, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1); MutedText(stringResource(R.string.owes_you), 11) }
-                    net < -0.5 -> { Text(money(-net) + " ↗", color = ZColor.Warn, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1); MutedText(stringResource(R.string.you_owe), 11) }
+                    net > 0.5 -> { Text(money(net) + " ↙", fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1); MutedText(stringResource(R.string.owes_you), 11) }
+                    net < -0.5 -> { Text(money(-net) + " ↗", fontFamily = ZStyle.num, color = ZColor.Warn, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1); MutedText(stringResource(R.string.you_owe), 11) }
                     else -> { Text(stringResource(R.string.settled_tick), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1); if (members.isNotEmpty()) MutedText(sub, 11) }
                 }
             }

@@ -57,7 +57,7 @@ internal object PhoneContacts {
     var query by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { all = withContext(Dispatchers.IO) { PhoneContacts.names(context) } }
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().background(ZColor.Card, RoundedCornerShape(20.dp)).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().background(ZColor.Card, zRound(20.dp)).padding(16.dp)) {
             Text(stringResource(R.string.contacts_title), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),

@@ -48,7 +48,7 @@ import androidx.compose.ui.window.DialogProperties
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp, vertical = 20.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(stringResource(R.string.skip_label), color = ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { finish() }.padding(horizontal = 8.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(zRound(10.dp)).clickable { finish() }.padding(horizontal = 8.dp, vertical = 8.dp))
             }
             Spacer(Modifier.height(64.dp))
             Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
@@ -69,7 +69,7 @@ import androidx.compose.ui.window.DialogProperties
                 })
             Box(Modifier.fillMaxWidth().height(2.dp).background(ZColor.Accent))
             Spacer(Modifier.weight(1f))
-            Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp))
+            Box(Modifier.fillMaxWidth().height(56.dp).clip(zRound(28.dp))
                 .background(ZColor.Accent).clickable {
                     if (name.isNotBlank()) Profile.save(context, name)
                     finish()
