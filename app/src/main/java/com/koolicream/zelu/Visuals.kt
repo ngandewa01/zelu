@@ -56,9 +56,6 @@ class Hero(val from: Long, val to: Long, val ink: Long)
 class Pal(val name: String, val light: PalSet, val dark: PalSet, val style: String = "classic")
 
 val PALETTES: List<Pal> = listOf(
-    Pal("Sand",
-        PalSet(0xFFF9F8F6, 0xFFEFE9E3, 0xFF2B2622, 0xFF5F564F, 0xFFD9CFC7, 0xFFA8845A, 0xFFFFFFFF, 0xFF6F8A6E, 0xFFA65D57),
-        PalSet(0xFF1E1B18, 0xFF2A2621, 0xFFE6E0D8, 0xFFA0958B, 0xFF3A342E, 0xFFC9B59C, 0xFF2B2622, 0xFF8DAA8C, 0xFFD88A84)),
     // The bolder themes: a two-colour gradient on the Safe-to-spend block, one strong accent, tinted page and cards.
     Pal("Aurora",
         PalSet(0xFFF4F2FF, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0E9F6E, 0xFFD9344F, Hero(0xFF5B3DF5, 0xFF1CC8EE, 0xFFFFFFFF)),
@@ -195,7 +192,7 @@ fun zRound(r: androidx.compose.ui.unit.Dp) = androidx.compose.foundation.shape.R
 // The chosen palette is saved by name ("colours"). Older versions saved a position in a longer list ("palette");
 // those palettes are gone, so each maps to the closest one here.
 private val OLD_PALETTES = listOf("Sand", "Ocean", "Ocean", "Ocean", "Ocean", "Peach", "Ocean", "Mono")
-private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Volt", "Sage" to "Volt", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Sand", "Rose" to "Ember")
+private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Volt", "Sage" to "Volt", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Minimal", "Sand" to "Minimal", "Rose" to "Ember")
 
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
     // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on
