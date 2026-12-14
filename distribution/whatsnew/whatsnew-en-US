@@ -1,4 +1,4 @@
-New in Zelu 1.4.06:
-- New theme, Passbook: ledger type, typewriter amounts, square corners. Amounts roll, paid dues get stamped, months turn like pages
-- New month-start picker: scroll to your payday, or pick last, 2nd last… or 1st–8th working day
-- New logos for Myntra, Rapido, Meesho, Zerodha, Upstox, Ola and more
+New in Zelu 1.4.07:
+- New theme, Graphite: calm neutral dark or light, with orange only for overdue
+- Ice and Mint themes retired; you'll move to the closest one
+- Passbook theme and the new month-start picker from 1.4.06

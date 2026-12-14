@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.07 (internal) — 2026-12-14
+- New colour theme, Graphite: neutral near-black (or white), white main buttons, orange only for overdue.
+- Ice and Mint themes removed; anyone using them moves to Aurora (Ice) or Volt (Mint).
+
 ## 1.4.06 (internal) — 2026-12-14
 - New month-start picker: "When does your month begin?" with two tabs, Fixed date and Working day.
 - Scroll a wheel to pick the day (the box stays in the middle, with a light tick); quick picks for 1st, 25th and Last day.

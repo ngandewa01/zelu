@@ -64,12 +64,6 @@ val PALETTES: List<Pal> = listOf(
     Pal("Volt",
         PalSet(0xFFF7F8EE, 0xFFFFFFFF, 0xFF101208, 0xFF4F5239, 0xFFE4E7CC, 0xFF4D6B00, 0xFFFFFFFF, 0xFF12915A, 0xFFC7342B, Hero(0xFFB6F000, 0xFF2EE6A6, 0xFF101208)),
         PalSet(0xFF0A0A0A, 0xFF161616, 0xFFF5F5F0, 0xFF9A9A90, 0xFF2A2A26, 0xFFC6FF2E, 0xFF0A0A0A, 0xFF4ADE80, 0xFFFF6B5E, Hero(0xFFC6FF2E, 0xFF2EF2A0, 0xFF0A0A0A))),
-    Pal("Ice",
-        PalSet(0xFFF0FAFF, 0xFFFFFFFF, 0xFF0B2530, 0xFF3F5E6B, 0xFFCBE8F3, 0xFF0891B2, 0xFFFFFFFF, 0xFF0E9F6E, 0xFFD9344F, Hero(0xFF0891B2, 0xFF3B82F6, 0xFFFFFFFF)),
-        PalSet(0xFF06151C, 0xFF0D2733, 0xFFE6F7FD, 0xFF85B4C6, 0xFF17414F, 0xFF38D2F0, 0xFF06151C, 0xFF3DDC97, 0xFFFF6B81, Hero(0xFF0E8FB0, 0xFF3B6FF0, 0xFFFFFFFF))),
-    Pal("Mint",
-        PalSet(0xFFF2FFF8, 0xFFFFFFFF, 0xFF06281A, 0xFF3D6351, 0xFFCFF3E0, 0xFF059669, 0xFFFFFFFF, 0xFF0E8A3E, 0xFFD9344F, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A)),
-        PalSet(0xFF04140D, 0xFF0B281B, 0xFFE4FBEF, 0xFF84BB9F, 0xFF15432F, 0xFF34D399, 0xFF04140D, 0xFF4ADE80, 0xFFFF6B81, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A))),
     // Graphite: neutral near-black (or white) with no tint, white/black main buttons, orange only for overdue. Colours only.
     Pal("Graphite",
         PalSet(0xFFFAFAFA, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF6E6E6E, 0xFFE5E5E5, 0xFF1A1A1A, 0xFFFFFFFF, 0xFF1E8E5A, 0xFFE8622A),
@@ -106,7 +100,7 @@ fun zRound(r: androidx.compose.ui.unit.Dp) = androidx.compose.foundation.shape.R
 // The chosen palette is saved by name ("colours"). Older versions saved a position in a longer list ("palette");
 // those palettes are gone, so each maps to the closest one here.
 private val OLD_PALETTES = listOf("Sand", "Ocean", "Ocean", "Ocean", "Ocean", "Peach", "Ocean", "Mono")
-private val REMOVED_PALETTES = mapOf("Sage" to "Ice", "Lagoon" to "Ice", "Ocean" to "Ice", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Sand", "Rose" to "Ember")
+private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Volt", "Sage" to "Volt", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Sand", "Rose" to "Ember")
 
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
     // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on
