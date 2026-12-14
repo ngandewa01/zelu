@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.06 (internal) — 2026-12-14
+- New month-start picker: "When does your month begin?" with two tabs, Fixed date and Working day.
+- Scroll a wheel to pick the day (the box stays in the middle, with a light tick); quick picks for 1st, 25th and Last day.
+- Working day covers last to 5th last working day and 1st to 8th working day of the new month, with a Saturday switch.
+- The preview shows where this month starts and ends, today's place in it, and when the next month starts.
+
 ## 1.4.05 (internal) — 2026-12-14
 - Colours are back to the previous look (the 60-30-10 change is undone).
 - New logos: Credit Saison, Myntra, Rapido, Meesho, Zerodha, Upstox, Ola and 26 more brands (fuel, fashion, travel, learning, cars).
