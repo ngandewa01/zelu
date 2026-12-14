@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.08 (internal) — 2026-12-14
+
+- Three new themes: Minimal (warm paper, black ink, one orange), Soft (raised cards with soft shadows) and Glass (frosted cards over a soft glow).
+- Dark mode reworked for every theme: no pure black, cards lighter than the page, softer text and calmer accent colours, all text readable (4.5:1 or better).
+- Menus now float with a soft two-layer shadow; cards sit just above the page in light mode.
+
 ## 1.4.07 (internal) — 2026-12-14
 - New colour theme, Graphite: neutral near-black (or white), white main buttons, orange only for overdue.
 - Ice and Mint themes removed; anyone using them moves to Aurora (Ice) or Volt (Mint).
