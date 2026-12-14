@@ -199,7 +199,7 @@ import androidx.compose.ui.semantics.semantics
         Text("ⓘ", color = tint, fontSize = 15.sp, modifier = Unspoken)
     }
     if (open) androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
-        Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).padding(20.dp)) {
             if (title.isNotEmpty()) { Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(8.dp)) }
             Text(text, color = ZColor.InkSoft, fontSize = 14.sp, lineHeight = 20.sp)
             Spacer(Modifier.height(14.dp))
@@ -377,7 +377,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun DateChip(value: String, onClick: () -> Unit) {
     Box(
-        Modifier.clip(zRound(10.dp)).background(ZColor.Card)
+        Modifier.zCard(zRound(10.dp))
             .border(1.dp, ZColor.Line, zRound(10.dp)).clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 9.dp),
     ) { Text(prettyDate(value), color = ZColor.Ink, fontSize = 13.sp) }
@@ -394,7 +394,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
             modifier = Modifier.width(92.dp))
         Box(Modifier.weight(1f)) {
             Row(
-                Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Card)
+                Modifier.fillMaxWidth().zCard(zRound(12.dp))
                     .border(1.dp, ZColor.Line, zRound(12.dp))
                     .clickable { expanded = true }.padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -463,8 +463,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 // soft: a fainter outline, for the big Home cards (Recent, Accounts) that hold cards of their own.
 @Composable internal fun Panel(soft: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(top = 14.dp).clip(zRound(18.dp))
-            .background(ZColor.Card).border(1.dp, if (soft) ZColor.Line.copy(alpha = 0.45f) else ZColor.Line, zRound(18.dp)).padding(18.dp),
+        Modifier.fillMaxWidth().padding(top = 14.dp).zCard(zRound(18.dp)).border(1.dp, if (soft) ZColor.Line.copy(alpha = 0.45f) else ZColor.Line, zRound(18.dp)).padding(18.dp),
         content = content,
     )
 }
@@ -790,7 +789,7 @@ internal class Pick(val icon: androidx.compose.ui.graphics.vector.ImageVector, v
                                 .clickable { p.onClick() }.padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Card), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(30.dp).zCard(CircleShape), contentAlignment = Alignment.Center) {
                                 androidx.compose.material3.Icon(p.icon, null, tint = p.tint, modifier = Modifier.size(17.dp))
                             }
                             Spacer(Modifier.width(12.dp))
@@ -951,7 +950,7 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
     val a = if (still) 1f else androidx.compose.animation.core.rememberInfiniteTransition(label = "checking").animateFloat(1f, 0.25f,
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse),
         label = "checking").value
-    Row(Modifier.clip(zRound(12.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(12.dp))
+    Row(Modifier.zCard(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp))
         .spoken(stringResource(R.string.checking_for_new_payments)).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Income))

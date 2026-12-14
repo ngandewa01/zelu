@@ -65,7 +65,7 @@ import kotlinx.coroutines.withContext
 internal fun SendersDialog(s: AppState) {
     with(s) {
         if (sendersOpen) Dialog(onDismissRequest = { sendersOpen = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
                 Text(stringResource(R.string.unrecognised_senders), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.senders_that_look_like_payments), 12)
@@ -124,7 +124,7 @@ internal fun SendersDialog(s: AppState) {
 internal fun ReadAgainDialog(s: AppState) {
     with(s) {
         if (fullConfirm) Dialog(onDismissRequest = { fullConfirm = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
                 Text(stringResource(R.string.read_everything_again), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 MutedText(stringResource(R.string.reads_every_message_again_your), 13)
@@ -144,7 +144,7 @@ internal fun ReadAgainDialog(s: AppState) {
 internal fun DataCheckDialog(s: AppState) {
     with(s) {
         if (checkOpen) Dialog(onDismissRequest = { checkOpen = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
                 Text(stringResource(R.string.data_check), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.parser_version_transactions_stored, Storage.PARSER_VERSION, rows.size), 12)
@@ -195,7 +195,7 @@ internal fun DataCheckDialog(s: AppState) {
 internal fun MissedDialog(s: AppState) {
     with(s) {
         if (unreadOpen) Dialog(onDismissRequest = { unreadOpen = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                 .heightIn(max = 620.dp)) {
                 Text(stringResource(R.string.missed_messages), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
@@ -257,7 +257,7 @@ internal fun AddPaymentDialog(s: AppState) {
             var day by remember(sms) { mutableStateOf(Dates.fmtMs(sms.date)) }
             var learnIt by remember(sms) { mutableStateOf(true) }
             Dialog(onDismissRequest = { addFor = null }) {
-                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                     .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.add_as_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
@@ -439,7 +439,7 @@ internal fun AddTransactionDialog(s: AppState) {
         }
 
         if (pickAccount) Dialog(onDismissRequest = { pickAccount = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 16.dp)
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 16.dp)
                 .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.select_source_account), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
@@ -449,7 +449,7 @@ internal fun AddTransactionDialog(s: AppState) {
             }
         }
         Dialog(onDismissRequest = { addNew = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                 .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.add_a_payment), color = ZColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

@@ -52,7 +52,7 @@ internal fun MonthlyBudgetDialog(s: AppState) {
         if (budgetDlg) {
             var text by remember { mutableStateOf(fmtPlain(monthlyBudget)) }
             Dialog(onDismissRequest = { budgetDlg = false }) {
-                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
                     Text(stringResource(R.string.monthly_budget), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     MutedText(stringResource(R.string.your_monthly_limit_0_for), 12)
@@ -86,7 +86,7 @@ internal fun CardLimitDialog(s: AppState) {
         limitAskFor?.let { acct ->
             var txt by remember(acct) { mutableStateOf("") }
             Dialog(onDismissRequest = { limitAskFor = null }) {
-                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
                     Text(stringResource(R.string.card_limit), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.your_bank_s_messages_for) + acct + " don't state the available limit. Enter what your bank app shows now. If a later message states it, Zelu uses that instead.", 12)
@@ -118,7 +118,7 @@ internal fun CategoriesDialog(s: AppState) {
     with(s) {
         if (catsOpen) Dialog(onDismissRequest = { catsOpen = false }) {
             val names = (rows.filter { it.kind == Kind.EXPENSE || it.category in catOff }.map { it.category } + catOff).distinct().filter { it.isNotBlank() }.sorted()
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
                 var catTab by remember { mutableStateOf(0) }
                 Text(stringResource(R.string.categories), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
@@ -168,7 +168,7 @@ internal fun SplitDialog(s: AppState) {
             val left = t.amount - assigned
             val ok = amts.size >= 2 && amts.all { (it.toDoubleOrNull() ?: 0.0) > 0 } && Math.abs(left) < 0.5
             Dialog(onDismissRequest = { splitFor = null }) {
-                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                     .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.split_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
@@ -339,7 +339,7 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                     .thenBy { kotlin.math.abs(it.paise - t.paise) }.thenBy { days(it.date, t.date) }).take(25)
             }
             Dialog(onDismissRequest = { linkFor = null }) {
-                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp).heightIn(max = 620.dp)
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp).heightIn(max = 620.dp)
                     .verticalScroll(rememberScrollState())) {
                     Text(stringResource(when (what) { "refund" -> R.string.link_refund; "purchase" -> R.string.link_purchase; else -> R.string.link_duplicate }),
                         color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)

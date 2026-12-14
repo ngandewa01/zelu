@@ -699,7 +699,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     }
     sourceFor?.let { a ->
         Dialog(onDismissRequest = { sourceFor = null }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 640.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 640.dp)) {
                 Text(a, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.made_from_these_messages_not), 12)

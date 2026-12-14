@@ -124,7 +124,7 @@ object Picking {
         val out = rows.any { it.direction == Dir.DEBIT }
         val inn = rows.any { it.direction == Dir.CREDIT }
         Dialog(onDismissRequest = { choosing = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
                 Text(stringResource(R.string.move_n_payments_to, rows.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 PickList(buildList {
@@ -167,7 +167,7 @@ object Picking {
     var future by remember(ask) { mutableStateOf(true) }
     val what = ask.title ?: ask.category?.let { if (it in CustomCats.names) customLabel(it) else it } ?: ""
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
             Text(stringResource(R.string.similar_title, ask.others.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             MutedText(stringResource(R.string.similar_sub, what), 12)
@@ -215,7 +215,7 @@ object Picking {
 @Composable internal fun TextForAll(title: String, hint: String, chips: List<String>, onDismiss: () -> Unit, initial: String = "", onSave: (String) -> Unit) {
     var draft by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
             Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             androidx.compose.foundation.text.BasicTextField(
@@ -249,7 +249,7 @@ object Picking {
         return
     }
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
             Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {

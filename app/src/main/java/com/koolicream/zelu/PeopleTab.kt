@@ -60,7 +60,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         @Composable fun androidx.compose.foundation.layout.RowScope.tile(label: String, amount: Double, tone: androidx.compose.ui.graphics.Color, arrow: String) {
-            Column(Modifier.weight(1f).clip(zRound(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(18.dp))
+            Column(Modifier.weight(1f).zCard(zRound(18.dp)).border(1.dp, ZColor.Line, zRound(18.dp))
                 .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 MutedText(label, 12)
                 Text(money(amount) + " " + arrow, fontFamily = ZStyle.num, color = tone, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -77,7 +77,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
     val byName = people.associateBy { it.name }
     @Composable fun card(initial: String, title: String, sub: String, net: Double, members: List<String>, onClick: () -> Unit) {
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(20.dp))
+        Row(Modifier.fillMaxWidth().zCard(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp))
             .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                 Text(initial, color = if (net > 0.5) ZColor.Income else if (net < -0.5) ZColor.Warn else ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)

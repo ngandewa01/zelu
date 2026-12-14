@@ -148,7 +148,7 @@ import kotlinx.coroutines.launch
                     Text(stringResource(R.string.welcome_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center)
                     // The written disclosure Google asks for: what is read, where it stays, what is ignored.
-                    Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Card)
+                    Column(Modifier.fillMaxWidth().zCard(zRound(16.dp))
                         .border(1.dp, ZColor.Line, zRound(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                         listOf(R.string.sms_why_1, R.string.sms_why_2, R.string.sms_why_3).forEach { id ->
                             Row(Modifier.padding(vertical = 4.dp)) {
@@ -207,7 +207,7 @@ import kotlinx.coroutines.launch
         Icon(Icons.Rounded.CloudOff, null, tint = ZColor.Muted,
             modifier = Modifier.size(40.dp).graphicsLayer { alpha = 1f - 0.55f * closed })
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.width(200.dp).clip(zRound(28.dp)).background(ZColor.Card)
+        Column(Modifier.width(200.dp).zCard(zRound(28.dp))
             .border(2.dp, ZColor.Ink, zRound(28.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(44.dp).height(4.dp).clip(zRound(2.dp)).background(ZColor.Line))
@@ -287,7 +287,7 @@ import kotlinx.coroutines.launch
     )
     var at by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(3400); at = (at + 1) % tips.size } }
-    Column(modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card)
+    Column(modifier.fillMaxWidth().zCard(zRound(20.dp))
         .border(1.dp, ZColor.Line, zRound(20.dp)).padding(vertical = 28.dp, horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Spacer(Modifier.weight(1f))
@@ -391,7 +391,7 @@ private val WELCOME_SAMPLES = listOf(
     val sc = if (m.bank && t > 0.66f) lerp(1f, 0.3f, (t - 0.66f) / 0.34f) else 1f
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.width(210.dp).graphicsLayer { translationY = y.dp.toPx(); alpha = a; scaleX = sc; scaleY = sc }
-            .clip(zRound(13.dp)).background(ZColor.Card)
+            .zCard(zRound(13.dp))
             .border(1.dp, if (m.bank) ZColor.Accent else ZColor.Line, zRound(13.dp)).padding(horizontal = 12.dp, vertical = 7.dp)
             .then(Unspoken)) {
             Text(m.sender, color = ZColor.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
@@ -404,7 +404,7 @@ private val WELCOME_SAMPLES = listOf(
 @Composable private fun WelcomeCardRow(c: WelcomeCard) {
     val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
     androidx.compose.animation.AnimatedVisibility(shown, enter = androidx.compose.animation.expandVertically(tween(300, easing = ZEaseOut)) + androidx.compose.animation.fadeIn(tween(260))) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).height(44.dp).clip(zRound(14.dp)).background(ZColor.Card)
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).height(44.dp).zCard(zRound(14.dp))
             .border(1.dp, ZColor.Line, zRound(14.dp)).padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
             if (c.brand != null) BrandTile(c.brand, 30.dp)
             else Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Income), contentAlignment = Alignment.Center) {
@@ -447,7 +447,7 @@ private fun Modifier.fadeEdge(top: Boolean): Modifier = this
             1 -> Column(Modifier.fillMaxWidth(0.82f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).padding(12.dp).then(Unspoken),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(ZColor.Card), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(28.dp).zCard(CircleShape), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Notifications, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
                     }
                     Spacer(Modifier.width(10.dp))
@@ -503,7 +503,7 @@ private val NUDGES = listOf(
         enter = androidx.compose.animation.expandVertically(tween(300, easing = ZEaseOut)) +
             androidx.compose.animation.slideInVertically(tween(300, easing = ZEaseOut)) { -it / 2 } + fadeIn(tween(260)),
     ) {
-        Row(Modifier.fillMaxWidth().height(58.dp).clip(zRound(16.dp)).background(ZColor.Card)
+        Row(Modifier.fillMaxWidth().height(58.dp).zCard(zRound(16.dp))
             .border(1.dp, ZColor.Line, zRound(16.dp))
             .padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp).clip(zRound(9.dp)), contentAlignment = Alignment.Center) { LogoMark(32f) }

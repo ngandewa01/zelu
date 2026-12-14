@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.sp
                 .clickable { onClick() }.padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(28.dp).clip(CircleShape).background(ZColor.Card), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).zCard(CircleShape), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(7.dp))

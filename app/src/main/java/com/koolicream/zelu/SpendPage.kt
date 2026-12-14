@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
     val fixedAmt = remember(spendRows, month, fixedPayees) { inMonth.filter { isFixed(it) }.sumOf { signed(it) } }
     val split = false   // everyday/fixed split taken out at your request; the card shows everything spent
     val headline = if (split) (total - fixedAmt).coerceAtLeast(0.0) else total
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(22.dp)).background(ZColor.Card)
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Eyebrow(if (split) stringResource(R.string.month_everyday, Dates.monthLong(month)) else stringResource(R.string.month_spent, Dates.monthLong(month))) }
@@ -117,7 +117,7 @@ import androidx.compose.ui.unit.sp
     val names = listOf(R.string.d_mon, R.string.d_tue, R.string.d_wed, R.string.d_thu, R.string.d_fri, R.string.d_sat, R.string.d_sun)
     val plot = 110.dp
     val max = maxOf(amounts.maxOrNull() ?: 0.0, 1.0)
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(22.dp)).background(ZColor.Card)
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Eyebrow(stringResource(R.string.last_7_days_by_day))
         Spacer(Modifier.height(10.dp))
@@ -171,7 +171,7 @@ import androidx.compose.ui.unit.sp
         "year" -> nowY
         else -> stringResource(R.string.all_time_label)
     }
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(22.dp)).background(ZColor.Card)
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Eyebrow(stringResource(R.string.spent_range, head))
         Text(money(total), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
@@ -244,7 +244,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         patterns.forEachIndexed { i, p ->
             val on = open == i
-            Column(Modifier.weight(1f).clip(zRound(18.dp)).background(ZColor.Card)
+            Column(Modifier.weight(1f).zCard(zRound(18.dp))
                 .border(if (on) 1.5.dp else 1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(18.dp))
                 .clickable { if (on) onOpen(null) else { onOpen(i); onPick(null) } }.padding(10.dp)) {
                 Text(p.short.uppercase(), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, maxLines = 1,

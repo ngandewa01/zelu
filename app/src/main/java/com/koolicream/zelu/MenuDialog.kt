@@ -409,7 +409,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     Spacer(Modifier.height(6.dp))
                     // What needs fixing, each with its own button; or one calm line saying all is well.
                     if (fixes.isNotEmpty()) {
-                        Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card)
+                        Column(Modifier.fillMaxWidth().zCard(zRound(18.dp))
                             .border(1.dp, ZColor.Warn.copy(alpha = 0.45f), zRound(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(stringResource(R.string.fix_in_one_tap, fixes.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             fixes.forEach { e ->
@@ -440,7 +440,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         // Shown under the status while EMI is left out of spending.
                         if (s.excludeEmi) {
                             Spacer(Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(14.dp))
+                            Row(Modifier.fillMaxWidth().zCard(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
                                 .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Savings, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(10.dp))
@@ -550,7 +550,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         Triple(HELP, Icons.Rounded.SupportAgent, "" to false),
                     )
                     Spacer(Modifier.height(16.dp))
-                    Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(18.dp))) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).border(1.dp, ZColor.Line, zRound(18.dp))) {
                         topics.forEachIndexed { i, (name, icon, status) ->
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -590,7 +590,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
 
         if (leadPick) Dialog(onDismissRequest = { leadPick = false }) {
             val cur = NotifyPrefs.leadIndex(context)
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
                 Text(stringResource(R.string.remind_me), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 NotifyPrefs.LEAD_PRESETS.forEachIndexed { i, (label, _) ->
@@ -605,7 +605,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
         }
 
         if (startPick) Dialog(onDismissRequest = { startPick = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
                 Text(stringResource(R.string.open_zelu_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 START_PAGES.forEach { (key, label) ->
@@ -628,7 +628,7 @@ private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean =
                       onRun: (Entry) -> Unit) {
     if (title != null) Text(title.uppercase(), color = if (title == ATTENTION) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
-    Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(18.dp))) {
+    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).border(1.dp, ZColor.Line, zRound(18.dp))) {
         items.forEachIndexed { i, e ->
             if (i > 0) RowDivider()
             EntryRow(e, showSection, onRun)

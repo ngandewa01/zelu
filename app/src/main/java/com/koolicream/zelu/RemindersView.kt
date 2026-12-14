@@ -222,7 +222,7 @@ import java.util.Calendar
             val live = md.status == "active" || md.status == "scheduled"
             val tone = when (md.status) { "paused" -> ZColor.Warn; "ended" -> ZColor.Muted; else -> ZColor.Income }
             val miss = missed[md.key]
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(zRound(14.dp)).background(ZColor.Card)
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).zCard(zRound(14.dp))
                 .border(1.dp, ZColor.Line, zRound(14.dp)).clickable { mandateOpen = md }.padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile(md.merchant, "Bills", 38.dp, Kind.EXPENSE)
@@ -275,7 +275,7 @@ import java.util.Calendar
                                 .clickable { setEnded(md, true); endedUndo = md }.padding(vertical = 8.dp))
                         Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.weight(1f).clip(zRound(10.dp)).background(ZColor.Card)
+                            modifier = Modifier.weight(1f).zCard(zRound(10.dp))
                                 .border(1.dp, ZColor.Line, zRound(10.dp))
                                 .clickable { Storage.markMandateStillOn(ctxAdd, md.key, miss.first); stillOn = stillOn + (md.key to miss.first) }
                                 .padding(vertical = 8.dp))
@@ -306,7 +306,7 @@ import java.util.Calendar
 
     mandateOpen?.let { md ->
         Dialog(onDismissRequest = { mandateOpen = null }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 560.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 560.dp)) {
                 Text(md.merchant, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.upi_autopay) + when (md.status) { "paused" -> "paused"; "ended" -> "cancelled or expired"; else -> "active" } +
@@ -347,7 +347,7 @@ import java.util.Calendar
         var due by remember { mutableStateOf(Dates.today()) }
         var monthly by remember { mutableStateOf(true) }
         Dialog(onDismissRequest = { setAdding(false) }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
                 Text(stringResource(R.string.add_a_bill), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.for_bills_with_no_sms), 12)
@@ -382,7 +382,7 @@ import java.util.Calendar
 @Composable internal fun ReminderDetailDialog(r: Reminder, onRemove: (() -> Unit)? = null, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp),
+            Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile(r.counterparty ?: "Bill", "Bills", 40.dp)
@@ -426,8 +426,7 @@ import java.util.Calendar
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" })
     Box(Modifier.fillMaxWidth()) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).clip(zRound(14.dp))
-            .background(ZColor.Card).border(1.dp, ZColor.Line, zRound(14.dp))
+        Modifier.fillMaxWidth().padding(top = 8.dp).zCard(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
             .clickable { onOpen() }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

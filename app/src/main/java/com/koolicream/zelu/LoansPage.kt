@@ -192,7 +192,7 @@ internal object LoanExtras {
         partAsk?.let { (name, emi, r) ->
             item {
                 Spacer(Modifier.height(12.dp))
-                Column(Modifier.fillMaxWidth().clip(zRound(22.dp)).background(ZColor.Card).border(1.5.dp, ZColor.AmberInk, zRound(22.dp)).padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).border(1.5.dp, ZColor.AmberInk, zRound(22.dp)).padding(16.dp)) {
                     Eyebrow(stringResource(R.string.part_payment_q), ZColor.AmberInk)
                     Text(stringResource(R.string.part_payment_line, money(r.amount), loanName(name), prettyDay(r.date)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     MutedText(stringResource(R.string.part_payment_sub, money(emi)), 13)
@@ -242,7 +242,7 @@ private fun loanName(n: String): String {
 }
 
 @Composable private fun CalcRow(icon: String, title: String, sub: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).border(1.dp, ZColor.Line, zRound(20.dp))
+    Row(Modifier.fillMaxWidth().zCard(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp))
         .clickable { onClick() }.testTag("calc-$icon").padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(zRound(12.dp)).background(ZColor.Tile), contentAlignment = Alignment.Center) {
             Text(icon, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)

@@ -194,7 +194,7 @@ import java.util.Locale
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (period == "month") NavButton("‹", "Previous cycle") { offset -= 1 }
                 Row(
-                    Modifier.weight(1f).clip(zRound(22.dp)).background(ZColor.Card)
+                    Modifier.weight(1f).zCard(zRound(22.dp))
                         .border(1.dp, ZColor.Line, zRound(22.dp)).clickable { rangeOpen = true }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -219,7 +219,7 @@ import java.util.Locale
                 }
             }
             if (rangeOpen) Dialog(onDismissRequest = { rangeOpen = false }) {
-                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
                     Text(stringResource(R.string.date_range), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                     RANGE_OPTS.forEach { (k, label) ->
@@ -334,8 +334,7 @@ import java.util.Locale
         }
         if (due != null) {
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                    .background(ZColor.Card).border(1.dp, ZColor.Line, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().zCard(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                     .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -354,7 +353,7 @@ import java.util.Locale
 
     if (dayDialog) {
         Dialog(onDismissRequest = { dayDialog = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
                 Text(stringResource(R.string.billing_cycle_starts_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.the_day_your_card_s), 12)
@@ -379,7 +378,7 @@ import java.util.Locale
     if (budgetDialog) {
         var text by remember { mutableStateOf(if (budget > 0) fmtPlain(budget) else "") }
         Dialog(onDismissRequest = { budgetDialog = false }) {
-            Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
                 Text(stringResource(R.string.monthly_card_budget), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(

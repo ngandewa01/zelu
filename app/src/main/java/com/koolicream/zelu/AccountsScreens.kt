@@ -65,7 +65,7 @@ import java.util.Locale
         pickDate(context, cur, set)
     }
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
             Text(stringResource(R.string.rescan_between_dates), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             MutedText(stringResource(R.string.reads_only_this_period_nothing), 12)
@@ -137,7 +137,7 @@ import java.util.Locale
 @Composable internal fun DeclineConfirmDialog(key: String, rows: List<Row>, onKeep: () -> Unit, onRemove: () -> Unit) {
     val mine = remember(rows, key) { rowsOfAccount(rows, key).newestFirst() }
     Dialog(onDismissRequest = onKeep) {
-        Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
             Text(stringResource(R.string.remove) + AccountBook.displayName(key) + "?", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             val outN = mine.count { it.direction == Dir.DEBIT }; val inN = mine.size - outN
@@ -189,7 +189,7 @@ import java.util.Locale
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 @Composable fun card(a: AccountBook.Acct, faded: Boolean = false) {
-                    Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(16.dp)).background(ZColor.Card)
+                    Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(16.dp))
                         .clickable { open = a.key }.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AcctLogo(a.key)
@@ -287,7 +287,7 @@ import java.util.Locale
                     // People know an account by what its bank writes, not its number: the newest message is one tap away.
                     if (a.own.lastRaw.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))
-                        Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Card).clickable { showMsg = !showMsg }
+                        Row(Modifier.fillMaxWidth().zCard(zRound(12.dp)).clickable { showMsg = !showMsg }
                             .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.message_label), color = ZColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(if (showMsg) "▴" else "›", color = ZColor.Muted, fontSize = 16.sp, modifier = Unspoken)

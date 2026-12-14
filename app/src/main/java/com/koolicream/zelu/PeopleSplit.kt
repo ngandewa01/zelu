@@ -74,7 +74,7 @@ object SplitMarks {
 @Composable internal fun SplitChoiceDialog(s: AppState) {
     val t = s.splitChoice ?: return
     Dialog(onDismissRequest = { s.splitChoice = null }) {
-        Column(Modifier.fillMaxWidth().clip(zRound(22.dp)).background(ZColor.Card).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).padding(18.dp)) {
             Text(stringResource(R.string.split_this_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             MutedText(niceName(t.counterparty ?: t.category) + " · " + money(t.amount), 12)

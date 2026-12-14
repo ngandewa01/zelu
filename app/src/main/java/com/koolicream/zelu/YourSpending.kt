@@ -88,7 +88,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
         .sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0)
 
 @Composable internal fun NavKey(t: String, on: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(30.dp).clip(zRound(10.dp)).background(ZColor.Card).clickable(enabled = on) { onClick() }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(30.dp).zCard(zRound(10.dp)).clickable(enabled = on) { onClick() }, contentAlignment = Alignment.Center) {
         Text(t, color = if (on) ZColor.Ink else ZColor.Line, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }

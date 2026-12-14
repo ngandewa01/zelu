@@ -19,6 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -73,11 +76,27 @@ val PALETTES: List<Pal> = listOf(
         PalSet(0xFFFBFBF8, 0xFFFFFFFF, 0xFF14202E, 0xFF5B6573, 0xFFD7DCE0, 0xFF0B6E69, 0xFFFFFFFF, 0xFF0B6E69, 0xFFB4281E),
         PalSet(0xFF121920, 0xFF1B232D, 0xFFE6ECF2, 0xFF98A4B1, 0xFF2C3743, 0xFF4DB3AC, 0xFF121920, 0xFF4DB3AC, 0xFFE58B81),
         style = "passbook"),
+    // Minimal: warm paper, black ink and buttons, one orange for overdue. Colours only.
+    Pal("Minimal",
+        PalSet(0xFFEEEDE8, 0xFFF7F6F2, 0xFF151515, 0xFF6B6A65, 0xFFDAD8D1, 0xFF151515, 0xFFF7F6F2, 0xFF2F7D4F, 0xFFD24E1B),
+        PalSet(0xFF161615, 0xFF201F1D, 0xFFE8E6E1, 0xFFA09D96, 0xFF33322F, 0xFFE8E6E1, 0xFF161615, 0xFF6FBF8A, 0xFFE8865A)),
+    // Soft: neumorphic. Cards are the page colour, raised by a light and a dark shadow instead of a fill.
+    Pal("Soft",
+        PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3E6AE1, 0xFFFFFFFF, 0xFF1F8A5B, 0xFFC2453A),
+        PalSet(0xFF22262D, 0xFF22262D, 0xFFE4E7EC, 0xFF9AA1AD, 0xFF2E333B, 0xFF7C9BE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
+        style = "soft"),
+    // Glass: spatial. Frosted see-through cards over a soft two-colour glow on the page.
+    Pal("Glass",
+        PalSet(0xFFEEF0F5, 0xFFF7F8FB, 0xFF18202E, 0xFF566072, 0xFFDCE1EA, 0xFF2F5BE0, 0xFFFFFFFF, 0xFF1F8A5B, 0xFFC7423A),
+        PalSet(0xFF14171D, 0xFF1E222B, 0xFFE6E8EB, 0xFFA3AAB6, 0xFF2E3440, 0xFF6F8EE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
+        style = "glass"),
 )
 
 // The current theme's look beyond colour: type and corner shapes.
 object ZStyle {
     val passbook: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "passbook"
+    val soft: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "soft"
+    val glass: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "glass"
     private val plexSans by lazy { androidx.compose.ui.text.font.FontFamily(
         androidx.compose.ui.text.font.Font(R.font.ibmplexsans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
         androidx.compose.ui.text.font.Font(R.font.ibmplexsans_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
@@ -92,6 +111,42 @@ object ZStyle {
     val num: androidx.compose.ui.text.font.FontFamily? get() = if (passbook) plexMono else null
     /** Passbook squares every rounded corner off to at most 4dp; other themes keep theirs. */
     fun corner(r: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp = if (passbook && r > 4.dp) 4.dp else r
+}
+
+/** A card surface in the theme's style: a plain fill, raised soft shadows (Soft) or frosted glass (Glass). Replaces clip+background. */
+fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape): Modifier = when {
+    ZStyle.soft -> this.softRaise(shape).clip(shape).background(ZColor.Card)
+    ZStyle.glass -> this.clip(shape).background(ZColor.Card.copy(alpha = if (ZTheme.dark) 0.55f else 0.62f))
+        .border(1.dp, Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.75f), shape)
+    else -> this.clip(shape).background(ZColor.Card)
+}
+
+private fun Modifier.softRaise(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val dark = ZTheme.dark
+    val lo = if (dark) Color(0xFF16191E) else Color(0xFFC3C9D3)
+    val hi = if (dark) Color(0xFF2E333B) else Color(0xFFFFFFFF)
+    return this.drawBehind {
+        val o = shape.createOutline(size, layoutDirection, this)
+        val path = androidx.compose.ui.graphics.Path().apply { addOutline(o) }
+        drawIntoCanvas { c ->
+            val r = 6.dp.toPx(); val blur = 10.dp.toPx()
+            listOf(lo to r, hi to -r).forEach { (col, d) ->
+                val p = androidx.compose.ui.graphics.Paint().apply { color = Card0 }
+                p.asFrameworkPaint().setShadowLayer(blur, d, d, col.toArgb())
+                c.drawPath(path, p)
+            }
+        }
+    }
+}
+private val Card0 get() = ZColor.Card
+
+/** The page background: flat paper, or Glass's soft two-colour glow. */
+fun Modifier.zPage(): Modifier = if (!ZStyle.glass) this.background(ZColor.Paper) else this.drawBehind {
+    drawRect(ZColor.Paper)
+    val a = if (ZTheme.dark) Color(0xFF2B3A5C) else Color(0xFFC9D6F2)
+    val b = if (ZTheme.dark) Color(0xFF3A2E4E) else Color(0xFFE7D6EE)
+    drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(a, Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * .2f, size.height * .08f), radius = size.width * 1.1f))
+    drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(b, Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * .9f, size.height * .85f), radius = size.width))
 }
 
 /** A rounded corner that follows the theme's shape (square-ish in Passbook). */
