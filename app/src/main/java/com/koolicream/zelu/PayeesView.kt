@@ -246,7 +246,7 @@ import androidx.compose.ui.window.Dialog
             Box {
                 Text((sortLabels[sort] ?: "") + " ▾", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
-                androidx.compose.material3.DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                ZMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
                     sortLabels.forEach { (k, label) ->
                         androidx.compose.material3.DropdownMenuItem(text = { Text(label) }, onClick = { sort = k; sortOpen = false; limit = 10 })
                     }

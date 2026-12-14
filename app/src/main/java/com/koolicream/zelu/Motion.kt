@@ -22,6 +22,15 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,3 +84,43 @@ fun Modifier.staggerIn(): Modifier = composed {
     LaunchedEffect(Unit) { delay(slot * 40L); a.animateTo(1f, tween(260, easing = ZEaseOut)) }
     graphicsLayer { alpha = a.value; translationY = (1f - a.value) * 12.dp.toPx() }
 }
+
+/** A drop-down menu that grows out of the button that opened it: it springs from that corner (right edge for a ⋮ on the
+ *  right, left edge otherwise; from below if it opens upward) and shrinks back into it when closed. Drop-in for DropdownMenu. */
+@androidx.compose.runtime.Composable
+fun ZMenu(expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = Modifier,
+          content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val state = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+    state.targetState = expanded
+    if (!state.currentState && !state.targetState) return
+    val origin = remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.graphics.TransformOrigin(1f, 0f)) }
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.roundToPx() }
+    val provider = remember {
+        object : androidx.compose.ui.window.PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+                                           layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize): androidx.compose.ui.unit.IntOffset {
+                val right = anchorBounds.center.x > windowSize.width / 2
+                val x = if (right) anchorBounds.right - popupContentSize.width else anchorBounds.left
+                var y = anchorBounds.bottom + gap; var up = false
+                if (y + popupContentSize.height > windowSize.height && anchorBounds.top - popupContentSize.height - gap >= 0) { y = anchorBounds.top - popupContentSize.height - gap; up = true }
+                origin.value = androidx.compose.ui.graphics.TransformOrigin(if (right) 1f else 0f, if (up) 1f else 0f)
+                return androidx.compose.ui.unit.IntOffset(x.coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width)), y.coerceAtLeast(0))
+            }
+        }
+    }
+    androidx.compose.ui.window.Popup(popupPositionProvider = provider, onDismissRequest = onDismissRequest,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true)) {
+        val tr = androidx.compose.animation.core.rememberTransition(state, "menu")
+        val sc by tr.animateFloat({ if (targetState) spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium) else tween(130, easing = ZEaseOut) }, "s") { if (it) 1f else 0.3f }
+        val al by tr.animateFloat({ tween(if (targetState) 140 else 110) }, "a") { if (it) 1f else 0f }
+        val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+        androidx.compose.foundation.layout.Column(modifier
+            .graphicsLayer { scaleX = sc; scaleY = sc; alpha = al; transformOrigin = origin.value }
+            .shadow(8.dp, shape).clip(shape)
+            .background(ZColor.Card, shape)
+            .width(IntrinsicSize.Max).widthIn(min = 160.dp)
+            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(vertical = 6.dp), content = content)
+    }
+}
+

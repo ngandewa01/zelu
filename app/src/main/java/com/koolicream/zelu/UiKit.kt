@@ -179,7 +179,7 @@ import androidx.compose.ui.semantics.semantics
                 .buttonLabel("More"), contentAlignment = Alignment.Center) {
                 Text("⋯", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
             }
-            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            ZMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 // Savings, card, loan, deposit or wallet: opens the account's own choices.
                 if (onChangeType != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.change_type)) }, onClick = { menu = false; onChangeType() })
                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.mark_as_closed)) }, onClick = { menu = false; onToggle() })
@@ -405,7 +405,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text("▾", color = ZColor.Muted, fontSize = 12.sp)
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            ZMenu(expanded = expanded, onDismissRequest = { expanded = false },
                 modifier = Modifier.background(ZColor.Card).heightIn(max = 420.dp)) {
                 options.forEach { (v, l) ->
                     DropdownMenuItem(

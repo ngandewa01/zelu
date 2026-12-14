@@ -717,7 +717,7 @@ import androidx.compose.ui.window.Dialog
                     if (onDelete != null || onRemoveSplit != null || onLink != null || onSame != null) Box {
                         var more by remember { mutableStateOf(false) }
                         TopIcon(stringResource(R.string.more_options), onClick = { more = true }) { Text("⋮", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
-                        androidx.compose.material3.DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                        ZMenu(expanded = more, onDismissRequest = { more = false }) {
                             if (onRemoveSplit != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_split)) },
                                 onClick = { more = false; onRemoveSplit() })
                             // Match by hand what Zelu did not: a refund and its purchase, or the same payment told twice.
