@@ -70,6 +70,10 @@ val PALETTES: List<Pal> = listOf(
     Pal("Mint",
         PalSet(0xFFF2FFF8, 0xFFFFFFFF, 0xFF06281A, 0xFF3D6351, 0xFFCFF3E0, 0xFF059669, 0xFFFFFFFF, 0xFF0E8A3E, 0xFFD9344F, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A)),
         PalSet(0xFF04140D, 0xFF0B281B, 0xFFE4FBEF, 0xFF84BB9F, 0xFF15432F, 0xFF34D399, 0xFF04140D, 0xFF4ADE80, 0xFFFF6B81, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A))),
+    // Graphite: neutral near-black (or white) with no tint, white/black main buttons, orange only for overdue. Colours only.
+    Pal("Graphite",
+        PalSet(0xFFFAFAFA, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF6E6E6E, 0xFFE5E5E5, 0xFF1A1A1A, 0xFFFFFFFF, 0xFF1E8E5A, 0xFFE8622A),
+        PalSet(0xFF1A1A1A, 0xFF232323, 0xFFF5F5F5, 0xFFA3A3A3, 0xFF333333, 0xFFF5F5F5, 0xFF111111, 0xFF6FCF97, 0xFFF47321)),
     // A whole different look: a bank passbook. Blue-black ink on white, teal for actions and money in, red for overdue.
     Pal("Passbook",
         PalSet(0xFFFBFBF8, 0xFFFFFFFF, 0xFF14202E, 0xFF5B6573, 0xFFD7DCE0, 0xFF0B6E69, 0xFFFFFFFF, 0xFF0B6E69, 0xFFB4281E),
