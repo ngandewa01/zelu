@@ -4,6 +4,8 @@ Each release lists what users see. Newest first.
 
 ## 1.4.03 (internal) — 2026-12-14
 
+- Menus (⋮, sort) grow out of the button you tapped and shrink back into it.
+- Dues › To pay now shows payments that leave on a schedule without a bill SMS: loan EMIs (tagged "EMI · from your loans"), monthly Fixed plan items, and payees Zelu sees paid every month or quarter at a steady amount ("Repeats monthly"). Each is on its usual date in the day strip and ticks itself when the debit comes.
 - Smoother motion: everything you tap shrinks a little and springs back, rows slide in one after another when a screen opens, and animations are quicker (200–300 ms) with a soft stop instead of a constant speed.
 
 ## 1.4.02 — 2026-12-10
