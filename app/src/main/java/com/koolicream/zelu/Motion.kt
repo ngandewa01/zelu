@@ -114,7 +114,7 @@ fun ZMenu(expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modifier = 
         val tr = androidx.compose.animation.core.rememberTransition(state, "menu")
         val sc by tr.animateFloat({ if (targetState) spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium) else tween(130, easing = ZEaseOut) }, "s") { if (it) 1f else 0.3f }
         val al by tr.animateFloat({ tween(if (targetState) 140 else 110) }, "a") { if (it) 1f else 0f }
-        val shape = androidx.compose.foundation.shape.zRound(14.dp)
+        val shape = zRound(14.dp)
         androidx.compose.foundation.layout.Column(modifier
             .graphicsLayer { scaleX = sc; scaleY = sc; alpha = al; transformOrigin = origin.value }
             .shadow(8.dp, shape).clip(shape)
