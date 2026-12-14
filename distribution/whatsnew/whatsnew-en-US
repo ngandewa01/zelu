@@ -2,3 +2,4 @@ New in Zelu 1.4.03:
 - Smoother, snappier motion: taps spring back, lists slide in, animations are quicker
 - Dues shows loan EMIs and other repeating payments on their dates
 - Menus open from the button you tap
+- Loans paid by bank mandate are recognised; EMI receipts are not counted twice
