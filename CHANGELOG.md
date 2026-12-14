@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.04 (internal) — 2026-12-14
+- Calmer colours (60-30-10): Safe to spend is a soft violet card, selected tabs and chips are a violet tint, tags match.
+- Categories use shades of one violet instead of many colours; brand logos unchanged.
+- Solid violet is kept for actions (+, Save, Pay); red and green only for money and overdue.
+
 ## 1.4.03 (internal) — 2026-12-14
 
 - Loans paid by bank mandate (e.g. "deducted … towards Kisetsu Saison Finance … UMRN") now count as loans on the Loans page, Home and Dues. A lender's "payment of Loan EMI received" note is no longer counted as a second payment.

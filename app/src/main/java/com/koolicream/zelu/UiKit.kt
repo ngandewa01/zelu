@@ -315,13 +315,13 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun PickChip(label: String, selected: Boolean, lead: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) ZColor.Ink else ZColor.Card)
-            .border(1.dp, if (selected) ZColor.Ink else ZColor.Line, RoundedCornerShape(20.dp))
+        Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) ZColor.AccentSoft else ZColor.Card)
+            .border(1.dp, if (selected) ZColor.AccentSoft else ZColor.Line, RoundedCornerShape(20.dp))
             .clickable { onClick() }.padding(start = if (lead != null) 6.dp else 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (lead != null) { lead(); Spacer(Modifier.width(7.dp)) }
-        Text(label, color = if (selected) ZColor.Paper else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = if (selected) ZColor.AccentDeep else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -447,9 +447,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun Chip(label: String, selected: Boolean, filled: Boolean = false, onClick: () -> Unit) {
-    val bg = if (selected && filled) ZColor.Accent else ZColor.Card
-    val border = if (selected) (if (filled) ZColor.Accent else ZColor.Ink) else ZColor.Line
-    val fg = if (selected && filled) ZColor.AccentInk else if (selected) ZColor.Ink else ZColor.Muted
+    val bg = if (selected) ZColor.AccentSoft else ZColor.Card
+    val border = if (selected) ZColor.AccentSoft else ZColor.Line
+    val fg = if (selected) ZColor.AccentDeep else ZColor.Muted
     Box(
         Modifier.clip(RoundedCornerShape(20.dp)).background(bg)
             .border(1.dp, border, RoundedCornerShape(20.dp))
@@ -628,8 +628,8 @@ internal fun treemap(values: List<Double>): List<TmCell> {
         options.forEach { a ->
             val sel = a == selected
             Row(
-                Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) ZColor.Ink else ZColor.Card)
-                    .border(1.dp, if (sel) ZColor.Ink else ZColor.Line, RoundedCornerShape(20.dp))
+                Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) ZColor.AccentSoft else ZColor.Card)
+                    .border(1.dp, if (sel) ZColor.AccentSoft else ZColor.Line, RoundedCornerShape(20.dp))
                     .clickable { onPick(a) }.padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -642,7 +642,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
                     }
                 }
                 Spacer(Modifier.width(7.dp))
-                Text(accountLabel(a), color = if (sel) ZColor.Paper else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(accountLabel(a), color = if (sel) ZColor.AccentDeep else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
     }

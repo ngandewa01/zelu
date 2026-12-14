@@ -698,8 +698,8 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                             Box(Modifier.weight(1f)) { Eyebrow(stringResource(listOf(R.string.balance_3_months, R.string.balance_6_months, R.string.balance_1_year)[span])) }
                             listOf("3M", "6M", "1Y").forEachIndexed { i, l ->
                                 val on = span == i
-                                Text(l, color = if (on) ZColor.AccentInk else ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.Accent else ZColor.Tile)
+                                Text(l, color = if (on) ZColor.AccentDeep else ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(12.dp)).background(if (on) ZColor.AccentSoft else ZColor.Tile)
                                         .clickable { span = i }.padding(horizontal = 9.dp, vertical = 4.dp))
                             }
                         }
@@ -769,8 +769,8 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(R.string.acct_all, R.string.acct_out, R.string.acct_in).forEachIndexed { i, l ->
                         val on = f == i
-                        Text(stringResource(l), color = if (on) ZColor.AccentInk else ZColor.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) ZColor.Accent else ZColor.Tile)
+                        Text(stringResource(l), color = if (on) ZColor.AccentDeep else ZColor.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) ZColor.AccentSoft else ZColor.Tile)
                                 .clickable { filter = i }.padding(horizontal = 12.dp, vertical = 6.dp))
                     }
                     // Only while something is waiting to be sorted.

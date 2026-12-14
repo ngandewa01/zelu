@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -102,13 +103,17 @@ object ZColor {
     val Income get() = Color(s.income)
     val Warn get() = Color(s.warn)
     /** The bolder themes' gradient block, or null for the plain themes. */
-    val Hero: Hero? get() = s.hero
+    // 60-30-10: the hero block is a flat soft tint of the accent with dark ink (no gradient); solid accent is for actions.
+    val Hero: Hero? get() = s.hero?.let { val t = AccentSoft.toArgb().toLong() and 0xFFFFFFFFL; Hero(t, t, s.ink) }
+    /** The 30% brand tint: selected tabs/chips, tags, highlight cards. Text on it uses AccentDeep. */
+    val AccentSoft get() = mix(Color(s.card), Color(s.accent), if (ZTheme.dark) 0.24f else 0.13f)
+    val AccentDeep get() = if (ZTheme.dark) mix(Color(s.accent), Color(s.ink), 0.35f) else mix(Color(s.accent), Color(s.ink), 0.3f)
     // Soft tints for pills and highlight tiles, blended from the card colour.
     val WarnSoft get() = mix(Color(s.card), Color(s.warn), 0.14f)
     val IncomeSoft get() = mix(Color(s.card), Color(s.income), 0.14f)
     val OrangeSoft get() = mix(Color(s.card), Color(s.accent), 0.16f)
-    val AmberSoft get() = mix(Color(s.card), AmberInk, 0.16f)
-    val AmberInk get() = if (ZTheme.dark) Color(0xFFE3B35A) else Color(0xFFB7791F)
+    val AmberSoft get() = AccentSoft
+    val AmberInk get() = AccentDeep
     // Neutral round tile behind category icons: white on tinted cards, a soft grey on white ones, lifted in dark mode.
     val Tile get() = when {
         ZTheme.dark -> mix(Color(s.card), Color(s.ink), 0.09f)
@@ -204,7 +209,19 @@ private fun buildCatColors(): Map<String, Color> {
         "Refund" to ZColor.Income,
         "Transfer" to ZColor.Muted,
         "Card bill" to ZColor.Muted,
-    ).mapValues { (_, col) -> calm(col) }
+    ).let { m ->
+        // 60-30-10: every spending category takes a shade from one ramp of the theme accent instead of its own hue.
+        val fixed = setOf("Income", "Refund", "Transfer", "Card bill", "Unknown")
+        var i = 0
+        m.mapValues { (k, col) -> if (k in fixed) calm(col) else accentRamp(i++) }
+    }
+}
+
+private fun accentRamp(i: Int): Color {
+    val steps = listOf(0f, 0.28f, -0.22f, 0.45f, -0.38f, 0.14f, 0.6f, -0.1f)
+    val t = steps[i % steps.size]
+    val a = ZColor.Accent
+    return if (t >= 0) mix(a, ZColor.Card, t) else mix(a, ZColor.Ink, -t)
 }
 
 // Every category colour is pulled a third of the way toward a warm grey: still easy to tell apart, but no longer loud next
