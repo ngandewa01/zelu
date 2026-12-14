@@ -432,6 +432,8 @@ object Parser {
 
     // A loan EMI debit notice (NACH / ACH / e-mandate / installment). Captured as a real
     // monthly expense even though it reads like a reminder; de-duplicated to once a month.
+    private val LENDER_EMI_ACK = Regex("""\byour\s+payment\s+of\s+(?:loan\s+)?emi\b.{0,40}\b(?:has been|is|was)\s+received\b""", RegexOption.IGNORE_CASE)
+    private val ACCT_HINT = Regex("""\b(?:a/?c|account|acct)\b""", RegexOption.IGNORE_CASE)
     private val EMI_DEBIT = Regex(
         """\b(nach|ach|e-?mandate|installment|instalment|loan a/?c|loan ac|emi)\b.{0,70}\b(debit|debited|deduct|deducted)\b|""" +
             """\b(debit|debited|deduct|deducted)\b.{0,50}\b(nach|ach|emi|loan|installment|instalment)\b""",
@@ -557,6 +559,9 @@ object Parser {
 
     private fun screen(text: String, source: String): Screen? {
         if (INSURER_ACK.containsMatchIn(text)) return null
+        // A lender's receipt for an EMI ("Your payment of Loan EMI Rs.14849 has been received ... dashboard") names no
+        // account of yours; the bank's debit for it is the payment, so the receipt would only count it twice.
+        if (LENDER_EMI_ACK.containsMatchIn(text) && !ACCT_HINT.containsMatchIn(text)) return null
         // Your bank's debit already records a bill payment; the biller's "payment received" would count it twice.
         // A biller's own sender (ACT, BESCOM...) is read only when it confirms a payment you made. The ledger drops that
         // note when your bank's debit for the same amount is also there, so it is never counted twice.

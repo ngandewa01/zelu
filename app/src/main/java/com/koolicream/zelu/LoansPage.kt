@@ -50,7 +50,8 @@ private val LOAN_ROW_NAME = Regex(".*\\bLoan \\d{3,4}$")
 /** Loans as Home's Loans tab finds them: EMI payments to a "… Loan 1234" name, and accounts you marked as a loan. */
 internal fun findLoans(context: Context, rows: List<Row>): Map<String, List<Row>> {
     val types = Storage.accountRegistry(context).mapValues { it.value.second }
-    return rows.filter { it.category == "EMI" && LOAN_ROW_NAME.matches(it.counterparty ?: "") }.groupBy { it.counterparty!! } +
+    val lenders = emiLenders(rows)
+    return rows.filter { it.category == "EMI" && it.direction == Dir.DEBIT && (LOAN_ROW_NAME.matches(it.counterparty ?: "") || it.counterparty in lenders) }.groupBy { it.counterparty!! } +
         types.filter { it.value == "loan" }.keys.associateWith { a -> rows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
 }
 
@@ -313,3 +314,11 @@ private fun loanName(n: String): String {
         OutlinedTextField(v, onChange, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = kb))
     }
 }
+
+
+/** Lenders you pay an EMI to by mandate ("deducted ... towards Kisetsu Saison Finance India P UMRN ..."): an EMI-category
+ *  payee seen in at least two different months, at amounts within 15% of each other, counts as a loan. */
+internal fun emiLenders(rows: Collection<Row>): Set<String> =
+    rows.filter { it.category == "EMI" && it.direction == Dir.DEBIT && !(it.counterparty ?: "").isBlank() }.groupBy { it.counterparty!! }
+        .filter { (_, rs) -> rs.map { it.date.take(7) }.distinct().size >= 2 &&
+            rs.map { it.amount }.sorted().let { a -> a[a.size / 2].let { m -> a.all { kotlin.math.abs(it - m) <= m * 0.15 } } } }.keys

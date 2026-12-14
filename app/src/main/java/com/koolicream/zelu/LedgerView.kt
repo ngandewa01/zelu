@@ -593,7 +593,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // Loans: EMI payments named after a loan ("HDFC Loan 529"), plus accounts you marked as a loan.
     // Worked out once per change of payments or account types, not on every redraw.
     val loanGroups = remember(allRows, accounts, chosenType) {
-        allRows.filter { it.category == "EMI" && LOAN_NAME.matches(it.counterparty ?: "") }.groupBy { it.counterparty!! } +
+        emiLenders(allRows).let { lenders -> allRows.filter { it.category == "EMI" && (LOAN_NAME.matches(it.counterparty ?: "") || it.counterparty in lenders) } }.groupBy { it.counterparty!! } +
             accounts.filter { typed(it, "loan") }.associateWith { a -> allRows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
     }
     var moneyTab by remember { mutableStateOf("accounts") }

@@ -91,7 +91,7 @@ object AccountBook {
 
     /** EMIs per loan ("UNION Loan 0126"); a loan is named by its EMI messages, not by an account label. */
     fun loanStats(rows: Collection<Row>): Map<String, Stat> =
-        rows.filter { it.category == "EMI" && LOAN_NAME.matches(it.counterparty ?: "") }.groupBy { it.counterparty!! }.mapValues { statOf(it.value) }
+        emiLenders(rows).let { lenders -> rows.filter { it.category == "EMI" && (LOAN_NAME.matches(it.counterparty ?: "") || it.counterparty in lenders) } }.groupBy { it.counterparty!! }.mapValues { statOf(it.value) }
 
     /**
      * Every account with the labels joined into it.
