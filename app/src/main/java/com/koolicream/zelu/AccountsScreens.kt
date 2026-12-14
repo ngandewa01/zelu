@@ -182,7 +182,7 @@ import java.util.Locale
     val removed = remember(book) { book.filter { it.declined } }
     androidx.activity.compose.BackHandler(!firstRun) { if (open != null) open = null else onDone() }
     androidx.activity.compose.BackHandler(open != null) { open = null }
-    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    Box(Modifier.fillMaxSize().zPage()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 16.dp)) {
             Text(stringResource(R.string.linked_accounts), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)

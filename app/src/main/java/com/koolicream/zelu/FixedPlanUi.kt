@@ -124,7 +124,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     val month = Dates.todayMonth()
     var editing by remember { mutableStateOf<FixedItem?>(null) }
     var adding by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 40.dp)) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

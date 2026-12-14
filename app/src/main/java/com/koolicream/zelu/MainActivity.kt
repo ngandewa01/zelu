@@ -356,7 +356,7 @@ fun ZeluApp() {
         when {
             stage == Stage.ACCOUNTS -> {
                 val book = accountBook
-                if (book == null) Box(Modifier.fillMaxSize().background(ZColor.Paper))
+                if (book == null) Box(Modifier.fillMaxSize().zPage())
                 else {
                     undo?.let { u -> LaunchedEffect(u) { delay(6000); if (undo === u) undo = null } }
                     AccountsScreen(book, firstRun = !acctConfirmed, undoMsg = undo?.first, onUndo = { undoLast() },

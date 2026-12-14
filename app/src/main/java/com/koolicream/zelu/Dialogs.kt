@@ -81,7 +81,7 @@ import androidx.compose.ui.window.Dialog
 ) {
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
+        Box(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding()) {
             Picking.bar?.invoke()
             // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
             var kindF by remember { mutableStateOf("all") }
@@ -349,7 +349,7 @@ import androidx.compose.ui.window.Dialog
     }
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = { save() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
+        Box(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding()) {
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
                     .verticalScroll(rememberScrollState())
@@ -687,7 +687,7 @@ import androidx.compose.ui.window.Dialog
     // A page of its own, not a small box: it fills the screen and Back closes it.
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(ZColor.Paper).systemBarsPadding().imePadding()) {
+        Box(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }

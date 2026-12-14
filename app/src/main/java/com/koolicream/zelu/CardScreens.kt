@@ -164,7 +164,7 @@ import java.util.Locale
         r.account.takeLast(4) == account.takeLast(4) && !(reminderState[r.id] ?: r.done)
     }.sortedBy { it.dueDate }.firstOrNull { it.dueDate >= today }
 
-    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    Box(Modifier.fillMaxSize().zPage()) {
         // A lazy list, so a long cycle draws only the payments on screen.
         androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
             start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (due != null) 130.dp else if (Picking.active) 150.dp else 40.dp)) {

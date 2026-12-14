@@ -70,7 +70,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable internal fun LockScreen(onUnlock: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(ZColor.Paper), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().zPage(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             LogoMark(72f)
             Spacer(Modifier.height(18.dp))
@@ -90,7 +90,7 @@ import kotlinx.coroutines.launch
     smsGiven: Boolean = false, notifGiven: Boolean = false,
 ) {
     val step = when (stage) { Stage.PRIVACY -> 0; Stage.NAME -> 1; Stage.MONTH -> 2; Stage.PERM -> 3; Stage.NOTIF -> 4; Stage.BACKUP -> 5; else -> -1 }
-    Box(Modifier.fillMaxSize().background(ZColor.Paper).padding(28.dp)) {
+    Box(Modifier.fillMaxSize().zPage().padding(28.dp)) {
         if (step >= 0) Row(Modifier.align(Alignment.TopCenter).padding(top = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(zRound(18.dp)).clickable(enabled = step > 0) { onBack() }
                 .then(if (step > 0) Modifier.buttonLabel("Back") else Unspoken), contentAlignment = Alignment.Center) {

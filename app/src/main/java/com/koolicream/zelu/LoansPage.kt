@@ -87,7 +87,7 @@ internal object LoanExtras {
             (it.counterparty ?: "").lowercase().startsWith(key) && it.date >= Dates.shiftMonth(today, -12) }.maxByOrNull { it.date }?.let { Triple(name, emi, it) }
     }
 
-    LazyColumn(Modifier.fillMaxSize().background(ZColor.Paper), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().zPage(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 40.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }

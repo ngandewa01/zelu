@@ -362,7 +362,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
         val page = menuSection
         val tokens = MenuSearch.tokens(find)
 
-        Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+        Box(Modifier.fillMaxSize().zPage()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (page != null && tokens.isEmpty()) {

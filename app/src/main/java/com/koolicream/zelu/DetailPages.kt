@@ -242,7 +242,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
     var editing by remember { mutableStateOf(false) }
     var newName by remember(name) { mutableStateOf(name) }
     val total = history.sumOf { it.amount }
-    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(niceName(name), primary + " · " + (if (income) stringResource(R.string.usually_on_day) + " " + usualDays(history) else history.size.toString() + " " + stringResource(if (history.size == 1) R.string.visit else R.string.visits)), onBack) {
@@ -350,7 +350,7 @@ internal fun usualDays(rows: List<Row>): String {
     val inMonth = remember(history, sel) { SplitMarks.forDisplay(history.filter { it.date.startsWith(months[sel]) }).newestFirst() }
     val rest = remember(history, sel) { SplitMarks.forDisplay(history.filter { !it.date.startsWith(months[sel]) }).newestFirst() }
     var showRest by remember(category, allOpen) { mutableStateOf(allOpen) }
-    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(if (category in CustomCats.names) customLabel(category) else catName(category), monthName(months[sel]), onBack) {
@@ -441,7 +441,7 @@ internal fun usualDays(rows: List<Row>): String {
     var settingBudget by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(name, span + " · " + plural(history.size, "payment", "payments"), onBack) {
@@ -676,7 +676,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
     }
     // By month, newest first, each with what it came to (money in less money out; switched-off payments and moves between your own accounts left out).
     val months = remember(shown) { shown.groupBy { it.date.take(7) } }
-    Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
+    Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(account, if (f == 0 && q.isBlank()) plural(mine.size, "payment", "payments")
