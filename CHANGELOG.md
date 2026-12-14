@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.05 (internal) — 2026-12-14
+- Colours are back to the previous look (the 60-30-10 change is undone).
+- New logos: Credit Saison, Myntra, Rapido, Meesho, Zerodha, Upstox, Ola and 26 more brands (fuel, fashion, travel, learning, cars).
+
 ## 1.4.04 (internal) — 2026-12-14
 - Calmer colours (60-30-10): Safe to spend is a soft violet card, selected tabs and chips are a violet tint, tags match.
 - Categories use shades of one violet instead of many colours; brand logos unchanged.
