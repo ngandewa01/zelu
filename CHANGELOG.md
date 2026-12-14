@@ -7,6 +7,8 @@ Each release lists what users see. Newest first.
 - Scroll a wheel to pick the day (the box stays in the middle, with a light tick); quick picks for 1st, 25th and Last day.
 - Working day covers last to 5th last working day and 1st to 8th working day of the new month, with a Saturday switch.
 - The preview shows where this month starts and ends, today's place in it, and when the next month starts.
+- New theme, Passbook: a whole new look, not just colours. Ledger type with typewriter amounts, square corners, a ruled header, no gradients.
+- Passbook motions: Safe to spend rolls like an odometer, new payments are written into the list, paid dues get a PAID stamp, months turn like pages.
 
 ## 1.4.05 (internal) — 2026-12-14
 - Colours are back to the previous look (the 60-30-10 change is undone).
