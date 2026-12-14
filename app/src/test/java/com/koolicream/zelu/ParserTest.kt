@@ -64,6 +64,9 @@ class ParserTest {
         ok("AX-HDFCBK-S", "Thank you for paying Rs.8,500.00 towards your HDFC Bank Credit Card ending 1291 on 05-03-2026 via NetBanking.", "credit", 8500.0, "HDFC CC 1291", null, "2026-03-05", null)
         ok("AX-HDFCBK-S", "Your EMI of Rs.12,450.00 for Loan A/c 448 has been debited from A/c XX5997 on 05-03-26", "debit", 12450.0, "HDFC 5997", "Loan 448", "2026-03-05", null)
         none("AX-HDFCBK-S", "Rs.200.00 will be debited from your a/c XX5997 on 20-03-26 towards NETFLIX mandate")
+        // A loan EMI taken by mandate, and the lender's receipt for the same EMI (which must not count twice).
+        ok("JD-HDFCBK-S", "PAYMENT ALERT!\nINR 14849.00 deducted from HDFC Bank A/C No 5997 towards Kisetsu Saison Finance India P UMRN: HDFC7021408262023048", "debit", 14849.0, "HDFC 5997", null, null, null)
+        none("CP-PRPELL-S", "Your payment of Loan EMI Rs.14849 has been received, the same has been updated on Propelld(BBTPRL) dashboard.")
         none("AX-HDFCBK-S", "Your OTP for transaction of Rs.1,500.00 at AMAZON is 482913. Do not share with anyone.")
         none("AX-HDFCBK-S", "Dear Customer, Rs.12,345.00 is the total amount due on your HDFC Bank Credit Card 1291, minimum amount due Rs.617. Pay by 25-03-2026.")
         ok("AX-HDFCBK-S", "Refund of Rs.899.00 from AMAZON credited to your HDFC Bank Card x1291 on 14-03-26.", "credit", 899.0, null, null, "2026-03-14", null)
