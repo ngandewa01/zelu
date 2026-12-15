@@ -235,7 +235,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             p.values.forEachIndexed { i, v ->
                 Column(Modifier.weight(1f).clip(zRound(8.dp)).clickable { onPick(if (pick == i) null else i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("₹" + shortAmt(v), color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                    Text(shortMoney(v), color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false)
                     Spacer(Modifier.height(4.dp))
                     var grown by remember { mutableStateOf(false) }
                     androidx.compose.runtime.LaunchedEffect(Unit) { grown = true }

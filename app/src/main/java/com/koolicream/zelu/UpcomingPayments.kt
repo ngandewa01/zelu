@@ -141,7 +141,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         else run {
             val biggest = soon.maxByOrNull { shownAmount(it, rows) }
             Spacer(Modifier.height(10.dp))
-            if (biggest != null) Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            if (biggest != null) Text(shortMoney(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             else MutedText(stringResource(R.string.nothing_next_15), 11)
             val cols = soon.map { typeColor(dueType(it)) }; val line = ZColor.Line; val ring = ZColor.Card
             androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(26.dp)) {

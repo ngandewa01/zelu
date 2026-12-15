@@ -148,7 +148,7 @@ import java.util.Calendar
                     Text(dayN.toString(), color = ZColor.Ink, fontSize = 15.sp,
                         fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Medium)
                     // A bill day shows its amount; an empty day shows nothing, so bill days stand out.
-                    Text(if (due.isNotEmpty()) "₹" + shortAmt(due.sumOf { it.amount }) else " ",
+                    Text(if (due.isNotEmpty()) shortMoney(due.sumOf { it.amount }) else " ",
                         color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
@@ -548,6 +548,7 @@ internal fun planReminders(items: List<FixedItem>, rows: List<Row>, today: Strin
 internal fun scheduledDues(ctx: android.content.Context, sms: List<Reminder>, rows: List<Row>, today: String): List<Reminder> {
     val out = sms.toMutableList()
     fun known(name: String, date: String): Boolean {
+        if (name.isBlank()) return false
         val b = name.lowercase(); val w = b.split(Regex("[^a-z0-9]+")).firstOrNull { it.length >= 3 } ?: b
         return out.any { r -> val a = (r.counterparty ?: "").lowercase()
             a.isNotBlank() && (a.contains(w) || b.contains(a.split(Regex("[^a-z0-9]+")).firstOrNull { it.length >= 3 } ?: a)) &&

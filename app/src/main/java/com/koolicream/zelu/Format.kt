@@ -10,7 +10,10 @@ fun groupIndian(n: Long): String {
     return if (n < 0) "-$g" else g
 }
 
-fun money(n: Double): String = "₹" + groupIndian(Math.round(n))
+fun money(n: Double): String = (if (n < 0) "-₹" else "₹") + groupIndian(Math.abs(Math.round(n)))
+
+/** Short money for tight labels: "₹1.2K". */
+internal fun shortMoney(v: Double): String = (if (v < 0) "-₹" else "₹") + shortAmt(kotlin.math.abs(v))
 
 /** With paise: "₹1,76,217.50". */
 fun moneyPaise(n: Double): String {
@@ -154,7 +157,8 @@ internal fun shortAmt(v: Double): String {
     // One decimal while it matters (₹1,503 is "1.5K", not "2K"); a ".0" is dropped.
     fun one(x: Double) = String.format(java.util.Locale.US, "%.1f", x).removeSuffix(".0")
     val t = when {
-        a >= 100000 -> one(a / 100000) + "L"
+        a >= 10000000 -> one(a / 10000000) + "Cr"
+        a >= 99500 -> one(a / 100000) + "L"
         a >= 10000 -> String.format(java.util.Locale.US, "%.0fK", a / 1000)
         a >= 1000 -> one(a / 1000) + "K"
         else -> String.format(java.util.Locale.US, "%.0f", a)

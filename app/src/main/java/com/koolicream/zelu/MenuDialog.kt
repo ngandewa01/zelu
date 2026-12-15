@@ -269,7 +269,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
             add(Entry(ALERTS, "Bill reminders", "Before a bill or card is due, around 9 AM", Icons.Rounded.Alarm, ZColor.Accent,
                 "dues notification", on = duesOn) { NotifyPrefs.setDuesOn(context, !duesOn); tick++ })
             if (duesOn) add(Entry(ALERTS, "Remind me", "bill reminder days before", Icons.Rounded.Timer, ZColor.Muted, "dues days before",
-                value = listOf("3 days before", "2 days before", "On the day", "A week before").getOrElse(NotifyPrefs.leadIndex(context)) { "" }) { leadPick = true })
+                value = NotifyPrefs.LEAD_PRESETS[NotifyPrefs.leadIndex(context)].first) { leadPick = true })
             add(Entry(ALERTS, "Monthly recap", "A note in the first days of a new month", Icons.Rounded.Assessment, ZColor.Accent,
                 "notification", on = recapOn) { NotifyPrefs.setRecapOn(context, !recapOn); tick++ })
 
@@ -320,7 +320,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 ZTheme.dark = !ZTheme.dark
                 context.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark", ZTheme.dark).apply()
             })
-            add(Entry(LOOK, "Home chart", "", Icons.Rounded.Home, ZColor.Muted, "hero card chart pace bars",
+            add(Entry(LOOK, "Home chart", "", Icons.Rounded.BarChart, ZColor.Muted, "hero card chart pace bars",
                 value = HeroStyle.label(HeroStyle.key)) { heroPick = true })
             add(Entry(LOOK, "Open Zelu on", "", Icons.Rounded.Home, ZColor.Muted, "start screen first page",
                 value = START_PAGES.firstOrNull { it.first == startNow }?.second ?: "Home") { startPick = true })

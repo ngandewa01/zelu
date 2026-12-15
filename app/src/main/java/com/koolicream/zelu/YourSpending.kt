@@ -188,7 +188,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
     Spacer(Modifier.height(10.dp))
     Row {
         Column(Modifier.height(150.dp).width(44.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            MutedText("₹" + shortAmt(top), 10); MutedText("₹" + shortAmt(top / 2), 10); MutedText("0", 10)
+            MutedText(shortMoney(top), 10); MutedText(shortMoney(top / 2), 10); MutedText("0", 10)
         }
         Canvas(Modifier.weight(1f).height(150.dp)) {
             val w = size.width; val h = size.height

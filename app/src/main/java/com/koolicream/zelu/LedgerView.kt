@@ -351,7 +351,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     ZColor.Ink, soft, ZColor.Line,
                     f.month, liveMonth, emptyList(), { d -> dayText(d) }, { scrubDay = it },
                     // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
-                    { if (liveMonth && forecast > 0) explain = true else onEditBudget() },
+                    { if (liveMonth && forecast > 0) explain = true else if (liveMonth) onEditBudget() },
                     Modifier.clip(zRound(12.dp)),
                     tickLabel = { d -> if (MonthCycle.rule.payday) dayMonth(MonthCycle.dateAt(f.month, d)) else d.toString() },
                     dot = if (mono) ZColor.Warn else lineColor)
@@ -370,7 +370,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                             @Composable fun line(k: String, v: String) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                 Text(k, color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(v, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            line(stringResource(R.string.estimate_spent, untilDay), money(s.spent))
+                            line(stringResource(R.string.estimate_spent, untilDay), money(heroSpent))
                             if (billsLeft > 0) line(stringResource(R.string.estimate_bills), "+ " + money(billsLeft))
                             // "Next 22 days ▾": tap to see the weekdays it was built from.
                             Row(Modifier.fillMaxWidth().clip(zRound(8.dp)).clickable { openDays = !openDays }.padding(vertical = 3.dp)) {
@@ -1058,7 +1058,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         val ink = if (alpha > 0.5f) ZColor.Paper else ZColor.InkSoft
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("$d", color = ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.SemiBold else FontWeight.Normal)
-                            if (v > 0) Text("₹" + shortAmt(v), color = ink, fontSize = 11.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
+                            if (v > 0) Text(shortMoney(v), color = ink, fontSize = 11.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
                             else if (noSpend) Text("₹0", color = ZColor.Income, fontSize = 11.sp, lineHeight = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                         }
                     }

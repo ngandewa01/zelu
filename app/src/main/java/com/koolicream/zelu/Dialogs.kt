@@ -150,7 +150,7 @@ import androidx.compose.ui.window.Dialog
                             modifier = Modifier.clip(zRound(16.dp)).background(if (plain) ZColor.Ink else ZColor.Card).clickable { clearChips() }.padding(horizontal = 13.dp, vertical = 7.dp))
                         if (unsortedN > 0) chip(stringResource(R.string.acct_uncategorised, unsortedN), uncatF, warn = true) { uncatF = true }
                         topCats.forEach { c -> chip(catName(c), catF == c && kindF == "all") { catF = c } }
-                        if (lentSum > 0) chip(stringResource(R.string.chip_lent, "₹" + shortAmt(lentSum)), kindF == "lent") { kindF = "lent" }
+                        if (lentSum > 0) chip(stringResource(R.string.chip_lent, shortMoney(lentSum)), kindF == "lent") { kindF = "lent" }
                         if (anyBig) chip(stringResource(R.string.chip_over, "₹1,000"), bigF) { bigF = true }
                     }
                     // Picking several is only by long-press, so say so once.
