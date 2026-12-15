@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.10 (internal) — 2026-12-15
+
+- Spend: the top card is just the week bars (no total, comparison line or chart tabs).
+- Patterns: a picked bar lists its three biggest payments, with "See all N payments" opening the full list on its own page.
+
 ## 1.5.09 (internal) — 2026-12-15
 
 - Spend revamp: the month card shows the total, the change in rupees against the same days last month, and one chart with Weeks / Vs usual / In vs out tabs.
