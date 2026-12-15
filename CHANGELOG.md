@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.06 (internal) — 2026-12-15
+
+- Opened payment shows its logo and name on top, like the approved mock; tap them to close.
+- Event opens the event picker right in the list.
+- Even 8pt spacing; Message, Split and Event are outlined, quieter than the category and visits chips.
+- Back closes the note being typed, then the opened payment, one step at a time.
+
 ## 1.5.05 (internal) — 2026-12-15
 
 - Tap a payment and it opens right in its list: amount, category, visits, account, Counted in totals, note, Message, Split, Event; All details opens the full page.
