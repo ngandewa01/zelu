@@ -520,7 +520,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                                       else Modifier.zCard(zRound(16.dp), outline = true))
                                 .clickable { runEntry(e) }.padding(vertical = 10.dp, horizontal = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Box(Modifier.size(38.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                                     Icon(e.icon, null, tint = tint, modifier = Modifier.size(21.dp))
                                 }
                                 Spacer(Modifier.height(6.dp))
@@ -555,7 +555,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(38.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                                     Icon(icon, null, tint = iconTint(icon), modifier = Modifier.size(21.dp))
                                 }
                                 Spacer(Modifier.width(14.dp))
@@ -646,7 +646,7 @@ private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean =
 
 @Composable
 private fun RowDivider() {
-    Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(1.dp).background(ZColor.Line))
+    Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(if (ZStyle.apple) 0.5.dp else 1.dp).background(ZColor.Line))
 }
 
 @Composable
@@ -658,7 +658,7 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
             Icon(e.icon, null, tint = menuTint(e), modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(14.dp))

@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.testTag
 
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.MoveToInbox
@@ -245,7 +246,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 // label names the button for TalkBack; dotLabel says what the dot means when it shows.
 @Composable internal fun TopIcon(label: String, onClick: () -> Unit, dot: Boolean = false, dotLabel: String = "", content: @Composable () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(ZColor.Tile)
+        Modifier.size(40.dp).clip(zIconShape()).background(ZColor.Tile)
             .border(1.dp, ZColor.Line, CircleShape).clickable { onClick() }
             .buttonLabel(if (dot && dotLabel.isNotEmpty()) "$label, $dotLabel" else label),
         contentAlignment = Alignment.Center,
@@ -339,7 +340,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         NavItem(Tab.PAYEES, "Payees", Icons.Rounded.People, 0xFF22B455, 0xFF3DD171), NavItem(Tab.DUES, "Dues", Icons.AutoMirrored.Rounded.ReceiptLong, 0xFFEAB308, 0xFFFACC15),
     )
     Row(
-        modifier.fillMaxWidth().background(ZColor.Card).border(1.dp, ZColor.Line)
+        modifier.fillMaxWidth().then(if (ZStyle.apple) Modifier.background(ZColor.Card.copy(alpha = 0.82f)).drawBehind {
+                drawRect(ZColor.Line, size = androidx.compose.ui.geometry.Size(size.width, 0.5.dp.toPx())) }
+            else Modifier.background(ZColor.Card).border(1.dp, ZColor.Line))
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -353,9 +356,10 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
                     .testTag("nav-" + t.key.key).padding(vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(32.dp).clip(CircleShape)
+                // Apple: a bare icon (no circle), coloured when chosen, like an iOS tab bar.
+                Box(Modifier.size(32.dp).then(if (ZStyle.apple) Modifier else Modifier.clip(CircleShape)
                     .background(if (on) tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.16f) else ZColor.Tile)
-                    .border(if (on) 1.5.dp else 1.dp, if (on) tint else ZColor.Line, CircleShape),
+                    .border(if (on) 1.5.dp else 1.dp, if (on) tint else ZColor.Line, CircleShape)),
                     contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(t.icon, null, tint = tint, modifier = Modifier.size(19.dp))
                 }
@@ -369,7 +373,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun NavButton(symbol: String, label: String = if (symbol == "‹") "Previous" else "Next", onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(ZColor.Tile)
+        Modifier.size(40.dp).clip(zIconShape()).background(ZColor.Tile)
             .border(1.dp, ZColor.Line, CircleShape).clickable { onClick() }.buttonLabel(label),
         contentAlignment = Alignment.Center,
     ) { Text(symbol, color = ZColor.Ink, fontSize = 20.sp, modifier = Unspoken) }
@@ -429,7 +433,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     val all = cat == "All" || cat.isBlank()
     val tint = if (all) ZColor.Ink else catColor(cat)
     val icon = if (all) Icons.Rounded.Category else CatIcons.forCategory(cat)
-    Box(Modifier.size(size).clip(CircleShape).background(ZColor.Tile),
+    Box(Modifier.size(size).clip(zIconShape()).background(ZColor.Tile),
         contentAlignment = Alignment.Center) {
         if (icon != null) androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.6f))
         else Text(cat.take(1).uppercase(), color = tint, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
@@ -439,6 +443,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 // Chips wrap onto as many lines as they need; a sideways scroll hides most of a long list (categories).
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun ChipScroll(content: @Composable () -> Unit) {
+    // Apple: the chips sit together on one grey track, like an iOS segmented control.
+    if (ZStyle.apple) { FlowRow(Modifier.clip(zRound(10.dp)).background(ZColor.Muted.copy(alpha = 0.14f)).padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }; return }
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -450,6 +457,14 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     val bg = if (selected && filled) ZColor.Accent else ZColor.Card
     val border = if (selected) (if (filled) ZColor.Accent else ZColor.Ink) else ZColor.Line
     val fg = if (selected && filled) ZColor.AccentInk else if (selected) ZColor.Ink else ZColor.Muted
+    if (ZStyle.apple) {
+        Box(Modifier.then(if (selected) Modifier.shadow(1.dp, zRound(8.dp)) else Modifier).clip(zRound(8.dp))
+            .background(if (selected) (if (ZTheme.dark) Color(0xFF3A3A3C) else ZColor.Card) else Color.Transparent)
+            .zPress().clickable { onClick() }.padding(horizontal = 14.dp, vertical = 6.dp)) {
+            Text(label, color = if (selected) ZColor.Ink else ZColor.Ink.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+        }
+        return
+    }
     Box(
         Modifier.clip(zRound(20.dp)).background(bg)
             .border(1.dp, border, zRound(20.dp))
@@ -495,7 +510,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 // A heading that folds what is under it: its name, how many, and an arrow; tap anywhere on it to open or close.
 /** The open/close arrow for a folding section: a clear chevron in a small round chip, big enough to see and tap. */
 @Composable internal fun FoldArrow(open: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.padding(start = 6.dp).size(26.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+    Box(modifier.padding(start = 6.dp).size(26.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
         androidx.compose.material3.Icon(
             if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
             contentDescription = null, tint = ZColor.Ink, modifier = Modifier.size(20.dp))
@@ -671,7 +686,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
                 .clickable { onClick() }.padding(start = 4.dp, end = endPad, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(tileSize).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(tileSize).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
             }
             Spacer(Modifier.width(gap))
@@ -708,7 +723,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showIcon) {
-                Box(Modifier.size(tileSize).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(tileSize).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
                 }
                 Spacer(Modifier.width(gap))

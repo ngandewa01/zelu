@@ -256,7 +256,7 @@ object Picking {
                 Events.names().forEach { (name, n) ->
                     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(if (name == current) ZColor.Tile else ZColor.Card)
                         .clickable { onPick(name) }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(30.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(17.dp))
                         }
                         Spacer(Modifier.width(10.dp))

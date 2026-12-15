@@ -458,7 +458,7 @@ internal fun AddTransactionDialog(s: AppState) {
                             amtText = ""; payee = ""; note = ""; category = null; day = Dates.today(); account = cash
                             byOther = false; friend = ""; shareMode = "equal"; splitCount = 2; shareText = ""
                         }.testTag("add-reset").padding(horizontal = 10.dp, vertical = 6.dp))
-                    Box(Modifier.size(32.dp).clip(CircleShape).background(ZColor.Tile).clickable { addNew = false }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(32.dp).clip(zIconShape()).background(ZColor.Tile).clickable { addNew = false }, contentAlignment = Alignment.Center) {
                         androidx.compose.material3.Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = ZColor.Muted, modifier = Modifier.size(16.dp))
                     }
                 }
@@ -732,7 +732,7 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
 
 // A small round × that clears one field.
 @Composable private fun ClearDot(onClick: () -> Unit) {
-    Box(Modifier.size(24.dp).clip(CircleShape).background(ZColor.Tile).clickable { onClick() }.testTag("clear"), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(24.dp).clip(zIconShape()).background(ZColor.Tile).clickable { onClick() }.testTag("clear"), contentAlignment = Alignment.Center) {
         androidx.compose.material3.Icon(Icons.Rounded.Close, null, tint = ZColor.Muted, modifier = Modifier.size(13.dp))
     }
 }

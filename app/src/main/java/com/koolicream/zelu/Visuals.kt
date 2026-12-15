@@ -201,6 +201,9 @@ fun Modifier.zPage(): Modifier = if (!ZStyle.glass) this.background(ZColor.Paper
     drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(b, Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * .9f, size.height * .85f), radius = size.width))
 }
 
+/** Icon tile shape: round, or an iOS-style rounded square in the Apple theme. */
+fun zIconShape(): androidx.compose.ui.graphics.Shape = if (ZStyle.apple) androidx.compose.foundation.shape.RoundedCornerShape(9.dp) else CircleShape
+
 /** A rounded corner that follows the theme's shape (square-ish in Passbook). */
 fun zRound(r: androidx.compose.ui.unit.Dp) = androidx.compose.foundation.shape.RoundedCornerShape(ZStyle.corner(r))
 

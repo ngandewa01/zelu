@@ -534,7 +534,7 @@ private val NUDGES = listOf(
 @Composable private fun NameAsk(onNext: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember { mutableStateOf(Profile.name(context)) }
-    Box(Modifier.size(84.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(84.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.Person, null, tint = ZColor.Accent, modifier = Modifier.size(40.dp))
     }
     Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -577,7 +577,7 @@ private val NUDGES = listOf(
     val longEnough = pw.length >= BackupCrypto.MIN_PASSWORD
     val score = listOf(longEnough, hasNumber, hasSymbol, pw.length >= 12).count { it }
     val matches = again.isNotEmpty() && again == pw
-    Box(Modifier.size(84.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(84.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.Lock, null, tint = ZColor.Accent, modifier = Modifier.size(40.dp))
     }
     Text(stringResource(R.string.backup_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
