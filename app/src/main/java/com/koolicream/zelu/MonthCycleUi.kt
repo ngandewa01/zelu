@@ -71,7 +71,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
         (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > stridePx / 2) 1 else 0).coerceIn(0, labels.size - 1)
     } }
     androidx.compose.runtime.LaunchedEffect(centred) {
-        if (!auto && centred != selected) { view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); onSelect(centred) }
+        if (!auto && centred != selected) { pickerTick(view); onSelect(centred) }
     }
     androidx.compose.runtime.LaunchedEffect(selected) {
         if (selected != centred && !state.isScrollInProgress) { auto = true; try { state.animateScrollToItem(selected) } finally { auto = false } }

@@ -929,6 +929,12 @@ internal object DatePick {
         }.timeInMillis
     }
     val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = start)
+    // A tick when a day is picked or the month changes (not when the dialog first opens).
+    val tickView = androidx.compose.ui.platform.LocalView.current
+    val firstPick = remember { mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(state.selectedDateMillis, state.displayedMonthMillis) {
+        if (firstPick.value) firstPick.value = false else pickerTick(tickView)
+    }
     val colors = androidx.compose.material3.DatePickerDefaults.colors(
         containerColor = ZColor.Card, titleContentColor = ZColor.Muted, headlineContentColor = ZColor.Ink,
         weekdayContentColor = ZColor.Muted, subheadContentColor = ZColor.Muted, navigationContentColor = ZColor.Ink,
