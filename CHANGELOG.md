@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.01 (internal) — 2026-12-15
+
+- New theme: Apple — iPhone system colours, grey page with white cards, iOS blue, bold tight titles, iOS-style tab bar, segmented chips, rounded-square icons, hairline dividers, no shadows.
+- Ember removed (users move to Aurora); theme picker shows just the names.
+- Snappier motion: the month chart draws in 0.4 s, Passbook rows write in faster, and buttons, chips and shortcut tiles shrink slightly when pressed.
+
 ## 1.4.10 (internal) — 2026-12-15
 
 - Graphite: the spend amount and line are plain white (black in light mode); orange marks today's dot and the month-end forecast.
