@@ -38,6 +38,7 @@ internal object RowOpen {
         val s = RowOpen.app
         val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
         var showMsg by remember(t.id) { mutableStateOf(false) }
+        var eventPicking by remember(t.id) { mutableStateOf(false) }
         var writing by remember(t.id) { mutableStateOf(false) }
         val note = Notes.of(t)
         var draft by remember(t.id, note) { mutableStateOf(note ?: "") }
@@ -89,8 +90,10 @@ internal object RowOpen {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t.raw.isNotBlank()) Chip2(stringResource(R.string.message_label), ZColor.Ink, action = true) { showMsg = !showMsg }
                 if (s != null && t.kind == Kind.EXPENSE && !t.id.contains('#')) Chip2(stringResource(R.string.split), ZColor.Ink, action = true) { s.splitChoice = t }
-                Chip2(stringResource(R.string.event_word), ZColor.Ink, action = true) { onDetails(t) }
+                Chip2(Events.of(t) ?: stringResource(R.string.event_word), ZColor.Ink, action = true) { eventPicking = true }
             }
+            if (eventPicking && s != null) EventChooser(stringResource(R.string.add_to_event), Events.of(t), onDismiss = { eventPicking = false }) {
+                eventPicking = false; s.setEvent(listOf(t.id.substringBefore('#')), it) }
             Text(stringResource(R.string.all_details) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 8.dp).clip(zRound(12.dp)).clickable { onDetails(t) }.padding(12.dp))
         }
