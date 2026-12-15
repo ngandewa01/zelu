@@ -2,7 +2,13 @@
 
 Each release lists what users see. Newest first.
 
-## 1.5.04 (internal) — 2026-12-15
+## 1.5.05 (internal) — 2026-12-15
+
+- Tap a payment and it opens right in its list: amount, category, visits, account, Counted in totals, note, Message, Split, Event; All details opens the full page.
+- Dues: bills from your plan, loans or repeats say where they came from (no more "plan:3"); their tag no longer gets cut off.
+- Dues: Overdue, This week and Later headings match the other section headings.
+
+## 1.5.04 (production) — 2026-12-15
 
 - Month start picker is now a ruler: a big rolling number, ticks that glide and snap under a pointer, tap a tick to pick.
 - Pickers vibrate on every step (direct vibrator, works on phones that ignored the old feedback) and click with touch sounds on.
