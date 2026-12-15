@@ -340,13 +340,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                             if (liveMonth) dayMonth(MonthCycle.range(prevMonth).first) + "–" + dayMonth(MonthCycle.dateAt(prevMonth, cutDay)) else Dates.monthLabel(prevMonth)
                         } else Dates.monthLabel(prevMonth).take(3).let { m -> if (liveMonth) "1–$cutDay $m" else m }
                         Text((if (down) "▼ " else "▲ ") + Math.abs(diff) + "% vs " + vs,
-                            color = if (down) ZColor.Income else ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                            color = if (down) ZColor.Income else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     }
                 }
             }
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
-                RollingText(money(shownSpent), color = if (hasBudget) heat else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.SemiBold)
+                RollingText(money(shownSpent), color = ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.SemiBold)
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
             if (isMonth && s.spent > 0) {
