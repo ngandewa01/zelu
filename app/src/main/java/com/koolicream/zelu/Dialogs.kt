@@ -684,6 +684,9 @@ import androidx.compose.ui.window.Dialog
     val unsorted = t.kind == Kind.EXPENSE && t.category == "Unknown"
     var samePicking by remember { mutableStateOf(false) }
     var eventPicking by remember { mutableStateOf(false) }
+    var retitling by remember { mutableStateOf(false) }
+    var writing by remember(t.id) { mutableStateOf(false) }
+    var showMsg by remember { mutableStateOf(false) }
     // A page of its own, not a small box: it fills the screen and Back closes it.
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -691,33 +694,25 @@ import androidx.compose.ui.window.Dialog
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.payment), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        if (t.account.isNotBlank()) MutedText(t.account, 12)
-                    }
-                    // More: take a split apart, or delete the payment (undo is offered after either).
+                    Spacer(Modifier.weight(1f))
+                    val ctx = LocalContext.current
                     // Report: send us this message when Zelu read it wrong. The email is filled in for you; you press Send.
-                    if (t.raw.isNotBlank()) {
-                        val ctx = LocalContext.current
-                        TopIcon(stringResource(R.string.report_this_message), onClick = {
-                            val v = BuildConfig.VERSION_NAME
-                            val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
-                                .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(Storage.reportEmail(ctx)))
-                                .putExtra(android.content.Intent.EXTRA_SUBJECT, ReportMail.subject(t, v))
-                                .putExtra(android.content.Intent.EXTRA_TEXT, ReportMail.body(t, v, BuildConfig.VERSION_CODE.toLong(), android.os.Build.VERSION.SDK_INT, ""))
-                            runCatching { ctx.startActivity(mail) }.onFailure {
-                                android.widget.Toast.makeText(ctx, ctx.getString(R.string.no_email_app), android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }) {
-                            androidx.compose.material3.Icon(Icons.Rounded.Flag, null, tint = ZColor.Warn, modifier = Modifier.size(20.dp))
+                    fun report() {
+                        val v = BuildConfig.VERSION_NAME
+                        val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                            .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(Storage.reportEmail(ctx)))
+                            .putExtra(android.content.Intent.EXTRA_SUBJECT, ReportMail.subject(t, v))
+                            .putExtra(android.content.Intent.EXTRA_TEXT, ReportMail.body(t, v, BuildConfig.VERSION_CODE.toLong(), android.os.Build.VERSION.SDK_INT, ""))
+                        runCatching { ctx.startActivity(mail) }.onFailure {
+                            android.widget.Toast.makeText(ctx, ctx.getString(R.string.no_email_app), android.widget.Toast.LENGTH_SHORT).show()
                         }
-                        Spacer(Modifier.width(8.dp))
                     }
-                    if (onDelete != null || onRemoveSplit != null || onLink != null || onSame != null) Box {
+                    // Everything rarely needed sits in ⋮: rename, merge, link, report, delete (red, last).
+                    Box {
                         var more by remember { mutableStateOf(false) }
                         TopIcon(stringResource(R.string.more_options), onClick = { more = true }) { Text("⋮", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken) }
                         ZMenu(expanded = more, onDismissRequest = { more = false }) {
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.edit_title)) }, onClick = { more = false; retitling = true })
                             if (onRemoveSplit != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_split)) },
                                 onClick = { more = false; onRemoveSplit() })
                             // Match by hand what Zelu did not: a refund and its purchase, or the same payment told twice.
@@ -731,56 +726,36 @@ import androidx.compose.ui.window.Dialog
                                 onClick = { more = false; onEvent("") })
                             if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
                                 onClick = { more = false; samePicking = true })
+                            if (t.raw.isNotBlank()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.report_this_message)) },
+                                onClick = { more = false; report() })
                             if (onDelete != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.delete_payment), color = ZColor.Warn) },
                                 onClick = { more = false; onDelete() })
                         }
                     }
                 }
-                Spacer(Modifier.height(14.dp))
-                var retitling by remember { mutableStateOf(false) }
+                Spacer(Modifier.height(8.dp))
                 var newTitle by remember { mutableStateOf(t.counterparty ?: "") }
                 var saved by remember { mutableStateOf<String?>(null) }
                 var editing by remember { mutableStateOf(false) }
-                Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).padding(horizontal = 16.dp, vertical = 18.dp),
+                Column(Modifier.fillMaxWidth().staggerIn().padding(bottom = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     // Who, when and how much.
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        MerchantTile(t.counterparty ?: t.category, if (unsorted) "" else t.category, 34.dp, kind = t.kind)
-                        Spacer(Modifier.width(10.dp))
-                        Text(rowTitle(t), color = ZColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false).clip(zRound(8.dp)).clickable { retitling = !retitling })
-                        // The pencil says the name can be changed; tapping it (or the name) edits the title.
-                        Spacer(Modifier.width(6.dp))
-                        androidx.compose.material3.Icon(Icons.Rounded.Edit, stringResource(R.string.edit_title), tint = ZColor.Accent,
-                            modifier = Modifier.size(28.dp).clip(CircleShape).clickable { retitling = !retitling }.padding(5.dp))
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    MutedText(prettyDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }), 13)
-                    Spacer(Modifier.height(8.dp))
+                    // One icon: the payee's logo (the category chip below carries no second icon). Tap the name to rename.
+                    MerchantTile(t.counterparty ?: t.category, if (unsorted) "" else t.category, 64.dp, kind = t.kind)
+                    Spacer(Modifier.height(12.dp))
+                    Text(rowTitle(t), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center, modifier = Modifier.clip(zRound(8.dp)).clickable { retitling = !retitling }.padding(horizontal = 8.dp))
                     // A split with people shows the whole payment; your share is in the split card below.
                     Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount),
-                        color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink, fontSize = 40.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                         // Not counted: the amount is struck through.
                         textDecoration = if (t.kind == Kind.IGNORE) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                    MutedText(prettyDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }), 13)
                     // Paid in another currency: shown as charged ("🌐 $25.00"), the rupee figure above being Zelu's estimate.
                     Parser.foreign(t.raw)?.let { fx ->
                         Spacer(Modifier.height(4.dp))
                         Text(Fx.label(fx) + " · " + stringResource(R.string.international_payment), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(zRound(10.dp)).background(ZColor.Accent.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
-                    }
-                    // One switch, "Counted in totals". Off leaves the payment out of every
-                    // total and keeps its type and category; on counts it again exactly as it was.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.counted_in_totals), color = ZColor.Muted, fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.width(8.dp))
-                        androidx.compose.material3.Switch(
-                            checked = t.kind != Kind.IGNORE, onCheckedChange = { next -> onCount(next) },
-                            modifier = Modifier.scale(0.8f),
-                            colors = androidx.compose.material3.SwitchDefaults.colors(
-                                checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
-                                uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line),
-                        )
                     }
                     saved?.let { Spacer(Modifier.height(4.dp)); Text("✓ $it", color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
                     if (retitling) {
@@ -801,7 +776,7 @@ import androidx.compose.ui.window.Dialog
                             Text(stringResource(R.string.save_title), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                     // The category is one button (red when nothing sorted it), and how often this payee was paid is another.
                     val catLabel = if ((t.kind == Kind.EXPENSE || t.kind == Kind.IGNORE) && t.category in CustomCats.names) customLabel(t.category) else if (t.kind == Kind.IGNORE) t.category else subtitleFor(t)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -812,19 +787,7 @@ import androidx.compose.ui.window.Dialog
                                     Text("!", color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                                 }
                                 Spacer(Modifier.width(8.dp))
-                            } else {
-                                // The category's own icon in its colour, as in the category menu.
-                                val ic = CatIcons.forCategory(t.category) ?: when (t.kind) {
-                                    Kind.TRANSFER -> CatIcons.forCategory("Transfer"); Kind.REFUND -> CatIcons.forCategory("Refund")
-                                    Kind.LENT -> Icons.AutoMirrored.Rounded.Send; else -> null
-                                }
-                                if (ic != null) {
-                                    Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.Paper), contentAlignment = Alignment.Center) {
-                                        androidx.compose.material3.Icon(ic, null, tint = catColor(t.category), modifier = Modifier.size(18.dp))
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                } else Spacer(Modifier.width(10.dp))
-                            }
+                            } else Spacer(Modifier.width(10.dp))
                             Text(if (unsorted) stringResource(R.string.unknown_label) else catLabel, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(vertical = 5.dp))
                             Spacer(Modifier.width(6.dp))
@@ -901,13 +864,19 @@ import androidx.compose.ui.window.Dialog
                         }
                     }
                 }
+                // What can be done to it: one row of equal round buttons.
+                Row(Modifier.fillMaxWidth().staggerIn(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    if (onSplit != null) RoundAction(Icons.AutoMirrored.Rounded.CallSplit, stringResource(if (t.id.contains('#')) R.string.remove_split else R.string.split)) { onSplit() }
+                    RoundAction(Icons.Rounded.Celebration, event ?: stringResource(R.string.event_word)) { eventPicking = true }
+                    RoundAction(Icons.Rounded.EditNote, stringResource(R.string.note_word)) { writing = true }
+                    if (t.raw.isNotBlank()) RoundAction(Icons.Rounded.Sms, stringResource(R.string.message_label)) { showMsg = !showMsg }
+                }
                 // Your note: a reminder of what it was for. A dashed line until there is one, then a sticky note.
                 run {
-                    var writing by remember(t.id) { mutableStateOf(false) }
                     var draft by remember(t.id, note) { mutableStateOf(note ?: "") }
                     val noteBg = if (ZTheme.dark) Color(0xFF3A3320) else Color(0xFFFFF6D6)
                     val noteInk = if (ZTheme.dark) Color(0xFFF1D98C) else Color(0xFF6B5418)
-                    Spacer(Modifier.height(10.dp))
+                    if (writing || !note.isNullOrBlank()) Spacer(Modifier.height(16.dp))
                     when {
                         writing -> Column(Modifier.fillMaxWidth()) {
                             androidx.compose.foundation.text.BasicTextField(
@@ -935,10 +904,7 @@ import androidx.compose.ui.window.Dialog
                             Text(note, color = noteInk, fontSize = 15.sp, lineHeight = 21.sp)
                             Text(stringResource(R.string.note_tap_to_change), color = noteInk.copy(alpha = 0.7f), fontSize = 11.sp)
                         }
-                        else -> Box(Modifier.fillMaxWidth().clip(zRound(14.dp)).border(1.5.dp, ZColor.Line, zRound(14.dp))
-                            .clickable { writing = true }.padding(12.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.note_add), color = ZColor.Muted, fontSize = 13.sp)
-                        }
+                        else -> {}
                     }
                 }
                 if (eventPicking) EventChooser(stringResource(R.string.add_to_event), event, onDismiss = { eventPicking = false }) { eventPicking = false; onEvent(it) }
@@ -1041,31 +1007,36 @@ import androidx.compose.ui.window.Dialog
                         SettleButton(stringResource(R.string.dup_two), false, Modifier.weight(1f)) { onTwoPayments() }
                     }
                 }
-                // The message: one tap, and it shows the bubble as the bank sent it, with when it arrived.
-                var showMsg by remember { mutableStateOf(false) }
-                Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(18.dp))) {
-                    Row(Modifier.fillMaxWidth().clickable { showMsg = !showMsg }.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.message_label), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(if (showMsg) "▴" else "›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
+                // Details: where it was paid from, whether it counts, and the bank's own message.
+                Spacer(Modifier.height(24.dp))
+                Text(stringResource(R.string.details_label), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+                Column(Modifier.fillMaxWidth().staggerIn().zCard(zRound(16.dp))) {
+                    if (t.account.isNotBlank()) {
+                        DetailLine(stringResource(if (moneyIn) R.string.into_label else R.string.paid_from_label)) { Text(t.account, color = ZColor.Muted, fontSize = 15.sp, maxLines = 1) }
+                        DetailDivider()
                     }
-                    if (showMsg) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp)).background(ZColor.Tile).padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(Parser.senderCore(t.source), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f), maxLines = 1)
-                            Text(fullDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    // One switch, "Counted in totals": off leaves it out of every total and keeps its type and category.
+                    DetailLine(stringResource(R.string.counted_in_totals)) {
+                        androidx.compose.material3.Switch(checked = t.kind != Kind.IGNORE, onCheckedChange = { next -> onCount(next) },
+                            colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
+                                uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line))
+                    }
+                    if (t.raw.isNotBlank()) {
+                        DetailDivider()
+                        DetailLine(stringResource(R.string.bank_message), Modifier.clickable { showMsg = !showMsg }) {
+                            Text(if (showMsg) "▴" else "›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
                         }
-                        Spacer(Modifier.height(6.dp))
-                        androidx.compose.foundation.text.selection.SelectionContainer {
-                            Text(t.raw.ifBlank { "(no message text stored)" }, color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp)
+                        androidx.compose.animation.AnimatedVisibility(showMsg) {
+                            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).fillMaxWidth()) {
+                                Text(Parser.senderCore(t.source) + " · " + fullDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }),
+                                    color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Spacer(Modifier.height(8.dp))
+                                androidx.compose.foundation.text.selection.SelectionContainer {
+                                    Text(t.raw, color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                }
+                            }
                         }
                     }
-                }
-                // What can be done to it, as icons in one row.
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onSplit != null) ActionTile(Icons.Rounded.CallSplit, stringResource(if (t.id.contains('#')) R.string.remove_split else R.string.split), Modifier.weight(1f)) { onSplit() }
-                    // Events (a trip, a wedding) were hidden in the ⋯ menu: a tile of their own, showing the event once added.
-                    ActionTile(Icons.Rounded.Celebration, event ?: stringResource(R.string.event_word), Modifier.weight(1f)) { eventPicking = true }
                 }
             }
         }
@@ -1076,6 +1047,31 @@ import androidx.compose.ui.window.Dialog
 private fun fullDate(iso: String): String = try {
     iso.substring(8, 10).toInt().toString() + " " + MONTH_ABBR[iso.substring(5, 7).toInt() - 1] + " " + iso.take(4)
 } catch (_: Exception) { iso }
+
+// One action on a payment: a round tinted button with its word under it. Used on the Payment page and on a payment
+// opened in a list, so both look alike.
+@Composable internal fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Column(Modifier.width(76.dp).clip(zRound(16.dp)).zPress().clickable { onClick() }.padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(ZColor.Accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, null, tint = ZColor.Accent, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable private fun DetailDivider() {
+    Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(if (ZStyle.apple) 0.5.dp else 1.dp).background(ZColor.Line))
+}
+
+// One line of the Details list: a label on the left, its value or control on the right, 56dp tall.
+@Composable private fun DetailLine(label: String, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = ZColor.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        end()
+    }
+}
 
 // One action on the payment page: an icon over a short word, on a tile.
 @Composable private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {

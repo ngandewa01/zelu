@@ -1011,4 +1011,6 @@
     <string name="all_details">All details</string>
     <string name="into_label">Into</string>
     <string name="paid_from_label">Paid from</string>
+    <string name="details_label">Details</string>
+    <string name="bank_message">Bank message</string>
 </resources>

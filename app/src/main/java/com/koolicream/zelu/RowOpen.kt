@@ -81,16 +81,18 @@ internal object RowOpen {
                         Text(stringResource(R.string.save), color = ZColor.Accent, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(zRound(12.dp)).clickable { s.setNote(t.id.substringBefore('#'), draft.trim()); writing = false }.padding(12.dp))
                     }
-                } else Text(if (note.isNullOrBlank()) stringResource(R.string.note_add) else "📝 $note", color = if (note.isNullOrBlank()) ZColor.Muted else ZColor.Ink,
+                } else if (!note.isNullOrBlank()) Text("📝 $note", color = ZColor.Ink,
                     fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { writing = true }.padding(vertical = 12.dp))
             }
             if (showMsg) Text(t.raw.ifBlank { "—" }, color = ZColor.InkSoft, fontSize = 13.sp,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(zRound(12.dp)).background(ZColor.Tile).padding(12.dp))
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (t.raw.isNotBlank()) Chip2(stringResource(R.string.message_label), ZColor.Ink, action = true) { showMsg = !showMsg }
-                if (s != null && t.kind == Kind.EXPENSE && !t.id.contains('#')) Chip2(stringResource(R.string.split), ZColor.Ink, action = true) { s.splitChoice = t }
-                Chip2(Events.of(t) ?: stringResource(R.string.event_word), ZColor.Ink, action = true) { eventPicking = true }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (s != null && t.kind == Kind.EXPENSE && !t.id.contains('#'))
+                    RoundAction(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.CallSplit, stringResource(R.string.split)) { s.splitChoice = t }
+                RoundAction(androidx.compose.material.icons.Icons.Rounded.Celebration, Events.of(t) ?: stringResource(R.string.event_word)) { eventPicking = true }
+                if (s != null) RoundAction(androidx.compose.material.icons.Icons.Rounded.EditNote, stringResource(R.string.note_word)) { writing = true }
+                if (t.raw.isNotBlank()) RoundAction(androidx.compose.material.icons.Icons.Rounded.Sms, stringResource(R.string.message_label)) { showMsg = !showMsg }
             }
             if (eventPicking && s != null) EventChooser(stringResource(R.string.add_to_event), Events.of(t), onDismiss = { eventPicking = false }) {
                 eventPicking = false; s.setEvent(listOf(t.id.substringBefore('#')), it) }
