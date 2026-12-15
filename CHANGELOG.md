@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.03 (internal) — 2026-12-15
+
+- Back is one step: on Spend, Payees or Dues it returns to your start tab instead of closing Zelu.
+- On the start tab, Back asks "Leave Zelu?" (Stay / Leave); Back again or Leave closes the app.
+- Each tab remembers its scroll place, even after Android closes Zelu in the background.
+- Predictive back gesture turned on (Android 13+ shows where Back will go).
+
 ## 1.5.02 (not uploaded) — 2026-12-15
 
 - Apple theme: calm spend card (black amount, blue line, orange only when over budget), solid colour icons with white symbols in the menu, Recent as one grouped list, nearly solid tab bar, darker grey text.
