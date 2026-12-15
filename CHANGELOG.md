@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.08 (internal) — 2026-12-15
+
+- Add a payment: big amount, top categories as chips, and a clear "Someone else paid" flow (who paid, your share, what you owe).
+- Split sheet, Split with people and the contact picker are new bottom sheets with avatars and one main button.
+- Payees: a Top 5 card with bars that grow in, one list with filter chips (All, Regulars, New, categories) and counts; regulars show their monthly amount.
+
 ## 1.5.07 (internal) — 2026-12-15
 
 - Payment page revamp: one logo (no second icon on the category), larger amount with the date under it.
