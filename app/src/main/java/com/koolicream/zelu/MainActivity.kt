@@ -484,10 +484,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(16.dp)).border(1.dp, ZColor.Accent, zRound(16.dp))
                         .clickable { stage = Stage.ACCOUNTS }.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(if (pendingAccts.size == 1) "New account found" else "${pendingAccts.size} new accounts found", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(if (pendingAccts.size == 1) "New account found" else "${pendingAccts.size} new accounts found", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Text(AccountBook.displayName(c.key) + " · " + plural(c.count, "payment", "payments"), color = ZColor.InkSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(stringResource(R.string.review), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
+                        Text(stringResource(R.string.review), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp))
                     }
                 }
                 if (!smsOk) {
@@ -499,11 +499,11 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             } catch (e: Exception) { CrashLog.warn("MainActivity.HomeScreen", e) }
                         }.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.zelu_can_t_read_your), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.zelu_can_t_read_your), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(R.string.android_may_have_switched_off),
                                 color = ZColor.InkSoft, fontSize = 12.sp)
                         }
-                        Text(stringResource(R.string.fix), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
+                        Text(stringResource(R.string.fix), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp))
                     }
                 }
                 // filter bar: arrows + summary pill + collapsible dropdowns
@@ -543,7 +543,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 if (rangeOpen) Dialog(onDismissRequest = { rangeOpen = false }) {
                     Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
-                        Text(stringResource(R.string.date_range), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                        Text(stringResource(R.string.date_range), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                         RANGE_OPTS.forEach { (k, label) ->
                             Row(
@@ -552,8 +552,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(label, color = ZColor.Ink, fontSize = 15.sp,
-                                    fontWeight = if (k == period) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                                if (k == period) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                                    fontWeight = if (k == period) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                                if (k == period) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                             }
                         }
                         if (period == "custom") {
@@ -571,7 +571,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 if (controlsOpen) Dialog(onDismissRequest = { controlsOpen = false }) {
                     Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)
                         .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
-                        Text(stringResource(R.string.filters), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.filters), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
                             value = query, onValueChange = { query = it }, singleLine = true,
@@ -635,7 +635,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         Text(stringResource(R.string.allow_notifications_to_get_instant), color = ZColor.InkSoft, fontSize = 12.sp)
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.turn_on), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.turn_on), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
                 Column(Modifier.fillMaxWidth().graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx(); translationX = pageShift.value * 24.dp.toPx() }) {
@@ -657,7 +657,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 Text(stringResource(R.string.trip_guess_title, span), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 MutedText(stringResource(R.string.trip_guess_sub, t.rows.size, money(t.rows.sumOf { it.amount })), 12)
                                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(stringResource(R.string.trip_guess_make), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                    Text(stringResource(R.string.trip_guess_make), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable {
                                             newEventPreset = (context.getString(R.string.trip_guess_name, MONTH_ABBR[t.from.substring(5, 7).toInt() - 1])) to t.rows
                                             newEventOpen = true
@@ -696,7 +696,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             Text(stringResource(R.string.payback_title, niceName(p.name)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             MutedText(stringResource(R.string.payback_sub, money(r.amount), niceName(r.counterparty ?: p.name), prettyDate(r.date), money(p.borrowedLeft)), 12)
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.payback_yes), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                Text(stringResource(R.string.payback_yes), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable {
                                         val key = "b:" + p.name.lowercase().trim()
                                         setRepayment(key, (repaid[key] ?: 0.0) + r.amount)
@@ -717,7 +717,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.payments_from, prettyDate(Dates.fmtMs(olderSkippedFrom))), color = ZColor.InkSoft, fontSize = 13.sp,
                         modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.read_older) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    Text(stringResource(R.string.read_older) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(10.dp)).clickable { rescan(notify = true, depth = 100_000) }.padding(10.dp))
                     Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.clip(zRound(10.dp))
                         .clickable { dismissOlder() }.padding(10.dp))
@@ -860,7 +860,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .clip(zRound(14.dp)).background(ZColor.Ink).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(u.first, color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(10.dp)).clickable { undoLast() }.padding(horizontal = 14.dp, vertical = 12.dp))
                 }
             }
@@ -960,8 +960,8 @@ private fun SampleDataStrip(onTurnOff: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(Color(if (dark) 0xFF4A3612 else 0xFFFFE7B8)).statusBarsPadding()
         .padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.sample_strip), color = Color(if (dark) 0xFFFFDA9A else 0xFF6B4400), fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.turn_off_sample), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.turn_off_sample), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.zCard(zRound(12.dp)).clickable { onTurnOff() }
                 .padding(horizontal = 10.dp, vertical = 5.dp))
     }

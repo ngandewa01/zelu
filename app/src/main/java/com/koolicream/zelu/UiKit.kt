@@ -105,7 +105,7 @@ import androidx.compose.ui.semantics.semantics
 @Composable internal fun SheetButton(text: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.clip(zRound(14.dp)).background(if (main) ZColor.Accent else ZColor.Card).clickable { onClick() }.padding(vertical = 13.dp),
         contentAlignment = Alignment.Center) {
-        Text(text, color = if (main) ZColor.AccentInk else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = if (main) ZColor.AccentInk else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -150,12 +150,12 @@ import androidx.compose.ui.semantics.semantics
             Column(Modifier.weight(1f, fill = false)) {
                 Text(word, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(name, color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp, maxLines = 1,
+                Text(name, color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         } else Row {
-            Text(stringResource(R.string.ze), color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 23.sp)
-            Text(stringResource(R.string.lu), color = ZColor.Accent, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+            Text(stringResource(R.string.ze), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 23.sp)
+            Text(stringResource(R.string.lu), color = ZColor.Accent, fontWeight = FontWeight.SemiBold, fontSize = 23.sp)
         }
     }
 }
@@ -172,13 +172,13 @@ import androidx.compose.ui.semantics.semantics
         content()
         if (closed) {
             Box(Modifier.matchParentSize().clip(RoundedCornerShape(radius)).background(ice.copy(alpha = 0.34f)))
-            Text(stringResource(R.string.closed_reopen), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            Text(stringResource(R.string.closed_reopen), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(zRound(8.dp)).background(ice)
                     .clickable { onToggle() }.padding(horizontal = 8.dp, vertical = 3.dp))
         } else Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
             Box(Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.18f)).clickable { menu = true }
                 .buttonLabel("More"), contentAlignment = Alignment.Center) {
-                Text("⋯", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                Text("⋯", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
             }
             ZMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 // Savings, card, loan, deposit or wallet: opens the account's own choices.
@@ -201,10 +201,10 @@ import androidx.compose.ui.semantics.semantics
     }
     if (open) androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
         Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).padding(20.dp)) {
-            if (title.isNotEmpty()) { Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(8.dp)) }
+            if (title.isNotEmpty()) { Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.height(8.dp)) }
             Text(text, color = ZColor.InkSoft, fontSize = 14.sp, lineHeight = 20.sp)
             Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.ok), color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            Text(stringResource(R.string.ok), color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.End).clip(zRound(8.dp)).clickable { open = false }.padding(horizontal = 10.dp, vertical = 6.dp))
         }
     }
@@ -219,7 +219,7 @@ import androidx.compose.ui.semantics.semantics
     Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(12.dp)).background(ZColor.OrangeSoft).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = ZColor.InkSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.got_it), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        Text(stringResource(R.string.got_it), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 8.dp).clip(zRound(8.dp)).clickable { sp.edit().putBoolean(key, true).apply(); seen = true }
                 .padding(horizontal = 6.dp, vertical = 4.dp))
     }
@@ -365,7 +365,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(t.label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
             }
         }
     }
@@ -413,7 +413,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
                 modifier = Modifier.background(ZColor.Card).heightIn(max = 420.dp)) {
                 options.forEach { (v, l) ->
                     DropdownMenuItem(
-                        text = { Text(l, color = ZColor.Ink, fontWeight = if (v == valueKey) FontWeight.Bold else FontWeight.Normal) },
+                        text = { Text(l, color = ZColor.Ink, fontWeight = if (v == valueKey) FontWeight.SemiBold else FontWeight.Normal) },
                         leadingIcon = if (catIcons) ({ CatDot(v, 28.dp) }) else if (leadIcon != null) ({ leadIcon(v).let { (ic, tn) -> IconDot(ic, tn, 28.dp) } }) else null,
                         onClick = { onPick(v); expanded = false })
                 }
@@ -436,7 +436,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     Box(Modifier.size(size).clip(zIconShape()).background(ZColor.Tile),
         contentAlignment = Alignment.Center) {
         if (icon != null) androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.6f))
-        else Text(cat.take(1).uppercase(), color = tint, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
+        else Text(cat.take(1).uppercase(), color = tint, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.42f).sp)
     }
 }
 
@@ -587,7 +587,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(centerText, color = ZColor.Ink, fontSize = if (centerText.length > 8) 15.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(centerText, color = ZColor.Ink, fontSize = if (centerText.length > 8) 15.sp else 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             MutedText(caption, 11)
         }
     }
@@ -652,7 +652,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
                     when {
                         a == "All" -> androidx.compose.material3.Icon(Icons.Rounded.AccountBalance, null, tint = ZColor.Ink, modifier = Modifier.size(14.dp))
                         logo != null -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(logo), null, modifier = Modifier.size(16.dp))
-                        else -> Text(a.take(1).uppercase(), color = bankColor(a), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        else -> Text(a.take(1).uppercase(), color = bankColor(a), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Spacer(Modifier.width(7.dp))
@@ -691,7 +691,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
             }
             Spacer(Modifier.width(gap))
             Text(label, color = if (selected) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
         }
         return
     }
@@ -707,7 +707,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
         val tabWidth = constraints.maxWidth
         val sizes = remember(label, tabWidth, density) {
             fun widthAt(sp: Float) = measurer.measure(androidx.compose.ui.text.AnnotatedString(label),
-                style = androidx.compose.ui.text.TextStyle(fontSize = sp.sp, fontWeight = FontWeight.Bold),
+                style = androidx.compose.ui.text.TextStyle(fontSize = sp.sp, fontWeight = FontWeight.SemiBold),
                 softWrap = false, maxLines = 1).size.width
             with(density) {
                 val withIcon = tabWidth - (4.dp + tileSize + gap + endPad).roundToPx()
@@ -729,7 +729,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
                 Spacer(Modifier.width(gap))
             }
             Text(label, color = if (selected) ZColor.Ink else ZColor.Muted, fontSize = fit.size.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
@@ -796,7 +796,7 @@ internal class Pick(val icon: androidx.compose.ui.graphics.vector.ImageVector, v
                 val shown = items.filter { f.isEmpty() || it.label.lowercase().contains(f) }
                 if (shown.isNotEmpty()) {
                     any = true
-                    Text(title.uppercase(), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+                    Text(title.uppercase(), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 4.dp))
                     shown.forEach { p ->
                         Row(
@@ -808,7 +808,7 @@ internal class Pick(val icon: androidx.compose.ui.graphics.vector.ImageVector, v
                                 androidx.compose.material3.Icon(p.icon, null, tint = p.tint, modifier = Modifier.size(17.dp))
                             }
                             Spacer(Modifier.width(12.dp))
-                            Text(p.label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (p.selected) FontWeight.Bold else FontWeight.Normal,
+                            Text(p.label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (p.selected) FontWeight.SemiBold else FontWeight.Normal,
                                 modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             if (p.selected) Text("✓", color = p.tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
@@ -861,7 +861,7 @@ internal val LocalTabFit = androidx.compose.runtime.compositionLocalOf<TabFit?> 
             androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(6.dp))
-        FitText(label, if (selected) ZColor.Ink else ZColor.InkSoft, 12f, if (selected) FontWeight.Bold else FontWeight.Medium)
+        FitText(label, if (selected) ZColor.Ink else ZColor.InkSoft, 12f, if (selected) FontWeight.SemiBold else FontWeight.Medium)
     }
 }
 
@@ -907,7 +907,7 @@ internal object TimePick {
         containerColor = ZColor.Card,
         confirmButton = { androidx.compose.material3.TextButton(onClick = {
             val onPick = req.second; TimePick.request = null; onPick(state.hour * 60 + state.minute)
-        }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
+        }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.SemiBold) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { TimePick.request = null }) { Text(stringResource(R.string.cancel), color = ZColor.Muted) } },
         text = { androidx.compose.material3.TimePicker(state = state, colors = colors) },
     )
@@ -948,7 +948,7 @@ internal object DatePick {
     }
     androidx.compose.material3.DatePickerDialog(
         onDismissRequest = { DatePick.request = null },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { done() }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.Bold) } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { done() }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.SemiBold) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { DatePick.request = null }) { Text(stringResource(R.string.cancel), color = ZColor.Muted) } },
         colors = colors,
     ) { androidx.compose.material3.DatePicker(state = state, colors = colors) }

@@ -211,7 +211,7 @@ fun PaidStamp(paid: Boolean, id: String, modifier: Modifier = Modifier) {
     val start = remember { System.currentTimeMillis() - (Stamps.at[id] ?: 0L) > 2000L }
     val a = remember { Animatable(if (start) 1f else 0f) }
     LaunchedEffect(Unit) { if (a.value < 1f) a.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)) }
-    androidx.compose.material3.Text("PAID", color = ZColor.Warn, fontFamily = ZStyle.num, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+    androidx.compose.material3.Text("PAID", color = ZColor.Warn, fontFamily = ZStyle.num, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp),
         modifier = modifier.graphicsLayer {
             val s = 2.2f - 1.2f * a.value; scaleX = s; scaleY = s; alpha = a.value.coerceIn(0f, 1f) * 0.9f; rotationZ = -12f

@@ -95,7 +95,7 @@ import java.util.Calendar
 
     Spacer(Modifier.height(4.dp))
     // Adding a bill is the round + button above the nav bar (MainActivity), so the title stands alone.
-    Text(stringResource(R.string.dues_reminders), color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+    Text(stringResource(R.string.dues_reminders), color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
 
     Spacer(Modifier.height(12.dp))
     TabRowWrap {
@@ -144,12 +144,12 @@ import java.util.Calendar
                     .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (i == 0) "Today" else if (dayN == 1) MONTH_ABBR[d.substring(5, 7).toInt() - 1] else letter,
                         color = if (i == 0) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
-                        fontWeight = if (i == 0 || dayN == 1) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                        fontWeight = if (i == 0 || dayN == 1) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     Text(dayN.toString(), color = ZColor.Ink, fontSize = 15.sp,
-                        fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Medium)
+                        fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Medium)
                     // A bill day shows its amount; an empty day shows nothing, so bill days stand out.
                     Text(if (due.isNotEmpty()) "₹" + shortAmt(due.sumOf { it.amount }) else " ",
-                        color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
@@ -242,13 +242,13 @@ import java.util.Calendar
                     val inDues = reminders.any { it.recurring && (it.counterparty ?: "").equals(md.merchant, ignoreCase = true) }
                     if (live2 && md.amount != null) {
                         if (inDues) Text(stringResource(R.string.in_your_dues), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        else Text(stringResource(R.string.add_to_dues), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        else Text(stringResource(R.string.add_to_dues), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(top = 2.dp).clickable { onAdd(md.merchant, md.amount, nxt ?: Dates.today(), true) })
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    if (md.amount != null && !(live && miss == null)) Text(money(md.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    if (!live || miss != null) Text(when (md.status) { "paused" -> "PAUSED"; "ended" -> "ENDED"; else -> "ACTIVE" }, color = tone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    if (md.amount != null && !(live && miss == null)) Text(money(md.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    if (!live || miss != null) Text(when (md.status) { "paused" -> "PAUSED"; "ended" -> "ENDED"; else -> "ACTIVE" }, color = tone, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 // Cancelled in your UPI app and no message came: end it right here, with Undo.
                 if (live && miss == null) {
@@ -259,7 +259,7 @@ import java.util.Calendar
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(9.dp).clip(zRound(2.dp)).background(ZColor.Warn))
                         Spacer(Modifier.width(5.dp))
-                        Text(stringResource(R.string.end_autopay), color = ZColor.Warn, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.end_autopay), color = ZColor.Warn, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -269,11 +269,11 @@ import java.util.Calendar
                         else stringResource(R.string.autopay_no_debit_seen), color = ZColor.Ink, fontSize = 12.5.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                        Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             modifier = Modifier.weight(1f).zFill(zRound(10.dp), ZColor.Accent)
                                 .clickable { setEnded(md, true); endedUndo = md }.padding(vertical = 8.dp))
-                        Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                        Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             modifier = Modifier.weight(1f).zCard(zRound(10.dp))
                                 .border(1.dp, ZColor.Line, zRound(10.dp))
@@ -289,7 +289,7 @@ import java.util.Calendar
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.autopay_moved_ended, u.merchant), color = ZColor.Paper, fontSize = 12.5.sp, modifier = Modifier.weight(1f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { setEnded(u, false); endedUndo = null }.padding(start = 12.dp))
             }
         }
@@ -307,7 +307,7 @@ import java.util.Calendar
     mandateOpen?.let { md ->
         Dialog(onDismissRequest = { mandateOpen = null }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 560.dp)) {
-                Text(md.merchant, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(md.merchant, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.upi_autopay) + when (md.status) { "paused" -> "paused"; "ended" -> "cancelled or expired"; else -> "active" } +
                     (md.amount?.let { " · up to " + money(it) } ?: ""), 12)
@@ -348,7 +348,7 @@ import java.util.Calendar
         var monthly by remember { mutableStateOf(true) }
         Dialog(onDismissRequest = { setAdding(false) }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
-                Text(stringResource(R.string.add_a_bill), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.add_a_bill), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.for_bills_with_no_sms), 12)
                 Spacer(Modifier.height(10.dp))
@@ -394,7 +394,7 @@ import java.util.Calendar
                     MutedText(stringResource(R.string.due, prettyDate(r.dueDate)) + if (r.recurring) " · Monthly" else "", 12, oneLine = true)
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             }
             if (r.minAmount != null) { Spacer(Modifier.height(6.dp)); MutedText(stringResource(R.string.minimum_due, money(r.minAmount)), 12) }
             if (r.account.isNotBlank()) { Spacer(Modifier.height(4.dp)); MutedText(stringResource(R.string.account_2, r.account), 12) }
@@ -436,7 +436,7 @@ import java.util.Calendar
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     lineHeight = 19.sp, modifier = Modifier.weight(1f, fill = false))
-                if (autopay) Text(stringResource(R.string.autopay_tag), color = ZColor.Income, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                if (autopay) Text(stringResource(R.string.autopay_tag), color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp).clip(zRound(8.dp)).background(ZColor.IncomeSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             }
             // The account is left out when the name already says it ("HDFC" under HDFC, "ICICI CC 8003" under ICICI CC 8003).
@@ -448,13 +448,13 @@ import java.util.Calendar
                 "repeat" -> when (r.raw.removePrefix("repeat:")) { "1" -> R.string.repeat_tag_monthly; "3" -> R.string.repeat_tag_quarterly; "6" -> R.string.repeat_tag_half; else -> R.string.repeat_tag_yearly }
                 else -> null }
             if (tagRes != null) Text(stringResource(tagRes),
-                color = ZColor.AmberInk, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                color = ZColor.AmberInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.padding(vertical = 2.dp).clip(zRound(8.dp)).background(ZColor.AmberSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
                 r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12, oneLine = true)
         }
         Spacer(Modifier.width(8.dp))
-        Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(10.dp))
         Box(
             Modifier.size(32.dp).clip(zRound(16.dp))
@@ -462,7 +462,7 @@ import java.util.Calendar
                 .border(1.5.dp, if (paid) ZColor.Income else ZColor.Line, zRound(16.dp))
                 .checkRow(paid) { if (!paid) Stamps.at[r.id] = System.currentTimeMillis(); onTick() }.spoken("Bill paid"),
             contentAlignment = Alignment.Center,
-        ) { Text("✓", color = if (paid) ZColor.Income else ZColor.Muted, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Unspoken) }
+        ) { Text("✓", color = if (paid) ZColor.Income else ZColor.Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Unspoken) }
     }
     PaidStamp(paid, r.id, Modifier.align(Alignment.CenterEnd).padding(end = 120.dp, top = 8.dp))
     }

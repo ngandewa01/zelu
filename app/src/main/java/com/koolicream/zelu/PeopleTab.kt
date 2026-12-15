@@ -63,7 +63,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
             Column(Modifier.weight(1f).zCard(zRound(18.dp), outline = true)
                 .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 MutedText(label, 12)
-                Text(money(amount) + " " + arrow, fontFamily = ZStyle.num, color = tone, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(money(amount) + " " + arrow, fontFamily = ZStyle.num, color = tone, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         tile(stringResource(R.string.you_get), get, ZColor.Income, "↙")
@@ -80,16 +80,16 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
         Row(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)
             .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-                Text(initial, color = if (net > 0.5) ZColor.Income else if (net < -0.5) ZColor.Warn else ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(initial, color = if (net > 0.5) ZColor.Income else if (net < -0.5) ZColor.Warn else ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
+                Text(title, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
                 if (members.isNotEmpty()) Row(Modifier.padding(top = 5.dp)) {
                     members.take(5).forEachIndexed { i, m ->
                         Box(Modifier.offset(x = (-6 * i).dp).size(24.dp).clip(zIconShape()).background(ZColor.Tile).border(1.5.dp, ZColor.Card, CircleShape),
                             contentAlignment = Alignment.Center) {
-                            Text(niceName(m).take(1).uppercase(), color = ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(niceName(m).take(1).uppercase(), color = ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 } else MutedText(sub, 12, oneLine = true)
@@ -97,9 +97,9 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
                 when {
-                    net > 0.5 -> { Text(money(net) + " ↙", fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1); MutedText(stringResource(R.string.owes_you), 11) }
-                    net < -0.5 -> { Text(money(-net) + " ↗", fontFamily = ZStyle.num, color = ZColor.Warn, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1); MutedText(stringResource(R.string.you_owe), 11) }
-                    else -> { Text(stringResource(R.string.settled_tick), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1); if (members.isNotEmpty()) MutedText(sub, 11) }
+                    net > 0.5 -> { Text(money(net) + " ↙", fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); MutedText(stringResource(R.string.owes_you), 11) }
+                    net < -0.5 -> { Text(money(-net) + " ↗", fontFamily = ZStyle.num, color = ZColor.Warn, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); MutedText(stringResource(R.string.you_owe), 11) }
+                    else -> { Text(stringResource(R.string.settled_tick), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); if (members.isNotEmpty()) MutedText(sub, 11) }
                 }
             }
         }

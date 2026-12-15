@@ -142,8 +142,8 @@ private val FULL = floatArrayOf(1f, 1f, 1f)
         }
         val name = part(1150f, 460f)
         Row(Modifier.graphicsLayer { alpha = name; translationY = (1f - name) * 14.dp.toPx() }) {
-            Text("Ze", color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 40.sp)
-            Text("lu", color = gold, fontWeight = FontWeight.Bold, fontSize = 40.sp)
+            Text("Ze", color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 40.sp)
+            Text("lu", color = gold, fontWeight = FontWeight.SemiBold, fontSize = 40.sp)
         }
     }
 }

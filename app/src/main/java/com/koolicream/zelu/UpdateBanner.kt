@@ -82,12 +82,12 @@ import com.google.android.play.core.install.model.UpdateAvailability
         .border(1.5.dp, tone, zRound(18.dp)).testTag("update-banner").padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).clip(zRound(12.dp)).background(tone.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            Text(when (stage) { 1 -> "⬇"; 2 -> "✓"; else -> "⬆" }, color = tone, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(when (stage) { 1 -> "⬇"; 2 -> "✓"; else -> "⬆" }, color = tone, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(when (stage) { 1 -> R.string.update_downloading; 2 -> R.string.update_ready; else -> R.string.update_title }),
-                color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             MutedText(stringResource(when (stage) { 1 -> R.string.update_downloading_sub; 2 -> R.string.update_ready_sub; else -> R.string.update_sub }), 12)
             if (stage == 1) { Spacer(Modifier.height(6.dp)); LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = tone, trackColor = ZColor.Tile) }
         }

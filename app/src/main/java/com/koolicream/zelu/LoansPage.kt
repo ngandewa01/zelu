@@ -93,7 +93,7 @@ internal object LoanExtras {
                 TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(stringResource(R.string.loans), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.loans), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.loans_sub), 13)
                 }
             }
@@ -119,7 +119,7 @@ internal object LoanExtras {
             }
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(horizontal = 4.dp)) {
-                Text(stringResource(R.string.your_loans), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.your_loans), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 MutedText(stringResource(R.string.n_active, loans.size), 13)
             }
         }
@@ -160,8 +160,8 @@ internal object LoanExtras {
                     } else {
                         Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(14.dp)).background(ZColor.Tile).clickable { formFor = name to rs }
                             .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.add_terms_hint), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Text("›", color = ZColor.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.add_terms_hint), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text("›", color = ZColor.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     // The last three months, then the next EMI. A month after the first EMI with no debit shows as missed.
@@ -183,7 +183,7 @@ internal object LoanExtras {
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         MutedText(stringResource(R.string.found_emi_sms), 12)
                         Spacer(Modifier.weight(1f))
-                        Text(stringResource(R.string.not_a_loan_q), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        Text(stringResource(R.string.not_a_loan_q), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(zRound(8.dp)).clickable { LoanExtras.add(ctx, "not_loans", name); version++ }.padding(4.dp))
                     }
                 }
@@ -197,9 +197,9 @@ internal object LoanExtras {
                     Text(stringResource(R.string.part_payment_line, money(r.amount), loanName(name), prettyDay(r.date)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.part_payment_sub, money(emi)), 13)
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.not_loan_payment), color = ZColor.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 13.sp,
+                        Text(stringResource(R.string.not_loan_payment), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, fontSize = 13.sp,
                             modifier = Modifier.weight(1f).clip(zRound(12.dp)).background(ZColor.Tile).clickable { LoanExtras.add(ctx, "prepay_no", r.id); version++ }.padding(11.dp))
-                        Text(stringResource(R.string.yes_part_payment), color = ZColor.AccentInk, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 13.sp,
+                        Text(stringResource(R.string.yes_part_payment), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, fontSize = 13.sp,
                             modifier = Modifier.weight(1.3f).zFill(zRound(12.dp), ZColor.Accent).clickable { LoanExtras.add(ctx, "prepaid", r.id); version++ }.padding(11.dp))
                     }
                 }
@@ -207,7 +207,7 @@ internal object LoanExtras {
         }
         item {
             Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.calculators), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(stringResource(R.string.calculators), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp))
             Spacer(Modifier.height(8.dp))
             CalcRow("%", stringResource(R.string.emi_calculator), stringResource(R.string.emi_calculator_sub)) { emiCalc = true }
             Spacer(Modifier.height(10.dp))
@@ -237,7 +237,7 @@ private fun loanName(n: String): String {
 }
 
 @Composable private fun Chip(t: String, bg: Color, fg: Color, modifier: Modifier) {
-    Text(t, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
+    Text(t, color = fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
         modifier = modifier.clip(zRound(10.dp)).background(bg).padding(vertical = 6.dp))
 }
 
@@ -249,7 +249,7 @@ private fun loanName(n: String): String {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             MutedText(sub, 12)
         }
         Text("›", color = ZColor.Muted, fontSize = 18.sp)
@@ -302,7 +302,7 @@ private fun loanName(n: String): String {
             val before = monthsFor(left); val after = monthsFor((left - pay).coerceAtLeast(0.0))
             val saved = (before * t.emi - left) - (after * t.emi - (left - pay))
             Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(zRound(14.dp)).background(ZColor.IncomeSoft).padding(14.dp)) {
-                Text(stringResource(R.string.prepay_result, money(saved.coerceAtLeast(0.0)), before - after), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.prepay_result, money(saved.coerceAtLeast(0.0)), before - after), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -310,7 +310,7 @@ private fun loanName(n: String): String {
 
 @Composable private fun CalcField(label: String, v: String, kb: KeyboardType = KeyboardType.Number, onChange: (String) -> Unit) {
     Column {
-        Text(label, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+        Text(label, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
         OutlinedTextField(v, onChange, singleLine = true, shape = zRound(14.dp), modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = kb))
     }
 }

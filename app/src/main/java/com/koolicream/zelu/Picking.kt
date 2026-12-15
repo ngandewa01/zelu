@@ -72,7 +72,7 @@ object Picking {
             .background(if (on) ZColor.Accent else ZColor.Paper)
             .border(2.dp, if (on) ZColor.Accent else ZColor.Line, zRound(7.dp)),
             contentAlignment = Alignment.Center) {
-            if (on) Text("✓", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (on) Text("✓", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -94,7 +94,7 @@ object Picking {
                     Text("✕", color = ZColor.Paper, fontSize = 16.sp)
                 }
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(money(rows.sumOf { it.amount }), fontFamily = ZStyle.num, color = ZColor.Paper.copy(alpha = 0.8f), fontSize = 13.sp,
                     maxLines = 1, softWrap = false)
@@ -125,7 +125,7 @@ object Picking {
         val inn = rows.any { it.direction == Dir.CREDIT }
         Dialog(onDismissRequest = { choosing = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
-                Text(stringResource(R.string.move_n_payments_to, rows.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.move_n_payments_to, rows.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 PickList(buildList {
                     if (out) add(stringResource(R.string.pick_spending) to (
@@ -147,7 +147,7 @@ object Picking {
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.size(20.dp).clip(zRound(6.dp)).background(if (remember) ZColor.Accent else ZColor.Paper)
                         .border(2.dp, if (remember) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                        if (remember) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        if (remember) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Text(stringResource(R.string.also_remember_payees), color = ZColor.Ink, fontSize = 13.sp)
                 }
@@ -168,7 +168,7 @@ object Picking {
     val what = ask.title ?: ask.category?.let { if (it in CustomCats.names) customLabel(it) else it } ?: ""
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
-            Text(stringResource(R.string.similar_title, ask.others.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.similar_title, ask.others.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             MutedText(stringResource(R.string.similar_sub, what), 12)
             Spacer(Modifier.height(10.dp))
@@ -183,7 +183,7 @@ object Picking {
                             Text(r.raw, color = ZColor.Muted, fontSize = 11.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -192,7 +192,7 @@ object Picking {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(20.dp).clip(zRound(6.dp)).background(if (future) ZColor.Accent else ZColor.Paper)
                     .border(2.dp, if (future) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                    if (future) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (future) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Text(stringResource(R.string.similar_future), color = ZColor.Ink, fontSize = 13.sp)
             }
@@ -216,7 +216,7 @@ object Picking {
     var draft by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
-            Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             androidx.compose.foundation.text.BasicTextField(
                 value = draft, onValueChange = { draft = it.take(200) },
@@ -250,7 +250,7 @@ object Picking {
     }
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
-            Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
                 Events.names().forEach { (name, n) ->
@@ -279,7 +279,7 @@ object Picking {
     fill: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
     Box(modifier.clip(zRound(12.dp)).then(if (fill != null) Modifier.background(fill) else Modifier)
         .clickable { onClick() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
             overflow = TextOverflow.Ellipsis)
     }
 }

@@ -73,7 +73,7 @@ val PALETTES: List<Pal> = listOf(
         style = "passbook"),
     // Soft: neumorphic. Cards are the page colour, raised by a light and a dark shadow instead of a fill.
     Pal("Soft",
-        PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3E6AE1, 0xFFFFFFFF, 0xFF197A50, 0xFFC2453A),
+        PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3962D0, 0xFFFFFFFF, 0xFF19784F, 0xFFB74137),
         PalSet(0xFF22262D, 0xFF22262D, 0xFFE4E7EC, 0xFF9AA1AD, 0xFF2E333B, 0xFF7C9BE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
         style = "soft"),
     // Glass: spatial. Frosted see-through cards over a soft two-colour glow on the page.
@@ -84,8 +84,8 @@ val PALETTES: List<Pal> = listOf(
     // Ocean Breeze: navy, sky blue and aqua on a pale blue page, with a puffy 3D finish (lit from the top, soft shade below).
     // Apple: iPhone system colours. Grey page, white grouped cards, iOS blue, hairline dividers, no shadows, tight bold titles.
     Pal("Apple",
-        PalSet(0xFFF2F2F7, 0xFFFFFFFF, 0xFF1D1D1F, 0xFF636366, 0xFFE5E5EA, 0xFF007AFF, 0xFFFFFFFF, 0xFF248A3D, 0xFFB25E00),
-        PalSet(0xFF121214, 0xFF1C1C1E, 0xFFE5E5EA, 0xFF98989F, 0xFF2C2C2E, 0xFF409CFF, 0xFFFFFFFF, 0xFF5CC97A, 0xFFF5A04A),
+        PalSet(0xFFF2F2F7, 0xFFFFFFFF, 0xFF1D1D1F, 0xFF636366, 0xFFE5E5EA, 0xFF006BE0, 0xFFFFFFFF, 0xFF23883C, 0xFFB25E00),
+        PalSet(0xFF121214, 0xFF1C1C1E, 0xFFE5E5EA, 0xFF98989F, 0xFF2C2C2E, 0xFF409CFF, 0xFF000000, 0xFF5CC97A, 0xFFF5A04A),
         style = "apple"),
     Pal("Ocean Breeze",
         PalSet(0xFFE8F6FF, 0xFFFFFFFF, 0xFF0E2440, 0xFF4F6378, 0xFFCFE6F5, 0xFF0B3D91, 0xFFFFFFFF, 0xFF17806F, 0xFFC0392B, Hero(0xFF0B3D91, 0xFF3BA7F2, 0xFFFFFFFF)),
@@ -103,11 +103,11 @@ object ZStyle {
     private val plexSans by lazy { androidx.compose.ui.text.font.FontFamily(
         androidx.compose.ui.text.font.Font(R.font.ibmplexsans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
         androidx.compose.ui.text.font.Font(R.font.ibmplexsans_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
-        androidx.compose.ui.text.font.Font(R.font.ibmplexsans_bold, androidx.compose.ui.text.font.FontWeight.Bold)) }
+        androidx.compose.ui.text.font.Font(R.font.ibmplexsans_bold, androidx.compose.ui.text.font.FontWeight.SemiBold)) }
     private val plexMono by lazy { androidx.compose.ui.text.font.FontFamily(
         androidx.compose.ui.text.font.Font(R.font.ibmplexmono_regular, androidx.compose.ui.text.font.FontWeight.Normal),
         androidx.compose.ui.text.font.Font(R.font.ibmplexmono_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
-        androidx.compose.ui.text.font.Font(R.font.ibmplexmono_bold, androidx.compose.ui.text.font.FontWeight.Bold)) }
+        androidx.compose.ui.text.font.Font(R.font.ibmplexmono_bold, androidx.compose.ui.text.font.FontWeight.SemiBold)) }
     /** Body text family, or null for the system font. */
     val text: androidx.compose.ui.text.font.FontFamily? get() = if (passbook) plexSans else null
     /** Family for money amounts: typewriter figures in Passbook. */
@@ -518,10 +518,10 @@ fun bankColor(account: String): Color = bankEntry(account)?.let { Color(it.third
 fun BankMark(account: String, fallback: Color = ZColor.Accent, size: androidx.compose.ui.unit.TextUnit = 14.sp) {
     val bk = IndianBanks.forAccount(account)
     if (bk == null) {
-        Text(account.take(1).uppercase(), color = fallback, fontWeight = FontWeight.Bold, fontSize = size)
+        Text(account.take(1).uppercase(), color = fallback, fontWeight = FontWeight.SemiBold, fontSize = size)
     } else {
         val s = when { bk.mark.length <= 2 -> size.value; bk.mark.length == 3 -> size.value * 0.8f; else -> size.value * 0.62f }
-        Text(bk.mark, color = Color(bk.color), fontWeight = FontWeight.Bold, fontSize = s.sp, maxLines = 1, softWrap = false)
+        Text(bk.mark, color = Color(bk.color), fontWeight = FontWeight.SemiBold, fontSize = s.sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -587,11 +587,11 @@ fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? =
         contentAlignment = Alignment.Center,
     ) {
         when {
-            b != null -> Text(b.mark, color = b.fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.38f).sp)
+            b != null -> Text(b.mark, color = b.fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.38f).sp)
             icon != null -> Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.6f))
             emoji != null -> Text(emoji, fontSize = (size.value * 0.44f).sp)
             else -> Text((name.ifBlank { category }).trim().take(1).uppercase(),
-                color = fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
+                color = fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.4f).sp)
         }
     }
 }
@@ -628,9 +628,9 @@ fun zTypography(): androidx.compose.material3.Typography {
         // Apple type: big text tighter, body text at normal spacing.
         val tight = (-0.02f).em
         return androidx.compose.material3.Typography(
-            displayLarge = t.displayLarge.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), displayMedium = t.displayMedium.copy(letterSpacing = tight, fontWeight = FontWeight.Bold),
-            displaySmall = t.displaySmall.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), headlineLarge = t.headlineLarge.copy(letterSpacing = tight, fontWeight = FontWeight.Bold),
-            headlineMedium = t.headlineMedium.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), headlineSmall = t.headlineSmall.copy(letterSpacing = tight),
+            displayLarge = t.displayLarge.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold), displayMedium = t.displayMedium.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold),
+            displaySmall = t.displaySmall.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold), headlineLarge = t.headlineLarge.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold),
+            headlineMedium = t.headlineMedium.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold), headlineSmall = t.headlineSmall.copy(letterSpacing = tight),
             bodyLarge = t.bodyLarge.copy(letterSpacing = 0.sp), bodyMedium = t.bodyMedium.copy(letterSpacing = 0.sp), bodySmall = t.bodySmall.copy(letterSpacing = 0.sp))
     }
     val f = ZStyle.text ?: return t
