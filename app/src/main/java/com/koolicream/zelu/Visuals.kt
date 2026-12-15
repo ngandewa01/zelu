@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.foundation.border
@@ -63,9 +64,6 @@ val PALETTES: List<Pal> = listOf(
     Pal("Ember",
         PalSet(0xFFFFF4EE, 0xFFFFFFFF, 0xFF2A0F1E, 0xFF6B4753, 0xFFF6D7CC, 0xFFF2452D, 0xFFFFFFFF, 0xFF178F5B, 0xFFB3202A, Hero(0xFFFF8A1F, 0xFFF2288A, 0xFFFFFFFF)),
         PalSet(0xFF1D1317, 0xFF2A1D22, 0xFFEDE3DF, 0xFFB9989F, 0xFF43303A, 0xFFE8896A, 0xFF1D1317, 0xFF5FC99C, 0xFFE58C8C, Hero(0xFFDB9550, 0xFFC95A8C, 0xFFFFFFFF))),
-    Pal("Volt",
-        PalSet(0xFFF7F8EE, 0xFFFFFFFF, 0xFF101208, 0xFF4F5239, 0xFFE4E7CC, 0xFF4D6B00, 0xFFFFFFFF, 0xFF12915A, 0xFFC7342B, Hero(0xFFB6F000, 0xFF2EE6A6, 0xFF101208)),
-        PalSet(0xFF141414, 0xFF1F1F1E, 0xFFE8E8E3, 0xFFA0A097, 0xFF30302C, 0xFFC4E673, 0xFF141414, 0xFF6CCB8E, 0xFFE8857B, Hero(0xFFC4E673, 0xFF74D6B2, 0xFF141414))),
     // Graphite: neutral near-black (or white) with no tint, white/black main buttons, orange only for overdue. Colours only.
     Pal("Graphite",
         PalSet(0xFFFAFAFA, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF6E6E6E, 0xFFE5E5E5, 0xFF1A1A1A, 0xFFFFFFFF, 0xFF1E8E5A, 0xFFE8622A),
@@ -125,8 +123,18 @@ fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.
 private fun Modifier.zCardFill(shape: androidx.compose.ui.graphics.Shape): Modifier = when {
     ZStyle.soft -> this.softRaise(shape).clip(shape).background(ZColor.Card)
     ZStyle.puffy -> this.lift(shape, 3).clip(shape).background(ZColor.Card).puffShine(shape, if (ZTheme.dark) 0.06f else 0.55f)
-    ZStyle.glass -> this.clip(shape).background(ZColor.Card.copy(alpha = if (ZTheme.dark) 0.55f else 0.62f))
-        .border(1.dp, Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.75f), shape)
+    ZStyle.glass -> this.composed {
+        // Inside a pop-up the card is solid and the app behind it is blurred (Android 12+), so nothing shows through.
+        val win = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        if (win != null) androidx.compose.runtime.SideEffect {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                win.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                win.attributes = win.attributes.apply { blurBehindRadius = 80; dimAmount = 0.25f }
+            } else win.setDimAmount(0.6f)
+        }
+        this.clip(shape).background(if (win != null) ZColor.Card else ZColor.Card.copy(alpha = if (ZTheme.dark) 0.55f else 0.62f))
+            .border(1.dp, Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.75f), shape)
+    }
     else -> this.lift(shape, 1).clip(shape).background(ZColor.Card)
 }
 
@@ -199,7 +207,7 @@ fun zRound(r: androidx.compose.ui.unit.Dp) = androidx.compose.foundation.shape.R
 // The chosen palette is saved by name ("colours"). Older versions saved a position in a longer list ("palette");
 // those palettes are gone, so each maps to the closest one here.
 private val OLD_PALETTES = listOf("Sand", "Ocean", "Ocean", "Ocean", "Ocean", "Peach", "Ocean", "Mono")
-private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Volt", "Sage" to "Volt", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Minimal", "Sand" to "Minimal", "Rose" to "Ember")
+private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Graphite", "Sage" to "Graphite", "Volt" to "Graphite", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Minimal", "Sand" to "Minimal", "Rose" to "Ember")
 
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
     // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on
