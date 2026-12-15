@@ -379,6 +379,13 @@ import java.util.Calendar
     }
 }
 
+// The label for a bill Zelu made itself (from a plan, a loan or a repeat), or null for a bill read from a bank message.
+private fun reminderTag(r: Reminder): Int? = when (r.source) {
+    "plan" -> when (r.raw.removePrefix("plan:")) { "1" -> R.string.plan_tag_monthly; "3" -> R.string.plan_tag_quarterly; "6" -> R.string.plan_tag_half; else -> R.string.plan_tag_yearly }
+    "loan" -> R.string.loan_tag
+    "repeat" -> when (r.raw.removePrefix("repeat:")) { "1" -> R.string.repeat_tag_monthly; "3" -> R.string.repeat_tag_quarterly; "6" -> R.string.repeat_tag_half; else -> R.string.repeat_tag_yearly }
+    else -> null }
+
 @Composable internal fun ReminderDetailDialog(r: Reminder, onRemove: (() -> Unit)? = null, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -399,12 +406,17 @@ import java.util.Calendar
             if (r.minAmount != null) { Spacer(Modifier.height(6.dp)); MutedText(stringResource(R.string.minimum_due, money(r.minAmount)), 12) }
             if (r.account.isNotBlank()) { Spacer(Modifier.height(4.dp)); MutedText(stringResource(R.string.account_2, r.account), 12) }
             Spacer(Modifier.height(16.dp))
-            Eyebrow(stringResource(R.string.from_this_message))
-            Spacer(Modifier.height(6.dp))
-            Text(
-                r.raw.ifBlank { "(no message text stored)" }, color = ZColor.InkSoft, fontSize = 13.sp,
-                modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
-            )
+            // Bills made from a plan, a loan or a repeat have no bank message: say where they came from instead.
+            val tag = reminderTag(r)
+            if (tag != null) Text(stringResource(tag), color = ZColor.InkSoft, fontSize = 13.sp)
+            else {
+                Eyebrow(stringResource(R.string.from_this_message))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    r.raw.ifBlank { "(no message text stored)" }, color = ZColor.InkSoft, fontSize = 13.sp,
+                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (onRemove != null) {
@@ -442,13 +454,9 @@ import java.util.Calendar
             // The account is left out when the name already says it ("HDFC" under HDFC, "ICICI CC 8003" under ICICI CC 8003).
             val acct = r.account.takeIf { a -> a.isNotBlank() && listOf(r.counterparty ?: "", name).none { n ->
                 n.isNotBlank() && (n.contains(a.trim(), ignoreCase = true) || a.contains(n.trim(), ignoreCase = true)) } }
-            val tagRes = when (r.source) {
-                "plan" -> when (r.raw.removePrefix("plan:")) { "1" -> R.string.plan_tag_monthly; "3" -> R.string.plan_tag_quarterly; "6" -> R.string.plan_tag_half; else -> R.string.plan_tag_yearly }
-                "loan" -> R.string.loan_tag
-                "repeat" -> when (r.raw.removePrefix("repeat:")) { "1" -> R.string.repeat_tag_monthly; "3" -> R.string.repeat_tag_quarterly; "6" -> R.string.repeat_tag_half; else -> R.string.repeat_tag_yearly }
-                else -> null }
+            val tagRes = reminderTag(r)
             if (tagRes != null) Text(stringResource(tagRes),
-                color = ZColor.AmberInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                color = ZColor.AmberInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 14.sp,
                 modifier = Modifier.padding(vertical = 2.dp).clip(zRound(8.dp)).background(ZColor.AmberSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
                 r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12, oneLine = true)
