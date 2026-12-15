@@ -766,7 +766,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             showSummary = false, showCategories = true,
                             slot = {
                                 if (isMonth) MonthCard(spendRows, month, total, if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0, { month = it; daySel = 0 },
-                                    fixedPayees = fixedPlan.map { it.payee },
+                                    fixedPayees = fixedPlan.map { it.payee }, tabRows = if (excludeEmi && cat != "EMI") rows.filter { it.category != "EMI" } else rows,
                                     onSetBudget = { v -> if (cat == "All") scope.launch { withContext(Dispatchers.IO) { Storage.saveMonthlyBudget(context, v) }; monthlyBudget = v } else setBudget(cat, v) })
                                 else if (f.period == "week") DayBars(spendRows, Dates.shiftDays(Dates.today(), -6), Dates.today())
                                 else if (f.period in setOf("3m", "6m", "year", "all")) PeriodCard(spendRows, f.period, total,
@@ -774,8 +774,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                     { y -> if (y == Dates.todayMonth().take(4)) period = "year" else { customFrom = "$y-01-01"; customTo = "$y-12-31"; period = "custom" }; daySel = 0 })
                             },
                             prevLabel = sameDaysLabel(month),
+                            footer = { EventsBlock(rows, shown, onNew = { newEventOpen = true }) { open(Page.Event(it)) } },
                         ) { title, rs -> drill = title to rs }
-                        EventsBlock(rows, shown, onNew = { newEventOpen = true }) { open(Page.Event(it)) }
                         val wFrom: String; val wTo: String
                         if (isMonth) {
                             wFrom = MonthCycle.range(month).first
@@ -807,7 +807,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 { daySel = if (daySel == it) 0 else it }, { detailRow = it }, showCal = cal, showList = list, excludeEmi = excludeEmi && cat != "EMI",
                                 budget = if (cat == "All") monthlyBudget else budgets[cat] ?: 0.0,
                                 mark = mark, onClearMark = { pOpen = null; pPick = null }, onMonth = { month = it; daySel = 0 }) }
-                            YourSpending(rows, excludeEmi && cat != "EMI") { calBlock(true, false) }
+                            // The days of the month: the calendar, and the picked day's payments under it (In vs out and Vs usual are tabs on the month card).
+                            calBlock(true, false)
                             calBlock(false, true)
                         }
                     }
@@ -873,7 +874,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             val backView = androidx.compose.ui.platform.LocalView.current
             val startTab = Tab.of(backCtx.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).getString("start", Tab.LEDGER.key))
             var leaveAsk by remember { mutableStateOf(false) }
-            androidx.activity.compose.BackHandler(page == null && !Picking.active && view != startTab) { view = startTab; daySel = 0 }
+            androidx.activity.compose.BackHandler(page == null && !Picking.active && view != startTab) { if (view == Tab.SPEND && daySel != 0) daySel = 0 else { view = startTab; daySel = 0 } }
             androidx.activity.compose.BackHandler(page == null && !Picking.active && view == startTab && !leaveAsk) { leaveAsk = true }
             if (leaveAsk) LeaveSheet(onStay = { leaveAsk = false }, onLeave = { leaveAsk = false; generateSequence(backView.context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()?.finish() })
             // Picking several payments: Back ends picking first; the bar moves them all to one category.

@@ -536,8 +536,13 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun Meter(fraction: Float, color: Color = ZColor.Ink) {
+    // Grows in from empty once when it first shows, then follows changes.
+    var grown by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { grown = true }
+    val f by androidx.compose.animation.core.animateFloatAsState(if (grown) fraction.coerceIn(0f, 1f) else 0f,
+        androidx.compose.animation.core.tween(if (noMotion()) 0 else 500, easing = ZEaseOut), label = "meter")
     Box(Modifier.fillMaxWidth().height(6.dp).clip(zRound(3.dp)).background(ZColor.Line)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp)
+        Box(Modifier.fillMaxWidth(f).height(6.dp)
             .clip(zRound(3.dp)).background(color))
     }
 }

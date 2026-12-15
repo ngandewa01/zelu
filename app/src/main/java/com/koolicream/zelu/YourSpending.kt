@@ -93,7 +93,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
     }
 }
 
-@Composable private fun InOutView(rows: List<Row>) {
+@Composable internal fun InOutView(rows: List<Row>) {
     val today = Dates.todayMonth()
     val months = Analytics.monthsUpTo(today, 6)
     val data = remember(rows) {
@@ -158,7 +158,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
     MutedText(stringResource(R.string.in_out_key), 11)
 }
 
-@Composable private fun UsualView(rows: List<Row>) {
+@Composable internal fun UsualView(rows: List<Row>) {
     val month = Dates.todayMonth()
     val dim = Dates.daysInMonth(month)
     val day = Dates.dayOfMonth()

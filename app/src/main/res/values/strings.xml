@@ -1040,4 +1040,9 @@
     <string name="owes_you_row">Owes you</string>
     <string name="paid_to">Paid to</string>
     <string name="received_from">Received from</string>
+    <string name="usual_word">your usual</string>
+    <string name="weeks_word">Weeks</string>
+    <string name="more_than_base">%1$s more than %2$s</string>
+    <string name="less_than_base">%1$s less than %2$s</string>
+    <string name="days_title">Days</string>
 </resources>

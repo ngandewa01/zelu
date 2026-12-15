@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.09 (internal) — 2026-12-15
+
+- Spend revamp: the month card shows the total, the change in rupees against the same days last month, and one chart with Weeks / Vs usual / In vs out tabs.
+- By category: one line per category with a small New tag, the change in rupees, and a bar that grows in; Events sit in the same card.
+- Patterns: one card with chips and the chart right under them; tap a bar for its payments, Back closes the list.
+- The calendar comes straight after; Back clears a picked day before leaving the tab.
+
 ## 1.5.08 (internal) — 2026-12-15
 
 - Add a payment: big amount, top categories as chips, and a clear "Someone else paid" flow (who paid, your share, what you owe).

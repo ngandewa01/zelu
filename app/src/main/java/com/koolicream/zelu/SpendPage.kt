@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,7 +38,7 @@ import androidx.compose.ui.unit.sp
 // The top of Spend: what the month cost, how that sits against a usual month, and twelve months as bars. Tapping a bar
 // switches the whole page to that month, so there is no separate Trends page.
 @Composable internal fun MonthCard(spendRows: List<Row>, month: String, total: Double, budget: Double, onPickMonth: (String) -> Unit,
-    fixedPayees: List<String> = emptyList(), onSetBudget: (Double) -> Unit = {}) {
+    fixedPayees: List<String> = emptyList(), onSetBudget: (Double) -> Unit = {}, tabRows: List<Row>? = null) {
     val months = remember(month) { Analytics.monthsUpTo(Dates.todayMonth(), 12) }
     val values = remember(spendRows, months) { Analytics.monthlyTotals(spendRows, months) }
     val sel = months.indexOf(month)
@@ -52,28 +55,43 @@ import androidx.compose.ui.unit.sp
     val split = false   // everyday/fixed split taken out at your request; the card shows everything spent
     val headline = if (split) (total - fixedAmt).coerceAtLeast(0.0) else total
     Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
-        .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Eyebrow(if (split) stringResource(R.string.month_everyday, Dates.monthLong(month)) else stringResource(R.string.month_spent, Dates.monthLong(month))) }
-            // While the month runs, against the same days of last month ("vs 1–8 Oct"); a finished month, against a usual one.
-            // With fixed costs (rent, EMI, insurance) in the month, both sides are everyday spending only.
-            val against = if (live) remember(spendRows, month, fixedPayees) {
-                val prev = Dates.shiftMonth(month, -1); val cut = MonthCycle.dayIndex(month, Dates.today())
-                val (pFrom, pTo) = MonthCycle.range(prev)
-                spendRows.filter { it.date in pFrom..pTo && MonthCycle.dayIndex(prev, it.date) <= cut && (!split || !isFixed(it)) }
-                    .sumOf { signed(it) }
-            } else usual
-            if (against > 0 && headline > 0) {
-                val d = Math.round((headline - against) / against * 100).toInt()
-                if (d != 0) Box(Modifier.clip(zRound(10.dp)).background(if (d > 0) ZColor.WarnSoft else ZColor.IncomeSoft)
-                    .padding(horizontal = 9.dp, vertical = 4.dp)) {
-                    Text((if (d > 0) "▲ " else "▼ ") + kotlin.math.abs(d) + "% " + (if (live) "vs " + sameDaysLabel(month) else stringResource(R.string.vs_usual)),
-                        color = if (d > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        .padding(16.dp)) {
+        Eyebrow(if (split) stringResource(R.string.month_everyday, Dates.monthLong(month)) else stringResource(R.string.month_spent, Dates.monthLong(month)), ZColor.Ink)
+        Spacer(Modifier.height(4.dp))
+        Text(money(headline), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 36.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        // While the month runs, against the same days of last month ("vs 1–8 Oct"); a finished month, against a usual one.
+        val against = if (live) remember(spendRows, month, fixedPayees) {
+            val prev = Dates.shiftMonth(month, -1); val cut = MonthCycle.dayIndex(month, Dates.today())
+            val (pFrom, pTo) = MonthCycle.range(prev)
+            spendRows.filter { it.date in pFrom..pTo && MonthCycle.dayIndex(prev, it.date) <= cut && (!split || !isFixed(it)) }
+                .sumOf { signed(it) }
+        } else usual
+        if (against > 0 && headline > 0 && Math.abs(headline - against) >= 1) {
+            val more = headline > against
+            // A plain amount with its baseline, never a bare percentage: "₹53,708 more than 30 Oct–16 Nov".
+            Text(stringResource(if (more) R.string.more_than_base else R.string.less_than_base, money(Math.abs(headline - against)),
+                if (live) sameDaysLabel(month) else stringResource(R.string.usual_word)),
+                color = if (more) ZColor.Warn else ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+        // One chart, three views: the weeks of this month, the month against your usual, and money in against out.
+        var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("weeks") }
+        if (tabRows != null && live) {
+            Spacer(Modifier.height(16.dp))
+            SegRow(listOf("weeks" to stringResource(R.string.weeks_word), "usual" to stringResource(R.string.view_usual), "inout" to stringResource(R.string.view_in_out)), tab) { tab = it }
+        }
+        Spacer(Modifier.height(16.dp))
+        androidx.compose.animation.AnimatedContent(if (tabRows != null && live) tab else "weeks", label = "monthTab",
+            transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = ZEaseOut)) +
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220, easing = ZEaseOut)) { it / 24 }) togetherWith
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) }) { t ->
+            Column {
+                when (t) {
+                    "usual" -> UsualView(tabRows ?: spendRows)
+                    "inout" -> InOutView(tabRows ?: spendRows)
+                    else -> WeekBars(inMonth, month, budget)
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        WeekBars(inMonth, month, budget)
     }
 }
 
@@ -227,67 +245,70 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
 @Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit, open: Int?, pick: Int?, onOpen: (Int?) -> Unit, onPick: (Int?) -> Unit,
                                          last4: Boolean? = null, onLast4: (Boolean) -> Unit = {}) {
     if (patterns.isEmpty() && last4 == null) return
-    Spacer(Modifier.height(16.dp))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.patterns_title)) }
-        // The two windows, side by side: Last 4 weeks | This month (only for a month view).
-        if (last4 != null) Row(Modifier.clip(zRound(12.dp)).background(ZColor.Tile).padding(2.dp)) {
-            listOf(true to R.string.patterns_last4, false to R.string.patterns_this_month).forEach { (v, label) ->
-                val on = last4 == v
-                Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(10.dp)).background(if (on) ZColor.Card else ZColor.Tile)
-                        .clickable { if (!on) { onLast4(v); onOpen(null); onPick(null) } }.padding(horizontal = 9.dp, vertical = 5.dp))
-            }
-        }
-    }
-    Spacer(Modifier.height(8.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        patterns.forEachIndexed { i, p ->
-            val on = open == i
-            Column(Modifier.weight(1f).zCard(zRound(18.dp))
-                .border(if (on) 1.5.dp else 1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(18.dp))
-                .clickable { if (on) onOpen(null) else { onOpen(i); onPick(null) } }.padding(10.dp)) {
-                Text(p.short, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(3.dp))
-                Text(p.head, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(p.sub, color = ZColor.Muted, fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
-                Spacer(Modifier.height(6.dp))
-                MiniBars(p.values, p.top, 26)
-                // Each bar named underneath (M T W…, or the part of the day), so the little chart reads on its own.
-                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    p.labels.forEachIndexed { li, l -> Text(l.take(1), color = if (li == p.top) ZColor.Accent else ZColor.Muted, fontSize = 8.sp, fontWeight = if (li == p.top) FontWeight.SemiBold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
+    // One card: the window switch, a chip per pattern, and the picked pattern's chart right under them (the first is open
+    // by default, so there is no extra tap). Tapping a bar lists its payments.
+    androidx.activity.compose.BackHandler(pick != null) { onPick(null) }
+    Panel {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.patterns_title), ZColor.Ink) }
+            if (last4 != null) Row(Modifier.clip(zRound(12.dp)).background(ZColor.Tile).padding(4.dp)) {
+                listOf(true to R.string.patterns_last4, false to R.string.patterns_this_month).forEach { (v, label) ->
+                    val on = last4 == v
+                    Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        modifier = Modifier.clip(zRound(8.dp)).background(if (on) ZColor.Card else ZColor.Tile)
+                            .clickable { if (!on) { onLast4(v); onPick(null) } }.padding(horizontal = 12.dp, vertical = 4.dp))
                 }
             }
         }
-    }
-    val o = open ?: return
-    val p = patterns.getOrNull(o) ?: return
-    val chosen = pick ?: p.top
-    Spacer(Modifier.height(10.dp))
-    Panel {
-        Eyebrow(p.title)
-        Spacer(Modifier.height(10.dp))
+        if (patterns.isEmpty()) return@Panel
+        val o = (open ?: 0).coerceIn(0, patterns.lastIndex)
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            patterns.forEachIndexed { i, p ->
+                val on = o == i
+                Row(Modifier.clip(zRound(16.dp)).background(if (on) ZColor.Ink else ZColor.Tile)
+                    .clickable { if (!on) { onOpen(i); onPick(null) } }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(p.head, color = if (on) ZColor.Paper else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(" · " + p.short, color = if (on) ZColor.Paper.copy(alpha = 0.7f) else ZColor.Muted, fontSize = 13.sp, maxLines = 1)
+                }
+            }
+        }
+        val p = patterns[o]
+        val chosen = pick ?: p.top
+        Spacer(Modifier.height(16.dp))
         val mx = (p.values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+        androidx.compose.animation.AnimatedContent(o to last4, label = "pattern",
+            transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = ZEaseOut)) togetherWith
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) }) { _ ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             p.values.forEachIndexed { i, v ->
-                Column(Modifier.weight(1f).clip(zRound(8.dp)).clickable { onPick(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("₹" + shortAmt(v), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false)
-                    Spacer(Modifier.height(3.dp))
-                    Box(Modifier.height(60.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                        Box(Modifier.fillMaxWidth().height((60 * (v / mx)).coerceAtLeast(3.0).dp).clip(zRound(6.dp))
+                Column(Modifier.weight(1f).clip(zRound(8.dp)).clickable { onPick(if (pick == i) null else i) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("₹" + shortAmt(v), color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                    Spacer(Modifier.height(4.dp))
+                    var grown by remember { mutableStateOf(false) }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { grown = true }
+                    val f by androidx.compose.animation.core.animateFloatAsState(if (grown) (v / mx).toFloat() else 0f,
+                        androidx.compose.animation.core.tween(420, delayMillis = i * 40, easing = ZEaseOut), label = "pbar")
+                    Box(Modifier.height(64.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxWidth().height((64 * f).coerceAtLeast(4f).dp)
+                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
                             .background(if (i == chosen) ZColor.Accent else ZColor.Line))
                     }
-                    Spacer(Modifier.height(5.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(p.labels[i], color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
                         fontWeight = if (i == chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        val list = p.rowsFor(chosen).sortedByDescending { it.paise }
-        Spacer(Modifier.height(12.dp))
-        MutedText(stringResource(R.string.pattern_list_head, p.labels[chosen], list.size, money(list.rupees())), 12)
-        list.take(30).forEach { TxnRow(it, false, onRowClick) }
+        }
+        Spacer(Modifier.height(8.dp))
+        MutedText(p.sub, 12)
+        if (pick != null) {
+            val list = p.rowsFor(chosen).sortedByDescending { it.paise }
+            Spacer(Modifier.height(12.dp))
+            MutedText(stringResource(R.string.pattern_list_head, p.labels[chosen], list.size, money(list.rupees())), 12)
+            list.take(30).forEach { TxnRow(it, false, onRowClick) }
+        }
     }
 }
 

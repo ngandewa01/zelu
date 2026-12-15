@@ -732,7 +732,7 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
 }
 
 // A row of equal options, one chosen: used for "Paid by" and "Your share" on the payment sheet.
-@Composable private fun SegRow(options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
+@Composable internal fun SegRow(options: List<Pair<String, String>>, chosen: String, onPick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Tile).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (k, label) ->
             val on = k == chosen

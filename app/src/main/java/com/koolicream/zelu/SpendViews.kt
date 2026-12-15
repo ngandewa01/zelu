@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
     dayLabel: String? = null, onClearDay: () -> Unit = {},
     slot: @Composable () -> Unit = {},
     afterSummary: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit = {},
     tabs: @Composable () -> Unit = {},
     showSummary: Boolean = true,
     showCategories: Boolean = true,
@@ -128,7 +129,7 @@ import androidx.compose.ui.unit.sp
     var catsAll by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
     Panel {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow(stringResource(R.string.by_category))
+            Eyebrow(stringResource(R.string.by_category), ZColor.Ink)
             FoldArrow(catsAll, Modifier.clip(CircleShape).clickable { catsAll = !catsAll })
             Spacer(Modifier.weight(1f))
             // The month's budget lives here, next to what was spent, and is set from here.
@@ -148,25 +149,25 @@ import androidx.compose.ui.unit.sp
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MerchantTile("", c, 34.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text(if (c in CustomCats.names) customLabel(c) else catName(c), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(money(v), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(" ${Math.round(v / total * 100)}%", color = ZColor.Muted, fontSize = 12.sp,
-                        modifier = Modifier.width(42.dp), textAlign = TextAlign.End)
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val prev = prevByCat[c]
-                    if (dayLabel != null) {
-                    } else if (prev != null && prev > 0) {
-                        val ch = ((v - prev) / prev * 100).toInt()
-                        // Against the same days of last month while it runs ("vs 1–8 Oct"), as the label says.
-                        if (ch > 0) TonePill("▲ $ch% vs $prevLabel", ZColor.Warn, ZColor.WarnSoft)
-                        else if (ch < 0) TonePill("▼ ${kotlin.math.abs(ch)}% vs $prevLabel", ZColor.Income, ZColor.IncomeSoft)
-                        else TonePill("• same as $prevLabel", ZColor.Muted, ZColor.Paper)
-                    } else {
-                        TonePill("new this month", ZColor.Muted, ZColor.Paper)
+                    val prev0 = prevByCat[c]
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (c in CustomCats.names) customLabel(c) else catName(c), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // A category with nothing in the same days last month gets one small grey tag, on the name's line.
+                        if (dayLabel == null && (prev0 == null || prev0 <= 0)) Text(stringResource(R.string.new_label), color = ZColor.Muted, fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 8.dp).clip(zRound(4.dp)).background(ZColor.Tile).padding(horizontal = 6.dp, vertical = 2.dp))
                     }
+                    Spacer(Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(money(v), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        // The change as money against its baseline ("+₹13,600 vs 30 Oct–16 Nov"), or its share when there is none.
+                        val d = if (dayLabel == null && prev0 != null && prev0 > 0) v - prev0 else null
+                        if (d != null && Math.abs(d) >= 1) Text((if (d > 0) "+" else "−") + money(Math.abs(d)) + " vs " + prevLabel,
+                            color = if (d > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, maxLines = 1)
+                        else Text("${Math.round(v / total * 100)}%", color = ZColor.Muted, fontSize = 12.sp)
+                    }
+                }
+                Row(Modifier.padding(start = 44.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val budget = if (dayLabel == null) budgets[c] else null
                     if (budget != null && budget > 0) {
                         if (v > budget) TonePill("Over by " + money(v - budget), ZColor.Warn, ZColor.WarnSoft)
@@ -185,16 +186,19 @@ import androidx.compose.ui.unit.sp
                 }
                 val budget = if (dayLabel == null) budgets[c] else null
                 Spacer(Modifier.height(8.dp))
+                Box(Modifier.padding(start = 44.dp)) {
                 if (budget != null && budget > 0) Meter((v / budget).toFloat().coerceIn(0f, 1f), if (v > budget) ZColor.Warn else ZColor.Income)
                 // No budget: a quiet bar for its share, never red, so it can't read as a warning.
                 else Meter((v / top).toFloat(), ZColor.Muted.copy(alpha = 0.45f))
+                }
             }
         }
         if (catsAll && cats.size > 6) {
             Spacer(Modifier.height(14.dp))
             Text(if (catsMore) stringResource(R.string.show_top_5) else stringResource(R.string.show_all_categories_n, cats.size), color = ZColor.Accent, fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).clickable { catsMore = !catsMore }.padding(vertical = 10.dp))
+                modifier = Modifier.fillMaxWidth().clip(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp)).clickable { catsMore = !catsMore }.padding(vertical = 14.dp))
         }
+        footer()
     }
 }

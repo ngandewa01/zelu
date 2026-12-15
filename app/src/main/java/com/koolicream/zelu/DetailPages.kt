@@ -525,17 +525,17 @@ internal fun usualDays(rows: List<Row>): String {
         if (Events.byId.isEmpty() && onNew != null) EventsIntro(onNew)
         return
     }
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(16.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.events_title)) }
+        Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.events_title), ZColor.Ink) }
         if (onNew != null) Text("+ " + stringResource(R.string.new_label), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(zRound(12.dp)).clickable { onNew() }.padding(horizontal = 10.dp, vertical = 4.dp))
     }
     Spacer(Modifier.height(6.dp))
     byEvent.entries.sortedByDescending { e -> e.value.maxOf { it.date } }.forEach { (name, rs) ->
         val spent = rs.filter { it.kind != Kind.IGNORE && !(it.kind == Kind.LENT && it.id.contains('#')) }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).zCard(zRound(16.dp)).clickable { onOpen(name) }
-            .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp)).clickable { onOpen(name) }
+            .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
             }
@@ -545,7 +545,6 @@ internal fun usualDays(rows: List<Row>): String {
                 MutedText(plural(rs.size, "payment", "payments"), 12)
             }
             Text(money(spent), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text("  ›", color = ZColor.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
