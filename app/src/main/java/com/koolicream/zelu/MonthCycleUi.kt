@@ -25,6 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -57,40 +63,72 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
     }
 }
 
-// A sideways wheel: the highlight box stays in the middle and the labels scroll under it. Whatever sits in the box is
-// chosen, with a small tick as each one passes. Tapping a label scrolls it into the box.
+// A ruler picker: the chosen value is the big number (digits roll with a light blur, all digits the same width), and a
+// ruler of ticks scrolls under a fixed pointer. A flick glides and snaps to a tick; every tick passed clicks. The ruler
+// fades and bends away at both edges. Tapping a tick picks it.
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable private fun Wheel(labels: List<String>, selected: Int, itemWidth: androidx.compose.ui.unit.Dp, onSelect: (Int) -> Unit) {
+@Composable private fun Wheel(labels: List<String>, selected: Int, caption: (Int) -> String, onSelect: (Int) -> Unit) {
     val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = selected.coerceIn(0, labels.size - 1))
     val view = androidx.compose.ui.platform.LocalView.current
-    val gap = 8.dp
-    val stridePx = with(androidx.compose.ui.platform.LocalDensity.current) { (itemWidth + gap).toPx() }
-    // True while the wheel moves itself to a picked label, so the labels it passes are not chosen on the way.
+    val stride = 18.dp
+    val stridePx = with(androidx.compose.ui.platform.LocalDensity.current) { stride.toPx() }
     var auto by remember { mutableStateOf(false) }
-    val centred by androidx.compose.runtime.remember(labels.size) { androidx.compose.runtime.derivedStateOf {
+    val centred by remember(labels.size) { androidx.compose.runtime.derivedStateOf {
         (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > stridePx / 2) 1 else 0).coerceIn(0, labels.size - 1)
     } }
+    // Every tick that passes the pointer clicks, also during a fling.
     androidx.compose.runtime.LaunchedEffect(centred) {
-        if (!auto && centred != selected) { pickerTick(view); onSelect(centred) }
+        if (centred != selected) { pickerTick(view); if (!auto) onSelect(centred) }
     }
     androidx.compose.runtime.LaunchedEffect(selected) {
         if (selected != centred && !state.isScrollInProgress) { auto = true; try { state.animateScrollToItem(selected) } finally { auto = false } }
     }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
-        val side = (maxWidth - itemWidth) / 2
-        Box(Modifier.width(itemWidth).height(56.dp).clip(zRound(16.dp)).background(ZColor.Ink))
-        androidx.compose.foundation.lazy.LazyRow(state = state, modifier = Modifier.fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = side),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state)) {
-            items(labels.size) { i ->
-                val on = i == centred
-                Box(Modifier.width(itemWidth).height(56.dp).clip(zRound(16.dp))
-                    .clickable { if (i != selected) onSelect(i) }, contentAlignment = Alignment.Center) {
-                    Text(labels[i], color = if (on) ZColor.Paper else ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                        fontSize = if (labels[i].length > 3) 16.sp else 22.sp, maxLines = 1)
+    val shown = if (state.isScrollInProgress) centred else selected
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.animation.AnimatedContent(shown, transitionSpec = {
+            val dir = if (targetState > initialState) 1 else -1
+            (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220, easing = ZEaseOut)) { it * dir / 2 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)))
+                .togetherWith(androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(220, easing = ZEaseOut)) { -it * dir / 2 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+        }, label = "big") { i ->
+            val running = transition.isRunning
+            Text(labels[i], color = ZColor.Ink, fontSize = if (labels[i].length > 3) 44.sp else 64.sp, fontWeight = FontWeight.SemiBold,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), maxLines = 1,
+                modifier = Modifier.graphicsLayer { if (android.os.Build.VERSION.SDK_INT >= 31 && running)
+                    renderEffect = android.graphics.RenderEffect.createBlurEffect(6f, 6f, android.graphics.Shader.TileMode.DECAL).asComposeRenderEffect() })
+        }
+        Text(caption(shown), color = ZColor.Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(16.dp))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp)
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, 0.22f to Color.Black, 0.78f to Color.Black, 1f to Color.Transparent),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            }, contentAlignment = Alignment.BottomCenter) {
+            val side = maxWidth / 2 - stride / 2
+            val halfPx = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth / 2).toPx() }
+            androidx.compose.foundation.lazy.LazyRow(state = state, modifier = Modifier.fillMaxWidth().height(64.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = side),
+                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state)) {
+                items(labels.size) { i ->
+                    val major = i == 0 || (i + 1) % 5 == 0 || labels[i].length > 3
+                    Box(Modifier.width(stride).height(64.dp)
+                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { if (i != selected) onSelect(i) }
+                        .graphicsLayer {
+                            // Bend: ticks turn away and shrink as they near the edges.
+                            val info = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
+                            val a = if (info == null) 0f else (((info.offset + info.size / 2f) - halfPx) / halfPx).coerceIn(-1f, 1f)
+                            rotationY = a * 55f; scaleY = 1f - kotlin.math.abs(a) * 0.35f; cameraDistance = 12f * density
+                        }, contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.padding(bottom = 22.dp).width(2.dp).height(if (major) 26.dp else 14.dp).clip(RoundedCornerShape(1.dp))
+                            .background(if (major) ZColor.Muted else ZColor.Line))
+                        if (major && labels[i].length <= 3) Text(labels[i], color = ZColor.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false,
+                            modifier = Modifier.wrapContentWidth(unbounded = true))
+                    }
                 }
             }
+            // The fixed pointer.
+            Box(Modifier.padding(bottom = 16.dp).width(3.dp).height(38.dp).clip(RoundedCornerShape(2.dp)).background(ZColor.Accent))
         }
     }
 }
@@ -133,7 +171,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
             else onChange(draft.copy(payday = true, fixed = false))
         }
         if (fixed) {
-            Wheel((1..31).map { "$it" }, day - 1, 56.dp) { setDay(it + 1) }
+            Wheel((1..31).map { "$it" }, day - 1, { "Starts on the " + MonthCycle.ord(it + 1) + " of every month" }) { setDay(it + 1) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickPick("1st", day == 1, Modifier.weight(1f)) { setDay(1) }
                 QuickPick("25th", day == 25, Modifier.weight(1f)) { setDay(25) }
@@ -141,7 +179,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
             }
         } else {
             val at = WORK_STEPS.indexOf(draft.fromEnd to draft.n).let { if (it < 0) WORK_STEPS.size - 1 else it }
-            Wheel(WORK_STEPS.map { (e, n) -> workLabel(e, n) }, at, 96.dp) { i ->
+            Wheel(WORK_STEPS.map { (e, n) -> workLabel(e, n) }, at, { i -> if (WORK_STEPS[i].first) "working day before month end" else "working day of the new month" }) { i ->
                 val (e, n) = WORK_STEPS[i]; onChange(draft.copy(fromEnd = e, n = n))
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
