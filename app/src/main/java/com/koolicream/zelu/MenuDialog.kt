@@ -164,6 +164,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
         var tick by remember { mutableStateOf(0) }                 // a setting changed here: read them all again
         var opened by remember { mutableStateOf(setOf<String>()) }  // sections showing their "More options"
         var startPick by remember { mutableStateOf(false) }
+        var heroPick by remember { mutableStateOf(false) }
         var undo by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
         var leadPick by remember { mutableStateOf(false) }  // switch just changed, and whether it is now on
         fun shut() { menuOpen = false; menuSection = null }
@@ -319,6 +320,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 ZTheme.dark = !ZTheme.dark
                 context.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark", ZTheme.dark).apply()
             })
+            add(Entry(LOOK, "Home chart", "", Icons.Rounded.Home, ZColor.Muted, "hero card chart pace bars",
+                value = HeroStyle.label(HeroStyle.key)) { heroPick = true })
             add(Entry(LOOK, "Open Zelu on", "", Icons.Rounded.Home, ZColor.Muted, "start screen first page",
                 value = START_PAGES.firstOrNull { it.first == startNow }?.second ?: "Home") { startPick = true })
 
@@ -604,6 +607,21 @@ private fun MenuPage(s: AppState, v: Filtered) {
             }
         }
 
+        if (heroPick) Dialog(onDismissRequest = { heroPick = false }) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
+                Text("Home chart", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+                HeroStyle.options.forEach { (key, label) ->
+                    Row(Modifier.fillMaxWidth().choice(key == HeroStyle.key) {
+                        HeroStyle.set(context, key); heroPick = false; tick++
+                    }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (key == HeroStyle.key) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f))
+                        if (key == HeroStyle.key) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                    }
+                }
+            }
+        }
         if (startPick) Dialog(onDismissRequest = { startPick = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
                 Text(stringResource(R.string.open_zelu_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,

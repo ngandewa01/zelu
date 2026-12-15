@@ -288,11 +288,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         // heatColor: 2.0 is plenty of room (green), 0.0 is none (red); here, the share of the budget that is left, doubled.
         // Graphite stays black-and-white: the amount and line are plain ink, orange marks the dots and forecast.
         val mono = PALETTES[ZTheme.palette].name == "Graphite" || ZStyle.apple
-        val prevMonth = if (isMonth) Dates.shiftMonth(f.month, -1) else ""
         // Day N of this month against day N of the last one; with a payday month, days are counted from its first day.
-        val cutDay = if (liveMonth) MonthCycle.dayIndex(f.month, today) else 99
-        val prevSpent = if (!isMonth) 0.0 else Analytics.filter(allRows, f.copy(month = prevMonth))
-            .filter { it.kind == Kind.EXPENSE && MonthCycle.dayIndex(prevMonth, it.date) <= cutDay && !(excludeEmi && it.category == "EMI") }.rupees()
         // Month-end estimate from the same numbers as above: spent, bills still due, and a normal day's spending
         // (last 30 days, big one-offs left out) for the days still to come.
         // The rest of the month, day by day: each remaining day counts at the usual amount for its weekday.
@@ -326,44 +322,34 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val running = remember(perDay, untilDay) {
             ArrayList<Double>(untilDay).also { r -> var acc = 0.0; for (d in 1..untilDay) { acc += perDay[d]; r.add(acc) } }
         }
-        val peaks = remember(perDay, untilDay, list) {
-            spendPeaks(perDay, untilDay) { d ->
-                list.filter { it.kind == Kind.EXPENSE && MonthCycle.dayIndex(f.month, it.date) == d }.maxByOrNull { it.paise }
-                    ?.let { r -> niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.category) }
-            }
-        }
         val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: heroSpent
         Column(Modifier.pageTurn(f.month + f.period).fillMaxWidth().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // The label gives way to the chip, which stays on one line.
-                Box(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Eyebrow(scrubDay?.let { stringResource(R.string.spent_by, dayText(it)) } ?: stringResource(R.string.spent_label), soft)
-                }
-                if (prevSpent > 0 && s.spent > 0) {
-                    val diff = Math.round((s.spent - prevSpent) / prevSpent * 100).toInt()
-                    val down = diff <= 0
-                    Box(Modifier.clip(zRound(10.dp)).background(if (down) ZColor.IncomeSoft else ZColor.WarnSoft)
-                        .padding(horizontal = 9.dp, vertical = 4.dp)) {
-                        // Says which days it compares: while the month runs, the same days of last month ("vs 1–8 Oct").
-                        val vs = if (MonthCycle.rule.payday) {
-                            if (liveMonth) dayMonth(MonthCycle.range(prevMonth).first) + "–" + dayMonth(MonthCycle.dateAt(prevMonth, cutDay)) else Dates.monthLabel(prevMonth)
-                        } else Dates.monthLabel(prevMonth).take(3).let { m -> if (liveMonth) "1–$cutDay $m" else m }
-                        Text((if (down) "▼ " else "▲ ") + Math.abs(diff) + "% vs " + vs,
-                            color = if (down) ZColor.Income else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                    }
-                }
-            }
+            // While a finger is on the chart, the day it is on; otherwise no label: the total speaks for itself.
+            scrubDay?.let { Eyebrow(stringResource(R.string.spent_by, dayText(it)), soft) }
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
-                RollingText(money(shownSpent), color = ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.SemiBold)
+                RollingText(money(shownSpent), color = ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Medium)
             }
+            // How far over or under the budget, in rupees, instead of a percentage against last month.
+            if (hasBudget && scrubDay == null) BudgetStateLine(heroSpent, budget)
+            val heroCtx = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.runtime.LaunchedEffect(Unit) { HeroStyle.load(heroCtx) }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
-            if (isMonth && s.spent > 0) {
+            if (isMonth && s.spent > 0 && HeroStyle.key != "pace") {
+                // The other charts chosen in Settings: daily bars, one bar to the estimate, or where the money went.
+                Spacer(Modifier.height(16.dp))
+                when (HeroStyle.key) {
+                    "bars" -> HeroDailyBars(perDay, dim, untilDay, f.month)
+                    "number" -> HeroNumberBar(heroSpent, if (hasBudget) budget else 0.0, if (liveMonth) forecast else 0.0, f.month)
+                    else -> HeroCategories(remember(list) { Analytics.byCategory(list) }, if (hasBudget) budget else 0.0, f.month)
+                }
+            }
+            if (isMonth && s.spent > 0 && HeroStyle.key == "pace") {
                 val lineColor = ZColor.Accent
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(16.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
                     ZColor.Ink, soft, ZColor.Line,
-                    f.month, liveMonth, peaks, { d -> dayText(d) }, { scrubDay = it },
+                    f.month, liveMonth, emptyList(), { d -> dayText(d) }, { scrubDay = it },
                     // Tapping the line shows how the month-end estimate was worked out (and leads on to the budget).
                     { if (liveMonth && forecast > 0) explain = true else onEditBudget() },
                     Modifier.clip(zRound(12.dp)),
