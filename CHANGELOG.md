@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.04 (internal) — 2026-12-15
+
+- Month start picker is now a ruler: a big rolling number, ticks that glide and snap under a pointer, tap a tick to pick.
+- Pickers vibrate on every step (direct vibrator, works on phones that ignored the old feedback) and click with touch sounds on.
+- Includes main's changes: no gradients, calmer chart colours, easier-to-read labels.
+
 ## 1.5.03 (internal) — 2026-12-15
 
 - Back is one step: on Spend, Payees or Dues it returns to your start tab instead of closing Zelu.
