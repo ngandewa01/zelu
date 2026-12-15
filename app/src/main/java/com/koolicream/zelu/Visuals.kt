@@ -73,10 +73,6 @@ val PALETTES: List<Pal> = listOf(
         PalSet(0xFFFBFBF8, 0xFFFFFFFF, 0xFF14202E, 0xFF5B6573, 0xFFD7DCE0, 0xFF0B6E69, 0xFFFFFFFF, 0xFF0B6E69, 0xFFB4281E),
         PalSet(0xFF121920, 0xFF1B232D, 0xFFE6ECF2, 0xFF98A4B1, 0xFF2C3743, 0xFF4DB3AC, 0xFF121920, 0xFF4DB3AC, 0xFFE58B81),
         style = "passbook"),
-    // Minimal: warm paper, black ink and buttons, one orange for overdue. Colours only.
-    Pal("Minimal",
-        PalSet(0xFFEEEDE8, 0xFFF7F6F2, 0xFF151515, 0xFF6B6A65, 0xFFDAD8D1, 0xFF151515, 0xFFF7F6F2, 0xFF2F7D4F, 0xFFD24E1B),
-        PalSet(0xFF161615, 0xFF201F1D, 0xFFE8E6E1, 0xFFA09D96, 0xFF33322F, 0xFFE8E6E1, 0xFF161615, 0xFF6FBF8A, 0xFFE8865A)),
     // Soft: neumorphic. Cards are the page colour, raised by a light and a dark shadow instead of a fill.
     Pal("Soft",
         PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3E6AE1, 0xFFFFFFFF, 0xFF1F8A5B, 0xFFC2453A),
@@ -207,7 +203,7 @@ fun zRound(r: androidx.compose.ui.unit.Dp) = androidx.compose.foundation.shape.R
 // The chosen palette is saved by name ("colours"). Older versions saved a position in a longer list ("palette");
 // those palettes are gone, so each maps to the closest one here.
 private val OLD_PALETTES = listOf("Sand", "Ocean", "Ocean", "Ocean", "Ocean", "Peach", "Ocean", "Mono")
-private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Graphite", "Sage" to "Graphite", "Volt" to "Graphite", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Minimal", "Sand" to "Minimal", "Rose" to "Ember")
+private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Graphite", "Sage" to "Graphite", "Volt" to "Graphite", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Graphite", "Sand" to "Graphite", "Minimal" to "Graphite", "Rose" to "Ember")
 
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
     // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on

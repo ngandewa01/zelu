@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.4.10 (internal) — 2026-12-15
+
+- Graphite: the spend amount and line are plain white (black in light mode); orange marks today's dot and the month-end forecast.
+- Glass: pop-ups are solid and the app behind them is fully blurred (Android 12+).
+- Ocean Breeze: 3D shortcut tiles, blue icon tiles, cleaner shine on tall cards, no faded first row.
+- Volt and Minimal removed; their users move to Graphite.
+
 ## 1.4.09 (internal) — 2026-12-14
 
 - New theme: Ocean Breeze — navy, sky blue and aqua with a soft 3D finish on cards, buttons and the spend block.
