@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -42,7 +43,15 @@ internal object RowOpen {
         var draft by remember(t.id, note) { mutableStateOf(note ?: "") }
         val payee = t.counterparty?.takeIf { it.isNotBlank() }
         val visits = if (s == null || payee == null) 0 else s.rows.count { it.counterparty == payee && it.kind == t.kind }
-        Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Back closes the note being typed first, then the opened payment: one step each.
+        androidx.activity.compose.BackHandler { if (writing) writing = false else RowOpen.id = null }
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { RowOpen.id = null }.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                MerchantTile(t.counterparty ?: t.category, t.category, 48.dp, kind = t.kind)
+                Spacer(Modifier.height(8.dp))
+                Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(4.dp))
             MutedText(prettyDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }), 13)
             Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), fontFamily = ZStyle.num,
                 color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.SemiBold,
@@ -58,7 +67,7 @@ internal object RowOpen {
             }
             Spacer(Modifier.height(8.dp))
             if (t.account.isNotBlank()) Fact(stringResource(if (moneyIn) R.string.into_label else R.string.paid_from_label), t.account)
-            if (s != null) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (s != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.counted_in_totals), color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = t.kind != Kind.IGNORE, onCheckedChange = { s.setCounted(t, it) }, modifier = Modifier.scale(0.8f),
                     colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
@@ -69,28 +78,31 @@ internal object RowOpen {
                     androidx.compose.material3.OutlinedTextField(draft, { draft = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.note_hint)) })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         Text(stringResource(R.string.save), color = ZColor.Accent, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(zRound(10.dp)).clickable { s.setNote(t.id.substringBefore('#'), draft.trim()); writing = false }.padding(10.dp))
+                            modifier = Modifier.clip(zRound(12.dp)).clickable { s.setNote(t.id.substringBefore('#'), draft.trim()); writing = false }.padding(12.dp))
                     }
                 } else Text(if (note.isNullOrBlank()) stringResource(R.string.note_add) else "📝 $note", color = if (note.isNullOrBlank()) ZColor.Muted else ZColor.Ink,
-                    fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { writing = true }.padding(vertical = 10.dp))
+                    fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { writing = true }.padding(vertical = 12.dp))
             }
             if (showMsg) Text(t.raw.ifBlank { "—" }, color = ZColor.InkSoft, fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(zRound(10.dp)).background(ZColor.Tile).padding(12.dp))
-            Spacer(Modifier.height(6.dp))
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(zRound(12.dp)).background(ZColor.Tile).padding(12.dp))
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (t.raw.isNotBlank()) Chip2(stringResource(R.string.message_label), ZColor.Ink) { showMsg = !showMsg }
-                if (s != null && t.kind == Kind.EXPENSE && !t.id.contains('#')) Chip2(stringResource(R.string.split), ZColor.Ink) { s.splitChoice = t }
-                Chip2(stringResource(R.string.event_word), ZColor.Ink) { onDetails(t) }
+                if (t.raw.isNotBlank()) Chip2(stringResource(R.string.message_label), ZColor.Ink, action = true) { showMsg = !showMsg }
+                if (s != null && t.kind == Kind.EXPENSE && !t.id.contains('#')) Chip2(stringResource(R.string.split), ZColor.Ink, action = true) { s.splitChoice = t }
+                Chip2(stringResource(R.string.event_word), ZColor.Ink, action = true) { onDetails(t) }
             }
             Text(stringResource(R.string.all_details) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 6.dp).clip(zRound(10.dp)).clickable { onDetails(t) }.padding(10.dp))
+                modifier = Modifier.padding(top = 8.dp).clip(zRound(12.dp)).clickable { onDetails(t) }.padding(12.dp))
         }
     }
 }
 
-@Composable private fun Chip2(text: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+// A fact you can change (category, visits): soft tint. An action (Message, Split, Event): outlined, one step quieter.
+@Composable private fun Chip2(text: String, color: androidx.compose.ui.graphics.Color, action: Boolean = false, onClick: () -> Unit) {
     Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-        modifier = Modifier.zPress().clip(zRound(18.dp)).background(ZColor.Tile).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 9.dp))
+        modifier = Modifier.zPress().heightIn(min = 40.dp).clip(zRound(20.dp))
+            .then(if (action) Modifier.border(1.dp, ZColor.Line, zRound(20.dp)) else Modifier.background(ZColor.Tile))
+            .clickable { onClick() }.padding(horizontal = 16.dp, vertical = 10.dp))
 }
 
 @Composable private fun Fact(label: String, value: String) {
