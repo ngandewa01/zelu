@@ -417,14 +417,9 @@ import java.util.Locale
     Column(Modifier.width(width)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1.6f).clip(zRound(18.dp))
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(base, base.copy(alpha = 0.7f))))
+                .background(base)
                 .clickable { onClick() },
         ) {
-            // Soft circles for depth.
-            Canvas(Modifier.matchParentSize()) {
-                drawCircle(Color.White.copy(alpha = 0.07f), radius = size.width * 0.38f, center = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.08f))
-                drawCircle(Color.White.copy(alpha = 0.05f), radius = size.width * 0.30f, center = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 1.02f))
-            }
             // Name on top, one big number (what you can still spend), and one line for this cycle. The top-right corner
             // is left free for the ⋯ menu.
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {

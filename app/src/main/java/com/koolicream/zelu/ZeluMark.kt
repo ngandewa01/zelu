@@ -1,10 +1,8 @@
 package com.koolicream.zelu
 
 import android.graphics.Bitmap
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -54,7 +51,7 @@ object ZeluMark {
         val c = android.graphics.Canvas(b)
         val s = px.toFloat()
         val k = s / 72f
-        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, 0f, s, s, TOP.toInt(), BOTTOM.toInt(), Shader.TileMode.CLAMP) }
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TOP.toInt() }
         c.drawRoundRect(RectF(0f, 0f, s, s), s * 0.24f, s * 0.24f, bg)
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; strokeWidth = STROKE * k
@@ -75,9 +72,7 @@ object ZeluMark {
         // Round: the Z is drawn a little smaller, centred, so it has room inside the circle.
         val k = size.width / 72f * (if (round) 0.8f else 1f)
         val off = if (round) size.width * 0.1f else 0f
-        drawRect(Brush.linearGradient(
-            if (dark) listOf(Color(0xFF4A3B2E), Color(0xFF2B2219)) else listOf(Color(ZeluMark.TOP), Color(ZeluMark.BOTTOM)),
-            Offset.Zero, Offset(size.width, size.height)))
+        drawRect(if (dark) Color(0xFF3A2E24) else Color(ZeluMark.TOP))
         if (dark) drawRoundRect(Color(0xFF5A4A3B), cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (round) size.width / 2 else size.width * 0.24f),
             style = Stroke(width = 1.dp.toPx()))
         ZeluMark.LINES.forEachIndexed { i, (col, p) ->
@@ -117,9 +112,7 @@ private val FULL = floatArrayOf(1f, 1f, 1f)
             val oy = (size.height - mark) / 2f
             if (tile > 0f) {
                 drawRoundRect(
-                    Brush.linearGradient(
-                        if (dark) listOf(Color(0xFF4A3B2E), Color(0xFF2B2219)) else listOf(Color(ZeluMark.TOP), Color(ZeluMark.BOTTOM)),
-                        Offset(ox, oy), Offset(ox + mark, oy + mark)),
+                    if (dark) Color(0xFF3A2E24) else Color(ZeluMark.TOP),
                     topLeft = Offset(ox, oy), size = androidx.compose.ui.geometry.Size(mark, mark),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(mark * 0.24f), alpha = tile)
                 if (dark) drawRoundRect(Color(0xFF5A4A3B), topLeft = Offset(ox, oy),
