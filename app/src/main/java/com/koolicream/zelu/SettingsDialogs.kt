@@ -480,14 +480,6 @@ internal fun ThemeDialog(s: AppState) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, color = ZColor.Ink, fontSize = 15.sp,
                                 fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
-                            // A whole new look, not only colours.
-                            when (p.style) {
-                                "passbook" -> "New look · ledger type, square corners"
-                                "soft" -> "New look · soft raised cards"
-                                "glass" -> "New look · frosted glass cards"
-                                "puffy" -> "New look · soft 3D cards and buttons"
-                                else -> null
-                            }?.let { Text(it, color = ZColor.Muted, fontSize = 12.sp) }
                         }
                         if (sel) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Unspoken)
                     }

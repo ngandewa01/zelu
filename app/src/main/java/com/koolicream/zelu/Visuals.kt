@@ -61,9 +61,6 @@ val PALETTES: List<Pal> = listOf(
     Pal("Aurora",
         PalSet(0xFFF4F2FF, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0E9F6E, 0xFFD9344F, Hero(0xFF5B3DF5, 0xFF1CC8EE, 0xFFFFFFFF)),
         PalSet(0xFF15152B, 0xFF1F1E3B, 0xFFE6E4F5, 0xFFA19DCB, 0xFF302E55, 0xFFA89DF0, 0xFF15152B, 0xFF5FC99C, 0xFFE8868F, Hero(0xFF6A58D6, 0xFF3AA7C0, 0xFFFFFFFF))),
-    Pal("Ember",
-        PalSet(0xFFFFF4EE, 0xFFFFFFFF, 0xFF2A0F1E, 0xFF6B4753, 0xFFF6D7CC, 0xFFF2452D, 0xFFFFFFFF, 0xFF178F5B, 0xFFB3202A, Hero(0xFFFF8A1F, 0xFFF2288A, 0xFFFFFFFF)),
-        PalSet(0xFF1D1317, 0xFF2A1D22, 0xFFEDE3DF, 0xFFB9989F, 0xFF43303A, 0xFFE8896A, 0xFF1D1317, 0xFF5FC99C, 0xFFE58C8C, Hero(0xFFDB9550, 0xFFC95A8C, 0xFFFFFFFF))),
     // Graphite: neutral near-black (or white) with no tint, white/black main buttons, orange only for overdue. Colours only.
     Pal("Graphite",
         PalSet(0xFFFAFAFA, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF6E6E6E, 0xFFE5E5E5, 0xFF1A1A1A, 0xFFFFFFFF, 0xFF1E8E5A, 0xFFE8622A),
@@ -203,7 +200,7 @@ fun zRound(r: androidx.compose.ui.unit.Dp) = androidx.compose.foundation.shape.R
 // The chosen palette is saved by name ("colours"). Older versions saved a position in a longer list ("palette");
 // those palettes are gone, so each maps to the closest one here.
 private val OLD_PALETTES = listOf("Sand", "Ocean", "Ocean", "Ocean", "Ocean", "Peach", "Ocean", "Mono")
-private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Graphite", "Sage" to "Graphite", "Volt" to "Graphite", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Ember", "Mono" to "Graphite", "Sand" to "Graphite", "Minimal" to "Graphite", "Rose" to "Ember")
+private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Graphite", "Sage" to "Graphite", "Volt" to "Graphite", "Lagoon" to "Aurora", "Ocean" to "Aurora", "Lavender" to "Aurora", "Peach" to "Aurora", "Ember" to "Aurora", "Mono" to "Graphite", "Sand" to "Graphite", "Minimal" to "Graphite", "Rose" to "Aurora")
 
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
     // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on
