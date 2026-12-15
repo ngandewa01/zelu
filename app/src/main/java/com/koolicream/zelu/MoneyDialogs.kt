@@ -53,7 +53,7 @@ internal fun MonthlyBudgetDialog(s: AppState) {
             var text by remember { mutableStateOf(fmtPlain(monthlyBudget)) }
             Dialog(onDismissRequest = { budgetDlg = false }) {
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
-                    Text(stringResource(R.string.monthly_budget), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.monthly_budget), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     MutedText(stringResource(R.string.your_monthly_limit_0_for), 12)
                     Spacer(Modifier.height(10.dp))
@@ -87,7 +87,7 @@ internal fun CardLimitDialog(s: AppState) {
             var txt by remember(acct) { mutableStateOf("") }
             Dialog(onDismissRequest = { limitAskFor = null }) {
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
-                    Text(stringResource(R.string.card_limit), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.card_limit), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.your_bank_s_messages_for) + acct + " don't state the available limit. Enter what your bank app shows now. If a later message states it, Zelu uses that instead.", 12)
                     Spacer(Modifier.height(10.dp))
@@ -120,7 +120,7 @@ internal fun CategoriesDialog(s: AppState) {
             val names = (rows.filter { it.kind == Kind.EXPENSE || it.category in catOff }.map { it.category } + catOff).distinct().filter { it.isNotBlank() }.sorted()
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
                 var catTab by remember { mutableStateOf(0) }
-                Text(stringResource(R.string.categories), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.categories), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KindTab("spending", stringResource(R.string.spending), catTab == 0) { catTab = 0 }
@@ -143,7 +143,7 @@ internal fun CategoriesDialog(s: AppState) {
                             CatDot(c, 30.dp)
                             Spacer(Modifier.width(12.dp))
                             Text(c, color = if (counts) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(if (counts) "Counted" else "Not counted", color = if (counts) ZColor.Income else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (counts) "Counted" else "Not counted", color = if (counts) ZColor.Income else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -170,7 +170,7 @@ internal fun SplitDialog(s: AppState) {
             Dialog(onDismissRequest = { splitFor = null }) {
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                     .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.split_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.split_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     MutedText((t.counterparty ?: t.category) + " · " + money(t.amount) + ". Give each part an amount and a category.", 12)
                     Spacer(Modifier.height(10.dp))
@@ -184,7 +184,7 @@ internal fun SplitDialog(s: AppState) {
                         color = if (Math.abs(left) < 0.5) ZColor.Income else ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        if (amts.size < 5) Text(stringResource(R.string.add_part), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        if (amts.size < 5) Text(stringResource(R.string.add_part), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable { amts.add(if (left > 0) fmtPlain(left) else ""); cats.add(t.category) }.padding(vertical = 8.dp))
                         else Spacer(Modifier.width(1.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -342,7 +342,7 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp).heightIn(max = 620.dp)
                     .verticalScroll(rememberScrollState())) {
                     Text(stringResource(when (what) { "refund" -> R.string.link_refund; "purchase" -> R.string.link_purchase; else -> R.string.link_duplicate }),
-                        color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(niceName(t.counterparty ?: t.category) + " · " + money(t.amount) + " · " + prettyDate(t.date), 12)
                     Spacer(Modifier.height(8.dp))
                     if (cands.isEmpty()) MutedText(stringResource(R.string.link_none), 13)

@@ -13,6 +13,7 @@ Each release lists what users see. Newest first.
 
 - Apple theme: calm spend card (black amount, blue line, orange only when over budget), solid colour icons with white symbols in the menu, Recent as one grouped list, nearly solid tab bar, darker grey text.
 - All themes: labels in sentence case, small text at least 11sp, SemiBold instead of ExtraBold, darker greens for readable contrast, steady "checking" dot, greetings without exclamation marks, calendar heat in four clear steps.
+- No gradients in any theme: the spend card, bank cards and logo are flat colour, Glass has a plain page, and Ocean Breeze keeps a flat top edge on its buttons.
 
 ## 1.5.01 (internal) — 2026-12-15
 

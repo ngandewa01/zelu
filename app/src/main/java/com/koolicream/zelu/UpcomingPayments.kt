@@ -117,8 +117,8 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
     if (header) {
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.upcoming_payments), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.view_all) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        Text(stringResource(R.string.upcoming_payments), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.view_all) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(zRound(10.dp)).clickable { onOpenDues() }.padding(6.dp))
     }
     }
@@ -131,7 +131,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
             }
             Column(horizontalAlignment = Alignment.End) {
                 MutedText(plural(soon.size, "payment", "payments"), 13)
-                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         // The 15 days as a line: a dot per due, coloured by kind; the biggest one is ringed and named.
@@ -141,7 +141,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         else run {
             val biggest = soon.maxByOrNull { shownAmount(it, rows) }
             Spacer(Modifier.height(10.dp))
-            if (biggest != null) Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            if (biggest != null) Text("₹" + shortAmt(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             else MutedText(stringResource(R.string.nothing_next_15), 11)
             val cols = soon.map { typeColor(dueType(it)) }; val line = ZColor.Line; val ring = ZColor.Card
             androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(26.dp)) {
@@ -187,7 +187,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         if (shownOver.isNotEmpty()) { GroupHead(stringResource(R.string.overdue).uppercase(), ZColor.Warn); railed(shownOver) }
         if (shownRest.isNotEmpty()) { GroupHead(stringResource(R.string.today_label, prettyDay(today)).uppercase(), ZColor.Accent); railed(shownRest) }
         if (list.size > 4) Text(if (all) stringResource(R.string.show_less) else stringResource(R.string.show_n_more_sum, list.size - 4, privateMoney(list.drop(4).sumOf { shownAmount(it, rows) })),
-            color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(zRound(14.dp)).background(ZColor.Tile).clickable { all = !all }.padding(11.dp))
     }
     open?.let { r -> DueSheet(r, rows, today, onDismiss = { open = null }, onPaid = { onMark(r.id, true); open = null }, onOpenDues = { open = null; onOpenDues() }) }
@@ -197,7 +197,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
     DueType.EMI -> R.string.type_emi; DueType.AUTOPAY -> R.string.type_autopay; DueType.CARD -> R.string.type_card_bill; DueType.BILL -> R.string.type_bill })
 
 @Composable private fun GroupHead(t: String, c: Color) {
-    Text(t, color = c, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 62.dp, top = 14.dp, bottom = 2.dp))
+    Text(t, color = c, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 62.dp, top = 14.dp, bottom = 2.dp))
 }
 
 @Composable private fun DueRow(r: Reminder, rows: List<Row>, today: String, onClick: () -> Unit) {
@@ -205,21 +205,21 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
     val t = dueType(r)
     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { onClick() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(r.dueDate.substring(8).trimStart('0'), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 19.sp)
+            Text(r.dueDate.substring(8).trimStart('0'), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
             MutedText(Dates.monthLong(r.dueDate.take(7)).take(3), 11)
         }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.size(16.dp).clip(CircleShape).border(3.dp, typeColor(t), CircleShape))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(dueName(r), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(dueName(r), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             MutedText(typeWord(t) + (last4(r.account).takeIf { it.isNotEmpty() }?.let { " · ··$it" } ?: ""), 12, oneLine = true)
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             val a = shownAmount(r, rows)
-            if (a > 0) Text(privateMoney(a), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            if (a > 0) Text(privateMoney(a), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            else Text(stringResource(R.string.confirm_word), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
             Text(when { days < 0 -> stringResource(R.string.days_overdue, -days); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
                 color = if (days < 0) ZColor.Warn else ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -248,7 +248,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
                 }
                 val over = days < 0
                 Text(if (over) stringResource(R.string.days_overdue, -days) else stringResource(R.string.due_on, prettyDay(r.dueDate)),
-                    color = if (over) ZColor.Warn else ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    color = if (over) ZColor.Warn else ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(12.dp)).background(if (over) ZColor.WarnSoft else ZColor.Tile).padding(horizontal = 10.dp, vertical = 4.dp))
             }
             Spacer(Modifier.height(14.dp))
@@ -268,16 +268,16 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
                         MutedText(stringResource(R.string.left_to_repay), 14)
                         Spacer(Modifier.weight(1f))
                         Text(if (left != null) money(left) else stringResource(R.string.add_loan_details) + " ›", color = if (left != null) ZColor.Ink else ZColor.Accent,
-                            fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
             // A card bill paid in full costs nothing; carrying the rest costs about 3.5% a month.
             if (t == DueType.CARD && r.minAmount != null && amt > r.minAmount) {
                 Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(16.dp)).border(1.5.dp, ZColor.Line, zRound(16.dp)).padding(14.dp)) {
-                    Text("⚡ " + stringResource(R.string.save_on_this), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("⚡ " + stringResource(R.string.save_on_this), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.save_on_this_sub, money(amt), money((amt - r.minAmount) * 0.035)), color = ZColor.Ink, fontSize = 13.sp)
-                    Text(stringResource(R.string.pay), color = ZColor.AccentInk, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)
+                    Text(stringResource(R.string.pay), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)
                         .zFill(zRound(12.dp), ZColor.Accent).clickable { pay = true }.padding(horizontal = 18.dp, vertical = 8.dp))
                 }
             }
@@ -297,15 +297,15 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
 @Composable private fun SheetLine(k: String, v: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         MutedText(k, 14); Spacer(Modifier.width(10.dp)); Spacer(Modifier.weight(1f))
-        Text(v, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(v, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable private fun SheetAct(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clip(zRound(14.dp)).background(ZColor.Tile).clickable { onClick() }.testTag("act-$label").padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(icon, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(icon, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -346,7 +346,7 @@ private val PAY_APPS = listOf(
                         }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             if (icon != null) Image(icon, null, Modifier.size(46.dp).clip(zRound(12.dp)))
                             else Box(Modifier.size(46.dp).zFill(zRound(12.dp), ZColor.Accent), contentAlignment = Alignment.Center) {
-                                Text(label.take(1), color = ZColor.AccentInk, fontWeight = FontWeight.Bold)
+                                Text(label.take(1), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(label, color = ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -424,16 +424,16 @@ internal object LoanBook {
                 }
             }
             if (typeOpen) Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(zRound(12.dp)).background(ZColor.Tile)) {
-                types.forEach { o -> Text(o, color = ZColor.Ink, fontSize = 14.sp, fontWeight = if (o == type) FontWeight.Bold else FontWeight.Normal,
+                types.forEach { o -> Text(o, color = ZColor.Ink, fontSize = 14.sp, fontWeight = if (o == type) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier.fillMaxWidth().clickable { type = o; typeOpen = false }.padding(12.dp)) }
             }
             FormField(stringResource(R.string.emi_amount), emi, KeyboardType.Number, hint = stringResource(R.string.usual_monthly_debit)) { emi = it.filter { c -> c.isDigit() } }
             FieldLabel(stringResource(R.string.first_emi), if (firstSeen != null && start == firstSeen) stringResource(R.string.first_seen_sms) else null)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).clickable { start = Dates.shiftMonth(start, -1) }.padding(horizontal = 14.dp, vertical = 4.dp))
-                Text(Dates.monthLong(start) + " " + start.take(4), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+                Text("‹", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(CircleShape).clickable { start = Dates.shiftMonth(start, -1) }.padding(horizontal = 14.dp, vertical = 4.dp))
+                Text(Dates.monthLong(start) + " " + start.take(4), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("›", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(CircleShape).clickable { if (start < Dates.todayMonth()) start = Dates.shiftMonth(start, 1) }.padding(horizontal = 14.dp, vertical = 4.dp))
+                Text("›", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(CircleShape).clickable { if (start < Dates.todayMonth()) start = Dates.shiftMonth(start, 1) }.padding(horizontal = 14.dp, vertical = 4.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1.4f)) { FormField(stringResource(R.string.loan_amount), amount, KeyboardType.Number, placeholder = "5,00,000") { amount = it.filter { c -> c.isDigit() } } }
@@ -445,7 +445,7 @@ internal object LoanBook {
             if (ready) {
                 val t = LoanBook.Terms(lender.trim(), acct, type, e!!, start, a!!, rt!!, n!!)
                 Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(12.dp)).background(ZColor.IncomeSoft).padding(12.dp)) {
-                    Text(stringResource(R.string.emi_works_out, money(LoanBook.emiFor(a, rt, n)), money(e)), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.emi_works_out, money(LoanBook.emiFor(a, rt, n)), money(e)), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.left_and_last, money(LoanBook.left(t)), Dates.monthLong(LoanBook.endMonth(t)).take(3) + " " + LoanBook.endMonth(t).take(4)), 12)
                 }
             } else MutedText(stringResource(R.string.loan_preview_hint), 12)
@@ -462,8 +462,8 @@ internal object LoanBook {
 
 @Composable private fun FieldLabel(t: String, tag: String? = null) {
     Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(t, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        if (tag != null) Text("  $tag", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(t, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        if (tag != null) Text("  $tag", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -534,7 +534,7 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
             }
             Column(horizontalAlignment = Alignment.End) {
                 MutedText(plural(soon.size, "payment", "payments"), 13)
-                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         if (soon.isEmpty()) { Spacer(Modifier.height(4.dp)); MutedText(stringResource(R.string.nothing_next_15), 12) }
@@ -550,7 +550,7 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
             shown.forEach { r -> TickRow(r, rows, today, isPaid(r)) { if (!onOpenRow(r)) open = r } }
         }
         if (sorted.size > 4) Text(if (all) stringResource(R.string.show_less) else stringResource(R.string.show_n_more_sum, sorted.size - 4, privateMoney(sorted.drop(4).filter { !isPaid(it) }.sumOf { shownAmount(it, rows) })),
-            color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(zRound(14.dp)).background(ZColor.Tile).clickable { all = !all }.padding(11.dp))
         if (all && older.isNotEmpty()) Text(stringResource(R.string.earlier_months) + " · " + older.size + if (showOlder) " ⌃" else " ⌄",
             color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -566,26 +566,26 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
     val c = if (paid) ZColor.Income else typeColor(t)
     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { onClick() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(r.dueDate.substring(8).trimStart('0'), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 19.sp)
+            Text(r.dueDate.substring(8).trimStart('0'), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
             MutedText(Dates.monthLong(r.dueDate.take(7)).take(3), 11)
         }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.size(16.dp).clip(CircleShape).background(if (paid) c else ZColor.Card).border(3.dp, c, CircleShape))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(dueName(r), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(dueName(r), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             MutedText(typeWord(t) + (last4(r.account).takeIf { it.isNotEmpty() }?.let { " · ··$it" } ?: ""), 12, oneLine = true)
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             val a = shownAmount(r, rows)
-            if (a > 0) Text(privateMoney(a), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            if (a > 0) Text(privateMoney(a), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            else Text(stringResource(R.string.confirm_word), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
             if (paid) Text(stringResource(R.string.paid_2), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 3.dp).clip(zRound(10.dp)).background(ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 3.dp))
             else Text(when { days < 0 -> stringResource(R.string.overdue_word); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
-                color = when { days < 0 -> ZColor.Warn; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                color = when { days < 0 -> ZColor.Ink; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

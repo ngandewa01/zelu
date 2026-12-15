@@ -91,10 +91,10 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
     val underWord = stringResource(R.string.chart_under_pace)
     val overWord = stringResource(R.string.chart_over_pace)
     val small = TextStyle(color = muted, fontSize = 10.sp)
-    val bold = TextStyle(color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    val bold = TextStyle(color = ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
     // On the gradient card (budgetLine set) the day numbers and the budget word are full-strength, larger and bold.
-    val tickStyle = if (budgetLine != null) TextStyle(color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold) else small
-    val tagStyle = if (budgetLine != null) TextStyle(color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold) else small
+    val tickStyle = if (budgetLine != null) TextStyle(color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) else small
+    val tagStyle = if (budgetLine != null) TextStyle(color = ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold) else small
     val still = noMotion()
 
     // Drawing in: from nothing to the whole line each time the month changes.
@@ -233,7 +233,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
                 drawCircle(dot.copy(alpha = p), 3.5.dp.toPx(), Offset(x(days), y(shownExpected)), style = Stroke(2.dp.toPx()))
                 val ye = y(shownExpected)
                 // Beside its dot on the right (the budget label is on the left), kept inside the chart.
-                val fl = measurer.measure("≈ " + money(shownExpected), TextStyle(color = dot.copy(alpha = p), fontSize = 10.sp, fontWeight = FontWeight.Bold), softWrap = false)
+                val fl = measurer.measure("≈ " + money(shownExpected), TextStyle(color = dot.copy(alpha = p), fontSize = 10.sp, fontWeight = FontWeight.SemiBold), softWrap = false)
                 val fw = fl.size.width.toFloat(); val fh = fl.size.height.toFloat()
                 val fo = placeLabel(fw, fh, listOf(
                     Offset(x(days) + 8.dp.toPx(), ye - fh / 2),

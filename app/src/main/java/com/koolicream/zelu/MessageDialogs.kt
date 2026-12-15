@@ -66,7 +66,7 @@ internal fun SendersDialog(s: AppState) {
     with(s) {
         if (sendersOpen) Dialog(onDismissRequest = { sendersOpen = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
-                Text(stringResource(R.string.unrecognised_senders), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.unrecognised_senders), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.senders_that_look_like_payments), 12)
                 Spacer(Modifier.height(10.dp))
@@ -77,14 +77,14 @@ internal fun SendersDialog(s: AppState) {
                         sl.isEmpty() -> MutedText(stringResource(R.string.none_every_payment_sender_is), 13)
                         else -> sl.forEach { u ->
                             Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(zRound(12.dp)).background(ZColor.Paper).padding(12.dp)) {
-                                Text(u.address, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text(u.address, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 MutedText(plural(u.count, "message", "messages") + " that look like payments", 11)
                                 Spacer(Modifier.height(4.dp))
                                 u.samples.forEach { s2 -> Text(s2, color = ZColor.InkSoft, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis); Spacer(Modifier.height(3.dp)) }
                                 Spacer(Modifier.height(4.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                     listOf("bank" to "Bank", "wallet" to "Wallet", "other" to "Other").forEach { (ty, lab) ->
-                                        Text(lab, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
+                                        Text(lab, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable {
                                             scope.launch {
                                                 withContext(Dispatchers.IO) { Storage.trustSender(context, u.address, ty) }
                                                 senderList = senderList?.filter { it.address != u.address }
@@ -125,7 +125,7 @@ internal fun ReadAgainDialog(s: AppState) {
     with(s) {
         if (fullConfirm) Dialog(onDismissRequest = { fullConfirm = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
-                Text(stringResource(R.string.read_everything_again), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.read_everything_again), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 MutedText(stringResource(R.string.reads_every_message_again_your), 13)
                 Spacer(Modifier.height(14.dp))
@@ -145,7 +145,7 @@ internal fun DataCheckDialog(s: AppState) {
     with(s) {
         if (checkOpen) Dialog(onDismissRequest = { checkOpen = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
-                Text(stringResource(R.string.data_check), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.data_check), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.parser_version_transactions_stored, Storage.PARSER_VERSION, rows.size), 12)
                 Spacer(Modifier.height(10.dp))
@@ -171,7 +171,7 @@ internal fun DataCheckDialog(s: AppState) {
                             c.gaps.forEach { (a, n) ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(a, color = ZColor.Ink, fontSize = 14.sp)
-                                    Text(if (n == 1) "1 gap" else "$n gaps", color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (n == 1) "1 gap" else "$n gaps", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -197,7 +197,7 @@ internal fun MissedDialog(s: AppState) {
         if (unreadOpen) Dialog(onDismissRequest = { unreadOpen = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                 .heightIn(max = 620.dp)) {
-                Text(stringResource(R.string.missed_messages), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.missed_messages), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.money_messages_zelu_couldn_t), 12)
                 Spacer(Modifier.height(10.dp))
@@ -214,7 +214,7 @@ internal fun MissedDialog(s: AppState) {
                                 Text(m.body, color = ZColor.Ink, fontSize = 12.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    Text(stringResource(R.string.add_as_payment), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    Text(stringResource(R.string.add_as_payment), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.clickable { addFor = m })
                                     Text(stringResource(R.string.not_a_payment), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.clickable {
@@ -259,7 +259,7 @@ internal fun AddPaymentDialog(s: AppState) {
             Dialog(onDismissRequest = { addFor = null }) {
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                     .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.add_as_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.add_as_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(sms.body.take(160) + if (sms.body.length > 160) "…" else "", 11)
                     Spacer(Modifier.height(10.dp))
@@ -292,7 +292,7 @@ internal fun AddPaymentDialog(s: AppState) {
                     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).checkRow(learnIt) { learnIt = !learnIt }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(22.dp).clip(zRound(6.dp)).background(if (learnIt) ZColor.Accent else ZColor.Paper)
                             .border(1.dp, if (learnIt) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                            if (learnIt) Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                            if (learnIt) Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -441,7 +441,7 @@ internal fun AddTransactionDialog(s: AppState) {
         if (pickAccount) Dialog(onDismissRequest = { pickAccount = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 16.dp)
                 .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.select_source_account), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.select_source_account), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                 accountNames.forEach { a ->
                     AccountRow(a, cash, Modifier.fillMaxWidth().clickable { account = a; pickAccount = false }.testTag("account-" + a).padding(horizontal = 20.dp, vertical = 10.dp))
@@ -452,7 +452,7 @@ internal fun AddTransactionDialog(s: AppState) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
                 .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.add_a_payment), color = ZColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.add_a_payment), color = ZColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.reset), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(12.dp)).clickable {
                             amtText = ""; payee = ""; note = ""; category = null; day = Dates.today(); account = cash
@@ -471,7 +471,7 @@ internal fun AddTransactionDialog(s: AppState) {
                 val big = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(value = amtText, onValueChange = { v -> amtText = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
                     textStyle = big, shape = zRound(14.dp),
-                    leadingIcon = { Text("₹", color = ZColor.Muted, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+                    leadingIcon = { Text("₹", color = ZColor.Muted, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) },
                     trailingIcon = if (amtText.isNotEmpty()) ({ ClearDot { amtText = "" } }) else null,
                     placeholder = { Text("0", style = big) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().testTag("add-amount"))
@@ -576,7 +576,7 @@ internal fun AddTransactionDialog(s: AppState) {
                                     .border(1.dp, ZColor.Accent.copy(alpha = 0.35f), zRound(14.dp)).padding(horizontal = 10.dp).testTag("payer-card"),
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(28.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
-                                        Text(initialsOf(friend), color = ZColor.AccentInk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(initialsOf(friend), color = ZColor.AccentInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                     Spacer(Modifier.width(8.dp))
                                     Text(displayName(friend.trim()), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
@@ -689,12 +689,12 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
         } else AcctLogo(account)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            if (account == cash) Text(cash, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (account == cash) Text(cash, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             else {
                 val p = account.trim().split(" ")
                 val number = p.last().takeIf { p.size > 1 && it.any { c -> c.isDigit() } }
                 val bank = if (number != null) p.dropLast(1).joinToString(" ") else account
-                Text(bank, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(bank, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 if (number != null) MutedText(number, 13)
             }
         }
@@ -711,9 +711,9 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
         if (cat != null) CatDot(cat, 24.dp)
         else Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Text(plus ?: "+", color = ZColor.Muted, fontSize = 18.sp) }
         Spacer(Modifier.width(12.dp))
-        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (selected) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold)
+        if (selected) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -741,7 +741,7 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
 @Composable private fun WaysChip(label: String, on: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(width = 34.dp, height = 30.dp).clip(zRound(9.dp)).background(if (on) ZColor.Accent else androidx.compose.ui.graphics.Color.Transparent)
         .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(9.dp)).clickable { onClick() }.testTag("ways-$label"), contentAlignment = Alignment.Center) {
-        Text(label, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

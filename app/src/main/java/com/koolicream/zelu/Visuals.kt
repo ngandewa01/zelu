@@ -47,21 +47,17 @@ object ZTheme {
 class PalSet(
     val paper: Long, val card: Long, val ink: Long, val muted: Long, val line: Long,
     val accent: Long, val accentInk: Long, val income: Long, val warn: Long,
-    val hero: Hero? = null,
 )
-
-// The big "Safe to spend" block of a bolder theme: a two-colour gradient with its own text colour.
-class Hero(val from: Long, val to: Long, val ink: Long)
 
 // [style] is the theme's whole look, not just its colours: "classic" keeps Zelu's usual fonts and shapes; "passbook"
 // uses a printed-ledger look (IBM Plex type with typewriter numbers, square corners, ruled lines, no gradients).
 class Pal(val name: String, val light: PalSet, val dark: PalSet, val style: String = "classic")
 
 val PALETTES: List<Pal> = listOf(
-    // The bolder themes: a two-colour gradient on the Safe-to-spend block, one strong accent, tinted page and cards.
+    // The bolder themes: one strong accent, tinted page and cards. No gradients.
     Pal("Aurora",
-        PalSet(0xFFF4F2FF, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0C875E, 0xFFD9344F, Hero(0xFF5B3DF5, 0xFF1CC8EE, 0xFFFFFFFF)),
-        PalSet(0xFF15152B, 0xFF1F1E3B, 0xFFE6E4F5, 0xFFA19DCB, 0xFF302E55, 0xFFA89DF0, 0xFF15152B, 0xFF5FC99C, 0xFFE8868F, Hero(0xFF6A58D6, 0xFF3AA7C0, 0xFFFFFFFF))),
+        PalSet(0xFFF4F2FF, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0C875E, 0xFFD9344F),
+        PalSet(0xFF15152B, 0xFF1F1E3B, 0xFFE6E4F5, 0xFFA19DCB, 0xFF302E55, 0xFFA89DF0, 0xFF15152B, 0xFF5FC99C, 0xFFE8868F)),
     // Graphite: neutral near-black (or white) with no tint, white/black main buttons, orange only for overdue. Colours only.
     Pal("Graphite",
         PalSet(0xFFFAFAFA, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF6E6E6E, 0xFFE5E5E5, 0xFF1A1A1A, 0xFFFFFFFF, 0xFF17804F, 0xFFC4501E),
@@ -73,7 +69,7 @@ val PALETTES: List<Pal> = listOf(
         style = "passbook"),
     // Soft: neumorphic. Cards are the page colour, raised by a light and a dark shadow instead of a fill.
     Pal("Soft",
-        PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3E6AE1, 0xFFFFFFFF, 0xFF197A50, 0xFFC2453A),
+        PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3962D0, 0xFFFFFFFF, 0xFF19784F, 0xFFB74137),
         PalSet(0xFF22262D, 0xFF22262D, 0xFFE4E7EC, 0xFF9AA1AD, 0xFF2E333B, 0xFF7C9BE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
         style = "soft"),
     // Glass: spatial. Frosted see-through cards over a soft two-colour glow on the page.
@@ -84,12 +80,12 @@ val PALETTES: List<Pal> = listOf(
     // Ocean Breeze: navy, sky blue and aqua on a pale blue page, with a puffy 3D finish (lit from the top, soft shade below).
     // Apple: iPhone system colours. Grey page, white grouped cards, iOS blue, hairline dividers, no shadows, tight bold titles.
     Pal("Apple",
-        PalSet(0xFFF2F2F7, 0xFFFFFFFF, 0xFF1D1D1F, 0xFF636366, 0xFFE5E5EA, 0xFF007AFF, 0xFFFFFFFF, 0xFF248A3D, 0xFFB25E00),
-        PalSet(0xFF121214, 0xFF1C1C1E, 0xFFE5E5EA, 0xFF98989F, 0xFF2C2C2E, 0xFF409CFF, 0xFFFFFFFF, 0xFF5CC97A, 0xFFF5A04A),
+        PalSet(0xFFF2F2F7, 0xFFFFFFFF, 0xFF1D1D1F, 0xFF636366, 0xFFE5E5EA, 0xFF006BE0, 0xFFFFFFFF, 0xFF23883C, 0xFFB25E00),
+        PalSet(0xFF121214, 0xFF1C1C1E, 0xFFE5E5EA, 0xFF98989F, 0xFF2C2C2E, 0xFF409CFF, 0xFF000000, 0xFF5CC97A, 0xFFF5A04A),
         style = "apple"),
     Pal("Ocean Breeze",
-        PalSet(0xFFE8F6FF, 0xFFFFFFFF, 0xFF0E2440, 0xFF4F6378, 0xFFCFE6F5, 0xFF0B3D91, 0xFFFFFFFF, 0xFF17806F, 0xFFC0392B, Hero(0xFF0B3D91, 0xFF3BA7F2, 0xFFFFFFFF)),
-        PalSet(0xFF111820, 0xFF1A232E, 0xFFE3ECF4, 0xFF98A8B8, 0xFF2A3644, 0xFF6FB4EC, 0xFF111820, 0xFF7FD9C9, 0xFFE58B81, Hero(0xFF2E5A9E, 0xFF3C8CC4, 0xFFFFFFFF)),
+        PalSet(0xFFE8F6FF, 0xFFFFFFFF, 0xFF0E2440, 0xFF4F6378, 0xFFCFE6F5, 0xFF0B3D91, 0xFFFFFFFF, 0xFF17806F, 0xFFC0392B),
+        PalSet(0xFF111820, 0xFF1A232E, 0xFFE3ECF4, 0xFF98A8B8, 0xFF2A3644, 0xFF6FB4EC, 0xFF111820, 0xFF7FD9C9, 0xFFE58B81),
         style = "puffy"),
 )
 
@@ -103,11 +99,11 @@ object ZStyle {
     private val plexSans by lazy { androidx.compose.ui.text.font.FontFamily(
         androidx.compose.ui.text.font.Font(R.font.ibmplexsans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
         androidx.compose.ui.text.font.Font(R.font.ibmplexsans_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
-        androidx.compose.ui.text.font.Font(R.font.ibmplexsans_bold, androidx.compose.ui.text.font.FontWeight.Bold)) }
+        androidx.compose.ui.text.font.Font(R.font.ibmplexsans_bold, androidx.compose.ui.text.font.FontWeight.SemiBold)) }
     private val plexMono by lazy { androidx.compose.ui.text.font.FontFamily(
         androidx.compose.ui.text.font.Font(R.font.ibmplexmono_regular, androidx.compose.ui.text.font.FontWeight.Normal),
         androidx.compose.ui.text.font.Font(R.font.ibmplexmono_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
-        androidx.compose.ui.text.font.Font(R.font.ibmplexmono_bold, androidx.compose.ui.text.font.FontWeight.Bold)) }
+        androidx.compose.ui.text.font.Font(R.font.ibmplexmono_bold, androidx.compose.ui.text.font.FontWeight.SemiBold)) }
     /** Body text family, or null for the system font. */
     val text: androidx.compose.ui.text.font.FontFamily? get() = if (passbook) plexSans else null
     /** Family for money amounts: typewriter figures in Passbook. */
@@ -143,14 +139,8 @@ fun Modifier.zFill(shape: androidx.compose.ui.graphics.Shape, color: Color): Mod
     if (!ZStyle.puffy) this.zPress().clip(shape).background(color)
     else this.zPress().lift(shape, 2).clip(shape).background(color).puffShine(shape, if (ZTheme.dark) 0.18f else 0.30f)
 
-/** Puffy 3D finish: a shine on the top half, a bright top edge and a soft shade along the bottom. No-op outside Ocean Breeze. */
+/** Ocean Breeze's puffy edge: a flat bright hairline along the top. No gradients. No-op outside Ocean Breeze. */
 fun Modifier.puffShine(shape: androidx.compose.ui.graphics.Shape, shine: Float): Modifier = if (!ZStyle.puffy) this else this.drawWithContent {
-    // Fixed-height bands, so a tall list gets the same thin shine and shade as a small card (not a grey patch).
-    val top = minOf(size.height * 0.5f, 28.dp.toPx()); val bottom = minOf(size.height * 0.2f, 6.dp.toPx())
-    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = shine), 1f to Color.Transparent, startY = 0f, endY = top),
-        size = androidx.compose.ui.geometry.Size(size.width, top))
-    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = if (ZTheme.dark) 0.22f else 0.07f), startY = size.height - bottom, endY = size.height),
-        topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - bottom), size = androidx.compose.ui.geometry.Size(size.width, bottom))
     drawRect(Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.9f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
     drawContent()
 }
@@ -192,14 +182,8 @@ private fun Modifier.softRaise(shape: androidx.compose.ui.graphics.Shape): Modif
 }
 private val Card0 get() = ZColor.Card
 
-/** The page background: flat paper, or Glass's soft two-colour glow. */
-fun Modifier.zPage(): Modifier = if (!ZStyle.glass) this.background(ZColor.Paper) else this.drawBehind {
-    drawRect(ZColor.Paper)
-    val a = if (ZTheme.dark) Color(0xFF2B3A5C) else Color(0xFFC9D6F2)
-    val b = if (ZTheme.dark) Color(0xFF3A2E4E) else Color(0xFFE7D6EE)
-    drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(a, Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * .2f, size.height * .08f), radius = size.width * 1.1f))
-    drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(b, Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * .9f, size.height * .85f), radius = size.width))
-}
+/** The page background: flat paper in every theme. */
+fun Modifier.zPage(): Modifier = this.background(ZColor.Paper)
 
 /** Icon tile shape: round, or an iOS-style rounded square in the Apple theme. */
 fun zIconShape(): androidx.compose.ui.graphics.Shape = if (ZStyle.apple) androidx.compose.foundation.shape.RoundedCornerShape(9.dp) else CircleShape
@@ -240,8 +224,6 @@ object ZColor {
     val AccentInk get() = Color(s.accentInk)
     val Income get() = Color(s.income)
     val Warn get() = Color(s.warn)
-    /** The bolder themes' gradient block, or null for the plain themes. */
-    val Hero: Hero? get() = s.hero
     // Soft tints for pills and highlight tiles, blended from the card colour.
     val WarnSoft get() = mix(Color(s.card), Color(s.warn), 0.14f)
     val IncomeSoft get() = mix(Color(s.card), Color(s.income), 0.14f)
@@ -518,10 +500,10 @@ fun bankColor(account: String): Color = bankEntry(account)?.let { Color(it.third
 fun BankMark(account: String, fallback: Color = ZColor.Accent, size: androidx.compose.ui.unit.TextUnit = 14.sp) {
     val bk = IndianBanks.forAccount(account)
     if (bk == null) {
-        Text(account.take(1).uppercase(), color = fallback, fontWeight = FontWeight.Bold, fontSize = size)
+        Text(account.take(1).uppercase(), color = fallback, fontWeight = FontWeight.SemiBold, fontSize = size)
     } else {
         val s = when { bk.mark.length <= 2 -> size.value; bk.mark.length == 3 -> size.value * 0.8f; else -> size.value * 0.62f }
-        Text(bk.mark, color = Color(bk.color), fontWeight = FontWeight.Bold, fontSize = s.sp, maxLines = 1, softWrap = false)
+        Text(bk.mark, color = Color(bk.color), fontWeight = FontWeight.SemiBold, fontSize = s.sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -587,11 +569,11 @@ fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? =
         contentAlignment = Alignment.Center,
     ) {
         when {
-            b != null -> Text(b.mark, color = b.fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.38f).sp)
+            b != null -> Text(b.mark, color = b.fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.38f).sp)
             icon != null -> Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.6f))
             emoji != null -> Text(emoji, fontSize = (size.value * 0.44f).sp)
             else -> Text((name.ifBlank { category }).trim().take(1).uppercase(),
-                color = fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
+                color = fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.4f).sp)
         }
     }
 }
@@ -628,9 +610,9 @@ fun zTypography(): androidx.compose.material3.Typography {
         // Apple type: big text tighter, body text at normal spacing.
         val tight = (-0.02f).em
         return androidx.compose.material3.Typography(
-            displayLarge = t.displayLarge.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), displayMedium = t.displayMedium.copy(letterSpacing = tight, fontWeight = FontWeight.Bold),
-            displaySmall = t.displaySmall.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), headlineLarge = t.headlineLarge.copy(letterSpacing = tight, fontWeight = FontWeight.Bold),
-            headlineMedium = t.headlineMedium.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), headlineSmall = t.headlineSmall.copy(letterSpacing = tight),
+            displayLarge = t.displayLarge.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold), displayMedium = t.displayMedium.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold),
+            displaySmall = t.displaySmall.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold), headlineLarge = t.headlineLarge.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold),
+            headlineMedium = t.headlineMedium.copy(letterSpacing = tight, fontWeight = FontWeight.SemiBold), headlineSmall = t.headlineSmall.copy(letterSpacing = tight),
             bodyLarge = t.bodyLarge.copy(letterSpacing = 0.sp), bodyMedium = t.bodyMedium.copy(letterSpacing = 0.sp), bodySmall = t.bodySmall.copy(letterSpacing = 0.sp))
     }
     val f = ZStyle.text ?: return t

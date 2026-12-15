@@ -59,11 +59,11 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
         if (items.isEmpty()) {
             Text(stringResource(R.string.fixed_plan_empty), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.fixed_plan_set_up) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.fixed_plan_set_up) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             return@Column
         }
         val (due, paid) = remember(items, rows, month, marked) { monthProgress(items, rows, month, marked) }
-        Text(money(FixedPlan.setAside(items)), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(money(FixedPlan.setAside(items)), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
         MutedText(stringResource(R.string.fixed_set_aside_sub), 12)
         if (due > 0) {
             Spacer(Modifier.height(10.dp))
@@ -72,7 +72,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
             MutedText(stringResource(R.string.fixed_paid_of, money(paid), money(due)), 12)
         }
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.fixed_see_plan) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.fixed_see_plan) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -90,7 +90,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(18.dp))
         .border(1.5.dp, ZColor.Accent, zRound(18.dp)).padding(14.dp)) {
-        Text(stringResource(R.string.fixed_add_q, i.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.fixed_add_q, i.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         MutedText(how, 12)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -131,7 +131,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                     TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.fixed_plan), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(stringResource(R.string.fixed_plan), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         MutedText(Dates.monthLong(month), 12)
                     }
                     TopIcon(stringResource(R.string.fixed_add), onClick = { adding = true }) { Text("＋", color = ZColor.Ink, fontSize = 18.sp, modifier = Unspoken) }
@@ -140,7 +140,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                 val (due, paid) = monthProgress(items, rows, month, marked)
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(16.dp)) {
                     Eyebrow(stringResource(R.string.fixed_set_aside))
-                    Text(money(FixedPlan.setAside(items)), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(money(FixedPlan.setAside(items)), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.fixed_set_aside_sub), 12)
                     if (due > 0) {
                         Spacer(Modifier.height(10.dp)); Bar((paid / due).toFloat()); Spacer(Modifier.height(6.dp))
@@ -202,9 +202,9 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
             .spoken(stringResource(if (done) R.string.fixed_marked_paid else R.string.fixed_mark_paid)),
             contentAlignment = Alignment.Center) {
             // An empty ring with a faint tick reads as "tap to mark paid"; a month it isn't due shows the item's letter.
-            if (done) Text("✓", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            else if (dueNow) Text("✓", color = ZColor.Line, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            else Text(i.name.take(1).uppercase(), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (done) Text("✓", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            else if (dueNow) Text("✓", color = ZColor.Line, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            else Text(i.name.take(1).uppercase(), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -212,7 +212,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
             MutedText(sub + (if (i.payee.isNotBlank()) " · " + niceName(i.payee) else ""), 11)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(money(i.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(money(i.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             if (i.every > 1) MutedText(stringResource(R.string.fixed_per_month, money(FixedPlan.share(i))), 11)
             Text(state, color = color, fontSize = 11.sp)
         }
@@ -261,7 +261,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).zCard(zRound(20.dp))
             .verticalScroll(rememberScrollState()).padding(18.dp)) {
-            Text(stringResource(if (initial == null || initial.id.isBlank()) R.string.fixed_add else R.string.fixed_edit), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(if (initial == null || initial.id.isBlank()) R.string.fixed_add else R.string.fixed_edit), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             Field(stringResource(R.string.fixed_name), name) { name = it.take(40) }
             Field(stringResource(R.string.fixed_amount), amount, KeyboardType.Number) { v -> amount = v.filter { it.isDigit() || it == '.' }.take(10) }

@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.sp
                 if (d != 0) Box(Modifier.clip(zRound(10.dp)).background(if (d > 0) ZColor.WarnSoft else ZColor.IncomeSoft)
                     .padding(horizontal = 9.dp, vertical = 4.dp)) {
                     Text((if (d > 0) "▲ " else "▼ ") + kotlin.math.abs(d) + "% " + (if (live) "vs " + sameDaysLabel(month) else stringResource(R.string.vs_usual)),
-                        color = if (d > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        color = if (d > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
@@ -174,7 +174,7 @@ import androidx.compose.ui.unit.sp
     Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Eyebrow(stringResource(R.string.spent_range, head))
-        Text(money(total), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        Text(money(total), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
         if (avg > 0) MutedText(stringResource(if (byYear) R.string.about_a_year else R.string.about_a_month, money(avg)), 13)
         Spacer(Modifier.height(10.dp))
         val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
@@ -234,7 +234,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
         if (last4 != null) Row(Modifier.clip(zRound(12.dp)).background(ZColor.Tile).padding(2.dp)) {
             listOf(true to R.string.patterns_last4, false to R.string.patterns_this_month).forEach { (v, label) ->
                 val on = last4 == v
-                Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(10.dp)).background(if (on) ZColor.Card else ZColor.Tile)
                         .clickable { if (!on) { onLast4(v); onOpen(null); onPick(null) } }.padding(horizontal = 9.dp, vertical = 5.dp))
             }
@@ -250,7 +250,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
                 Text(p.short, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
-                Text(p.head, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(p.head, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(p.sub, color = ZColor.Muted, fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
                 Spacer(Modifier.height(6.dp))
                 MiniBars(p.values, p.top, 26)
@@ -280,7 +280,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
                     }
                     Spacer(Modifier.height(5.dp))
                     Text(p.labels[i], color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
-                        fontWeight = if (i == chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        fontWeight = if (i == chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

@@ -278,7 +278,7 @@ private fun showNum(v: Double): String = when {
                                 Box(Modifier.size(width = 44.dp, height = 5.dp).clip(zRound(3.dp)).background(ZColor.Muted.copy(alpha = 0.5f)))
                             }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.weight(1f))
                                 Text(stringResource(R.string.close), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
@@ -292,7 +292,7 @@ private fun showNum(v: Double): String = when {
                             Spacer(Modifier.height(4.dp))
                     Spacer(Modifier.height(8.dp))
                     if (history.isNotEmpty()) {
-                        Text(stringResource(R.string.history), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.history), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
                         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 120.dp)) {
                             items(history.size) { i ->
@@ -302,7 +302,7 @@ private fun showNum(v: Double): String = when {
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Text(sum, color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                                    Text("= $result", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                    Text("= $result", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -312,12 +312,12 @@ private fun showNum(v: Double): String = when {
                         contentAlignment = Alignment.CenterEnd) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(line.ifEmpty { " " }, color = ZColor.Muted, fontSize = 15.sp, maxLines = 1)
-                            Text(shown.ifEmpty { "0" }, color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(shown.ifEmpty { "0" }, color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(if (sci) stringResource(R.string.basic_keys) else stringResource(R.string.scientific_keys), color = ZColor.Accent,
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally)
+                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally)
                             .clip(zRound(10.dp)).clickable { sci = !sci }.padding(horizontal = 12.dp, vertical = 6.dp))
                     if (sci) {
                         Spacer(Modifier.height(6.dp))
@@ -381,7 +381,7 @@ private fun showNum(v: Double): String = when {
                         .background(if (isOp) ZColor.Accent else if (sci) ZColor.Paper else ZColor.Tile).clickable { onKey(k) },
                         contentAlignment = Alignment.Center) {
                         Text(if (k == "^") "xʸ" else k, color = if (isOp) ZColor.AccentInk else if (sci) ZColor.Muted else ZColor.Ink,
-                            fontSize = if (sci) 14.sp else 20.sp, fontWeight = FontWeight.Bold)
+                            fontSize = if (sci) 14.sp else 20.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

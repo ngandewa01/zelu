@@ -87,7 +87,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
                 val on = i == centred
                 Box(Modifier.width(itemWidth).height(56.dp).clip(zRound(16.dp))
                     .clickable { if (i != selected) onSelect(i) }, contentAlignment = Alignment.Center) {
-                    Text(labels[i], color = if (on) ZColor.Paper else ZColor.Muted, fontWeight = FontWeight.Bold,
+                    Text(labels[i], color = if (on) ZColor.Paper else ZColor.Muted, fontWeight = FontWeight.SemiBold,
                         fontSize = if (labels[i].length > 3) 16.sp else 22.sp, maxLines = 1)
                 }
             }
@@ -122,7 +122,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
                     color = ZColor.Ink, fontSize = 13.sp)
                 if (suggestion != null) {
                     MutedText("That fits: " + MonthCycle.describe(suggestion).removePrefix("Payday, ") + ".", 13)
-                    if (suggestion != draft) Text("Use this", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    if (suggestion != draft) Text("Use this", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 4.dp).clip(zRound(8.dp)).clickable { onChange(suggestion) }
                             .padding(vertical = 4.dp))
                 } else MutedText("These dates don't follow one rule. Pick the closest below.", 13)
@@ -195,7 +195,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 24.dp).clip(zRound(22.dp))
             .background(ZColor.Paper).verticalScroll(rememberScrollState()).padding(18.dp)) {
-            Text("When does your month begin?", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("When does your month begin?", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             MutedText("Pick the day you're paid. Every total runs from it. No fixed salary day? The 1st works.", 15)
             Spacer(Modifier.height(16.dp))
@@ -217,7 +217,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
 @Composable internal fun MonthAsk(onNext: () -> Unit) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf(MonthCycle.rule) }
-    Text("When does your month begin?", color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text("When does your month begin?", color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Text("Pick the day you're paid. Every total runs from it. No fixed salary day? The 1st works.",
         color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
     MonthCycleChooser(draft, emptyList()) { draft = it }

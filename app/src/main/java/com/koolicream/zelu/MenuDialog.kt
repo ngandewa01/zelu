@@ -371,7 +371,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     }
                 } else Spacer(Modifier.width(12.dp))
                 Text(if (page != null && tokens.isEmpty()) page else "Menu", color = ZColor.Ink, fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { shut() }.buttonLabel("Close menu"), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Close, null, tint = ZColor.Ink)
                 }
@@ -411,7 +411,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     if (fixes.isNotEmpty()) {
                         Column(Modifier.fillMaxWidth().zCard(zRound(18.dp))
                             .border(1.dp, ZColor.Warn.copy(alpha = 0.45f), zRound(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Text(stringResource(R.string.fix_in_one_tap, fixes.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.fix_in_one_tap, fixes.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             fixes.forEach { e ->
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(e.title, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -431,7 +431,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             Icon(Icons.Rounded.CheckCircle, null, tint = ZColor.Income, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.all_good), color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.all_good), color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 Text(facts.joinToString(" · "), color = ZColor.InkSoft, fontSize = 12.sp)
                             }
                             Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = ZColor.Income, modifier = Modifier.size(20.dp)
@@ -488,7 +488,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     suggestions.firstOrNull { !MenuUse.dismissed(context, it.id) }?.let { sg ->
                         Spacer(Modifier.height(10.dp))
                         Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.OrangeSoft).padding(14.dp)) {
-                            Text(stringResource(R.string.suggested_for_you), color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.suggested_for_you), color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
                             Text(sg.title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(10.dp))
@@ -560,7 +560,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                                 }
                                 Spacer(Modifier.width(14.dp))
                                 Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                if (status.first.isNotEmpty()) Text(status.first, color = if (status.second) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
+                                if (status.first.isNotEmpty()) Text(status.first, color = if (status.second) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
                                     fontWeight = if (status.second) FontWeight.SemiBold else FontWeight.Normal)
                                 Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
                             }
@@ -579,7 +579,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 Row(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().clip(zRound(14.dp))
                     .background(ZColor.Ink).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(title + if (nowOn) " turned on" else " turned off", color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.undo), color = ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    Text(stringResource(R.string.undo), color = ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(8.dp)).clickable {
                             all.firstOrNull { it.title == title && it.on != null }?.act()
                             undo = null
@@ -591,14 +591,14 @@ private fun MenuPage(s: AppState, v: Filtered) {
         if (leadPick) Dialog(onDismissRequest = { leadPick = false }) {
             val cur = NotifyPrefs.leadIndex(context)
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
-                Text(stringResource(R.string.remind_me), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.remind_me), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 NotifyPrefs.LEAD_PRESETS.forEachIndexed { i, (label, _) ->
                     Row(Modifier.fillMaxWidth().choice(i == cur) { NotifyPrefs.setLeadIndex(context, i); leadPick = false; tick++ }
                         .padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (i == cur) FontWeight.Bold else FontWeight.Normal,
+                        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (i == cur) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f))
-                        if (i == cur) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                        if (i == cur) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
                 }
             }
@@ -606,15 +606,15 @@ private fun MenuPage(s: AppState, v: Filtered) {
 
         if (startPick) Dialog(onDismissRequest = { startPick = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
-                Text(stringResource(R.string.open_zelu_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.open_zelu_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 START_PAGES.forEach { (key, label) ->
                     Row(Modifier.fillMaxWidth().choice(key == startNow) {
                         ui.edit().putString("start", key).apply(); startPick = false; tick++
                     }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (key == startNow) FontWeight.Bold else FontWeight.Normal,
+                        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (key == startNow) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f))
-                        if (key == startNow) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                        if (key == startNow) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
                 }
             }
@@ -626,7 +626,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
 @Composable
 private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean = false, moreOpen: Boolean? = null, onMore: () -> Unit = {},
                       onRun: (Entry) -> Unit) {
-    if (title != null) Text(title, color = if (title == ATTENTION) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
+    if (title != null) Text(title, color = if (title == ATTENTION) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
         items.forEachIndexed { i, e ->
@@ -668,7 +668,7 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         if (e.value != null) {
-            Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Muted, fontSize = 13.sp,
+            Text(e.value, color = if (e.warn) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
                 fontWeight = if (e.warn) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.width(6.dp))
         }
