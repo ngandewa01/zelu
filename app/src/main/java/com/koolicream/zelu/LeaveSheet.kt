@@ -39,6 +39,3 @@ import androidx.compose.ui.unit.sp
         }
     }
 }
-
-private fun stringResource0(s: String) = s
-private fun Modifier.clip(zRound(12.dp)) = this.then(androidx.compose.ui.draw.clip(zRound(12.dp)).let { Modifier.clip(zRound(12.dp)) })
