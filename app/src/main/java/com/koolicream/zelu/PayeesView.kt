@@ -95,8 +95,11 @@ import androidx.compose.ui.window.Dialog
     val periodTotal = remember(payees) { payees.sumOf { it.amount }.coerceAtLeast(1.0) }
 
     @Composable fun payeeRow(p: Analytics.Payee, tags: Boolean = true, share: Boolean = false) {
+        val c0 = p.cats.firstOrNull() ?: "Unknown"
         Row(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { onOpenPayee(p.name) }.padding(vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
+            MerchantTile(p.name, c0, 36.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 // The name has the whole line (two if needed); the tag sits on the small line under it.
                 Text(niceName(p.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
@@ -175,7 +178,11 @@ import androidx.compose.ui.window.Dialog
             val frac by androidx.compose.animation.core.animateFloatAsState(
                 if (grown || still) (p.amount / maxAmt).toFloat().coerceIn(0.02f, 1f) else 0f,
                 tween(if (still) 0 else 520, delayMillis = if (still) 0 else i * 60, easing = ZEaseOut), label = "topBar")
-            Column(Modifier.fillMaxWidth().clip(zRound(8.dp)).clickable { onOpenPayee(p.name) }.padding(vertical = 8.dp)) {
+            // The payee's logo beside its bar (the same one as in the list and on the payment page); the bar starts under the name.
+            Row(Modifier.fillMaxWidth().clip(zRound(8.dp)).clickable { onOpenPayee(p.name) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            MerchantTile(p.name, p.cats.firstOrNull() ?: "Unknown", 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(niceName(p.name), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
@@ -185,6 +192,7 @@ import androidx.compose.ui.window.Dialog
                 Box(Modifier.fillMaxWidth().height(8.dp).clip(zRound(4.dp)).background(ZColor.Tile)) {
                     Box(Modifier.fillMaxWidth(frac).fillMaxHeight().clip(zRound(4.dp)).background(if (i == 0) ZColor.Accent else ZColor.Accent.copy(alpha = 0.55f)))
                 }
+            }
             }
         }
         if (loanPayees.isNotEmpty()) {
