@@ -432,7 +432,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
     with(s) { with(v) {
         // Pickers open a window on the screen, so they take the screen's context, not the AppState's.
         val screen = androidx.compose.ui.platform.LocalContext.current
-        val pageScroll = rememberScrollState()
+        // Each tab keeps its own scroll place, also after Android closes Zelu in the background.
+        val tabScrolls = Tab.entries.associateWith { t -> androidx.compose.runtime.saveable.rememberSaveable(t.key, saver = androidx.compose.foundation.ScrollState.Saver) { androidx.compose.foundation.ScrollState(0) } }
+        val pageScroll = tabScrolls.getValue(view)
         val pageAlpha = remember { Animatable(1f) }
         val pageShift = remember { Animatable(0f) }
         var lastTab by remember { mutableStateOf(view) }
@@ -441,8 +443,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(500, easing = ZEaseOut)); homeIntro = false } }
         // The payments marked on Home's Recent strip: nothing sorted them, a refund may belong to a purchase, or a message came twice.
         val attention = remember(rows, refundSuggestions, dupOk) { Analytics.attention(rows, refundSuggestions, Analytics.possibleDuplicates(rows, dupOk)) }
-        LaunchedEffect(view) {                              // each tab opens at its top and fades in
-            pageScroll.scrollTo(0)
+        LaunchedEffect(view) {                              // each tab opens where you left it and fades in
             Stagger.mark()
             // From the side of the tab you tapped: right for one further along, left for one before.
             val dir = (Tab.values().indexOf(view) - Tab.values().indexOf(lastTab)).let { if (it > 0) 1f else if (it < 0) -1f else 0f }
@@ -866,6 +867,14 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             }
             // A page opened over Home; Back closes it.
             androidx.activity.compose.BackHandler(page != null) { back() }
+            // Back is one step: another tab goes back to the start tab first; on the start tab it asks before leaving.
+            val backCtx = LocalContext.current
+            val backView = androidx.compose.ui.platform.LocalView.current
+            val startTab = Tab.of(backCtx.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).getString("start", Tab.LEDGER.key))
+            var leaveAsk by remember { mutableStateOf(false) }
+            androidx.activity.compose.BackHandler(page == null && !Picking.active && view != startTab) { view = startTab; daySel = 0 }
+            androidx.activity.compose.BackHandler(page == null && !Picking.active && view == startTab && !leaveAsk) { leaveAsk = true }
+            if (leaveAsk) LeaveSheet(onStay = { leaveAsk = false }, onLeave = { leaveAsk = false; generateSequence(backView.context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()?.finish() })
             // Picking several payments: Back ends picking first; the bar moves them all to one category.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
             // Kept in Picking too, so a full-page list opened over this screen (its own window) shows the same bar.
