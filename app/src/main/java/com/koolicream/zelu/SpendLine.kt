@@ -84,6 +84,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
     tickLabel: (Int) -> String = { it.toString() },
     // The budget line's colour; null draws it in [muted] as before.
     budgetLine: Color? = null,
+    dot: Color = color,
 ) {
     val measurer = rememberTextMeasurer()
     val budgetWord = stringResource(R.string.chart_budget)
@@ -216,7 +217,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
         }
         // The steady pace from ₹0 on day 1 to the month-end estimate, drawn first so your real spending sits on top:
         // above the dots is ahead of pace, below is behind.
-        if (values.isNotEmpty() && shownExpected > 0 && today < days) drawLine(color.copy(alpha = 0.7f), Offset(x(1), y(0.0)), Offset(x(days), y(shownExpected)),
+        if (values.isNotEmpty() && shownExpected > 0 && today < days) drawLine(dot.copy(alpha = 0.7f), Offset(x(1), y(0.0)), Offset(x(days), y(shownExpected)),
             strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 12f)))
         if (values.isNotEmpty()) {
             val path = Path()
@@ -229,10 +230,10 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
                 drawPath(path, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             if (shownExpected > 0 && today < days) {
-                drawCircle(color.copy(alpha = p), 3.5.dp.toPx(), Offset(x(days), y(shownExpected)), style = Stroke(2.dp.toPx()))
+                drawCircle(dot.copy(alpha = p), 3.5.dp.toPx(), Offset(x(days), y(shownExpected)), style = Stroke(2.dp.toPx()))
                 val ye = y(shownExpected)
                 // Beside its dot on the right (the budget label is on the left), kept inside the chart.
-                val fl = measurer.measure("≈ " + money(shownExpected), TextStyle(color = color.copy(alpha = p), fontSize = 10.sp, fontWeight = FontWeight.Bold), softWrap = false)
+                val fl = measurer.measure("≈ " + money(shownExpected), TextStyle(color = dot.copy(alpha = p), fontSize = 10.sp, fontWeight = FontWeight.Bold), softWrap = false)
                 val fw = fl.size.width.toFloat(); val fh = fl.size.height.toFloat()
                 val fo = placeLabel(fw, fh, listOf(
                     Offset(x(days) + 8.dp.toPx(), ye - fh / 2),
@@ -246,12 +247,12 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
                 // Stand-out days: a small dot on the line, with a ring so it reads as tappable.
                 if (p >= 1f) peaks.forEach { pk ->
                     val c = Offset(x(pk.day), y(values.getOrElse(pk.day - 1) { 0.0 }))
-                    drawCircle(color.copy(alpha = 0.28f), 7.dp.toPx(), c)
-                    drawCircle(color, 3.dp.toPx(), c)
+                    drawCircle(dot.copy(alpha = 0.28f), 7.dp.toPx(), c)
+                    drawCircle(dot, 3.dp.toPx(), c)
                 }
                 val c = Offset(x(today), y(end))
-                if (live && pulse > 0f) drawCircle(color.copy(alpha = 0.45f * (1f - pulse)), 4.dp.toPx() * (1f + 1.8f * pulse), c)
-                drawCircle(color.copy(alpha = p), 4.dp.toPx(), c)
+                if (live && pulse > 0f) drawCircle(dot.copy(alpha = 0.45f * (1f - pulse)), 4.dp.toPx() * (1f + 1.8f * pulse), c)
+                drawCircle(dot.copy(alpha = p), 4.dp.toPx(), c)
                 peakOpen?.let { pk ->
                     val c2 = Offset(x(pk.day), y(values.getOrElse(pk.day - 1) { 0.0 }))
                     tip(measurer, dayLabel(pk.day) + " · +" + money(pk.amount) + if (pk.text.isNotBlank()) " · " + pk.text else "", c2.x, ink, size.width)
