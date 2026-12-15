@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.11 (internal) — 2026-12-15
+
+- Home: the total is followed by how far over or under budget you are in rupees; the % badge and the peak dots are gone.
+- Settings › Home chart: Pace line (default), Daily bars, Number first or Where it went.
+- Payees: logos beside each Top payees bar; the list keeps its icons.
+
 ## 1.5.10 (internal) — 2026-12-15
 
 - Spend: the top card is just the week bars (no total, comparison line or chart tabs).
