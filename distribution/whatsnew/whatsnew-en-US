@@ -1,3 +1,3 @@
-Tap a payment and it opens right in the list, with its logo, amount, category, visits, note, message, split and event. Back closes it. All details opens the full page.
+A cleaner Payment page: one logo, a larger amount, round buttons for Split, Event, Note and Message, and a Details list. Rename, report and delete are in the ⋮ menu.
 
-Dues: bills from your plan or loans now say where they came from, and their labels are no longer cut off.
+Tap a payment in any list and it opens right there. Back closes it.

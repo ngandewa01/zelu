@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.07 (internal) — 2026-12-15
+
+- Payment page revamp: one logo (no second icon on the category), larger amount with the date under it.
+- Split, Event, Note and Message are one row of equal round buttons; also on a payment opened in a list.
+- Paid from, Counted in totals and the bank message sit in one Details list.
+- Rename, report a wrong read and delete moved into the ⋮ menu; no red flag or pencil buttons.
+
 ## 1.5.06 (internal) — 2026-12-15
 
 - Opened payment shows its logo and name on top, like the approved mock; tap them to close.
