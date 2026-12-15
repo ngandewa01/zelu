@@ -950,7 +950,7 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
     val a = if (still) 1f else androidx.compose.animation.core.rememberInfiniteTransition(label = "checking").animateFloat(1f, 0.25f,
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse),
         label = "checking").value
-    Row(Modifier.zCard(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp))
+    Row(Modifier.zCard(zRound(12.dp), outline = true)
         .spoken(stringResource(R.string.checking_for_new_payments)).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Income))

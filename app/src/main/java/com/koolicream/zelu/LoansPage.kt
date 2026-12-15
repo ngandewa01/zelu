@@ -242,7 +242,7 @@ private fun loanName(n: String): String {
 }
 
 @Composable private fun CalcRow(icon: String, title: String, sub: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().zCard(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp))
+    Row(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)
         .clickable { onClick() }.testTag("calc-$icon").padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(zRound(12.dp)).background(ZColor.Tile), contentAlignment = Alignment.Center) {
             Text(icon, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)

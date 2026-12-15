@@ -440,7 +440,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         // Shown under the status while EMI is left out of spending.
                         if (s.excludeEmi) {
                             Spacer(Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth().zCard(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
+                            Row(Modifier.fillMaxWidth().zCard(zRound(14.dp), outline = true)
                                 .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Savings, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(10.dp))
@@ -515,9 +515,9 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             val lit = e.on == true
                             // Same size for every tile: a bright icon on a round tile, and a one-line name.
                             val tint = menuTint(e)
-                            Column(Modifier.weight(1f).height(88.dp).clip(zRound(16.dp))
-                                .background(if (lit) tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f) else ZColor.Card)
-                                .border(if (lit) 1.5.dp else 1.dp, if (lit) tint else ZColor.Line, zRound(16.dp))
+                            Column(Modifier.weight(1f).height(88.dp)
+                                .then(if (lit) Modifier.clip(zRound(16.dp)).background(tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f)).border(1.5.dp, tint, zRound(16.dp))
+                                      else Modifier.zCard(zRound(16.dp), outline = true))
                                 .clickable { runEntry(e) }.padding(vertical = 10.dp, horizontal = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Box(Modifier.size(38.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
@@ -550,7 +550,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         Triple(HELP, Icons.Rounded.SupportAgent, "" to false),
                     )
                     Spacer(Modifier.height(16.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).border(1.dp, ZColor.Line, zRound(18.dp))) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
                         topics.forEachIndexed { i, (name, icon, status) ->
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -628,7 +628,7 @@ private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean =
                       onRun: (Entry) -> Unit) {
     if (title != null) Text(title.uppercase(), color = if (title == ATTENTION) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
-    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).border(1.dp, ZColor.Line, zRound(18.dp))) {
+    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
         items.forEachIndexed { i, e ->
             if (i > 0) RowDivider()
             EntryRow(e, showSection, onRun)

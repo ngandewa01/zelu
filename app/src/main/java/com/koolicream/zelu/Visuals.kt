@@ -119,7 +119,10 @@ object ZStyle {
 }
 
 /** A card surface in the theme's style: a plain fill, raised soft shadows (Soft) or frosted glass (Glass). Replaces clip+background. */
-fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape): Modifier = when {
+fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape, outline: Boolean = false): Modifier =
+    zCardFill(shape).then(if (outline && !ZStyle.puffy && !ZStyle.soft) Modifier.border(1.dp, ZColor.Line, shape) else Modifier)
+
+private fun Modifier.zCardFill(shape: androidx.compose.ui.graphics.Shape): Modifier = when {
     ZStyle.soft -> this.softRaise(shape).clip(shape).background(ZColor.Card)
     ZStyle.puffy -> this.lift(shape, 3).clip(shape).background(ZColor.Card).puffShine(shape, if (ZTheme.dark) 0.06f else 0.55f)
     ZStyle.glass -> this.clip(shape).background(ZColor.Card.copy(alpha = if (ZTheme.dark) 0.55f else 0.62f))
@@ -134,10 +137,14 @@ fun Modifier.zFill(shape: androidx.compose.ui.graphics.Shape, color: Color): Mod
 
 /** Puffy 3D finish: a shine on the top half, a bright top edge and a soft shade along the bottom. No-op outside Ocean Breeze. */
 fun Modifier.puffShine(shape: androidx.compose.ui.graphics.Shape, shine: Float): Modifier = if (!ZStyle.puffy) this else this.drawWithContent {
-    drawContent()
-    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = shine), 0.5f to Color.Transparent))
-    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0.8f to Color.Transparent, 1f to Color.Black.copy(alpha = if (ZTheme.dark) 0.22f else 0.07f)))
+    // Fixed-height bands, so a tall list gets the same thin shine and shade as a small card (not a grey patch).
+    val top = minOf(size.height * 0.5f, 28.dp.toPx()); val bottom = minOf(size.height * 0.2f, 6.dp.toPx())
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.White.copy(alpha = shine), 1f to Color.Transparent, startY = 0f, endY = top),
+        size = androidx.compose.ui.geometry.Size(size.width, top))
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = if (ZTheme.dark) 0.22f else 0.07f), startY = size.height - bottom, endY = size.height),
+        topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - bottom), size = androidx.compose.ui.geometry.Size(size.width, bottom))
     drawRect(Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.9f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+    drawContent()
 }
 
 /** Elevation shadow, lit from above and tinted with the theme's ink instead of black. Level 1 = cards (one faint shadow),
@@ -232,6 +239,7 @@ object ZColor {
     val AmberInk get() = if (ZTheme.dark) Color(0xFFE3B35A) else Color(0xFFB7791F)
     // Neutral round tile behind category icons: white on tinted cards, a soft grey on white ones, lifted in dark mode.
     val Tile get() = when {
+        ZStyle.puffy -> mix(Color(s.card), Color(s.accent), if (ZTheme.dark) 0.16f else 0.09f)
         ZTheme.dark -> mix(Color(s.card), Color(s.ink), 0.09f)
         s.card == 0xFFFFFFFF -> mix(Color(s.card), Color(s.ink), 0.06f)
         else -> Color.White

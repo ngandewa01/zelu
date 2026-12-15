@@ -334,7 +334,7 @@ import java.util.Locale
         }
         if (due != null) {
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().zCard(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().zCard(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), outline = true)
                     .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -426,7 +426,7 @@ import java.util.Calendar
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" })
     Box(Modifier.fillMaxWidth()) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).zCard(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
+        Modifier.fillMaxWidth().padding(top = 8.dp).zCard(zRound(14.dp), outline = true)
             .clickable { onOpen() }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

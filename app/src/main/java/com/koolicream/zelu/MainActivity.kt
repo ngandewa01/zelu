@@ -713,7 +713,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 // The first read stopped before the oldest messages: say from when, and offer the rest.
                 if (pageView == Tab.LEDGER && olderSkippedFrom > 0L && !loading) Row(Modifier.fillMaxWidth().padding(top = 10.dp)
-                    .zCard(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp))
+                    .zCard(zRound(12.dp), outline = true)
                     .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.payments_from, prettyDate(Dates.fmtMs(olderSkippedFrom))), color = ZColor.InkSoft, fontSize = 13.sp,
                         modifier = Modifier.weight(1f))
