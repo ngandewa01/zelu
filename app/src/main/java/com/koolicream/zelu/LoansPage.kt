@@ -132,11 +132,11 @@ internal object LoanExtras {
                 Panel(soft = true) {
                     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable { onOpenRows(name, rs.sortedByDescending { it.date }) }, verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(44.dp).zFill(zRound(13.dp), ZColor.Accent), contentAlignment = Alignment.Center) {
-                            Text(loanName(name).take(1).uppercase(), color = ZColor.AccentInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(loanName(name).take(1).uppercase(), color = ZColor.AccentInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(loanName(name), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(loanName(name), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             MutedText(stringResource(R.string.loan_line, privateMoney(emi), prettyDay(nextOf(rs))) +
                                 (name.filter { it.isDigit() }.takeLast(4).takeIf { it.length == 4 }?.let { " · ··$it" } ?: ""), 12, oneLine = true)
                         }
@@ -194,7 +194,7 @@ internal object LoanExtras {
                 Spacer(Modifier.height(12.dp))
                 Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).border(1.5.dp, ZColor.AmberInk, zRound(22.dp)).padding(16.dp)) {
                     Eyebrow(stringResource(R.string.part_payment_q), ZColor.AmberInk)
-                    Text(stringResource(R.string.part_payment_line, money(r.amount), loanName(name), prettyDay(r.date)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.part_payment_line, money(r.amount), loanName(name), prettyDay(r.date)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.part_payment_sub, money(emi)), 13)
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.not_loan_payment), color = ZColor.Ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, fontSize = 13.sp,
@@ -232,7 +232,7 @@ private fun loanName(n: String): String {
 @Composable private fun LoanFact(k: String, v: String, modifier: Modifier, tone: Color? = null) {
     Column(modifier.clip(zRound(14.dp)).background(if (tone == ZColor.AmberInk) ZColor.AmberSoft else ZColor.Tile).padding(10.dp)) {
         Text(k, color = tone ?: ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(v, color = tone ?: ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(v, color = tone ?: ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -245,7 +245,7 @@ private fun loanName(n: String): String {
     Row(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)
         .clickable { onClick() }.testTag("calc-$icon").padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(zRound(12.dp)).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-            Text(icon, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Text(icon, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -263,7 +263,7 @@ private fun loanName(n: String): String {
     var months by remember { mutableStateOf("48") }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.emi_calculator), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.emi_calculator), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             CalcField(stringResource(R.string.loan_amount), amount) { amount = it.filter { c -> c.isDigit() } }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) { CalcField(stringResource(R.string.rate_pct), rate, KeyboardType.Decimal) { rate = it.filter { c -> c.isDigit() || c == '.' } } }
@@ -274,7 +274,7 @@ private fun loanName(n: String): String {
                 val e = LoanBook.emiFor(a, r, n)
                 Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(zRound(14.dp)).background(ZColor.Tile).padding(14.dp)) {
                     MutedText(stringResource(R.string.your_emi), 12)
-                    Text(money(e), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(money(e), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.total_interest, money(e * n - a)), 12)
                 }
             }
@@ -288,10 +288,10 @@ private fun loanName(n: String): String {
     var pay by remember { mutableFloatStateOf((25000.0.coerceAtMost(left)).toFloat()) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.prepay_on, name), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.prepay_on, name), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             MutedText(stringResource(R.string.left_to_repay) + " " + money(left), 13)
             Spacer(Modifier.height(10.dp))
-            Text(money(pay.toDouble()), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text(money(pay.toDouble()), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Slider(pay, { pay = (Math.round(it / 1000f) * 1000f) }, valueRange = 0f..left.toFloat().coerceAtLeast(1000f))
             // Same EMI, smaller balance: count the months it takes now, and the interest that leaves.
             val r = t.rate / 1200

@@ -468,7 +468,7 @@ internal fun AddTransactionDialog(s: AppState) {
                     KindTab("income", stringResource(R.string.received), isIn) { isIn = true; category = null }
                 }
                 Spacer(Modifier.height(8.dp))
-                val big = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                val big = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(value = amtText, onValueChange = { v -> amtText = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
                     textStyle = big, shape = zRound(14.dp),
                     leadingIcon = { Text("₹", color = ZColor.Muted, fontSize = 22.sp, fontWeight = FontWeight.Bold) },

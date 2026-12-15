@@ -96,7 +96,7 @@ import androidx.compose.ui.unit.sp
             val future = live && s > today
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.height(16.dp), contentAlignment = Alignment.BottomCenter) {
-                    if (v > 0) Text(shortAmt(v), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                    if (v > 0) Text(shortAmt(v), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
                 Box(Modifier.fillMaxWidth(0.72f).height(plot * (v / max).toFloat().coerceAtLeast(0f) + if (future) 0.dp else 4.dp)
                     .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
@@ -129,8 +129,8 @@ import androidx.compose.ui.unit.sp
                 val dow = Dates.parse(d).get(java.util.Calendar.DAY_OF_WEEK)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.height(16.dp), contentAlignment = Alignment.BottomCenter) {
-                        if (v > 0) Text(shortAmt(v), color = if (isToday) ZColor.Accent else ZColor.Muted, fontSize = 10.sp,
-                            fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                        if (v > 0) Text(shortAmt(v), color = if (isToday) ZColor.Accent else ZColor.Muted, fontSize = 11.sp,
+                            fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                     Box(Modifier.fillMaxWidth(0.72f).height(plot * (v / max).toFloat().coerceAtLeast(0f) + if (v > 0) 4.dp else 2.dp)
                         .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
@@ -194,7 +194,7 @@ import androidx.compose.ui.unit.sp
                     Box(Modifier.height(tagH), contentAlignment = Alignment.BottomCenter) {
                         // Every bar shows its amount; with 12 bars the text is smaller so it fits.
                         if (v > 0) Text(shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = if (keys.size > 6) 9.sp else 10.sp,
-                            fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                     val h = if (v > 0) (plot * (v / max).toFloat()).coerceAtLeast(6.dp) else 5.dp
                     Box(Modifier.fillMaxWidth(if (keys.size > 6) 0.8f else 0.7f).height(h)
@@ -247,7 +247,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
             Column(Modifier.weight(1f).zCard(zRound(18.dp))
                 .border(if (on) 1.5.dp else 1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(18.dp))
                 .clickable { if (on) onOpen(null) else { onOpen(i); onPick(null) } }.padding(10.dp)) {
-                Text(p.short.uppercase(), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, maxLines = 1,
+                Text(p.short, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
                 Text(p.head, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -256,7 +256,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
                 MiniBars(p.values, p.top, 26)
                 // Each bar named underneath (M T W…, or the part of the day), so the little chart reads on its own.
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    p.labels.forEachIndexed { li, l -> Text(l.take(1), color = if (li == p.top) ZColor.Accent else ZColor.Muted, fontSize = 8.sp, fontWeight = if (li == p.top) FontWeight.ExtraBold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
+                    p.labels.forEachIndexed { li, l -> Text(l.take(1), color = if (li == p.top) ZColor.Accent else ZColor.Muted, fontSize = 8.sp, fontWeight = if (li == p.top) FontWeight.SemiBold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
                 }
             }
         }
@@ -272,14 +272,14 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             p.values.forEachIndexed { i, v ->
                 Column(Modifier.weight(1f).clip(zRound(8.dp)).clickable { onPick(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("₹" + shortAmt(v), color = ZColor.Muted, fontSize = 10.sp, maxLines = 1, softWrap = false)
+                    Text("₹" + shortAmt(v), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false)
                     Spacer(Modifier.height(3.dp))
                     Box(Modifier.height(60.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                         Box(Modifier.fillMaxWidth().height((60 * (v / mx)).coerceAtLeast(3.0).dp).clip(zRound(6.dp))
                             .background(if (i == chosen) ZColor.Accent else ZColor.Line))
                     }
                     Spacer(Modifier.height(5.dp))
-                    Text(p.labels[i], color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 10.sp,
+                    Text(p.labels[i], color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
                         fontWeight = if (i == chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

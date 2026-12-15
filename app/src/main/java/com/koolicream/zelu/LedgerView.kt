@@ -114,7 +114,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
             Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Money you are to get back says so.
-            if (lentTag && t.kind == Kind.LENT) Text(stringResource(R.string.to_get_tag), color = ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+            if (lentTag && t.kind == Kind.LENT) Text(stringResource(R.string.to_get_tag), color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 6.dp).clip(zRound(6.dp)).background(ZColor.IncomeSoft).padding(horizontal = 6.dp, vertical = 1.dp))
             }
             val at = TxnTime.label(t)
@@ -281,7 +281,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val hasBudget = isMonth && budget > 0
         // heatColor: 2.0 is plenty of room (green), 0.0 is none (red); here, the share of the budget that is left, doubled.
         // Graphite stays black-and-white: the amount and line are plain ink, orange marks the dots and forecast.
-        val mono = PALETTES[ZTheme.palette].name == "Graphite"
+        val mono = PALETTES[ZTheme.palette].name == "Graphite" || ZStyle.apple
         val heat = if (mono) ZColor.Ink else heatColor(if (hasBudget) 2.0 * (1.0 - s.spent / budget) else 2.0)
         val prevMonth = if (isMonth) Dates.shiftMonth(f.month, -1) else ""
         // Day N of this month against day N of the last one; with a payday month, days are counted from its first day.
@@ -355,7 +355,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
             if (isMonth && s.spent > 0) {
-                val lineColor = if (onHero) heroInk else if (hasBudget) heat else ZColor.Ink
+                val lineColor = if (onHero) heroInk else if (ZStyle.apple) ZColor.Accent else if (hasBudget) heat else ZColor.Ink
                 Spacer(Modifier.height(10.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
                     if (onHero) heroInk else ZColor.Ink, if (onHero) heroInk.copy(alpha = 0.95f) else soft, if (onHero) heroInk.copy(alpha = 0.18f) else ZColor.Line,
@@ -493,6 +493,25 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }
         Spacer(Modifier.height(8.dp))
         if (recent.isEmpty()) MutedText(stringResource(R.string.no_transactions_here))
+        else if (ZStyle.apple) {
+            // Apple: one grouped list (no cards inside the card), hairline dividers, a grey chevron on each row.
+            recent.take(5).forEachIndexed { i, t ->
+                if (i > 0) Box(Modifier.padding(start = 48.dp).fillMaxWidth().height(0.5.dp).background(ZColor.Line))
+                val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
+                val at = TxnTime.label(t)
+                Row(Modifier.fillMaxWidth().clickable { onRowClick(t) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MerchantTile(t.counterparty ?: "", t.category, 36.dp, t.kind)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        MutedText(prettyDay(t.date) + (if (at.isNotEmpty()) ", $at" else ""), 12)
+                    }
+                    Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), color = if (moneyIn) ZColor.Income else ZColor.Ink,
+                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+                    androidx.compose.material3.Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Line, modifier = Modifier.padding(start = 6.dp).size(20.dp))
+                }
+            }
+        }
         else {
         val stripScroll = rememberScrollState()
         val stripScope = rememberCoroutineScope()
@@ -529,7 +548,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                                 .spoken(stringResource(when (mark) { Attention.UNKNOWN -> R.string.mark_unsorted; Attention.REFUND -> R.string.mark_refund; Attention.DUPLICATE -> R.string.mark_duplicate })),
                                 contentAlignment = Alignment.Center) {
                                 Text(when (mark) { Attention.UNKNOWN -> "!"; Attention.REFUND -> "?"; Attention.DUPLICATE -> "=" },
-                                    color = if (mark == Attention.UNKNOWN) ZColor.Warn else ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Unspoken)
+                                    color = if (mark == Attention.UNKNOWN) ZColor.Warn else ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                             }
                         }
                     }
@@ -548,7 +567,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                                 tint = ZColor.Muted, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(4.dp))
                         }
-                        MutedText(if (t.category == "Unknown" && t.kind == Kind.EXPENSE) stringResource(R.string.unknown_label) else (if (at.isNotEmpty()) "$at · " else "") + prettyDay(t.date), 11)
+                        MutedText(if (t.category == "Unknown" && t.kind == Kind.EXPENSE) stringResource(R.string.unknown_label) else prettyDay(t.date) + (if (at.isNotEmpty()) ", $at" else ""), 11)
                     }
                 }
             }
@@ -1025,7 +1044,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 } else {
                     val v = daily[d]
                     // The heaviest day stops short of solid, so it never looks like the picked day (that one has a ring).
-                    val alpha = if (v <= 0) 0f else (0.15f + (v / max).toFloat() * 0.6f)
+                    val alpha = if (v <= 0) 0f else listOf(0.22f, 0.42f, 0.62f, 0.9f)[((v / max) * 4).toInt().coerceIn(0, 3)]
                     val noSpend = v <= 0 && d in noSpendFrom..noSpendTo
                     // A day with no spend still gets its tile (a light one), so days still to come read as dates, not gaps.
                     val bg = when {
@@ -1051,8 +1070,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         val ink = if (alpha > 0.5f) ZColor.Paper else ZColor.InkSoft
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("$d", color = ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.Bold else FontWeight.Normal)
-                            if (v > 0) Text("₹" + shortAmt(v), color = ink, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
-                            else if (noSpend) Text("₹0", color = ZColor.Income, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            if (v > 0) Text("₹" + shortAmt(v), color = ink, fontSize = 11.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
+                            else if (noSpend) Text("₹0", color = ZColor.Income, fontSize = 11.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
                 }

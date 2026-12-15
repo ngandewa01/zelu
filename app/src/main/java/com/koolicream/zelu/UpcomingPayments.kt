@@ -127,7 +127,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Eyebrow(stringResource(R.string.next_15_days))
-                Text(privateMoney(soon.sumOf { shownAmount(it, rows) }), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text(privateMoney(soon.sumOf { shownAmount(it, rows) }), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
             }
             Column(horizontalAlignment = Alignment.End) {
                 MutedText(plural(soon.size, "payment", "payments"), 13)
@@ -158,7 +158,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
             }
             Row(Modifier.fillMaxWidth()) {
                 listOf(stringResource(R.string.today), "+5d", "+10d", "+15d").forEachIndexed { i, t ->
-                    Text(t, color = ZColor.Muted, fontSize = 10.sp, modifier = Modifier.weight(1f),
+                    Text(t, color = ZColor.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f),
                         textAlign = if (i == 3) androidx.compose.ui.text.style.TextAlign.End else if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
@@ -197,7 +197,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
     DueType.EMI -> R.string.type_emi; DueType.AUTOPAY -> R.string.type_autopay; DueType.CARD -> R.string.type_card_bill; DueType.BILL -> R.string.type_bill })
 
 @Composable private fun GroupHead(t: String, c: Color) {
-    Text(t, color = c, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 62.dp, top = 14.dp, bottom = 2.dp))
+    Text(t, color = c, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 62.dp, top = 14.dp, bottom = 2.dp))
 }
 
 @Composable private fun DueRow(r: Reminder, rows: List<Row>, today: String, onClick: () -> Unit) {
@@ -219,7 +219,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         Column(horizontalAlignment = Alignment.End) {
             val a = shownAmount(r, rows)
             if (a > 0) Text(privateMoney(a), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
             Text(when { days < 0 -> stringResource(R.string.days_overdue, -days); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
                 color = if (days < 0) ZColor.Warn else ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -239,11 +239,11 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(zRound(14.dp)).background(typeColor(t)), contentAlignment = Alignment.Center) {
-                    Text(dueName(r).take(1).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(dueName(r).take(1).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(dueName(r), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                    Text(dueName(r), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                     MutedText(typeWord(t) + if (r.recurring || t == DueType.EMI) " · " + stringResource(R.string.monthly) else "", 13)
                 }
                 val over = days < 0
@@ -252,7 +252,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
                     modifier = Modifier.clip(zRound(12.dp)).background(if (over) ZColor.WarnSoft else ZColor.Tile).padding(horizontal = 10.dp, vertical = 4.dp))
             }
             Spacer(Modifier.height(14.dp))
-            Text(privateMoney(amt), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+            Text(privateMoney(amt), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
             MutedText(when {
                 t == DueType.CARD && r.minAmount != null -> stringResource(R.string.statement_min, money(r.minAmount))
                 t == DueType.EMI -> stringResource(R.string.usual_emi)
@@ -330,7 +330,7 @@ private val PAY_APPS = listOf(
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.pay_with, money(amount)), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.pay_with, money(amount)), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             MutedText(name, 13)
             Spacer(Modifier.height(12.dp))
             if (apps.isEmpty()) MutedText(stringResource(R.string.no_pay_apps), 13)
@@ -412,7 +412,7 @@ internal object LoanBook {
     val types = listOf("Personal loan", "Home loan", "Car loan", "Education loan", "Gold loan", "Consumer loan", "Business loan")
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
         Column(Modifier.fillMaxWidth().heightIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.loan_details), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.loan_details), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             MutedText(stringResource(R.string.loan_filled_note), 13)
             FormField(stringResource(R.string.lender), lender) { lender = it }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -449,7 +449,7 @@ internal object LoanBook {
                     MutedText(stringResource(R.string.left_and_last, money(LoanBook.left(t)), Dates.monthLong(LoanBook.endMonth(t)).take(3) + " " + LoanBook.endMonth(t).take(4)), 12)
                 }
             } else MutedText(stringResource(R.string.loan_preview_hint), 12)
-            Text(stringResource(R.string.save), color = if (ready) ZColor.AccentInk else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+            Text(stringResource(R.string.save), color = if (ready) ZColor.AccentInk else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(14.dp)).background(if (ready) ZColor.Accent else ZColor.Tile)
                     .clickable(enabled = ready) {
@@ -463,7 +463,7 @@ internal object LoanBook {
 @Composable private fun FieldLabel(t: String, tag: String? = null) {
     Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(t, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        if (tag != null) Text("  $tag", color = ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        if (tag != null) Text("  $tag", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -530,7 +530,7 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Eyebrow(stringResource(R.string.next_15_days))
-                Text(privateMoney(soon.sumOf { shownAmount(it, rows) }), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text(privateMoney(soon.sumOf { shownAmount(it, rows) }), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
             }
             Column(horizontalAlignment = Alignment.End) {
                 MutedText(plural(soon.size, "payment", "payments"), 13)
@@ -580,9 +580,9 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
         Column(horizontalAlignment = Alignment.End) {
             val a = shownAmount(r, rows)
             if (a > 0) Text(privateMoney(a), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
-            if (paid) Text(stringResource(R.string.paid_2), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+            if (paid) Text(stringResource(R.string.paid_2), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 3.dp).clip(zRound(10.dp)).background(ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 3.dp))
             else Text(when { days < 0 -> stringResource(R.string.overdue_word); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
                 color = when { days < 0 -> ZColor.Warn; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

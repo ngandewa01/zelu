@@ -327,7 +327,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun MenuSection(label: String) {
-    Text(label.uppercase(), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+    Text(label, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 2.dp))
 }
 
@@ -340,7 +340,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         NavItem(Tab.PAYEES, "Payees", Icons.Rounded.People, 0xFF22B455, 0xFF3DD171), NavItem(Tab.DUES, "Dues", Icons.AutoMirrored.Rounded.ReceiptLong, 0xFFEAB308, 0xFFFACC15),
     )
     Row(
-        modifier.fillMaxWidth().then(if (ZStyle.apple) Modifier.background(ZColor.Card.copy(alpha = 0.82f)).drawBehind {
+        modifier.fillMaxWidth().then(if (ZStyle.apple) Modifier.background(ZColor.Card.copy(alpha = 0.94f)).drawBehind {
                 drawRect(ZColor.Line, size = androidx.compose.ui.geometry.Size(size.width, 0.5.dp.toPx())) }
             else Modifier.background(ZColor.Card).border(1.dp, ZColor.Line))
             .windowInsetsPadding(WindowInsets.navigationBars)
@@ -526,7 +526,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun Eyebrow(text: String, color: Color = ZColor.Muted) {
-    Text(text.uppercase(), color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
 
 // oneLine: ends in "…" instead of wrapping, for the detail line under a name.
@@ -810,7 +810,7 @@ internal class Pick(val icon: androidx.compose.ui.graphics.vector.ImageVector, v
                             Spacer(Modifier.width(12.dp))
                             Text(p.label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (p.selected) FontWeight.Bold else FontWeight.Normal,
                                 modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            if (p.selected) Text("✓", color = p.tint, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            if (p.selected) Text("✓", color = p.tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -961,10 +961,7 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
 
 // Shown in the top bar while new messages are read: a pulsing green dot and one word. Holds still with animations off.
 @Composable internal fun CheckingPill() {
-    val still = noMotion()
-    val a = if (still) 1f else androidx.compose.animation.core.rememberInfiniteTransition(label = "checking").animateFloat(1f, 0.25f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse),
-        label = "checking").value
+    val a = 1f   // a steady dot: no looping pulse
     Row(Modifier.zCard(zRound(12.dp), outline = true)
         .spoken(stringResource(R.string.checking_for_new_payments)).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {

@@ -168,11 +168,11 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
         Row(Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 MutedText("This month starts", 13)
-                Text(dayMonth(from), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                Text(dayMonth(from), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
             }
             Column(horizontalAlignment = Alignment.End) {
                 MutedText("and runs to", 13)
-                Text(dayMonth(to), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                Text(dayMonth(to), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         Spacer(Modifier.height(24.dp))

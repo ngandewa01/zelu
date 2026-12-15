@@ -93,7 +93,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
         }
         if (stage != 1) {
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(if (ready) R.string.update_restart else R.string.update_button), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+            Text(stringResource(if (ready) R.string.update_restart else R.string.update_button), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(12.dp)).background(tone).clickable {
                     if (ready) manager.completeUpdate()
                     else runCatching {

@@ -139,10 +139,10 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
                 val cut = v / max > 1.001
                 Box(Modifier.height(tagH), contentAlignment = Alignment.BottomCenter) {
                     if (v > 0 && !fit) Text((if (cut) "▲" else "") + shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = if (on) 12.sp else 10.sp,
-                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                     // In the year strip every month shows its amount (small), and a month above the cap its real amount in bold.
-                    else if (v > 0) Text(shortAmt(v), color = if (cut) color else if (on) color else ZColor.Muted, fontSize = 9.sp,
-                        fontWeight = if (cut || on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                    else if (v > 0) Text(shortAmt(v), color = if (cut) color else if (on) color else ZColor.Muted, fontSize = 11.sp,
+                        fontWeight = if (cut || on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
                 // The amount eases to a new value (another month's data); the scale above eases on its own as you scroll.
                 val vShown by androidx.compose.animation.core.animateFloatAsState(v.toFloat(), tween(320, easing = ZEaseOut), label = "bar")
@@ -176,7 +176,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
         }
     }
     // The twelve-month strip says when it is capped.
-    if (fit && capped) Text(stringResource(R.string.capped_at, shortAmt(ceilTarget)), color = ZColor.Muted, fontSize = 10.sp, maxLines = 1,
+    if (fit && capped) Text(stringResource(R.string.capped_at, shortAmt(ceilTarget)), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1,
         textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
     }
 }
@@ -713,7 +713,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                                 Text(prettyDate(Dates.fmtMs(on.t)) + " · " + (if (scrubI == null) stringResource(R.string.balance_latest) else on.note.ifBlank { stringResource(R.string.balance_latest) }),
                                     color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 Spacer(Modifier.width(8.dp))
-                                Text(privateMoney(on.v), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                Text(privateMoney(on.v), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                             Spacer(Modifier.height(6.dp))
                             val lo = points.minOf { it.v }; val hi = points.maxOf { it.v }.coerceAtLeast(lo + 1.0)

@@ -239,7 +239,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                         Box(Modifier.fillMaxWidth().fillMaxHeight((v / top).toFloat().coerceIn(0.02f, 0.85f))
                             .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
                             .background(if (big) ZColor.AmberInk else ZColor.Accent.copy(alpha = 0.35f)))
-                        Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].take(1), color = ZColor.Muted, fontSize = 10.sp)
+                        Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].take(1), color = ZColor.Muted, fontSize = 11.sp)
                     }
                 }
             }

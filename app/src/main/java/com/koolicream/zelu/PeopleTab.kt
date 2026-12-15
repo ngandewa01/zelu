@@ -89,7 +89,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
                     members.take(5).forEachIndexed { i, m ->
                         Box(Modifier.offset(x = (-6 * i).dp).size(24.dp).clip(zIconShape()).background(ZColor.Tile).border(1.5.dp, ZColor.Card, CircleShape),
                             contentAlignment = Alignment.Center) {
-                            Text(niceName(m).take(1).uppercase(), color = ZColor.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(niceName(m).take(1).uppercase(), color = ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 } else MutedText(sub, 12, oneLine = true)

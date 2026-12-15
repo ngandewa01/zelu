@@ -143,7 +143,7 @@ import java.util.Calendar
                     .then(if (due.isNotEmpty()) Modifier.clickable { detail = due.first() } else Modifier)
                     .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (i == 0) "Today" else if (dayN == 1) MONTH_ABBR[d.substring(5, 7).toInt() - 1] else letter,
-                        color = if (i == 0) ZColor.Ink else ZColor.Muted, fontSize = 10.sp,
+                        color = if (i == 0) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
                         fontWeight = if (i == 0 || dayN == 1) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                     Text(dayN.toString(), color = ZColor.Ink, fontSize = 15.sp,
                         fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Medium)
@@ -168,7 +168,7 @@ import java.util.Calendar
             if (list.isEmpty()) return
             Spacer(Modifier.height(14.dp))
             // The total for each group is already in the summary above, so the heading is just its name.
-            Text(label.uppercase(), color = if (overdue) ZColor.Warn else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = if (overdue) ZColor.Warn else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             list.forEach { r -> val md = mandateFor(r)
                 ReminderCard(r, overdue = overdue, autopay = md != null, onOpen = { if (md != null) mandateOpen = md else detail = r }) { onMark(r.id, true) } }
         }

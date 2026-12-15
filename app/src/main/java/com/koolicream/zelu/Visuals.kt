@@ -60,11 +60,11 @@ class Pal(val name: String, val light: PalSet, val dark: PalSet, val style: Stri
 val PALETTES: List<Pal> = listOf(
     // The bolder themes: a two-colour gradient on the Safe-to-spend block, one strong accent, tinted page and cards.
     Pal("Aurora",
-        PalSet(0xFFF4F2FF, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0E9F6E, 0xFFD9344F, Hero(0xFF5B3DF5, 0xFF1CC8EE, 0xFFFFFFFF)),
+        PalSet(0xFFF4F2FF, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0C875E, 0xFFD9344F, Hero(0xFF5B3DF5, 0xFF1CC8EE, 0xFFFFFFFF)),
         PalSet(0xFF15152B, 0xFF1F1E3B, 0xFFE6E4F5, 0xFFA19DCB, 0xFF302E55, 0xFFA89DF0, 0xFF15152B, 0xFF5FC99C, 0xFFE8868F, Hero(0xFF6A58D6, 0xFF3AA7C0, 0xFFFFFFFF))),
     // Graphite: neutral near-black (or white) with no tint, white/black main buttons, orange only for overdue. Colours only.
     Pal("Graphite",
-        PalSet(0xFFFAFAFA, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF6E6E6E, 0xFFE5E5E5, 0xFF1A1A1A, 0xFFFFFFFF, 0xFF1E8E5A, 0xFFE8622A),
+        PalSet(0xFFFAFAFA, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF6E6E6E, 0xFFE5E5E5, 0xFF1A1A1A, 0xFFFFFFFF, 0xFF17804F, 0xFFC4501E),
         PalSet(0xFF1A1A1A, 0xFF252525, 0xFFE6E6E6, 0xFFA3A3A3, 0xFF353535, 0xFFE6E6E6, 0xFF1A1A1A, 0xFF6FCF97, 0xFFE8864A)),
     // A whole different look: a bank passbook. Blue-black ink on white, teal for actions and money in, red for overdue.
     Pal("Passbook",
@@ -73,19 +73,19 @@ val PALETTES: List<Pal> = listOf(
         style = "passbook"),
     // Soft: neumorphic. Cards are the page colour, raised by a light and a dark shadow instead of a fill.
     Pal("Soft",
-        PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3E6AE1, 0xFFFFFFFF, 0xFF1F8A5B, 0xFFC2453A),
+        PalSet(0xFFE6EAF0, 0xFFE6EAF0, 0xFF1E2633, 0xFF5C6676, 0xFFD3D9E1, 0xFF3E6AE1, 0xFFFFFFFF, 0xFF197A50, 0xFFC2453A),
         PalSet(0xFF22262D, 0xFF22262D, 0xFFE4E7EC, 0xFF9AA1AD, 0xFF2E333B, 0xFF7C9BE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
         style = "soft"),
     // Glass: spatial. Frosted see-through cards over a soft two-colour glow on the page.
     Pal("Glass",
-        PalSet(0xFFEEF0F5, 0xFFF7F8FB, 0xFF18202E, 0xFF566072, 0xFFDCE1EA, 0xFF2F5BE0, 0xFFFFFFFF, 0xFF1F8A5B, 0xFFC7423A),
+        PalSet(0xFFEEF0F5, 0xFFF7F8FB, 0xFF18202E, 0xFF566072, 0xFFDCE1EA, 0xFF2F5BE0, 0xFFFFFFFF, 0xFF197A50, 0xFFC7423A),
         PalSet(0xFF14171D, 0xFF1E222B, 0xFFE6E8EB, 0xFFA3AAB6, 0xFF2E3440, 0xFF6F8EE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
         style = "glass"),
     // Ocean Breeze: navy, sky blue and aqua on a pale blue page, with a puffy 3D finish (lit from the top, soft shade below).
     // Apple: iPhone system colours. Grey page, white grouped cards, iOS blue, hairline dividers, no shadows, tight bold titles.
     Pal("Apple",
-        PalSet(0xFFF2F2F7, 0xFFFFFFFF, 0xFF1D1D1F, 0xFF6E6E73, 0xFFE5E5EA, 0xFF007AFF, 0xFFFFFFFF, 0xFF248A3D, 0xFFD70015),
-        PalSet(0xFF121214, 0xFF1C1C1E, 0xFFE5E5EA, 0xFF98989F, 0xFF2C2C2E, 0xFF409CFF, 0xFFFFFFFF, 0xFF5CC97A, 0xFFEF7B72),
+        PalSet(0xFFF2F2F7, 0xFFFFFFFF, 0xFF1D1D1F, 0xFF636366, 0xFFE5E5EA, 0xFF007AFF, 0xFFFFFFFF, 0xFF248A3D, 0xFFB25E00),
+        PalSet(0xFF121214, 0xFF1C1C1E, 0xFFE5E5EA, 0xFF98989F, 0xFF2C2C2E, 0xFF409CFF, 0xFFFFFFFF, 0xFF5CC97A, 0xFFF5A04A),
         style = "apple"),
     Pal("Ocean Breeze",
         PalSet(0xFFE8F6FF, 0xFFFFFFFF, 0xFF0E2440, 0xFF4F6378, 0xFFCFE6F5, 0xFF0B3D91, 0xFFFFFFFF, 0xFF17806F, 0xFFC0392B, Hero(0xFF0B3D91, 0xFF3BA7F2, 0xFFFFFFFF)),

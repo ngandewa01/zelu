@@ -105,7 +105,7 @@ import androidx.compose.ui.window.Dialog
                     // "Regular" for someone paid month after month, "First time" for someone first paid this month. Same size for both.
                     val regular = p.name in regularNames
                     if (tags && (regular || p.name in freshNames)) Text(stringResource(if (regular) R.string.tag_regular else R.string.tag_first_time),
-                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 14.sp,
+                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 14.sp,
                         modifier = Modifier.padding(end = 6.dp).clip(zRound(5.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
                             .padding(horizontal = 6.dp, vertical = 1.dp))
                     MutedText(plural(p.count, "visit", "visits") + " · " + p.cats.joinToString(", ") { customLabel(it) }, 11, oneLine = true)
@@ -150,7 +150,7 @@ import androidx.compose.ui.window.Dialog
         Row(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Tile).padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.dup_payee_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.dup_payee_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.dup_payee_body, niceName(from.name), niceName(into.name)), color = ZColor.Muted, fontSize = 12.sp, lineHeight = 15.sp)
             }
             Text("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,

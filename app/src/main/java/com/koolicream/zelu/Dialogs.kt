@@ -809,7 +809,7 @@ import androidx.compose.ui.window.Dialog
                             .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (unsorted) {
                                 Box(Modifier.size(30.dp).clip(CircleShape).background(ZColor.WarnSoft), contentAlignment = Alignment.Center) {
-                                    Text("!", color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Unspoken)
+                                    Text("!", color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                                 }
                                 Spacer(Modifier.width(8.dp))
                             } else {
@@ -1051,7 +1051,7 @@ import androidx.compose.ui.window.Dialog
                     if (showMsg) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).fillMaxWidth()
                         .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp)).background(ZColor.Tile).padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(Parser.senderCore(t.source).uppercase(), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp,
+                            Text(Parser.senderCore(t.source), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f), maxLines = 1)
                             Text(fullDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }

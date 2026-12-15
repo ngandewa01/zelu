@@ -520,8 +520,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
                                       else Modifier.zCard(zRound(16.dp), outline = true))
                                 .clickable { runEntry(e) }.padding(vertical = 10.dp, horizontal = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-                                    Icon(e.icon, null, tint = tint, modifier = Modifier.size(21.dp))
+                                Box(Modifier.size(38.dp).clip(zIconShape()).background(if (ZStyle.apple) tint else ZColor.Tile), contentAlignment = Alignment.Center) {
+                                    Icon(e.icon, null, tint = if (ZStyle.apple) Color.White else tint, modifier = Modifier.size(21.dp))
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 FitText(shortName(e), ZColor.Ink, 12f, FontWeight.SemiBold)
@@ -555,8 +555,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-                                    Icon(icon, null, tint = iconTint(icon), modifier = Modifier.size(21.dp))
+                                Box(Modifier.size(38.dp).clip(zIconShape()).background(if (ZStyle.apple) iconTint(icon) else ZColor.Tile), contentAlignment = Alignment.Center) {
+                                    Icon(icon, null, tint = if (ZStyle.apple) Color.White else iconTint(icon), modifier = Modifier.size(21.dp))
                                 }
                                 Spacer(Modifier.width(14.dp))
                                 Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -626,7 +626,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
 @Composable
 private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean = false, moreOpen: Boolean? = null, onMore: () -> Unit = {},
                       onRun: (Entry) -> Unit) {
-    if (title != null) Text(title.uppercase(), color = if (title == ATTENTION) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
+    if (title != null) Text(title, color = if (title == ATTENTION) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
         items.forEachIndexed { i, e ->
@@ -658,12 +658,12 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-            Icon(e.icon, null, tint = menuTint(e), modifier = Modifier.size(21.dp))
+        Box(Modifier.size(38.dp).clip(zIconShape()).background(if (ZStyle.apple) menuTint(e) else ZColor.Tile), contentAlignment = Alignment.Center) {
+            Icon(e.icon, null, tint = if (ZStyle.apple) Color.White else menuTint(e), modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            if (showSection) Text(e.section.uppercase(), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            if (showSection) Text(e.section, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Text(e.title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(8.dp))

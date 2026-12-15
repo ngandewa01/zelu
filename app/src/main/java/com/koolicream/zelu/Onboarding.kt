@@ -394,7 +394,7 @@ private val WELCOME_SAMPLES = listOf(
             .zCard(zRound(13.dp))
             .border(1.dp, if (m.bank) ZColor.Accent else ZColor.Line, zRound(13.dp)).padding(horizontal = 12.dp, vertical = 7.dp)
             .then(Unspoken)) {
-            Text(m.sender, color = ZColor.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+            Text(m.sender, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
             Text(stringResource(m.text), color = ZColor.Ink, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
