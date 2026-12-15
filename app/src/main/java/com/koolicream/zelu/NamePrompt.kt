@@ -51,7 +51,7 @@ import androidx.compose.ui.window.DialogProperties
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { finish() }.padding(horizontal = 8.dp, vertical = 8.dp))
             }
             Spacer(Modifier.height(64.dp))
-            Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
+            Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, lineHeight = 38.sp)
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.name_ask_sub), color = ZColor.Muted, fontSize = 15.sp)
             Spacer(Modifier.height(40.dp))
@@ -75,7 +75,7 @@ import androidx.compose.ui.window.DialogProperties
                     finish()
                 },
                 contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.continue_label), color = ZColor.AccentInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.continue_label), color = ZColor.AccentInk, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

@@ -66,7 +66,7 @@ import java.util.Locale
     }
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
-            Text(stringResource(R.string.rescan_between_dates), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.rescan_between_dates), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             MutedText(stringResource(R.string.reads_only_this_period_nothing), 12)
             Spacer(Modifier.height(12.dp))
@@ -128,7 +128,7 @@ import java.util.Locale
         OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.weight(1f),
             placeholder = { Text(stringResource(R.string.new_income_category)) })
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.add), color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
+        Text(stringResource(R.string.add), color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable {
             if (IncomeCats.add(context, name)) name = "" else Toast.makeText(context, context.getString(R.string.type_a_new_name), Toast.LENGTH_SHORT).show()
         }.padding(12.dp))
     }
@@ -138,7 +138,7 @@ import java.util.Locale
     val mine = remember(rows, key) { rowsOfAccount(rows, key).newestFirst() }
     Dialog(onDismissRequest = onKeep) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
-            Text(stringResource(R.string.remove) + AccountBook.displayName(key) + "?", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.remove) + AccountBook.displayName(key) + "?", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             val outN = mine.count { it.direction == Dir.DEBIT }; val inN = mine.size - outN
             Text(stringResource(R.string.remove_account_warning, outN, inN), color = ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -185,7 +185,7 @@ import java.util.Locale
     Box(Modifier.fillMaxSize().background(ZColor.Paper)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 16.dp)) {
-            Text(stringResource(R.string.linked_accounts), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.linked_accounts), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 @Composable fun card(a: AccountBook.Acct, faded: Boolean = false) {
@@ -201,7 +201,7 @@ import java.util.Locale
                                 AccountBook.cardLink(book, a)?.let { Text(stringResource(R.string.looks_like_the_card_of, it.key), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                             }
                             val bal = if (a.type == "card") a.limit else a.balance
-                            if (bal != null && !faded) Text(if (Privacy.hideBalance) Privacy.MASK else money(bal), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            if (bal != null && !faded) Text(if (Privacy.hideBalance) Privacy.MASK else money(bal), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                         if (a.parts.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
@@ -219,7 +219,7 @@ import java.util.Locale
                 if (removed.isNotEmpty()) {
                     Spacer(Modifier.height(14.dp))
                     Text((if (showRemoved) "Hide " else "Show ") + plural(removed.size, "account that is not mine", "accounts that are not mine"),
-                        color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { showRemoved = !showRemoved }.padding(vertical = 8.dp))
                     if (showRemoved) removed.forEach { card(it, faded = true) }
                 }
@@ -233,7 +233,7 @@ import java.util.Locale
                 .clip(RoundedCornerShape(14.dp)).background(ZColor.Ink).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(m, color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onUndo() }.padding(horizontal = 14.dp, vertical = 12.dp))
             }
         }
@@ -278,11 +278,11 @@ import java.util.Locale
                         AcctLogo(a.key, 42)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(AccountBook.displayName(a.key), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(AccountBook.displayName(a.key), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             MutedText(plural(a.count, if (a.type == "loan") "EMI" else "payment", if (a.type == "loan") "EMIs" else "payments"), 12)
                         }
                         val bal = if (a.type == "card") a.limit else a.balance
-                        if (bal != null && !a.declined) Text(if (Privacy.hideBalance) Privacy.MASK else money(bal), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        if (bal != null && !a.declined) Text(if (Privacy.hideBalance) Privacy.MASK else money(bal), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     // People know an account by what its bank writes, not its number: the newest message is one tap away.
                     if (a.own.lastRaw.isNotBlank()) {
@@ -339,7 +339,7 @@ import java.util.Locale
                                 }
                                 Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(if (on) ZColor.Accent else Color.Transparent)
                                     .border(2.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                                    if (on) Text("✓", color = ZColor.AccentInk, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Unspoken)
+                                    if (on) Text("✓", color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Unspoken)
                                 }
                             }
                         }
@@ -366,7 +366,7 @@ import java.util.Locale
                             onSave(plan, msg)
                         }
                     }
-                    Text(stringResource(R.string.not_my_account), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    Text(stringResource(R.string.not_my_account), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onDecline() }.padding(top = 14.dp, bottom = 4.dp))
                     // Report this account (missing, joined wrongly, wrong type): an email filled in for you.
                     Text(stringResource(R.string.report_account), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,

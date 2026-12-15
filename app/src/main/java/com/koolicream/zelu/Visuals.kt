@@ -38,34 +38,30 @@ object ZTheme {
 class PalSet(
     val paper: Long, val card: Long, val ink: Long, val muted: Long, val line: Long,
     val accent: Long, val accentInk: Long, val income: Long, val warn: Long,
-    val hero: Hero? = null,
 )
-
-// The big "Safe to spend" block of a bolder theme: a two-colour gradient with its own text colour.
-class Hero(val from: Long, val to: Long, val ink: Long)
 
 class Pal(val name: String, val light: PalSet, val dark: PalSet)
 
 val PALETTES: List<Pal> = listOf(
     Pal("Sand",
-        PalSet(0xFFF9F8F6, 0xFFEFE9E3, 0xFF2B2622, 0xFF5F564F, 0xFFD9CFC7, 0xFFA8845A, 0xFFFFFFFF, 0xFF6F8A6E, 0xFFA65D57),
+        PalSet(0xFFF9F8F6, 0xFFEFE9E3, 0xFF2B2622, 0xFF5F564F, 0xFFD9CFC7, 0xFF806444, 0xFFFFFFFF, 0xFF596E58, 0xFF9A5651),
         PalSet(0xFF1E1B18, 0xFF28241F, 0xFFEDE6DE, 0xFF9A8F85, 0xFF3A342E, 0xFFC9B59C, 0xFF2B2622, 0xFF8DAA8C, 0xFFD2807A)),
-    // The bolder themes: a two-colour gradient on the Safe-to-spend block, one strong accent, tinted page and cards.
+    // Flat surfaces only: one accent per theme, used once or twice per screen.
     Pal("Aurora",
-        PalSet(0xFFF4F2FF, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0E9F6E, 0xFFD9344F, Hero(0xFF5B3DF5, 0xFF1CC8EE, 0xFFFFFFFF)),
-        PalSet(0xFF0B0A1F, 0xFF16143A, 0xFFEEEBFF, 0xFF9C97CC, 0xFF2A2760, 0xFF8B7BFF, 0xFF0B0A1F, 0xFF3DDC97, 0xFFFF6B81, Hero(0xFF6D4DFF, 0xFF19C3E6, 0xFFFFFFFF))),
+        PalSet(0xFFF5F6FA, 0xFFFFFFFF, 0xFF1B1740, 0xFF545078, 0xFFE0DCF7, 0xFF5B3DF5, 0xFFFFFFFF, 0xFF0C875E, 0xFFD9344F),
+        PalSet(0xFF0B0A1F, 0xFF16143A, 0xFFEEEBFF, 0xFF9C97CC, 0xFF2A2760, 0xFF8B7BFF, 0xFF0B0A1F, 0xFF3DDC97, 0xFFFF6B81)),
     Pal("Ember",
-        PalSet(0xFFFFF4EE, 0xFFFFFFFF, 0xFF2A0F1E, 0xFF6B4753, 0xFFF6D7CC, 0xFFF2452D, 0xFFFFFFFF, 0xFF178F5B, 0xFFB3202A, Hero(0xFFFF8A1F, 0xFFF2288A, 0xFFFFFFFF)),
-        PalSet(0xFF180812, 0xFF2A1020, 0xFFFFEDE6, 0xFFC28C9D, 0xFF4A1D36, 0xFFFF6A3D, 0xFF180812, 0xFF4BDE97, 0xFFFF7A7A, Hero(0xFFFF9A2E, 0xFFF0348F, 0xFFFFFFFF))),
+        PalSet(0xFFFFF4EE, 0xFFFFFFFF, 0xFF2A0F1E, 0xFF6B4753, 0xFFF6D7CC, 0xFFCE3B26, 0xFFFFFFFF, 0xFF168656, 0xFFB3202A),
+        PalSet(0xFF180812, 0xFF2A1020, 0xFFFFEDE6, 0xFFC28C9D, 0xFF4A1D36, 0xFFFF6A3D, 0xFF180812, 0xFF4BDE97, 0xFFFF7A7A)),
     Pal("Volt",
-        PalSet(0xFFF7F8EE, 0xFFFFFFFF, 0xFF101208, 0xFF4F5239, 0xFFE4E7CC, 0xFF4D6B00, 0xFFFFFFFF, 0xFF12915A, 0xFFC7342B, Hero(0xFFB6F000, 0xFF2EE6A6, 0xFF101208)),
-        PalSet(0xFF0A0A0A, 0xFF161616, 0xFFF5F5F0, 0xFF9A9A90, 0xFF2A2A26, 0xFFC6FF2E, 0xFF0A0A0A, 0xFF4ADE80, 0xFFFF6B5E, Hero(0xFFC6FF2E, 0xFF2EF2A0, 0xFF0A0A0A))),
+        PalSet(0xFFF7F8EE, 0xFFFFFFFF, 0xFF101208, 0xFF4F5239, 0xFFE4E7CC, 0xFF4D6B00, 0xFFFFFFFF, 0xFF118754, 0xFFC7342B),
+        PalSet(0xFF0A0A0A, 0xFF161616, 0xFFF5F5F0, 0xFF9A9A90, 0xFF2A2A26, 0xFFC6FF2E, 0xFF0A0A0A, 0xFF4ADE80, 0xFFFF6B5E)),
     Pal("Ice",
-        PalSet(0xFFF0FAFF, 0xFFFFFFFF, 0xFF0B2530, 0xFF3F5E6B, 0xFFCBE8F3, 0xFF0891B2, 0xFFFFFFFF, 0xFF0E9F6E, 0xFFD9344F, Hero(0xFF0891B2, 0xFF3B82F6, 0xFFFFFFFF)),
-        PalSet(0xFF06151C, 0xFF0D2733, 0xFFE6F7FD, 0xFF85B4C6, 0xFF17414F, 0xFF38D2F0, 0xFF06151C, 0xFF3DDC97, 0xFFFF6B81, Hero(0xFF0E8FB0, 0xFF3B6FF0, 0xFFFFFFFF))),
+        PalSet(0xFFF0FAFF, 0xFFFFFFFF, 0xFF0B2530, 0xFF3F5E6B, 0xFFCBE8F3, 0xFF077D99, 0xFFFFFFFF, 0xFF0C875E, 0xFFD9344F),
+        PalSet(0xFF06151C, 0xFF0D2733, 0xFFE6F7FD, 0xFF85B4C6, 0xFF17414F, 0xFF38D2F0, 0xFF06151C, 0xFF3DDC97, 0xFFFF6B81)),
     Pal("Mint",
-        PalSet(0xFFF2FFF8, 0xFFFFFFFF, 0xFF06281A, 0xFF3D6351, 0xFFCFF3E0, 0xFF059669, 0xFFFFFFFF, 0xFF0E8A3E, 0xFFD9344F, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A)),
-        PalSet(0xFF04140D, 0xFF0B281B, 0xFFE4FBEF, 0xFF84BB9F, 0xFF15432F, 0xFF34D399, 0xFF04140D, 0xFF4ADE80, 0xFFFF6B81, Hero(0xFF34D399, 0xFFFDE047, 0xFF06281A))),
+        PalSet(0xFFF2FFF8, 0xFFFFFFFF, 0xFF06281A, 0xFF3D6351, 0xFFCFF3E0, 0xFF04845C, 0xFFFFFFFF, 0xFF0E893D, 0xFFD9344F),
+        PalSet(0xFF04140D, 0xFF0B281B, 0xFFE4FBEF, 0xFF84BB9F, 0xFF15432F, 0xFF34D399, 0xFF04140D, 0xFF4ADE80, 0xFFFF6B81)),
 )
 
 // The chosen palette is saved by name ("colours"). Older versions saved a position in a longer list ("palette");
@@ -75,12 +71,12 @@ private val REMOVED_PALETTES = mapOf("Sage" to "Ice", "Lagoon" to "Ice", "Ocean"
 
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
     // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on
-    // Aurora; people who already picked a colour keep it.
+    // Sand; people who already picked a colour keep it.
     val old = if (sp.contains("palette")) OLD_PALETTES.getOrNull(sp.getInt("palette", 0)) else null
-    val saved = sp.getString("colours", null) ?: old ?: "Aurora"
+    val saved = sp.getString("colours", null) ?: old ?: "Sand"
     val name = REMOVED_PALETTES[saved] ?: saved
     val i = PALETTES.indexOfFirst { it.name == name }
-    return if (i >= 0) i else PALETTES.indexOfFirst { it.name == "Aurora" }.coerceAtLeast(0)
+    return if (i >= 0) i else PALETTES.indexOfFirst { it.name == "Sand" }.coerceAtLeast(0)
 }
 
 fun savePalette(sp: android.content.SharedPreferences, index: Int) {
@@ -101,8 +97,6 @@ object ZColor {
     val AccentInk get() = Color(s.accentInk)
     val Income get() = Color(s.income)
     val Warn get() = Color(s.warn)
-    /** The bolder themes' gradient block, or null for the plain themes. */
-    val Hero: Hero? get() = s.hero
     // Soft tints for pills and highlight tiles, blended from the card colour.
     val WarnSoft get() = mix(Color(s.card), Color(s.warn), 0.14f)
     val IncomeSoft get() = mix(Color(s.card), Color(s.income), 0.14f)
@@ -378,10 +372,10 @@ fun bankColor(account: String): Color = bankEntry(account)?.let { Color(it.third
 fun BankMark(account: String, fallback: Color = ZColor.Accent, size: androidx.compose.ui.unit.TextUnit = 14.sp) {
     val bk = IndianBanks.forAccount(account)
     if (bk == null) {
-        Text(account.take(1).uppercase(), color = fallback, fontWeight = FontWeight.Bold, fontSize = size)
+        Text(account.take(1).uppercase(), color = fallback, fontWeight = FontWeight.SemiBold, fontSize = size)
     } else {
         val s = when { bk.mark.length <= 2 -> size.value; bk.mark.length == 3 -> size.value * 0.8f; else -> size.value * 0.62f }
-        Text(bk.mark, color = Color(bk.color), fontWeight = FontWeight.Bold, fontSize = s.sp, maxLines = 1, softWrap = false)
+        Text(bk.mark, color = Color(bk.color), fontWeight = FontWeight.SemiBold, fontSize = s.sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -447,11 +441,11 @@ fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? =
         contentAlignment = Alignment.Center,
     ) {
         when {
-            b != null -> Text(b.mark, color = b.fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.38f).sp)
+            b != null -> Text(b.mark, color = b.fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.38f).sp)
             icon != null -> Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.6f))
             emoji != null -> Text(emoji, fontSize = (size.value * 0.44f).sp)
             else -> Text((name.ifBlank { category }).trim().take(1).uppercase(),
-                color = fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
+                color = fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.4f).sp)
         }
     }
 }

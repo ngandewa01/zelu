@@ -58,8 +58,8 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    if (tag != null) Text(tag, color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    if (tag != null) Text(tag, color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Tile)
                             .padding(horizontal = 8.dp, vertical = 1.dp))
                 }
@@ -77,14 +77,14 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
             val on = fixed == value
             Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) ZColor.Card else ZColor.Tile)
                 .clickable { onPick(value) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
 }
 
 @Composable private fun GroupLabel(text: String) {
-    Text(text.uppercase(), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+    Text(text, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
 }
 
@@ -109,7 +109,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
                         color = ZColor.Ink, fontSize = 13.sp)
                     if (suggestion != null) {
                         MutedText("That fits: " + MonthCycle.describe(suggestion).removePrefix("Payday, ") + ".", 13)
-                        if (suggestion != draft) Text("Use this", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        if (suggestion != draft) Text("Use this", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { onChange(suggestion) }
                                 .padding(vertical = 4.dp))
                     } else MutedText("These dates don't follow one rule. Pick the closest below.", 13)
@@ -173,7 +173,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
         .border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
         MutedText("This month in Zelu", 12)
         Text(dayMonth(from) + " – " + dayMonth(to) + " · shown as " + Dates.monthLabel(month), color = ZColor.Ink,
-            fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         if (r.payday) {
             val y = today.take(4).toInt(); val m0 = today.substring(5, 7).toInt() - 1
             val next = (0..3).map { MonthCycle.payday(r, y, m0 + it) }.filter { it > today }.take(3)
@@ -189,7 +189,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 24.dp).clip(RoundedCornerShape(22.dp))
             .background(ZColor.Paper).verticalScroll(rememberScrollState()).padding(18.dp)) {
-            Text("How should Zelu count a month?", color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("How should Zelu count a month?", color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             MutedText("Most people use the calendar month. If you plan around your salary, each month can start on your payday.", 14)
             Spacer(Modifier.height(14.dp))
@@ -211,7 +211,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
 @Composable internal fun MonthAsk(onNext: () -> Unit) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf(MonthCycle.rule) }
-    Text("How should Zelu count a month?", color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text("How should Zelu count a month?", color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Text("Most people use the calendar month. If you plan around your salary, each month can start on your payday.",
         color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
     MonthCycleChooser(draft, emptyList()) { draft = it }

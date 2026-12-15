@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.sp
                 if (d != 0) Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if (d > 0) ZColor.WarnSoft else ZColor.IncomeSoft)
                     .padding(horizontal = 9.dp, vertical = 4.dp)) {
                     Text((if (d > 0) "▲ " else "▼ ") + kotlin.math.abs(d) + "% " + (if (live) "vs " + sameDaysLabel(month) else stringResource(R.string.vs_usual)),
-                        color = if (d > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        color = if (d > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
@@ -130,7 +130,7 @@ import androidx.compose.ui.unit.sp
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.height(16.dp), contentAlignment = Alignment.BottomCenter) {
                         if (v > 0) Text(shortAmt(v), color = if (isToday) ZColor.Accent else ZColor.Muted, fontSize = 10.sp,
-                            fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                            fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                     Box(Modifier.fillMaxWidth(0.72f).height(plot * (v / max).toFloat().coerceAtLeast(0f) + if (v > 0) 4.dp else 2.dp)
                         .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
@@ -174,7 +174,7 @@ import androidx.compose.ui.unit.sp
     Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(ZColor.Card)
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Eyebrow(stringResource(R.string.spent_range, head))
-        Text(money(total), color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        Text(money(total), color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
         if (avg > 0) MutedText(stringResource(if (byYear) R.string.about_a_year else R.string.about_a_month, money(avg)), 13)
         Spacer(Modifier.height(10.dp))
         val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
@@ -194,7 +194,7 @@ import androidx.compose.ui.unit.sp
                     Box(Modifier.height(tagH), contentAlignment = Alignment.BottomCenter) {
                         // Every bar shows its amount; with 12 bars the text is smaller so it fits.
                         if (v > 0) Text(shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = if (keys.size > 6) 9.sp else 10.sp,
-                            fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                     val h = if (v > 0) (plot * (v / max).toFloat()).coerceAtLeast(6.dp) else 5.dp
                     Box(Modifier.fillMaxWidth(if (keys.size > 6) 0.8f else 0.7f).height(h)
@@ -234,7 +234,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
         if (last4 != null) Row(Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(2.dp)) {
             listOf(true to R.string.patterns_last4, false to R.string.patterns_this_month).forEach { (v, label) ->
                 val on = last4 == v
-                Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(label), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) ZColor.Card else ZColor.Tile)
                         .clickable { if (!on) { onLast4(v); onOpen(null); onPick(null) } }.padding(horizontal = 9.dp, vertical = 5.dp))
             }
@@ -247,16 +247,16 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
             Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(ZColor.Card)
                 .border(if (on) 1.5.dp else 1.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(18.dp))
                 .clickable { if (on) onOpen(null) else { onOpen(i); onPick(null) } }.padding(10.dp)) {
-                Text(p.short.uppercase(), color = ZColor.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, maxLines = 1,
+                Text(p.short, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
-                Text(p.head, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(p.head, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(p.sub, color = ZColor.Muted, fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
                 Spacer(Modifier.height(6.dp))
                 MiniBars(p.values, p.top, 26)
                 // Each bar named underneath (M T W…, or the part of the day), so the little chart reads on its own.
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    p.labels.forEachIndexed { li, l -> Text(l.take(1), color = if (li == p.top) ZColor.Accent else ZColor.Muted, fontSize = 8.sp, fontWeight = if (li == p.top) FontWeight.ExtraBold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
+                    p.labels.forEachIndexed { li, l -> Text(l.take(1), color = if (li == p.top) ZColor.Accent else ZColor.Muted, fontSize = 8.sp, fontWeight = if (li == p.top) FontWeight.SemiBold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
                 }
             }
         }
@@ -279,8 +279,8 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
                             .background(if (i == chosen) ZColor.Accent else ZColor.Line))
                     }
                     Spacer(Modifier.height(5.dp))
-                    Text(p.labels[i], color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 10.sp,
-                        fontWeight = if (i == chosen) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(p.labels[i], color = if (i == chosen) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
+                        fontWeight = if (i == chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

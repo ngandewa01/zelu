@@ -75,14 +75,14 @@ object SplitMarks {
     val t = s.splitChoice ?: return
     Dialog(onDismissRequest = { s.splitChoice = null }) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(ZColor.Card).padding(18.dp)) {
-            Text(stringResource(R.string.split_this_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.split_this_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             MutedText(niceName(t.counterparty ?: t.category) + " · " + money(t.amount), 12)
             @Composable fun option(title: String, sub: String, go: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Tile)
                     .border(1.dp, ZColor.Line, RoundedCornerShape(16.dp)).clickable { go() }.padding(14.dp)) {
-                    Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(sub, 12)
                 }
             }
@@ -138,7 +138,7 @@ private const val YOU = "\u0000you"
                 TopIcon(stringResource(R.string.back), onClick = { s.peopleSplitFor = null }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.split_amount_title, money(total)), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.split_amount_title, money(total)), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(niceName(t.counterparty ?: t.category) + " · " + prettyDate(t.date), 12)
                 }
             }
@@ -167,13 +167,13 @@ private const val YOU = "\u0000you"
                 // A few people picked together can be kept as a group, to pick them in one tap next time.
                 if (n >= 3 && chosenGroup == null) {
                     Spacer(Modifier.height(10.dp))
-                    if (!naming) Text(stringResource(R.string.save_as_group), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    if (!naming) Text(stringResource(R.string.save_as_group), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { naming = true }.padding(vertical = 4.dp))
                     else Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(value = groupName, onValueChange = { groupName = it }, singleLine = true, modifier = Modifier.weight(1f),
                             placeholder = { Text(stringResource(R.string.group_name)) })
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.save), color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                        Text(stringResource(R.string.save), color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(10.dp))
                             .clickable { if (groupName.isNotBlank()) { s.saveGroup(groupName.trim(), people.filter { it != YOU }); naming = false } }.padding(10.dp))
                     }
                 }
@@ -187,7 +187,7 @@ private const val YOU = "\u0000you"
                         Box(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(if (mode == k) ZColor.Card else ZColor.Tile)
                             .clickable { mode = k; typed.clear() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                             Text(stringResource(label), color = if (mode == k) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
-                                fontWeight = if (mode == k) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                                fontWeight = if (mode == k) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
                         }
                     }
                 }
@@ -196,12 +196,12 @@ private const val YOU = "\u0000you"
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val label = if (p == YOU) youLabel else niceName(p)
                         Box(Modifier.size(34.dp).clip(CircleShape).background(if (p == YOU) ZColor.Accent else ZColor.Tile), contentAlignment = Alignment.Center) {
-                            Text(label.take(1).uppercase(), color = if (p == YOU) ZColor.Paper else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(label.take(1).uppercase(), color = if (p == YOU) ZColor.Paper else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (mode == "eq") Text(money(shares[p] ?: 0.0), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        if (mode == "eq") Text(money(shares[p] ?: 0.0), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         else {
                             val shown = typed[p] ?: if (mode == "amt") fmtPlain(Math.round(total / n * 100) / 100.0) else fmtPlain(Math.round(1000.0 / n) / 10.0)
                             OutlinedTextField(value = shown, onValueChange = { v -> typed[p] = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
@@ -221,7 +221,7 @@ private const val YOU = "\u0000you"
                         kotlin.math.abs(left) >= 0.5 -> Text(if (left > 0) stringResource(R.string.left_to_assign, money(left)) else stringResource(R.string.too_much, money(-left)),
                             color = ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         else -> {
-                            Text(stringResource(R.string.you_pay_amount, money(shares[YOU] ?: 0.0)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.you_pay_amount, money(shares[YOU] ?: 0.0)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(R.string.others_owe_amount, money(total - (shares[YOU] ?: 0.0))), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -233,7 +233,7 @@ private const val YOU = "\u0000you"
                         android.widget.Toast.makeText(context, context.getString(R.string.split_saved_people), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }.padding(horizontal = 24.dp, vertical = 11.dp)) {
-                    Text(stringResource(R.string.save), color = if (ok) ZColor.Paper else ZColor.Muted, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.save), color = if (ok) ZColor.Paper else ZColor.Muted, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

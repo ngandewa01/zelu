@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             LogoMark(72f)
             Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.zelu_is_locked), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.zelu_is_locked), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.use_your_phone_s_pin), color = ZColor.Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 32.dp))
@@ -135,7 +135,7 @@ import kotlinx.coroutines.launch
                     // A picture, not a list: every message stays inside the phone, which is locked, and the cloud is crossed out.
                     PrivacyPicture()
                     Text(stringResource(R.string.nothing_leaves_your_phone), color = ZColor.Ink, fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
                     Cta(stringResource(R.string.continue_label), onNext)
                     // A new install of Zelu: bring back what was set up before (categories, accounts, budgets...).
@@ -145,7 +145,7 @@ import kotlinx.coroutines.launch
                 Stage.PERM -> {
                     // The ask shows the thing it is asking to do: messages fall into the icon and come out as payments.
                     WelcomeScene()
-                    Text(stringResource(R.string.welcome_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold,
+                    Text(stringResource(R.string.welcome_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center)
                     // The written disclosure Google asks for: what is read, where it stays, what is ignored.
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
@@ -153,7 +153,7 @@ import kotlinx.coroutines.launch
                         listOf(R.string.sms_why_1, R.string.sms_why_2, R.string.sms_why_3).forEach { id ->
                             Row(Modifier.padding(vertical = 4.dp)) {
                                 Box(Modifier.size(20.dp).clip(RoundedCornerShape(10.dp)).background(ZColor.Line), contentAlignment = Alignment.Center) {
-                                    Text("✓", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("✓", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Text(stringResource(id), color = ZColor.Ink, fontSize = 13.5.sp, lineHeight = 19.sp)
@@ -174,7 +174,7 @@ import kotlinx.coroutines.launch
                 Stage.NOTIF -> {
                     // The same again: the nudges drop in the way they really will, then you say yes or not now.
                     NudgeScene()
-                    Text(stringResource(R.string.nudge_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold,
+                    Text(stringResource(R.string.nudge_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center)
                     Spacer(Modifier.height(4.dp))
                     Cta(stringResource(if (notifGiven) R.string.continue_label else R.string.allow_notifications)) {
@@ -218,7 +218,7 @@ import kotlinx.coroutines.launch
                     .fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(ZColor.Tile)
                     .border(1.dp, if (bank) ZColor.Accent else ZColor.Line, RoundedCornerShape(11.dp))
                     .padding(horizontal = 9.dp, vertical = 7.dp).then(Unspoken)) {
-                    Text(sender, color = ZColor.Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                    Text(sender, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(text), color = ZColor.Ink, fontSize = 11.sp, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
@@ -238,7 +238,7 @@ import kotlinx.coroutines.launch
     val frac by animateFloatAsState(if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f, tween(300), label = "read")
     Column(Modifier.fillMaxSize().padding(top = 26.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.setup_reading), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.setup_reading), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.setup_count, "%,d".format(done), "%,d".format(total)), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(12.dp))
@@ -247,34 +247,14 @@ import kotlinx.coroutines.launch
     }
 }
 
-// The bar fills with the theme's own colours and a soft light keeps moving along the part that is done, so the screen
-// never looks stuck while a long read goes on.
+// The bar fills with the theme's accent. It holds still: a moving highlight would read as a loading spinner.
 @Composable private fun ReadingBar(frac: Float) {
-    val shine = androidx.compose.animation.core.rememberInfiniteTransition(label = "shine")
-    val sweep by shine.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            tween(1700, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "sweep")
     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(11.dp)) {
         val round = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
         drawRoundRect(ZColor.Line, cornerRadius = round)
         val done = size.width * frac
         if (done <= 0.5f) return@Canvas
-        val filled = androidx.compose.ui.graphics.Path().apply {
-            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, done, size.height, round))
-        }
-        clipPath(filled) {
-            drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(
-                listOf(ZColor.Accent, Color(0xFFEAB308)), endX = size.width),
-                size = androidx.compose.ui.geometry.Size(done, size.height))
-            // one soft band travelling along what is already read
-            val band = size.width * 0.34f
-            val x = -band + sweep * (done + band)
-            drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = 0.32f), Color.Transparent), startX = x, endX = x + band),
-                size = androidx.compose.ui.geometry.Size(done, size.height))
-        }
+        drawRoundRect(ZColor.Accent, size = androidx.compose.ui.geometry.Size(done, size.height), cornerRadius = round)
     }
 }
 
@@ -311,7 +291,7 @@ import kotlinx.coroutines.launch
                 verticalArrangement = Arrangement.Center) {
                 TipArt(i)
                 Spacer(Modifier.height(14.dp))
-                Text(stringResource(title), color = ZColor.Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(stringResource(title), color = ZColor.Ink, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
             }
@@ -394,7 +374,7 @@ private val WELCOME_SAMPLES = listOf(
             .clip(RoundedCornerShape(13.dp)).background(ZColor.Card)
             .border(1.dp, if (m.bank) ZColor.Accent else ZColor.Line, RoundedCornerShape(13.dp)).padding(horizontal = 12.dp, vertical = 7.dp)
             .then(Unspoken)) {
-            Text(m.sender, color = ZColor.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+            Text(m.sender, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Text(stringResource(m.text), color = ZColor.Ink, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
@@ -412,7 +392,7 @@ private val WELCOME_SAMPLES = listOf(
             }
             Spacer(Modifier.width(10.dp))
             Text(c.name?.let { stringResource(it) } ?: c.label, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text((if (c.income) "+" else "\u2212") + money(c.amount), color = if (c.income) ZColor.Income else ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text((if (c.income) "+" else "\u2212") + money(c.amount), color = if (c.income) ZColor.Income else ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -432,9 +412,9 @@ private fun Modifier.fadeEdge(top: Boolean): Modifier = this
     Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
         when (which) {
             0 -> Column(Modifier.fillMaxWidth(0.82f).clip(RoundedCornerShape(16.dp)).background(ZColor.Tile).padding(14.dp).then(Unspoken)) {
-                Text(stringResource(R.string.setup_art_safe), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                Text(stringResource(R.string.setup_art_safe), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(money(1240.0), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(money(1240.0), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.a_day), color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 Spacer(Modifier.height(10.dp))
@@ -452,7 +432,7 @@ private fun Modifier.fadeEdge(top: Boolean): Modifier = this
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.nudge_bill), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text(money(649.0), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(money(649.0), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Box(Modifier.fillMaxWidth(0.84f).height(34.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Tile.copy(alpha = 0.45f))
                     .align(Alignment.CenterHorizontally))
@@ -509,7 +489,7 @@ private val NUDGES = listOf(
             Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { LogoMark(32f) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(title), color = ZColor.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Text(stringResource(title), color = ZColor.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(stringResource(sub), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -523,7 +503,7 @@ private val NUDGES = listOf(
 @Composable private fun PwRule(ok: Boolean, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(20.dp).clip(CircleShape).background(if (ok) ZColor.Income else ZColor.Tile), contentAlignment = Alignment.Center) {
-            Text(if (ok) "✓" else "·", color = if (ok) Color.White else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(if (ok) "✓" else "·", color = if (ok) Color.White else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(10.dp))
         Text(text, color = if (ok) ZColor.Ink else ZColor.Muted, fontSize = 14.sp)
@@ -537,7 +517,7 @@ private val NUDGES = listOf(
     Box(Modifier.size(84.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.Person, null, tint = ZColor.Accent, modifier = Modifier.size(40.dp))
     }
-    Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Text(stringResource(R.string.name_ask_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
     // An underlined field, the same as the name prompt for people who already use Zelu.
     Column(Modifier.fillMaxWidth()) {
@@ -580,7 +560,7 @@ private val NUDGES = listOf(
     Box(Modifier.size(84.dp).clip(CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.Lock, null, tint = ZColor.Accent, modifier = Modifier.size(40.dp))
     }
-    Text(stringResource(R.string.backup_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.backup_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Text(stringResource(R.string.backup_ask_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
     androidx.compose.material3.OutlinedTextField(value = pw, onValueChange = { pw = it; problem = null }, singleLine = true,
         label = { Text(stringResource(R.string.password)) },
@@ -604,7 +584,7 @@ private val NUDGES = listOf(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(if (score >= 3) R.string.pw_strength_strong else if (score == 2) R.string.pw_strength_fair else R.string.pw_strength_weak),
             color = if (pw.isEmpty()) ZColor.Muted else if (score >= 3) ZColor.Income else if (score == 2) ZColor.Accent else ZColor.Warn,
-            fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PwRule(longEnough, stringResource(R.string.pw_rule_length, BackupCrypto.MIN_PASSWORD))

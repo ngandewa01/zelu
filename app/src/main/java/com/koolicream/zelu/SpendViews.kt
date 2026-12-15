@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.sp
 ) {
     val cats = Analytics.byCategory(list)
     val total = cats.sumOf { it.second }.coerceAtLeast(1.0)
-    Text(stringResource(R.string.where_it_went), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.where_it_went), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(10.dp))
     // Three slim, equal buttons the height of the tabs: a bright icon on a round tile, then the word. White, so they
     // read as buttons next to the tabs below.
@@ -84,7 +84,7 @@ import androidx.compose.ui.unit.sp
         ) {
             Text(stringResource(R.string.showing, dayLabel), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.width(8.dp))
-            Text("✕", color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
+            Text("✕", color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
         }
     }
     tabs()
@@ -150,7 +150,7 @@ import androidx.compose.ui.unit.sp
                     Spacer(Modifier.width(10.dp))
                     Text(if (c in CustomCats.names) customLabel(c) else catName(c), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(money(v), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(money(v), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(" ${Math.round(v / total * 100)}%", color = ZColor.Muted, fontSize = 12.sp,
                         modifier = Modifier.width(42.dp), textAlign = TextAlign.End)
                 }
@@ -193,7 +193,7 @@ import androidx.compose.ui.unit.sp
         if (catsAll && cats.size > 6) {
             Spacer(Modifier.height(14.dp))
             Text(if (catsMore) stringResource(R.string.show_top_5) else stringResource(R.string.show_all_categories_n, cats.size), color = ZColor.Accent, fontSize = 13.sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Tile).clickable { catsMore = !catsMore }.padding(vertical = 10.dp))
         }
     }

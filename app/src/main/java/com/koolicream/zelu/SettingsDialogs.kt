@@ -59,7 +59,7 @@ internal fun EraseDialog(s: AppState) {
     with(s) {
         if (eraseOpen) Dialog(onDismissRequest = { eraseOpen = false }) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
-                Text(stringResource(R.string.erase_everything), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.erase_everything), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 MutedText(stringResource(R.string.deletes_all_zelu_data_on), 13)
                 Spacer(Modifier.height(14.dp))
@@ -113,7 +113,7 @@ internal fun HelpDialog(s: AppState) {
             val fx = fixes.filter { q.isEmpty() || (it.title + " " + it.steps.joinToString(" ")).lowercase().contains(q) }
             val tp = topics.filter { q.isEmpty() || (it.first + " " + it.second).lowercase().contains(q) }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 640.dp)) {
-                Text(stringResource(R.string.help), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.help), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = hq, onValueChange = { hq = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_help)) }, modifier = Modifier.fillMaxWidth())
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -127,14 +127,14 @@ internal fun HelpDialog(s: AppState) {
                                 Spacer(Modifier.height(10.dp))
                                 Row(verticalAlignment = Alignment.Top) {
                                     Box(Modifier.size(22.dp).clip(CircleShape).background(ZColor.Accent), contentAlignment = Alignment.Center) {
-                                        Text((i + 1).toString(), color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text((i + 1).toString(), color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                     Spacer(Modifier.width(10.dp))
                                     Text(st, color = ZColor.InkSoft, fontSize = 14.sp, lineHeight = 20.sp)
                                 }
                             }
                         } else if (t != null) {
-                            Text(t.first, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(t.first, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(6.dp))
                             Text(t.second, color = ZColor.InkSoft, fontSize = 14.sp, lineHeight = 20.sp)
                         } else MutedText(stringResource(R.string.pick_a_problem_or_a), 13)
@@ -189,7 +189,7 @@ internal fun ReportAddressDialog(s: AppState) {
             var addr by remember { mutableStateOf(Storage.reportEmail(context)) }
             Dialog(onDismissRequest = { emailOpen = false }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
-                    Text(stringResource(R.string.report_address), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.report_address), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.problem_reports_are_emailed_here), 12)
                     Spacer(Modifier.height(10.dp))
@@ -215,7 +215,7 @@ internal fun PrivacyDialog(s: AppState) {
     with(s) {
         if (privacyOpen) Dialog(onDismissRequest = { privacyOpen = false }) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp).heightIn(max = 620.dp)) {
-                Text(stringResource(R.string.privacy_policy), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.privacy_policy), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.last_updated) + PrivacyText.UPDATED, 12)
                 Spacer(Modifier.height(10.dp))
@@ -225,8 +225,8 @@ internal fun PrivacyDialog(s: AppState) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrivacyText.facts.forEach { (t, d) ->
                             Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.IncomeSoft).padding(10.dp)) {
-                                Text("✓", color = ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
-                                Text(t, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("✓", color = ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                                Text(t, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(d, color = ZColor.InkSoft, fontSize = 11.sp)
                             }
                         }
@@ -234,10 +234,10 @@ internal fun PrivacyDialog(s: AppState) {
                     PrivacyText.sections.forEach { sec ->
                         Spacer(Modifier.height(12.dp))
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ZColor.Paper).padding(14.dp)) {
-                            Text(sec.title, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(sec.title, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             sec.points.forEach { pt ->
                                 Row(Modifier.padding(top = 6.dp)) {
-                                    Text("•", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text("•", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Spacer(Modifier.width(8.dp))
                                     Text(pt, color = ZColor.InkSoft, fontSize = 13.sp)
                                 }
@@ -263,7 +263,7 @@ internal fun CrashDialog(s: AppState) {
             fun seen() { crashAsk = false; scope.launch(Dispatchers.IO) { CrashLog.markSeen(context) } }
             Dialog(onDismissRequest = { seen() }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
-                    Text(stringResource(R.string.zelu_closed_unexpectedly), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.zelu_closed_unexpectedly), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     MutedText(stringResource(R.string.sorry_sending_the_error_details), 13)
                     Spacer(Modifier.height(14.dp))
@@ -295,7 +295,7 @@ internal fun ReportDialog(s: AppState) {
             Dialog(onDismissRequest = { reportOpen = false }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)
                     .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.report_a_problem), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.report_a_problem), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.opens_an_email_to_you, to), 12)
                     Spacer(Modifier.height(10.dp))
@@ -306,7 +306,7 @@ internal fun ReportDialog(s: AppState) {
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).checkRow(on) { flip() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (on) ZColor.Accent else ZColor.Paper)
                                 .border(1.dp, if (on) ZColor.Accent else ZColor.Line, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                                if (on) Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                                if (on) Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                             }
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
@@ -360,7 +360,7 @@ internal fun BackupPasswordDialog(s: AppState) {
             var pw2 by remember { mutableStateOf("") }
             Dialog(onDismissRequest = { backupPwOpen = false }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
-                    Text(if (Backup.hasPassword(context)) "Change backup password" else "Set a backup password", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(if (Backup.hasPassword(context)) "Change backup password" else "Set a backup password", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     MutedText(stringResource(R.string.locks_your_backups_if_you), 12)
                     Spacer(Modifier.height(10.dp))
@@ -403,7 +403,7 @@ internal fun RestoreDialog(s: AppState) {
             var wrong by remember(uri) { mutableStateOf(false) }
             Dialog(onDismissRequest = { restoreUri = null }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
-                    Text(stringResource(R.string.restore_this_backup), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.restore_this_backup), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
                     MutedText(stringResource(R.string.replaces_everything_on_this_phone), 13)
                     if (needPw) {
@@ -459,7 +459,7 @@ internal fun ThemeDialog(s: AppState) {
         if (themeOpen) Dialog(onDismissRequest = { themeOpen = false }) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)
                 .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.theme), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                Text(stringResource(R.string.theme), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 PALETTES.forEachIndexed { i, p ->
                     val set = if (ZTheme.dark) p.dark else p.light
@@ -478,8 +478,8 @@ internal fun ThemeDialog(s: AppState) {
                         }
                         Spacer(Modifier.width(14.dp))
                         Text(p.name, color = ZColor.Ink, fontSize = 15.sp,
-                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                        if (sel) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                            fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                        if (sel) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
                 }
                 Text(stringResource(R.string.use_the_sun_moon_button), color = ZColor.Muted, fontSize = 12.sp,

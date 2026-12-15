@@ -75,7 +75,7 @@ import androidx.compose.ui.window.Dialog
     val viewMonth = remember(spend) { spend.maxOfOrNull { it.date }?.take(7) ?: Dates.todayMonth() }
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        Text(stringResource(R.string.who_you_paid), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.who_you_paid), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
     }
     if (payees.isEmpty()) { Panel { MutedText(stringResource(R.string.no_payments_in_this_view)) }; return }
 
@@ -105,7 +105,7 @@ import androidx.compose.ui.window.Dialog
                     // "Regular" for someone paid month after month, "First time" for someone first paid this month. Same size for both.
                     val regular = p.name in regularNames
                     if (tags && (regular || p.name in freshNames)) Text(stringResource(if (regular) R.string.tag_regular else R.string.tag_first_time),
-                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 14.sp,
+                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, lineHeight = 14.sp,
                         modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(5.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
                             .padding(horizontal = 6.dp, vertical = 1.dp))
                     MutedText(plural(p.count, "visit", "visits") + " · " + p.cats.joinToString(", ") { customLabel(it) }, 11, oneLine = true)
@@ -113,7 +113,7 @@ import androidx.compose.ui.window.Dialog
             }
             Spacer(Modifier.width(14.dp))
             Column(horizontalAlignment = Alignment.End) {
-                Text(money(p.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(money(p.amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 lastDate[p.name]?.let { MutedText(prettyDate(it) + if (share) " · " + Math.round(p.amount / periodTotal * 100) + "%" else "", 11) }
             }
         }
@@ -150,12 +150,12 @@ import androidx.compose.ui.window.Dialog
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Tile).padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.dup_payee_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.dup_payee_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.dup_payee_body, niceName(from.name), niceName(into.name)), color = ZColor.Muted, fontSize = 12.sp, lineHeight = 15.sp)
             }
-            Text("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { dismissedDup = dup.first.name + "|" + dup.second.name }.padding(10.dp))
-            Text(stringResource(R.string.merge_word), color = ZColor.AccentInk, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+            Text(stringResource(R.string.merge_word), color = ZColor.AccentInk, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ZColor.Accent).clickable { onMerge(from.name, into.name) }.padding(horizontal = 14.dp, vertical = 8.dp))
             Spacer(Modifier.width(4.dp))
         }
@@ -175,7 +175,7 @@ import androidx.compose.ui.window.Dialog
                     Text(stringResource(R.string.loan_emis), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(plural(loanPayees.size, "loan", "loans") + " ›", 11)
                 }
-                Text(money(loanPayees.sumOf { it.amount }), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(money(loanPayees.sumOf { it.amount }), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -199,7 +199,7 @@ import androidx.compose.ui.window.Dialog
                         MutedText(stringResource(R.string.months_of, r.months, r.of), 11)
                     }
                     Spacer(Modifier.width(14.dp))
-                    Text(stringResource(R.string.a_month_amount, money(r.perMonth)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(stringResource(R.string.a_month_amount, money(r.perMonth)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
@@ -213,7 +213,7 @@ import androidx.compose.ui.window.Dialog
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.new_in_month, Dates.monthLong(viewMonth))) }
-                Text(fresh.size.toString(), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(fresh.size.toString(), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
             fresh.take(if (newMore) fresh.size else 6).forEach { payeeRow(it, tags = false) }
             if (fresh.size > 6) {
@@ -244,7 +244,7 @@ import androidx.compose.ui.window.Dialog
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Eyebrow(stringResource(R.string.everyone) + " · " + ordered.size) }
             Box {
-                Text((sortLabels[sort] ?: "") + " ▾", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                Text((sortLabels[sort] ?: "") + " ▾", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortOpen = true }.padding(horizontal = 8.dp, vertical = 4.dp))
                 androidx.compose.material3.DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
                     sortLabels.forEach { (k, label) ->
@@ -302,7 +302,7 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
 
 @Composable internal fun InvestView(allRows: List<Row>, onDrill: (String, List<Row>) -> Unit) {
     val inv = Analytics.investments(allRows)
-    Text(stringResource(R.string.investments), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.investments), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
     if (inv.isEmpty()) {
         Panel { MutedText(stringResource(R.string.pf_nps_and_fund_contributions)) }
         return
@@ -313,7 +313,7 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
     Panel {
         Eyebrow(stringResource(R.string.contributed))
         Spacer(Modifier.height(4.dp))
-        Text(money(putIn.sumOf { it.amount }), color = ZColor.Income, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(money(putIn.sumOf { it.amount }), color = ZColor.Income, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
         if (cameBack.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.came_back_to_you, money(cameBack.sumOf { it.amount })), color = ZColor.Muted, fontSize = 13.sp,
@@ -341,7 +341,7 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         MutedText("$cnt ${if (cnt == 1) "contribution" else "contributions"}", 11)
                     }
-                    Text(money(amt), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(money(amt), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(7.dp))
                 Meter((amt / top).toFloat(), catColor("Investment"))
@@ -356,6 +356,6 @@ private fun likelySamePayee(payees: List<Analytics.Payee>): Pair<Analytics.Payee
 @Composable internal fun MoreButton(label: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).clickable { onClick() }.padding(vertical = 11.dp),
         contentAlignment = Alignment.Center) {
-        Text(label, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

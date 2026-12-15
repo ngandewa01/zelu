@@ -75,7 +75,7 @@ import java.util.Locale
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val nLinked = LocalAccountInfo.current.links[account]?.size ?: 0
                 Text((if (last4 != null) "•• $last4" else "Account") + (if (nLinked > 0) " · +$nLinked linked" else ""),
                     color = ZColor.Muted, fontSize = 12.sp)
@@ -90,7 +90,7 @@ import java.util.Locale
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.balance_today), color = ZColor.Muted, fontSize = 12.sp)
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.estimate_tag), color = ZColor.Accent, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold,
+                Text(stringResource(R.string.estimate_tag), color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, ZColor.Line, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
                 Spacer(Modifier.width(4.dp))
                 Box(Modifier.size(26.dp).clip(RoundedCornerShape(13.dp)).clickable { why = true }, contentAlignment = Alignment.Center) {
@@ -98,19 +98,19 @@ import java.util.Locale
                         tint = ZColor.Muted, modifier = Modifier.size(15.dp))
                 }
             }
-            Text("≈ " + privateMoney(est.balance), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("≈ " + privateMoney(est.balance), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         } else {
             Row {
                 Text(if (bal != null && bal.second > 0) stringResource(R.string.balance_as_of) + " " else stringResource(R.string.balance),
                     color = ZColor.Muted, fontSize = 12.sp)
-                if (bal != null && bal.second > 0) Text(fmt.format(java.util.Date(bal.second)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (bal != null && bal.second > 0) Text(fmt.format(java.util.Date(bal.second)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text(if (bal != null) privateMoney(bal.first) else "—", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(if (bal != null) privateMoney(bal.first) else "—", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
         if (why && est != null && bal != null) androidx.compose.material3.AlertDialog(
             onDismissRequest = { why = false },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { why = false }) { Text(stringResource(R.string.got_it_balance), color = ZColor.Accent) } },
-            title = { Text(stringResource(R.string.balance_how), color = ZColor.Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            title = { Text(stringResource(R.string.balance_how), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) },
             text = { Text(stringResource(R.string.balance_how_body, privateMoney(bal.first), fmt.format(java.util.Date(bal.second)),
                 privateMoney(est.out), privateMoney(est.into)), color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp) },
             containerColor = ZColor.Card)
@@ -119,7 +119,7 @@ import java.util.Locale
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.NorthEast, null,
                 tint = Color(if (ZTheme.dark) 0xFFFF8A3D else 0xFFFF6B1A), modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(4.dp))
-            Text(privateMoney(spent), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(privateMoney(spent), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.spent_4), color = ZColor.Muted, fontSize = 13.sp)
         }
     }
@@ -179,7 +179,7 @@ import java.util.Locale
                 }
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(stringResource(R.string.credit_card, bank), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.credit_card, bank), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     MutedText("•••• $last4", 12)
                 }
             }
@@ -220,7 +220,7 @@ import java.util.Locale
             }
             if (rangeOpen) Dialog(onDismissRequest = { rangeOpen = false }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(vertical = 10.dp)) {
-                    Text(stringResource(R.string.date_range), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    Text(stringResource(R.string.date_range), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                     RANGE_OPTS.forEach { (k, label) ->
                         Row(
@@ -229,8 +229,8 @@ import java.util.Locale
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(label, color = ZColor.Ink, fontSize = 15.sp,
-                                fontWeight = if (k == period) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                            if (k == period) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.Bold)
+                                fontWeight = if (k == period) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                            if (k == period) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (period == "custom") {
@@ -262,7 +262,7 @@ import java.util.Locale
                         MutedText(stringResource(R.string.spent_3), 12)
                         InfoDot(stringResource(R.string.card_spends_count_in_your))
                     }
-                    Text(money(spent), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(money(spent), color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
                     if (budget > 0) MutedText(stringResource(R.string.of, money(budget)), 12)
                 }
             }
@@ -340,8 +340,8 @@ import java.util.Locale
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text(stringResource(R.string.pending_bill_due) + prettyDay(due.dueDate), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(money(due.amount), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.pending_bill_due) + prettyDay(due.dueDate), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(money(due.amount), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     due.minAmount?.let { MutedText(stringResource(R.string.min_payable) + money(it), 12) }
                 }
                 Box(
@@ -355,7 +355,7 @@ import java.util.Locale
     if (dayDialog) {
         Dialog(onDismissRequest = { dayDialog = false }) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(18.dp)) {
-                Text(stringResource(R.string.billing_cycle_starts_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.billing_cycle_starts_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.the_day_your_card_s), 12)
                 Spacer(Modifier.height(12.dp))
@@ -380,7 +380,7 @@ import java.util.Locale
         var text by remember { mutableStateOf(if (budget > 0) fmtPlain(budget) else "") }
         Dialog(onDismissRequest = { budgetDialog = false }) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ZColor.Card).padding(20.dp)) {
-                Text(stringResource(R.string.monthly_card_budget), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.monthly_card_budget), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = text, onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' } },
@@ -418,14 +418,9 @@ import java.util.Locale
     Column(Modifier.width(width)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(18.dp))
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(base, base.copy(alpha = 0.7f))))
+                .background(base)
                 .clickable { onClick() },
         ) {
-            // Soft circles for depth.
-            Canvas(Modifier.matchParentSize()) {
-                drawCircle(Color.White.copy(alpha = 0.07f), radius = size.width * 0.38f, center = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.08f))
-                drawCircle(Color.White.copy(alpha = 0.05f), radius = size.width * 0.30f, center = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 1.02f))
-            }
             // Name on top, one big number (what you can still spend), and one line for this cycle. The top-right corner
             // is left free for the ⋯ menu.
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -437,7 +432,7 @@ import java.util.Locale
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(niceName(bank) + " Credit Card", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        Text(niceName(bank) + " Credit Card", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("•• $last4", color = soft, fontSize = 12.sp, letterSpacing = 1.sp)
                     }
@@ -448,7 +443,7 @@ import java.util.Locale
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (limit != null || shown == null) "Available" else "Credit limit", color = soft, fontSize = 13.sp)
                         // Asks the bank for the latest limit by SMS.
-                        if (enquiry != null) Text("  ↻", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        if (enquiry != null) Text("  ↻", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
                                 try {
                                     ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO,
@@ -458,18 +453,18 @@ import java.util.Locale
                         if (asOf != null) Text("  · $asOf", color = soft, fontSize = 12.sp)
                     }
                     Text(if (shown != null) privateMoney(shown.first) else "Add your limit ›", color = Color.White,
-                        fontSize = if (shown != null) 26.sp else 18.sp, fontWeight = FontWeight.Bold,
+                        fontSize = if (shown != null) 26.sp else 18.sp, fontWeight = FontWeight.SemiBold,
                         modifier = if (shown == null || isManual) Modifier.clickable { info.askLimit(account) } else Modifier)
                 }
                 // Only what has something to say: this cycle's spend and the bill, each when there is one.
                 if (spent >= 0.5 || due != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (spent >= 0.5) {
-                        Text(privateMoney(spent), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(privateMoney(spent), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.spent_this_cycle), color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.weight(1f))
                     if (due != null) Text(stringResource(R.string.due, prettyDay(due.dueDate)) + " · " + privateMoney(due.amount),
-                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 } else Spacer(Modifier.height(1.dp))
             }
         }
