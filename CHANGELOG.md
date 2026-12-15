@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.02 (not uploaded) — 2026-12-15
+
+- Apple theme: calm spend card (black amount, blue line, orange only when over budget), solid colour icons with white symbols in the menu, Recent as one grouped list, nearly solid tab bar, darker grey text.
+- All themes: labels in sentence case, small text at least 11sp, SemiBold instead of ExtraBold, darker greens for readable contrast, steady "checking" dot, greetings without exclamation marks, calendar heat in four clear steps.
+
 ## 1.5.01 (internal) — 2026-12-15
 
 - New theme: Apple — iPhone system colours, grey page with white cards, iOS blue, bold tight titles, iOS-style tab bar, segmented chips, rounded-square icons, hairline dividers, no shadows.
