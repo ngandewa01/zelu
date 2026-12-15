@@ -349,7 +349,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
             if (isMonth && s.spent > 0) {
-                val lineColor = if (ZStyle.apple) ZColor.Accent else ZColor.Ink
+                val lineColor = ZColor.Accent
                 Spacer(Modifier.height(10.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
                     ZColor.Ink, soft, ZColor.Line,
