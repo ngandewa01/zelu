@@ -1,0 +1,127 @@
+package com.koolicream.zelu
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Shared pieces for the sheets that rise from the bottom (split, contacts, add a payment), so they all look and move alike.
+
+/** A sheet from the bottom: a handle, rounded top, the card colour. Drag down, tap outside or Back closes it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable internal fun ZSheet(onDismiss: () -> Unit, state: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                                content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = ZColor.Card, tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), contentWindowInsets = { WindowInsets(0) }) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding(), content = content)
+    }
+}
+
+/** The one main action of a sheet or page: full width, accent, 52dp. Faded and inert until [enabled]. */
+@Composable internal fun PrimaryButton(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.fillMaxWidth().height(52.dp).zPress().graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+        .zFill(zRound(26.dp), ZColor.Accent).clickable(enabled = enabled) { onClick() }, contentAlignment = Alignment.Center) {
+        Text(text, color = ZColor.AccentInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/** A quiet text action (Cancel, Clear, Save and add another): no fill, no border, 48dp tall. */
+@Composable internal fun QuietButton(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = ZColor.Muted,
+                                     enabled: Boolean = true, onClick: () -> Unit) {
+    Box(modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).clickable(enabled = enabled) { onClick() }.padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center) {
+        Text(text, color = if (enabled) color else ZColor.Muted.copy(alpha = 0.5f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** "Shital Purushottam" → "SP"; one word → its first letter. */
+internal fun initials(name: String): String =
+    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }
+
+/** A round initials avatar; picked, it turns accent and a green tick pops in at its corner. */
+@Composable internal fun PersonAvatar(label: String, on: Boolean, size: Dp = 48.dp, strong: Boolean = false) {
+    val tick by animateFloatAsState(if (on) 1f else 0f, tween(if (noMotion()) 0 else 200, easing = ZEaseOut), label = "tick")
+    Box(Modifier.size(size)) {
+        Box(Modifier.fillMaxSize().clip(CircleShape).background(if (on || strong) ZColor.Accent else ZColor.Tile), contentAlignment = Alignment.Center) {
+            Text(label, color = if (on || strong) ZColor.AccentInk else ZColor.Ink, fontSize = (size.value * 0.31f).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        if (tick > 0f) Box(Modifier.align(Alignment.BottomEnd).offset(2.dp, 2.dp).size(20.dp).scale(tick).clip(CircleShape).background(ZColor.Card).padding(2.dp)
+            .clip(CircleShape).background(ZColor.Income), contentAlignment = Alignment.Center) {
+            Text("✓", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+        }
+    }
+}
+
+/** One person in a sideways row: avatar over their first name. */
+@Composable internal fun PersonPick(name: String, on: Boolean, avatar: String = initials(name), onClick: () -> Unit) {
+    Column(Modifier.width(68.dp).clip(zRound(12.dp)).zPress().clickable { onClick() }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        PersonAvatar(avatar, on)
+        Spacer(Modifier.height(8.dp))
+        Text(name.trim().substringBefore(' '), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    }
+}
+
+/** "+ Contacts" at the start of a people row: a dashed ring with a plus. */
+@Composable internal fun ContactsPick(label: String, onClick: () -> Unit) {
+    Column(Modifier.width(68.dp).clip(zRound(12.dp)).zPress().clickable { onClick() }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(48.dp).clip(CircleShape).border(1.5.dp, ZColor.Line, CircleShape), contentAlignment = Alignment.Center) {
+            Text("+", color = ZColor.Accent, fontSize = 22.sp, modifier = Unspoken)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** − n + with round buttons; the number in tabular figures. */
+@Composable internal fun Stepper(value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.clip(zRound(24.dp)).background(ZColor.Tile).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        @Composable fun b(t: String, ok: Boolean, go: () -> Unit) = Box(Modifier.size(40.dp).zPress().graphicsLayer { alpha = if (ok) 1f else 0.35f }
+            .clip(CircleShape).background(ZColor.Card).clickable(enabled = ok) { go() }, contentAlignment = Alignment.Center) {
+            Text(t, color = ZColor.Ink, fontSize = 20.sp)
+        }
+        b("−", value > min) { onChange(value - 1) }
+        Text("$value", color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.widthIn(min = 32.dp))
+        b("+", value < max) { onChange(value + 1) }
+    }
+}
+
+/** A section label above a group: 13sp, muted. */
+@Composable internal fun SheetLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp))
+}
+
+/** A bordered group of rows, 16dp corners. */
+@Composable internal fun SheetGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).border(1.dp, ZColor.Line, zRound(16.dp)), content = content)
+}
+
+@Composable internal fun SheetDivider(start: Dp = 16.dp) {
+    Box(Modifier.padding(start = start).fillMaxWidth().height(if (ZStyle.apple) 0.5.dp else 1.dp).background(ZColor.Line))
+}

@@ -1,6 +1,14 @@
 package com.koolicream.zelu
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.Alignment
 import android.Manifest
 import android.content.Context
@@ -50,36 +58,68 @@ internal object PhoneContacts {
     } catch (e: Exception) { CrashLog.warn("PhoneContacts.names", e); emptyList() }
 }
 
-// A searchable list of contacts; tapping one hands its name back.
-@Composable internal fun ContactsDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+// Contacts in a tall sheet from the bottom: a rounded search field, "Split with before" at the top, then everyone under A, B…
+// headings that stay pinned. One at a time, a tap hands the name back; with [multi], each tap ticks and "Add N people" hands them all back.
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable internal fun ContactsDialog(onPick: (String) -> Unit, onDismiss: () -> Unit, multi: Boolean = false,
+                                        recent: List<String> = emptyList(), onPickMany: (List<String>) -> Unit = {}) {
     val context = LocalContext.current
     var all by remember { mutableStateOf<List<String>?>(null) }
     var query by remember { mutableStateOf("") }
+    val picked = remember { androidx.compose.runtime.mutableStateListOf<String>() }
     LaunchedEffect(Unit) { all = withContext(Dispatchers.IO) { PhoneContacts.names(context) } }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().background(ZColor.Card, zRound(20.dp)).padding(16.dp)) {
-            Text(stringResource(R.string.contacts_title), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.contacts_search)) })
-            Spacer(Modifier.height(8.dp))
-            val list = all
-            val shown = list?.filter { it.contains(query.trim(), ignoreCase = true) }.orEmpty()
-            when {
-                list == null -> MutedText(stringResource(R.string.contacts_loading), 13)
-                shown.isEmpty() -> MutedText(stringResource(R.string.contacts_none), 13)
-                // Names in one tidy case; room under the last one, and a soft fade at the edge instead of a hard cut.
-                else -> Box(Modifier.fillMaxWidth().height(360.dp)) {
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
-                        items(shown) { name ->
-                            Text(displayName(name), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth().clickable { onPick(displayName(name)) }.padding(vertical = 12.dp))
-                        }
-                    }
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, ZColor.Card))))
+    fun tap(name: String) { if (!multi) onPick(name) else if (name in picked) picked.remove(name) else picked.add(name) }
+    ZSheet(onDismiss = onDismiss) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 16.dp)) {
+            Text(stringResource(if (multi) R.string.add_people else R.string.contacts_title), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth().height(48.dp).clip(zRound(24.dp)).background(ZColor.Tile).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) Text(stringResource(R.string.contacts_search_hint), color = ZColor.Muted, fontSize = 15.sp)
+                    androidx.compose.foundation.text.BasicTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 15.sp),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent))
                 }
+            }
+            val list = all
+            val q = query.trim()
+            val shown = list?.filter { it.contains(q, ignoreCase = true) }.orEmpty().map { displayName(it) }.distinct()
+            val before = recent.map { displayName(it) }.filter { it.contains(q, ignoreCase = true) }.distinct()
+            @Composable fun row(name: String) {
+                val on = name in picked
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(12.dp)).clickable { tap(name) }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    PersonAvatar(initials(name), on && multi, 40.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (multi) Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .then(if (on) Modifier.background(ZColor.Income) else Modifier.border(2.dp, ZColor.Line, androidx.compose.foundation.shape.CircleShape)),
+                        contentAlignment = Alignment.Center) { if (on) Text("✓", color = androidx.compose.ui.graphics.Color.White, fontSize = 13.sp, modifier = Unspoken) }
+                }
+            }
+            @Composable fun head(t: String) = Text(t, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().background(ZColor.Card).padding(start = 8.dp, top = 16.dp, bottom = 8.dp))
+            when {
+                list == null -> { Spacer(Modifier.height(16.dp)); MutedText(stringResource(R.string.contacts_loading), 13) }
+                shown.isEmpty() && before.isEmpty() -> { Spacer(Modifier.height(16.dp)); MutedText(stringResource(R.string.contacts_none), 13) }
+                else -> LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)) {
+                    if (before.isNotEmpty()) {
+                        stickyHeader { head(stringResource(R.string.split_before)) }
+                        items(before, key = { "r$it" }) { row(it) }
+                    }
+                    shown.groupBy { it.first().uppercaseChar().let { c -> if (c.isLetter()) c else '#' } }.forEach { (letter, names) ->
+                        stickyHeader(key = "h$letter") { head(letter.toString()) }
+                        items(names, key = { "c$it" }) { row(it) }
+                    }
+                }
+            }
+            if (multi) Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                val k = picked.size
+                PrimaryButton(if (k == 0) stringResource(R.string.add_people)
+                    else stringResource(R.string.add_n_people, k, stringResource(if (k == 1) R.string.person_word else R.string.people_word)), k > 0) { onPickMany(picked.toList()) }
             }
         }
     }

@@ -1,6 +1,10 @@
 package com.koolicream.zelu
 
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -70,24 +74,40 @@ object SplitMarks {
     fun wholeOf(r: Row): Long? = if (r.kind == Kind.EXPENSE && r.id.contains('#') && r.id.substringBefore('#') in people) totals[r.id.substringBefore('#')] else null
 }
 
-// Split asks first: share it with people, or divide it into categories (the older split).
+// Split asks first, in a sheet from the bottom: share it with people, or divide it into categories (the older split).
 @Composable internal fun SplitChoiceDialog(s: AppState) {
     val t = s.splitChoice ?: return
-    Dialog(onDismissRequest = { s.splitChoice = null }) {
-        Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).padding(18.dp)) {
-            Text(stringResource(R.string.split_this_payment), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            MutedText(niceName(t.counterparty ?: t.category) + " · " + money(t.amount), 12)
-            @Composable fun option(title: String, sub: String, go: () -> Unit) {
-                Spacer(Modifier.height(10.dp))
-                Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Tile)
-                    .border(1.dp, ZColor.Line, zRound(16.dp)).clickable { go() }.padding(14.dp)) {
-                    Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    MutedText(sub, 12)
+    ZSheet(onDismiss = { s.splitChoice = null }) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MerchantTile(t.counterparty ?: t.category, t.category, 40.dp, kind = t.kind)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(stringResource(R.string.split_this_payment), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    MutedText(niceName(t.counterparty ?: t.category) + " · " + money(t.amount), 13)
                 }
             }
-            option(stringResource(R.string.split_with_people), stringResource(R.string.split_with_people_sub)) { s.splitChoice = null; s.peopleSplitFor = t }
-            option(stringResource(R.string.split_into_categories), stringResource(R.string.split_into_categories_sub)) { s.splitChoice = null; s.splitFor = t }
+            Spacer(Modifier.height(16.dp))
+            @Composable fun option(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String, go: () -> Unit) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(zRound(16.dp)).zPress().clickable { go() }.padding(horizontal = 8.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(ZColor.Accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(icon, null, tint = ZColor.Accent, modifier = Modifier.size(24.dp))
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(4.dp))
+                        Text(sub, color = ZColor.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                    }
+                    Text("›", color = ZColor.Muted, fontSize = 20.sp, modifier = Unspoken)
+                }
+            }
+            option(androidx.compose.material.icons.Icons.Rounded.Group, stringResource(R.string.split_with_people), stringResource(R.string.split_with_people_sub)) { s.splitChoice = null; s.peopleSplitFor = t }
+            SheetDivider(72.dp)
+            option(androidx.compose.material.icons.Icons.Rounded.GridView, stringResource(R.string.split_into_categories), stringResource(R.string.split_into_categories_sub)) { s.splitChoice = null; s.splitFor = t }
+            Spacer(Modifier.height(8.dp))
+            QuietButton(stringResource(R.string.cancel), Modifier.align(Alignment.CenterHorizontally)) { s.splitChoice = null }
         }
     }
 }
@@ -120,7 +140,8 @@ private const val YOU = "\u0000you"
     }
     val contactsAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) showContacts = true }
     fun toggle(name: String) { if (name in people) people.remove(name) else people.add(name); typed.clear() }
-    if (showContacts) ContactsDialog(onPick = { addPerson(it); showContacts = false }, onDismiss = { showContacts = false })
+    if (showContacts) ContactsDialog(onPick = { addPerson(it); showContacts = false }, onDismiss = { showContacts = false },
+        multi = true, recent = recent, onPickMany = { names -> names.forEach { addPerson(it) }; showContacts = false })
     val n = people.size
     fun share(p: String): Double = when (mode) {
         "amt" -> typed[p]?.toDoubleOrNull() ?: Math.round(total / n * 100) / 100.0
@@ -133,74 +154,67 @@ private const val YOU = "\u0000you"
     val chosenGroup = s.groups.entries.firstOrNull { (_, m) -> m.isNotEmpty() && m.toSet() == people.filter { it != YOU }.toSet() }?.key
 
     Dialog(onDismissRequest = { s.peopleSplitFor = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 32.dp)) {
+        Column(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TopIcon(stringResource(R.string.back), onClick = { s.peopleSplitFor = null }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.split_amount_title, money(total)), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    MutedText(niceName(t.counterparty ?: t.category) + " · " + prettyDate(t.date), 12)
+                    MutedText(niceName(t.counterparty ?: t.category) + " · " + prettyDate(t.date), 13)
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Panel {
-                Eyebrow(stringResource(R.string.split_with_label))
-                Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    s.groups.forEach { (g, members) ->
-                        val on = g == chosenGroup
-                        SplitChip("👥 $g", on) {
-                            if (on) people.removeAll(members) else members.forEach { if (it !in people) people.add(it) }
-                            typed.clear()
-                        }
-                    }
-                    (recent + extra).distinct().forEach { p -> SplitChip(niceName(p), p in people) { toggle(p) } }
-                    // The contacts picker as an icon, the same as on the payment sheet.
-                    Box(Modifier.size(38.dp).clip(zRound(18.dp)).background(ZColor.Tile).border(1.dp, ZColor.Line, zRound(18.dp))
-                        .clickable {
-                            if (PhoneContacts.granted(context)) showContacts = true
-                            else try { contactsAsk.launch(Manifest.permission.READ_CONTACTS) } catch (e: Exception) { CrashLog.warn("PeopleSplit.contacts", e) }
-                        }.semantics { contentDescription = "Pick from contacts" }, contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Contacts, null, tint = ZColor.Accent, modifier = Modifier.size(20.dp))
+            SheetLabel(stringResource(R.string.split_with_label))
+            // People as round avatars in one sideways row: Contacts first, then your groups, then people you share money with.
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                ContactsPick(stringResource(R.string.contacts_word)) {
+                    if (PhoneContacts.granted(context)) showContacts = true
+                    else try { contactsAsk.launch(Manifest.permission.READ_CONTACTS) } catch (e: Exception) { CrashLog.warn("PeopleSplit.contacts", e) }
+                }
+                s.groups.forEach { (g, members) ->
+                    val on = g == chosenGroup
+                    PersonPick(g, on, avatar = "👥") {
+                        if (on) people.removeAll(members) else members.forEach { if (it !in people) people.add(it) }
+                        typed.clear()
                     }
                 }
-                // A few people picked together can be kept as a group, to pick them in one tap next time.
-                if (n >= 3 && chosenGroup == null) {
-                    Spacer(Modifier.height(10.dp))
-                    if (!naming) Text(stringResource(R.string.save_as_group), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(zRound(10.dp)).clickable { naming = true }.padding(vertical = 4.dp))
-                    else Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(value = groupName, onValueChange = { groupName = it }, singleLine = true, modifier = Modifier.weight(1f),
-                            placeholder = { Text(stringResource(R.string.group_name)) })
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.save), color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(10.dp))
-                            .clickable { if (groupName.isNotBlank()) { s.saveGroup(groupName.trim(), people.filter { it != YOU }); naming = false } }.padding(10.dp))
+                (extra + recent).distinct().forEach { p -> PersonPick(niceName(p), p in people) { toggle(p) } }
+            }
+            // A few people picked together can be kept as a group, to pick them in one tap next time.
+            if (n >= 3 && chosenGroup == null) {
+                Spacer(Modifier.height(8.dp))
+                if (!naming) QuietButton(stringResource(R.string.save_as_group), color = ZColor.Accent) { naming = true }
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(value = groupName, onValueChange = { groupName = it }, singleLine = true, modifier = Modifier.weight(1f),
+                        placeholder = { Text(stringResource(R.string.group_name)) })
+                    Spacer(Modifier.width(8.dp))
+                    QuietButton(stringResource(R.string.save), color = ZColor.Accent) {
+                        if (groupName.isNotBlank()) { s.saveGroup(groupName.trim(), people.filter { it != YOU }); naming = false }
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Panel {
-                Eyebrow(stringResource(R.string.split_how))
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.Tile).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    listOf("eq" to R.string.split_equally, "amt" to R.string.split_by_amount, "pct" to R.string.split_by_share).forEach { (k, label) ->
-                        Box(Modifier.weight(1f).clip(zRound(15.dp)).background(if (mode == k) ZColor.Card else ZColor.Tile)
-                            .clickable { mode = k; typed.clear() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                            Text(stringResource(label), color = if (mode == k) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
-                                fontWeight = if (mode == k) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-                        }
+            SheetLabel(stringResource(R.string.split_how))
+            Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Tile).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("eq" to R.string.split_equally, "amt" to R.string.split_by_amount, "pct" to R.string.split_by_share).forEach { (k, label) ->
+                    Box(Modifier.weight(1f).height(40.dp).then(if (mode == k) Modifier.zCard(zRound(8.dp)) else Modifier.clip(zRound(8.dp)))
+                        .clickable { mode = k; typed.clear() }, contentAlignment = Alignment.Center) {
+                        Text(stringResource(label), color = if (mode == k) ZColor.Ink else ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
-                people.forEach { p ->
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+            }
+            Spacer(Modifier.height(16.dp))
+            // Everyone's share: you first, then each person picked.
+            Column(Modifier.fillMaxWidth().zCard(zRound(16.dp))) {
+                people.forEachIndexed { i, p ->
+                    if (i > 0) SheetDivider(64.dp)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         val label = if (p == YOU) youLabel else niceName(p)
-                        Box(Modifier.size(34.dp).clip(CircleShape).background(if (p == YOU) ZColor.Accent else ZColor.Tile), contentAlignment = Alignment.Center) {
-                            Text(label.take(1).uppercase(), color = if (p == YOU) ZColor.Paper else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        PersonAvatar(initials(label), false, 36.dp, strong = p == YOU)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            MutedText(stringResource(if (p == YOU) R.string.counts_as_your_spending else R.string.owes_you_row), 12)
                         }
-                        Spacer(Modifier.width(10.dp))
-                        Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (mode == "eq") Text(money(shares[p] ?: 0.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         else {
                             val shown = typed[p] ?: if (mode == "amt") fmtPlain(Math.round(total / n * 100) / 100.0) else fmtPlain(Math.round(1000.0 / n) / 10.0)
@@ -208,34 +222,27 @@ private const val YOU = "\u0000you"
                                 modifier = Modifier.width(96.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 suffix = { Text(if (mode == "pct") "%" else "") })
                         }
-                        if (p != YOU) Text("✕", color = ZColor.Muted, fontSize = 15.sp, modifier = Modifier.clip(CircleShape).clickable { people.remove(p); typed.clear() }.padding(8.dp))
-                        else Spacer(Modifier.width(31.dp))
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    when {
-                        n < 2 -> MutedText(stringResource(R.string.split_add_someone), 13)
-                        kotlin.math.abs(left) >= 0.5 -> Text(if (left > 0) stringResource(R.string.left_to_assign, money(left)) else stringResource(R.string.too_much, money(-left)),
-                            color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        else -> {
-                            Text(stringResource(R.string.you_pay_amount, money(shares[YOU] ?: 0.0)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.others_owe_amount, money(total - (shares[YOU] ?: 0.0))), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-                Box(Modifier.clip(zRound(20.dp)).background(if (ok) ZColor.Ink else ZColor.Line).clickable {
-                    if (ok) {
-                        s.savePeopleSplit(t, shares[YOU] ?: 0.0, people.filter { it != YOU }.map { it to (shares[it] ?: 0.0) }, chosenGroup)
-                        s.peopleSplitFor = null
-                        android.widget.Toast.makeText(context, context.getString(R.string.split_saved_people), android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }.padding(horizontal = 24.dp, vertical = 11.dp)) {
-                    Text(stringResource(R.string.save), color = if (ok) ZColor.Paper else ZColor.Muted, fontWeight = FontWeight.SemiBold)
-                }
+        }
+        // The one main action, pinned under the thumb, saying what it will do. Above it, what is still missing.
+        Column(Modifier.fillMaxWidth().background(ZColor.Card).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val hint = when {
+                n < 2 -> stringResource(R.string.split_add_someone)
+                kotlin.math.abs(left) >= 0.5 -> if (left > 0) stringResource(R.string.left_to_assign, money(left)) else stringResource(R.string.too_much, money(-left))
+                else -> stringResource(R.string.you_pay_amount, money(shares[YOU] ?: 0.0)) + " · " + stringResource(R.string.others_owe_amount, money(total - (shares[YOU] ?: 0.0)))
             }
+            Text(hint, color = ZColor.Muted, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            val others = n - 1
+            PrimaryButton(if (others >= 1) stringResource(R.string.split_with_n, money(total), others, if (others == 1) stringResource(R.string.person_word) else stringResource(R.string.people_word))
+                else stringResource(R.string.split_amount_title, money(total)), ok) {
+                s.savePeopleSplit(t, shares[YOU] ?: 0.0, people.filter { it != YOU }.map { it to (shares[it] ?: 0.0) }, chosenGroup)
+                s.peopleSplitFor = null
+                android.widget.Toast.makeText(context, context.getString(R.string.split_saved_people), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         }
     }
 }

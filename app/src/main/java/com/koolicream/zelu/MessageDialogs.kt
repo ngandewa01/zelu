@@ -1,5 +1,9 @@
 package com.koolicream.zelu
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Close
@@ -448,107 +452,100 @@ internal fun AddTransactionDialog(s: AppState) {
                 }
             }
         }
-        Dialog(onDismissRequest = { addNew = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
-                .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.add_a_payment), color = ZColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.reset), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(zRound(12.dp)).clickable {
-                            amtText = ""; payee = ""; note = ""; category = null; day = Dates.today(); account = cash
-                            byOther = false; friend = ""; shareMode = "equal"; splitCount = 2; shareText = ""
-                        }.testTag("add-reset").padding(horizontal = 10.dp, vertical = 6.dp))
-                    Box(Modifier.size(32.dp).clip(zIconShape()).background(ZColor.Tile).clickable { addNew = false }, contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = ZColor.Muted, modifier = Modifier.size(16.dp))
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KindTab("spending", stringResource(R.string.spent_3), !isIn) { isIn = false; category = null }
-                    KindTab("income", stringResource(R.string.received), isIn) { isIn = true; category = null }
+        // Something typed: closing asks first, so a slip of the thumb doesn't lose it.
+        val dirty = amtText.isNotEmpty() || payee.isNotBlank() || note.isNotBlank() || friend.isNotBlank()
+        var askDiscard by remember { mutableStateOf(false) }
+        val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        fun clearAll() {
+            amtText = ""; payee = ""; note = ""; category = null; day = Dates.today(); account = cash
+            byOther = false; friend = ""; picked = false; shareMode = "equal"; splitCount = 2; shareText = ""
+        }
+        if (askDiscard) androidx.compose.material3.AlertDialog(onDismissRequest = { askDiscard = false; scope.launch { sheet.show() } },
+            containerColor = ZColor.Card,
+            title = { Text(stringResource(R.string.discard_q), color = ZColor.Ink, fontWeight = FontWeight.SemiBold) },
+            confirmButton = { Box(Modifier.zFill(zRound(20.dp), ZColor.Accent).clickable { askDiscard = false; scope.launch { sheet.show() } }
+                .padding(horizontal = 20.dp, vertical = 10.dp)) { Text(stringResource(R.string.keep_editing), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) } },
+            dismissButton = { QuietButton(stringResource(R.string.discard), color = ZColor.Warn) { askDiscard = false; addNew = false } })
+        ZSheet(onDismiss = { if (dirty) askDiscard = true else addNew = false }, state = sheet) {
+          Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.add_a_payment), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    QuietButton(stringResource(R.string.clear), Modifier.testTag("add-reset")) { clearAll() }
                 }
                 Spacer(Modifier.height(8.dp))
-                val big = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(value = amtText, onValueChange = { v -> amtText = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
-                    textStyle = big, shape = zRound(14.dp),
-                    leadingIcon = { Text("₹", color = ZColor.Muted, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) },
-                    trailingIcon = if (amtText.isNotEmpty()) ({ ClearDot { amtText = "" } }) else null,
-                    placeholder = { Text("0", style = big) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth().testTag("add-amount"))
-                // Quick add: tap to add round sums to what is typed.
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MutedText(stringResource(R.string.quick_add), 11)
+                SegRow(listOf("out" to stringResource(R.string.spent_3), "in" to stringResource(R.string.received)), if (isIn) "in" else "out") {
+                    val nowIn = it == "in"; if (nowIn != isIn) { isIn = nowIn; category = null }
+                }
+                // The amount is the heart of it: large, centred, and the keyboard opens on it.
+                val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); runCatching { focus.requestFocus() } }
+                Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
+                    Text("₹", color = ZColor.Muted, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp, end = 4.dp))
+                    androidx.compose.foundation.text.BasicTextField(amtText, { v -> amtText = v.filter { it.isDigit() || it == '.' }.take(10) }, singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 52.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.width(IntrinsicSize.Min).widthIn(min = 32.dp).focusRequester(focus).testTag("add-amount"),
+                        decorationBox = { inner -> Box { if (amtText.isEmpty()) Text("0", color = ZColor.Line, fontSize = 52.sp, fontWeight = FontWeight.SemiBold); inner() } })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     listOf(100, 500, 1000).forEach { q ->
-                        Text("+" + money(q.toDouble()), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(zRound(12.dp)).background(ZColor.Tile).clickable {
-                                val now = amtText.toDoubleOrNull() ?: 0.0
-                                val sum = now + q
+                        Text("+" + fmtPlain(q.toDouble()).let { if (q >= 1000) "1,000" else it }, fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.zPress().clip(zRound(18.dp)).background(ZColor.Tile).clickable {
+                                val sum = (amtText.toDoubleOrNull() ?: 0.0) + q
                                 amtText = if (sum % 1.0 == 0.0) sum.toLong().toString() else sum.toString()
-                            }.testTag("quick-$q").padding(horizontal = 10.dp, vertical = 4.dp))
+                            }.testTag("quick-$q").padding(horizontal = 16.dp, vertical = 8.dp))
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(value = payee, onValueChange = { payee = it }, singleLine = true, shape = zRound(14.dp),
-                    leadingIcon = { androidx.compose.material3.Icon(Icons.Rounded.Person, null, tint = ZColor.Muted, modifier = Modifier.size(18.dp)) },
-                    trailingIcon = if (payee.isNotEmpty()) ({ ClearDot { payee = "" } }) else null,
-                    placeholder = { Text(stringResource(R.string.paid_to_from)) }, modifier = Modifier.fillMaxWidth().testTag("add-payee"))
-                Spacer(Modifier.height(4.dp))
-                // Date and account on one row. When a friend paid, no account was used, so only the date shows.
+                Spacer(Modifier.height(24.dp))
+                // Who, when and from where, as one list. A friend paying means no account of yours was used.
                 val showAcct = isIn || !byOther
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(if (showAcct) Modifier.weight(5f) else Modifier.fillMaxWidth()) {
-                        Eyebrow(stringResource(R.string.date_label))
-                        Spacer(Modifier.height(6.dp))
-                        Row(Modifier.fillMaxWidth().height(46.dp).clip(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
-                            .clickable { pickDate(screen, day) { day = it } }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.Icon(Icons.Rounded.CalendarMonth, null, tint = ZColor.Accent, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(prettyDate(day), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            androidx.compose.material3.Icon(Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
+                SheetGroup {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(Icons.Rounded.Person, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Box(Modifier.weight(1f)) {
+                            if (payee.isEmpty()) Text(stringResource(if (isIn) R.string.received_from else R.string.paid_to), color = ZColor.Muted, fontSize = 15.sp)
+                            androidx.compose.foundation.text.BasicTextField(payee, { payee = it }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("add-payee"),
+                                textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 15.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent))
                         }
+                        if (payee.isNotEmpty()) ClearDot { payee = "" }
                     }
-                    if (showAcct) Column(Modifier.weight(7f)) {
-                        Eyebrow(stringResource(R.string.account_label))
-                        Spacer(Modifier.height(6.dp))
-                        Row(Modifier.fillMaxWidth().height(46.dp).clip(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
-                            .clickable { pickAccount = true }.testTag("add-account").padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (account == cash) Box(Modifier.size(26.dp).zFill(zRound(8.dp), ZColor.Accent), contentAlignment = Alignment.Center) {
-                                androidx.compose.material3.Icon(Icons.Rounded.Payments, null, tint = ZColor.AccentInk, modifier = Modifier.size(16.dp))
-                            } else AcctLogo(account, 26)
-                            Spacer(Modifier.width(8.dp))
-                            Text(account, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            androidx.compose.material3.Icon(Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
+                    SheetDivider()
+                    ListLine(stringResource(R.string.date_label), Modifier.clickable { pickDate(screen, day) { day = it } }) {
+                        Text(prettyDate(day), color = ZColor.Ink, fontSize = 15.sp, maxLines = 1)
+                    }
+                    if (showAcct) {
+                        SheetDivider()
+                        ListLine(stringResource(R.string.account_label), Modifier.clickable { pickAccount = true }.testTag("add-account")) {
+                            Text(account, color = ZColor.Ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Eyebrow(stringResource(R.string.category))
-                Spacer(Modifier.height(6.dp))
+                // Categories as one-tap chips, the ones you use most first; More opens the full list (and New).
+                SheetLabel(stringResource(R.string.category))
                 val cats = if (isIn) IncomeCats.all else Classifier.CATEGORIES.keys.toList() + CustomCats.names
-                // Closed, it shows just the chosen category. Tapping it drops the full list down; picking one closes it again.
-                Row(
-                    Modifier.fillMaxWidth().clip(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp))
-                        .clickable { catOpen = !catOpen }.testTag("add-category").padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (category != null) CatDot(category!!, 20.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        category?.let { if (CatIcons.forCategory(it) == null) customLabel(it) else it } ?: stringResource(R.string.choose_category),
-                        color = if (category == null) ZColor.Muted else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    )
-                    androidx.compose.material3.Icon(if (catOpen) androidx.compose.material.icons.Icons.Rounded.ArrowDropUp else androidx.compose.material.icons.Icons.Rounded.ArrowDropDown,
-                        null, tint = ZColor.Muted, modifier = Modifier.size(22.dp))
+                val top = remember(rows, isIn) {
+                    val used = rows.filter { if (isIn) it.kind == Kind.INCOME else it.kind == Kind.EXPENSE }.groupingBy { it.category }.eachCount()
+                    cats.sortedByDescending { used[it] ?: 0 }.take(6)
+                }
+                val chips = (top + listOfNotNull(category?.takeIf { it !in top })).distinct()
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    chips.forEach { c ->
+                        val on = category == c
+                        Text(if (CatIcons.forCategory(c) == null) customLabel(c) else c, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            modifier = Modifier.zPress().clip(zRound(18.dp)).background(if (on) ZColor.Accent else ZColor.Tile)
+                                .clickable { category = if (on) null else c }.padding(horizontal = 16.dp, vertical = 8.dp))
+                    }
+                    Text(stringResource(R.string.more_cats) + if (catOpen) " ▴" else " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.zPress().clip(zRound(18.dp)).border(1.dp, ZColor.Line, zRound(18.dp)).clickable { catOpen = !catOpen }
+                            .testTag("add-category").padding(horizontal = 16.dp, vertical = 8.dp))
                 }
                 AnimatedVisibility(visible = catOpen, enter = expandVertically(), exit = shrinkVertically()) {
-                    // One category per row, in a box that scrolls, so a long list stays inside the form and Save stays in reach.
-                    Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
-                        // Its own scroll position per kind, so switching from Spent to Received doesn't open the income list part-way along.
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
                         androidx.compose.runtime.key(isIn) {
-                            // Spending categories can be made here too, first in the list.
                             if (!isIn) CategoryRow("+", stringResource(R.string.new_label), false) { newCat = true }
                             cats.forEach { c ->
                                 CategoryRow(null, if (CatIcons.forCategory(c) == null) customLabel(c) else c, category == c, c) {
@@ -558,110 +555,115 @@ internal fun AddTransactionDialog(s: AppState) {
                         }
                     }
                 }
+                // Someone else paid: your part counts as spending and you owe it to them. One switch opens it.
+                val total = amtText.toDoubleOrNull() ?: 0.0
+                val share = myShare(total)
                 if (!isIn) {
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.paid_by), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        if (byOther) Text(stringResource(R.string.shared_expense), color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    SegRow(listOf("me" to stringResource(R.string.paid_by_me), "other" to stringResource(R.string.paid_by_other)),
-                        if (byOther) "other" else "me") { byOther = it == "other" }
-                    AnimatedVisibility(visible = byOther, enter = expandVertically(), exit = shrinkVertically()) {
-                        Column {
-                            Spacer(Modifier.height(10.dp))
-                            // Once someone is picked they show as a card with their initials and an × to clear; until then, a name field.
-                            if (picked && friend.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                                Row(Modifier.weight(1f).height(48.dp).clip(zRound(14.dp)).background(ZColor.Accent.copy(alpha = 0.08f))
-                                    .border(1.dp, ZColor.Accent.copy(alpha = 0.35f), zRound(14.dp)).padding(horizontal = 10.dp).testTag("payer-card"),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(28.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
-                                        Text(initialsOf(friend), color = ZColor.AccentInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    SheetLabel(stringResource(R.string.paid_by))
+                    SheetGroup {
+                        Row(Modifier.fillMaxWidth().clickable { byOther = !byOther }.testTag("seg-other").padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.someone_else_paid), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Spacer(Modifier.height(4.dp))
+                                Text(stringResource(R.string.someone_else_paid_sub), color = ZColor.Muted, fontSize = 12.sp, lineHeight = 16.sp)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            androidx.compose.material3.Switch(byOther, { byOther = it }, colors = androidx.compose.material3.SwitchDefaults.colors(
+                                checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper, uncheckedTrackColor = ZColor.Tile,
+                                uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line))
+                        }
+                        AnimatedVisibility(visible = byOther, enter = expandVertically(), exit = shrinkVertically()) {
+                            Column(Modifier.fillMaxWidth()) {
+                                SheetDivider(0.dp)
+                                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                                    Text(stringResource(R.string.who_paid), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                                    val known = remember(rows) {
+                                        rows.filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }
+                                            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { displayName(it.key) }.distinct().take(10)
                                     }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(displayName(friend.trim()), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    ClearDot { friend = ""; picked = false }
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Box(Modifier.size(48.dp).clip(zRound(14.dp)).border(1.dp, ZColor.Line, zRound(14.dp)).clickable {
+                                    val list = (listOfNotNull(friend.trim().takeIf { it.isNotEmpty() && known.none { k -> k.equals(it, true) } }) + known)
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        ContactsPick(stringResource(R.string.contacts_word)) {
                                             if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
                                                 android.content.pm.PackageManager.PERMISSION_GRANTED) showContacts = true
                                             else contactsAsk.launch(android.Manifest.permission.READ_CONTACTS)
-                                        },
-                                    contentAlignment = Alignment.Center) {
-                                    androidx.compose.material3.Icon(Icons.Rounded.Contacts, stringResource(R.string.contacts_title), tint = ZColor.Accent, modifier = Modifier.size(22.dp))
+                                        }
+                                        list.forEach { k ->
+                                            val on = friend.trim().equals(k, ignoreCase = true)
+                                            PersonPick(k, on) { if (on) { friend = ""; picked = false } else { friend = k; picked = true } }
+                                        }
+                                    }
+                                    Text(stringResource(R.string.your_share), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                                    SegRow(listOf("all" to stringResource(R.string.share_all), "equal" to stringResource(R.string.share_equal),
+                                        "amount" to stringResource(R.string.my_amount)), shareMode) { shareMode = it }
+                                    if (shareMode == "equal") Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(stringResource(R.string.split_between), color = ZColor.Ink, fontSize = 15.sp)
+                                            MutedText(stringResource(R.string.people_you_included), 12)
+                                        }
+                                        Stepper(splitCount, 2, 30) { splitCount = it }
+                                    }
+                                    if (shareMode == "amount") Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp).clip(zRound(12.dp)).background(ZColor.Tile).padding(horizontal = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Text(stringResource(R.string.your_share_amount), color = ZColor.Muted, fontSize = 15.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        androidx.compose.foundation.text.BasicTextField(shareText, { v -> shareText = v.filter { c -> c.isDigit() || c == '.' } }, singleLine = true,
+                                            textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                                            cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            modifier = Modifier.weight(1f))
+                                    }
+                                    // Your part against the whole, then what saving will do in one plain line.
+                                    if (total > 0) {
+                                        val frac by androidx.compose.animation.core.animateFloatAsState((share / total).toFloat().coerceIn(0f, 1f), label = "share")
+                                        Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(8.dp).clip(zRound(4.dp)).background(ZColor.Tile)) {
+                                            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().clip(zRound(4.dp)).background(ZColor.Accent))
+                                        }
+                                        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                            MutedText(stringResource(R.string.you_label) + " " + money(share), 12)
+                                            Spacer(Modifier.weight(1f))
+                                            MutedText((friend.trim().takeIf { it.isNotEmpty() }?.substringBefore(' ') ?: "") + " " + money(total), 12)
+                                        }
+                                    }
+                                    val ready = total > 0 && share > 0 && friend.isNotBlank()
+                                    Row(Modifier.padding(top = 16.dp)) {
+                                        Box(Modifier.size(20.dp).clip(CircleShape).background(ZColor.Accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                                            Text(if (ready) "✓" else "i", color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                                        }
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(
+                                            if (ready) stringResource(R.string.paid_by_summary, money(share), category?.let { if (CatIcons.forCategory(it) == null) customLabel(it) else it } ?: stringResource(R.string.spending_word), niceName(friend.trim()))
+                                            else if (total <= 0) stringResource(R.string.add_amount_first) else stringResource(R.string.pick_who_paid),
+                                            color = if (ready) ZColor.Ink else ZColor.Muted, fontSize = 13.sp, lineHeight = 20.sp)
+                                    }
                                 }
-                            } else OutlinedTextField(value = friend, onValueChange = { friend = it }, singleLine = true,
-                                placeholder = { Text(stringResource(R.string.who_paid)) }, modifier = Modifier.fillMaxWidth().testTag("paid-by-name"),
-                                trailingIcon = {
-                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Contacts, stringResource(R.string.contacts_title),
-                                        tint = ZColor.Accent, modifier = Modifier.size(40.dp).clip(CircleShape).clickable {
-                                            if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
-                                                android.content.pm.PackageManager.PERMISSION_GRANTED) showContacts = true
-                                            else contactsAsk.launch(android.Manifest.permission.READ_CONTACTS)
-                                        }.padding(9.dp))
-                                })
-                            // People you already have money with, one tap each.
-                            val known = remember(rows) {
-                                rows.filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }
-                                    .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(8)
                             }
-                            if (known.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()).padding(end = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                known.forEach { k ->
-                                    val on = friend.trim().equals(k, ignoreCase = true)
-                                    Text(displayName(k), color = if (on) ZColor.Paper else ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.widthIn(max = 140.dp).clip(zRound(14.dp)).background(if (on) ZColor.Ink else ZColor.Tile)
-                                            .clickable { friend = displayName(k); picked = true }.padding(horizontal = 10.dp, vertical = 6.dp))
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            MutedText(stringResource(R.string.your_share), 12)
-                            Spacer(Modifier.height(6.dp))
-                            SegRow(listOf("all" to stringResource(R.string.share_all), "equal" to stringResource(R.string.share_equal),
-                                "amount" to stringResource(R.string.share_amount)), shareMode) { shareMode = it }
-                            // Split between 2, 3 or 4 in one tap; + goes past 4 (up to 30), and the bigger number shows as its own chip.
-                            if (shareMode == "equal") Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                MutedText(stringResource(R.string.split_between), 12)
-                                Spacer(Modifier.width(2.dp))
-                                (listOf(2, 3, 4) + listOfNotNull(splitCount.takeIf { it > 4 })).forEach { n ->
-                                    WaysChip(n.toString(), splitCount == n) { splitCount = n }
-                                }
-                                WaysChip("+", false) { splitCount = (maxOf(splitCount, 4) + 1).coerceAtMost(30) }
-                            }
-                            if (shareMode == "amount") OutlinedTextField(value = shareText, onValueChange = { shareText = it.filter { c -> c.isDigit() || c == '.' } },
-                                singleLine = true, placeholder = { Text(stringResource(R.string.your_share_amount)) },
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                            // What saving will do, in one plain sentence.
-                            val total = amtText.toDoubleOrNull() ?: 0.0
-                            val share = myShare(total)
-                            Text(
-                                if (total > 0 && share > 0 && friend.isNotBlank())
-                                    stringResource(R.string.paid_by_summary, money(share), category?.let { if (CatIcons.forCategory(it) == null) customLabel(it) else it } ?: stringResource(R.string.spending_word), niceName(friend.trim()))
-                                else if (total <= 0) stringResource(R.string.split_preview_empty) else stringResource(R.string.split_preview_who),
-                                color = ZColor.Ink, fontSize = 12.sp, lineHeight = 17.sp,
-                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(12.dp)).background(ZColor.AmberSoft).padding(10.dp))
                         }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(value = note, onValueChange = { note = it }, singleLine = true,
-                    placeholder = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(14.dp))
-                // Cancel and Save share one row; "Save & add another" has its own line, so no button is squeezed on a narrow phone.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { addNew = false }.padding(12.dp))
-                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { save(false) }.testTag("add-save").padding(horizontal = 28.dp, vertical = 10.dp)) {
-                        Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                SheetLabel(stringResource(R.string.note_label))
+                SheetGroup {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                        if (note.isEmpty()) Text(stringResource(R.string.note_what_for), color = ZColor.Muted, fontSize = 15.sp)
+                        androidx.compose.foundation.text.BasicTextField(note, { note = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 15.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent))
                     }
                 }
-                Text(stringResource(R.string.save_and_add_another), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).clickable { save(true) }.padding(12.dp))
             }
+            // The one main action, pinned at the bottom, saying what it will save; Save and add another is the quiet one under it.
+            val total = amtText.toDoubleOrNull() ?: 0.0
+            val owe = !isIn && byOther
+            val canSave = total > 0 && (!owe || (friend.isNotBlank() && myShare(total) > 0))
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                PrimaryButton(when {
+                    total <= 0 -> stringResource(R.string.save)
+                    owe && friend.isNotBlank() -> stringResource(R.string.save_owe, friend.trim().substringBefore(' '), money(myShare(total)))
+                    isIn -> stringResource(R.string.save_received, money(total))
+                    else -> stringResource(R.string.save_spent, money(total))
+                }, canSave, Modifier.testTag("add-save")) { save(false) }
+                QuietButton(stringResource(R.string.save_and_add_another), color = ZColor.Accent, enabled = canSave) { save(true) }
+            }
+          }
         }
         if (showContacts) ContactsDialog(onPick = { friend = displayName(it); picked = true; showContacts = false }, onDismiss = { showContacts = false })
         // Made from the payment sheet; it picks the new category when it is saved.
@@ -699,6 +701,16 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
             }
         }
         if (arrow) androidx.compose.material3.Icon(Icons.Rounded.ArrowDropDown, null, tint = ZColor.Muted)
+    }
+}
+
+// One row of a list on a sheet: a muted label, its value on the right and a ›, 56dp tall.
+@Composable private fun ListLine(label: String, modifier: Modifier, value: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = ZColor.Muted, fontSize = 15.sp, modifier = Modifier.width(80.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() }
+        Spacer(Modifier.width(8.dp))
+        Text("›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
     }
 }
 
