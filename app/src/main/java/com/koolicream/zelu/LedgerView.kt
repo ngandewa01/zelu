@@ -99,12 +99,15 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable internal fun TxnRow(t: Row, highlight: Boolean, onClick: (Row) -> Unit, onPickCategory: ((Row) -> Unit)? = null,
-                                  showDate: Boolean = true, lentTag: Boolean = false) {
+                                  showDate: Boolean = true, lentTag: Boolean = false, expandable: Boolean = true) {
+    // A tap opens the payment right here in the list (see RowOpen); "All details" there opens the full page.
+    val inPlace = expandable && RowOpen.app != null
+    Column(Modifier.fillMaxWidth()) {
     // Hold a payment to start picking several (see Picking); while picking, a tap ticks or unticks it.
     val picking = Picking.active
     val on = picking && Picking.has(t)
     Row(Modifier.staggerIn().writeIn(t.id, t.ms).fillMaxWidth().clip(zRound(12.dp)).background(if (on) ZColor.Card else if (lentTag && t.kind == Kind.LENT) ZColor.IncomeSoft.copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color.Transparent)
-        .combinedClickable(onClick = { if (picking) Picking.toggle(t) else onClick(t) }, onLongClick = { Picking.toggle(t) })
+        .combinedClickable(onClick = { if (picking) Picking.toggle(t) else if (inPlace) RowOpen.toggle(t) else onClick(t) }, onLongClick = { Picking.toggle(t) })
         .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (picking) PickBox(on) else MerchantTile(t.counterparty ?: t.category, t.category, kind = t.kind)
@@ -151,6 +154,8 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
         Spacer(Modifier.width(10.dp))
         // Your share of a split with people: the row shows the whole payment, your part is in the line under the name.
         AmountText(SplitMarks.wholeOf(t)?.let { t.copy(paise = it) } ?: t, highlight)
+    }
+    if (inPlace && !picking) RowOpenPanel(t) { RowOpen.id = null; onClick(it) }
     }
 }
 

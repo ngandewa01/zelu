@@ -1008,4 +1008,7 @@
     <string name="repeat_tag_quarterly">Repeats quarterly</string>
     <string name="repeat_tag_half">Repeats half-yearly</string>
     <string name="repeat_tag_yearly">Repeats yearly</string>
+    <string name="all_details">All details</string>
+    <string name="into_label">Into</string>
+    <string name="paid_from_label">Paid from</string>
 </resources>

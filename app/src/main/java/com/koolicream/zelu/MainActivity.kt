@@ -391,6 +391,7 @@ fun ZeluApp() {
 // The app once set up: the home pages, and every dialog that can open over them.
 @Composable
 private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Acct>?) {
+    RowOpen.app = s
     with(s) {
         HomeScreen(s, v, accountBook)
         MonthlyBudgetDialog(s)
