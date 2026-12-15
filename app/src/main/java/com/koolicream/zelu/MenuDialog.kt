@@ -560,7 +560,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                                 }
                                 Spacer(Modifier.width(14.dp))
                                 Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                if (status.first.isNotEmpty()) Text(status.first, color = if (status.second) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
+                                if (status.first.isNotEmpty()) Text(status.first, color = if (status.second) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
                                     fontWeight = if (status.second) FontWeight.SemiBold else FontWeight.Normal)
                                 Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
                             }
@@ -626,7 +626,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
 @Composable
 private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean = false, moreOpen: Boolean? = null, onMore: () -> Unit = {},
                       onRun: (Entry) -> Unit) {
-    if (title != null) Text(title, color = if (title == ATTENTION) ZColor.Warn else ZColor.Muted, fontSize = 12.sp,
+    if (title != null) Text(title, color = if (title == ATTENTION) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
         items.forEachIndexed { i, e ->
@@ -668,7 +668,7 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         if (e.value != null) {
-            Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Muted, fontSize = 13.sp,
+            Text(e.value, color = if (e.warn) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
                 fontWeight = if (e.warn) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.width(6.dp))
         }

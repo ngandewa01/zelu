@@ -392,7 +392,7 @@ private val WELCOME_SAMPLES = listOf(
             }
             Spacer(Modifier.width(10.dp))
             Text(c.name?.let { stringResource(it) } ?: c.label, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text((if (c.income) "+" else "\u2212") + money(c.amount), color = if (c.income) ZColor.Income else ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text((if (c.income) "+" else "\u2212") + money(c.amount), color = if (c.income) ZColor.Income else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

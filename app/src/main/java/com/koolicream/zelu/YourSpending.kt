@@ -111,7 +111,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
         if (cr > 0) {
             val over = sp > cr
             val pct = Math.round(Math.abs(sp - cr) / cr * 100)
-            Text(stringResource(if (over) R.string.spent_more_than_credits else R.string.kept_of_credits, pct), color = if (over) ZColor.Warn else ZColor.Income,
+            Text(stringResource(if (over) R.string.spent_more_than_credits else R.string.kept_of_credits, pct), color = if (over) ZColor.Ink else ZColor.Income,
                 fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(12.dp)).background(if (over) ZColor.WarnSoft else ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 5.dp))
         }
@@ -181,7 +181,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
             color = if (ahead > 0) ZColor.Warn else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(zRound(12.dp)).background(if (ahead > 0) ZColor.WarnSoft else ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 5.dp))
     }
-    Text(money(now), fontFamily = ZStyle.num, color = if (ahead > 0 && usualNow > 0) ZColor.Warn else ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+    Text(money(now), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
     if (usualNow > 0) MutedText(stringResource(R.string.usual_by_day, ordinal(day), money(usualNow)), 13)
     val top = maxOf(usual[dim], mine[day]).coerceAtLeast(1.0) * 1.08
     val acc = ZColor.Accent; val mut = ZColor.Muted; val line = ZColor.Line

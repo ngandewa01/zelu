@@ -687,7 +687,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                 val ageDays = balance?.takeIf { it.second > 0 }?.let { ((System.currentTimeMillis() - it.second) / 86_400_000L).toInt() }
                 if (balance != null && ageDays != null && ageDays >= 14) {
                     Spacer(Modifier.height(8.dp))
-                    Text("●  " + stringResource(R.string.stale_balance, ageDays, staleDate(balance.second)), color = ZColor.Warn, fontSize = 12.sp,
+                    Text("●  " + stringResource(R.string.stale_balance, ageDays, staleDate(balance.second)), color = ZColor.Muted, fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(12.dp)).background(ZColor.WarnSoft).clickable { staleInfo = true }.padding(horizontal = 10.dp, vertical = 6.dp))
                 }
@@ -776,7 +776,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                     // Only while something is waiting to be sorted.
                     if (unsortedCount > 0) {
                         val on = f == 3
-                        Text(stringResource(R.string.acct_uncategorised, unsortedCount), color = if (on) ZColor.AccentInk else ZColor.Warn, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                        Text(stringResource(R.string.acct_uncategorised, unsortedCount), color = if (on) ZColor.AccentInk else ZColor.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(zRound(14.dp)).background(if (on) ZColor.Accent else ZColor.WarnSoft)
                                 .clickable { filter = if (on) 0 else 3 }.padding(horizontal = 12.dp, vertical = 6.dp))
                     }

@@ -171,7 +171,7 @@ internal fun DataCheckDialog(s: AppState) {
                             c.gaps.forEach { (a, n) ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(a, color = ZColor.Ink, fontSize = 14.sp)
-                                    Text(if (n == 1) "1 gap" else "$n gaps", color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (n == 1) "1 gap" else "$n gaps", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }

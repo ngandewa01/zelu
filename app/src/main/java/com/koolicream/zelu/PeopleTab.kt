@@ -80,7 +80,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
         Row(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)
             .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-                Text(initial, color = if (net > 0.5) ZColor.Income else if (net < -0.5) ZColor.Warn else ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(initial, color = if (net > 0.5) ZColor.Income else ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -98,7 +98,7 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
             Column(horizontalAlignment = Alignment.End) {
                 when {
                     net > 0.5 -> { Text(money(net) + " ↙", fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); MutedText(stringResource(R.string.owes_you), 11) }
-                    net < -0.5 -> { Text(money(-net) + " ↗", fontFamily = ZStyle.num, color = ZColor.Warn, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); MutedText(stringResource(R.string.you_owe), 11) }
+                    net < -0.5 -> { Text(money(-net) + " ↗", fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); MutedText(stringResource(R.string.you_owe), 11) }
                     else -> { Text(stringResource(R.string.settled_tick), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); if (members.isNotEmpty()) MutedText(sub, 11) }
                 }
             }

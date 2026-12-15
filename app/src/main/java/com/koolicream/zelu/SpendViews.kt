@@ -115,7 +115,7 @@ import androidx.compose.ui.unit.sp
         val ch = if (compare) ((total - prevTotal) / prevTotal * 100).toInt() else 0
         if (ch != 0) {
             Spacer(Modifier.height(10.dp))
-            Text((if (ch > 0) "▲ " else "▼ ") + kotlin.math.abs(ch) + "% vs " + prevLabel, color = if (ch > 0) ZColor.Warn else ZColor.Income,
+            Text((if (ch > 0) "▲ " else "▼ ") + kotlin.math.abs(ch) + "% vs " + prevLabel, color = if (ch > 0) ZColor.Ink else ZColor.Income,
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(12.dp))

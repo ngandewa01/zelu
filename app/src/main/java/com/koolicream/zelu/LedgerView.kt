@@ -278,7 +278,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         // heatColor: 2.0 is plenty of room (green), 0.0 is none (red); here, the share of the budget that is left, doubled.
         // Graphite stays black-and-white: the amount and line are plain ink, orange marks the dots and forecast.
         val mono = PALETTES[ZTheme.palette].name == "Graphite" || ZStyle.apple
-        val heat = if (mono) ZColor.Ink else heatColor(if (hasBudget) 2.0 * (1.0 - s.spent / budget) else 2.0)
         val prevMonth = if (isMonth) Dates.shiftMonth(f.month, -1) else ""
         // Day N of this month against day N of the last one; with a payday month, days are counted from its first day.
         val cutDay = if (liveMonth) MonthCycle.dayIndex(f.month, today) else 99
@@ -350,7 +349,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             // The month as one line: spent so far, where it is heading, and the budget. Tapping it edits the budget.
             if (isMonth && s.spent > 0) {
-                val lineColor = if (ZStyle.apple) ZColor.Accent else if (hasBudget) heat else ZColor.Ink
+                val lineColor = if (ZStyle.apple) ZColor.Accent else ZColor.Ink
                 Spacer(Modifier.height(10.dp))
                 SpendLine(running, dim, untilDay, if (liveMonth) forecast else 0.0, if (hasBudget) budget else 0.0, lineColor,
                     ZColor.Ink, soft, ZColor.Line,

@@ -168,7 +168,7 @@ import java.util.Calendar
             if (list.isEmpty()) return
             Spacer(Modifier.height(14.dp))
             // The total for each group is already in the summary above, so the heading is just its name.
-            Text(label, color = if (overdue) ZColor.Warn else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = if (overdue) ZColor.Ink else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             list.forEach { r -> val md = mandateFor(r)
                 ReminderCard(r, overdue = overdue, autopay = md != null, onOpen = { if (md != null) mandateOpen = md else detail = r }) { onMark(r.id, true) } }
         }

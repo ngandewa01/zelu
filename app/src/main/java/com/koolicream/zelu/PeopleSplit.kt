@@ -219,7 +219,7 @@ private const val YOU = "\u0000you"
                     when {
                         n < 2 -> MutedText(stringResource(R.string.split_add_someone), 13)
                         kotlin.math.abs(left) >= 0.5 -> Text(if (left > 0) stringResource(R.string.left_to_assign, money(left)) else stringResource(R.string.too_much, money(-left)),
-                            color = ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         else -> {
                             Text(stringResource(R.string.you_pay_amount, money(shares[YOU] ?: 0.0)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(R.string.others_owe_amount, money(total - (shares[YOU] ?: 0.0))), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

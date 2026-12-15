@@ -131,7 +131,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
             }
             Column(horizontalAlignment = Alignment.End) {
                 MutedText(plural(soon.size, "payment", "payments"), 13)
-                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         // The 15 days as a line: a dot per due, coloured by kind; the biggest one is ringed and named.
@@ -219,7 +219,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         Column(horizontalAlignment = Alignment.End) {
             val a = shownAmount(r, rows)
             if (a > 0) Text(privateMoney(a), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            else Text(stringResource(R.string.confirm_word), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
             Text(when { days < 0 -> stringResource(R.string.days_overdue, -days); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
                 color = if (days < 0) ZColor.Warn else ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -534,7 +534,7 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
             }
             Column(horizontalAlignment = Alignment.End) {
                 MutedText(plural(soon.size, "payment", "payments"), 13)
-                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (overdue.isNotEmpty()) Text(stringResource(R.string.plus_overdue, overdue.size), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         if (soon.isEmpty()) { Spacer(Modifier.height(4.dp)); MutedText(stringResource(R.string.nothing_next_15), 12) }
@@ -580,12 +580,12 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
         Column(horizontalAlignment = Alignment.End) {
             val a = shownAmount(r, rows)
             if (a > 0) Text(privateMoney(a), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            else Text(stringResource(R.string.confirm_word), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            else Text(stringResource(R.string.confirm_word), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).padding(horizontal = 8.dp, vertical = 3.dp))
             if (paid) Text(stringResource(R.string.paid_2), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 3.dp).clip(zRound(10.dp)).background(ZColor.IncomeSoft).padding(horizontal = 10.dp, vertical = 3.dp))
             else Text(when { days < 0 -> stringResource(R.string.overdue_word); days == 0 -> stringResource(R.string.today); else -> stringResource(R.string.in_days, days) },
-                color = when { days < 0 -> ZColor.Warn; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                color = when { days < 0 -> ZColor.Ink; else -> ZColor.Accent }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
