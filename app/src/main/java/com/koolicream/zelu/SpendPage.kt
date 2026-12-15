@@ -35,63 +35,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// The top of Spend: what the month cost, how that sits against a usual month, and twelve months as bars. Tapping a bar
-// switches the whole page to that month, so there is no separate Trends page.
+// The top of Spend: the month's spending by week.
+@Suppress("UNUSED_PARAMETER")
 @Composable internal fun MonthCard(spendRows: List<Row>, month: String, total: Double, budget: Double, onPickMonth: (String) -> Unit,
     fixedPayees: List<String> = emptyList(), onSetBudget: (Double) -> Unit = {}, tabRows: List<Row>? = null) {
-    val months = remember(month) { Analytics.monthsUpTo(Dates.todayMonth(), 12) }
-    val values = remember(spendRows, months) { Analytics.monthlyTotals(spendRows, months) }
-    val sel = months.indexOf(month)
-    val others = values.filterIndexed { i, v -> i != sel && v > 0 }
-    val usual = PatternMath.median(others)
-    val live = month == Dates.todayMonth()
-    // Fixed costs you can't change this month (rent, EMI, insurance, items in your fixed plan) are shown apart, so the
-    // number up top is the everyday spending you can still do something about.
-    fun isFixed(r: Row) = r.category in FIXED_CATS || fixedPayees.any { p -> p.isNotBlank() && (r.counterparty ?: "").contains(p, ignoreCase = true) }
-    fun signed(r: Row) = if (Analytics.isPairedRefund(r)) -r.amount else r.amount
     val (mFrom, mTo) = MonthCycle.range(month)
     val inMonth = spendRows.filter { it.date in mFrom..mTo }
-    val fixedAmt = remember(spendRows, month, fixedPayees) { inMonth.filter { isFixed(it) }.sumOf { signed(it) } }
-    val split = false   // everyday/fixed split taken out at your request; the card shows everything spent
-    val headline = if (split) (total - fixedAmt).coerceAtLeast(0.0) else total
     Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
         .padding(16.dp)) {
-        Eyebrow(if (split) stringResource(R.string.month_everyday, Dates.monthLong(month)) else stringResource(R.string.month_spent, Dates.monthLong(month)), ZColor.Ink)
-        Spacer(Modifier.height(4.dp))
-        Text(money(headline), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 36.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-        // While the month runs, against the same days of last month ("vs 1–8 Oct"); a finished month, against a usual one.
-        val against = if (live) remember(spendRows, month, fixedPayees) {
-            val prev = Dates.shiftMonth(month, -1); val cut = MonthCycle.dayIndex(month, Dates.today())
-            val (pFrom, pTo) = MonthCycle.range(prev)
-            spendRows.filter { it.date in pFrom..pTo && MonthCycle.dayIndex(prev, it.date) <= cut && (!split || !isFixed(it)) }
-                .sumOf { signed(it) }
-        } else usual
-        if (against > 0 && headline > 0 && Math.abs(headline - against) >= 1) {
-            val more = headline > against
-            // A plain amount with its baseline, never a bare percentage: "₹53,708 more than 30 Oct–16 Nov".
-            Text(stringResource(if (more) R.string.more_than_base else R.string.less_than_base, money(Math.abs(headline - against)),
-                if (live) sameDaysLabel(month) else stringResource(R.string.usual_word)),
-                color = if (more) ZColor.Warn else ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        }
-        // One chart, three views: the weeks of this month, the month against your usual, and money in against out.
-        var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("weeks") }
-        if (tabRows != null && live) {
-            Spacer(Modifier.height(16.dp))
-            SegRow(listOf("weeks" to stringResource(R.string.weeks_word), "usual" to stringResource(R.string.view_usual), "inout" to stringResource(R.string.view_in_out)), tab) { tab = it }
-        }
-        Spacer(Modifier.height(16.dp))
-        androidx.compose.animation.AnimatedContent(if (tabRows != null && live) tab else "weeks", label = "monthTab",
-            transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = ZEaseOut)) +
-                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220, easing = ZEaseOut)) { it / 24 }) togetherWith
-                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) }) { t ->
-            Column {
-                when (t) {
-                    "usual" -> UsualView(tabRows ?: spendRows)
-                    "inout" -> InOutView(tabRows ?: spendRows)
-                    else -> WeekBars(inMonth, month, budget)
-                }
-            }
-        }
+        // Just the weeks of the month: the total, its comparison and the other charts were taken off this card at your request.
+        WeekBars(inMonth, month, budget)
     }
 }
 
@@ -232,7 +185,6 @@ import androidx.compose.ui.unit.sp
     }
 }
 
-private val FIXED_CATS = setOf("EMI", "Rent", "Insurance")
 
 // One pattern: a short headline for its small card, and bars that each list their own payments.
 internal class Pattern(val title: String, val short: String, val head: String, val sub: String, val labels: List<String>, val values: List<Double>,
