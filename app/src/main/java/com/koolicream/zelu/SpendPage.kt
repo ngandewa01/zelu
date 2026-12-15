@@ -195,7 +195,7 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
 
 // Three small cards in a row; tapping one opens its chart below, and tapping a bar there lists just those payments.
 @Composable internal fun PatternsBlock(patterns: List<Pattern>, onRowClick: (Row) -> Unit, open: Int?, pick: Int?, onOpen: (Int?) -> Unit, onPick: (Int?) -> Unit,
-                                         last4: Boolean? = null, onLast4: (Boolean) -> Unit = {}) {
+                                         last4: Boolean? = null, onLast4: (Boolean) -> Unit = {}, onSeeAll: (String, List<Row>) -> Unit = { _, _ -> }) {
     if (patterns.isEmpty() && last4 == null) return
     // One card: the window switch, a chip per pattern, and the picked pattern's chart right under them (the first is open
     // by default, so there is no extra tap). Tapping a bar lists its payments.
@@ -259,7 +259,15 @@ internal data class PatternMark(val label: String, val dates: Set<String>)
             val list = p.rowsFor(chosen).sortedByDescending { it.paise }
             Spacer(Modifier.height(12.dp))
             MutedText(stringResource(R.string.pattern_list_head, p.labels[chosen], list.size, money(list.rupees())), 12)
-            list.take(30).forEach { TxnRow(it, false, onRowClick) }
+            // The three biggest stay here so the card keeps its size; the full list opens on its own page.
+            list.take(3).forEach { TxnRow(it, false, onRowClick) }
+            if (list.size > 3) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.see_all_n_payments, list.size), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp))
+                        .clickable { onSeeAll(p.short + " · " + p.labels[chosen], list) }.padding(vertical = 14.dp))
+            }
         }
     }
 }

@@ -1045,4 +1045,5 @@
     <string name="more_than_base">%1$s more than %2$s</string>
     <string name="less_than_base">%1$s less than %2$s</string>
     <string name="days_title">Days</string>
+    <string name="see_all_n_payments">See all %1$d payments</string>
 </resources>

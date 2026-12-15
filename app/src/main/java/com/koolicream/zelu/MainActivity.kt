@@ -800,7 +800,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             PatternMark(p.short + " · " + p.labels[c], p.rowsFor(c).map { it.date }.toSet())
                         } }
                         PatternsBlock(pats, { detailRow = it }, pOpen, pPick, { pOpen = it }, { pPick = it },
-                            last4 = if (isMonth) patternsLast4 else null, onLast4 = { patternsLast4 = it })
+                            last4 = if (isMonth) patternsLast4 else null, onLast4 = { patternsLast4 = it }, onSeeAll = { t, r -> drill = t to r })
                         if (isMonth) {
                             // Your spending: the calendar, in vs out and vs usual behind one switch. The picked day's payments stay under it.
                             val calBlock: @Composable (Boolean, Boolean) -> Unit = { cal, list -> DailyCalendarBlock(rows, shown, f, month, account, daySel,
