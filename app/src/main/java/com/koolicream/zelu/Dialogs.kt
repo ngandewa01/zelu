@@ -6,6 +6,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 
 import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.res.stringResource
