@@ -515,7 +515,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             val lit = e.on == true
                             // Same size for every tile: a bright icon on a round tile, and a one-line name.
                             val tint = menuTint(e)
-                            Column(Modifier.weight(1f).height(88.dp)
+                            Column(Modifier.weight(1f).height(88.dp).zPress()
                                 .then(if (lit) Modifier.clip(zRound(16.dp)).background(tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f)).border(1.5.dp, tint, zRound(16.dp))
                                       else Modifier.zCard(zRound(16.dp), outline = true))
                                 .clickable { runEntry(e) }.padding(vertical = 10.dp, horizontal = 4.dp),

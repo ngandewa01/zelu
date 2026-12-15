@@ -18,6 +18,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -162,11 +163,26 @@ object WriteIn {
     val done = java.util.Collections.synchronizedSet(HashSet<String>())
 }
 
+/** Press feedback: shrinks a little the moment a finger lands and springs back on release (no bounce). Never blocks the tap. */
+fun Modifier.zPress(): Modifier = composed {
+    val s = remember { Animatable(1f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    this.graphicsLayer { scaleX = s.value; scaleY = s.value }.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                val down = e.changes.any { it.pressed }
+                scope.launch { s.animateTo(if (down) 0.97f else 1f, if (down) tween(100, easing = ZEaseOut) else spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)) }
+            }
+        }
+    }
+}
+
 fun Modifier.writeIn(id: String, ms: Long): Modifier = composed {
     val fresh = remember(id) { ZStyle.passbook && ms > WriteIn.since && WriteIn.done.add(id) }
     if (!fresh) return@composed this
     val a = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { a.animateTo(1f, tween(650, easing = androidx.compose.animation.core.LinearEasing)) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(400, easing = ZEaseOut)) }
     this.drawWithContent { clipRect(right = size.width * a.value) { this@drawWithContent.drawContent() } }
 }
 

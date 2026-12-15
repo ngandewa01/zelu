@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -81,6 +82,11 @@ val PALETTES: List<Pal> = listOf(
         PalSet(0xFF14171D, 0xFF1E222B, 0xFFE6E8EB, 0xFFA3AAB6, 0xFF2E3440, 0xFF6F8EE8, 0xFF14171D, 0xFF6FC596, 0xFFE58B81),
         style = "glass"),
     // Ocean Breeze: navy, sky blue and aqua on a pale blue page, with a puffy 3D finish (lit from the top, soft shade below).
+    // Apple: iPhone system colours. Grey page, white grouped cards, iOS blue, hairline dividers, no shadows, tight bold titles.
+    Pal("Apple",
+        PalSet(0xFFF2F2F7, 0xFFFFFFFF, 0xFF1D1D1F, 0xFF6E6E73, 0xFFE5E5EA, 0xFF007AFF, 0xFFFFFFFF, 0xFF248A3D, 0xFFD70015),
+        PalSet(0xFF121214, 0xFF1C1C1E, 0xFFE5E5EA, 0xFF98989F, 0xFF2C2C2E, 0xFF409CFF, 0xFFFFFFFF, 0xFF5CC97A, 0xFFEF7B72),
+        style = "apple"),
     Pal("Ocean Breeze",
         PalSet(0xFFE8F6FF, 0xFFFFFFFF, 0xFF0E2440, 0xFF4F6378, 0xFFCFE6F5, 0xFF0B3D91, 0xFFFFFFFF, 0xFF17806F, 0xFFC0392B, Hero(0xFF0B3D91, 0xFF3BA7F2, 0xFFFFFFFF)),
         PalSet(0xFF111820, 0xFF1A232E, 0xFFE3ECF4, 0xFF98A8B8, 0xFF2A3644, 0xFF6FB4EC, 0xFF111820, 0xFF7FD9C9, 0xFFE58B81, Hero(0xFF2E5A9E, 0xFF3C8CC4, 0xFFFFFFFF)),
@@ -91,6 +97,7 @@ val PALETTES: List<Pal> = listOf(
 object ZStyle {
     val passbook: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "passbook"
     val soft: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "soft"
+    val apple: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "apple"
     val puffy: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "puffy"
     val glass: Boolean get() = PALETTES.getOrNull(ZTheme.palette)?.style == "glass"
     private val plexSans by lazy { androidx.compose.ui.text.font.FontFamily(
@@ -111,7 +118,7 @@ object ZStyle {
 
 /** A card surface in the theme's style: a plain fill, raised soft shadows (Soft) or frosted glass (Glass). Replaces clip+background. */
 fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape, outline: Boolean = false): Modifier =
-    zCardFill(shape).then(if (outline && !ZStyle.puffy && !ZStyle.soft) Modifier.border(1.dp, ZColor.Line, shape) else Modifier)
+    zCardFill(shape).then(if (outline && !ZStyle.puffy && !ZStyle.soft && !ZStyle.apple) Modifier.border(1.dp, ZColor.Line, shape) else Modifier)
 
 private fun Modifier.zCardFill(shape: androidx.compose.ui.graphics.Shape): Modifier = when {
     ZStyle.soft -> this.softRaise(shape).clip(shape).background(ZColor.Card)
@@ -133,8 +140,8 @@ private fun Modifier.zCardFill(shape: androidx.compose.ui.graphics.Shape): Modif
 
 /** A filled surface (buttons, chips): plain, or puffy with shine and shadow in Ocean Breeze. */
 fun Modifier.zFill(shape: androidx.compose.ui.graphics.Shape, color: Color): Modifier =
-    if (!ZStyle.puffy) this.clip(shape).background(color)
-    else this.lift(shape, 2).clip(shape).background(color).puffShine(shape, if (ZTheme.dark) 0.18f else 0.30f)
+    if (!ZStyle.puffy) this.zPress().clip(shape).background(color)
+    else this.zPress().lift(shape, 2).clip(shape).background(color).puffShine(shape, if (ZTheme.dark) 0.18f else 0.30f)
 
 /** Puffy 3D finish: a shine on the top half, a bright top edge and a soft shade along the bottom. No-op outside Ocean Breeze. */
 fun Modifier.puffShine(shape: androidx.compose.ui.graphics.Shape, shine: Float): Modifier = if (!ZStyle.puffy) this else this.drawWithContent {
@@ -151,7 +158,7 @@ fun Modifier.puffShine(shape: androidx.compose.ui.graphics.Shape, shine: Float):
 /** Elevation shadow, lit from above and tinted with the theme's ink instead of black. Level 1 = cards (one faint shadow),
  *  3 = menus and popovers (a tight edge shadow plus a soft far one). Light mode only: dark mode shows height with lighter surfaces. */
 fun Modifier.lift(shape: androidx.compose.ui.graphics.Shape, level: Int): Modifier {
-    if (ZTheme.dark || ZStyle.passbook) return this
+    if (ZTheme.dark || ZStyle.passbook || ZStyle.apple) return this
     val ink = ZColor.Ink
     val layers = if (level == 2) listOf(Triple(2f, 4f, 0.10f), Triple(8f, 18f, 0.14f)) else if (level >= 3) listOf(Triple(2f, 4f, 0.10f), Triple(12f, 32f, 0.08f)) else listOf(Triple(3f, 8f, 0.08f))
     return this.drawBehind {
@@ -614,6 +621,15 @@ object Privacy {
 /** Material type scale in the theme's text family (IBM Plex Sans in Passbook; the system font otherwise). */
 fun zTypography(): androidx.compose.material3.Typography {
     val t = androidx.compose.material3.Typography()
+    if (ZStyle.apple) {
+        // Apple type: big text tighter, body text at normal spacing.
+        val tight = (-0.02f).em
+        return androidx.compose.material3.Typography(
+            displayLarge = t.displayLarge.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), displayMedium = t.displayMedium.copy(letterSpacing = tight, fontWeight = FontWeight.Bold),
+            displaySmall = t.displaySmall.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), headlineLarge = t.headlineLarge.copy(letterSpacing = tight, fontWeight = FontWeight.Bold),
+            headlineMedium = t.headlineMedium.copy(letterSpacing = tight, fontWeight = FontWeight.Bold), headlineSmall = t.headlineSmall.copy(letterSpacing = tight),
+            bodyLarge = t.bodyLarge.copy(letterSpacing = 0.sp), bodyMedium = t.bodyMedium.copy(letterSpacing = 0.sp), bodySmall = t.bodySmall.copy(letterSpacing = 0.sp))
+    }
     val f = ZStyle.text ?: return t
     return androidx.compose.material3.Typography(
         displayLarge = t.displayLarge.copy(fontFamily = f), displayMedium = t.displayMedium.copy(fontFamily = f), displaySmall = t.displaySmall.copy(fontFamily = f),

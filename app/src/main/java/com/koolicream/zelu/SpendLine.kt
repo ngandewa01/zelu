@@ -99,7 +99,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
 
     // Drawing in: from nothing to the whole line each time the month changes.
     val draw = remember(monthKey) { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(monthKey) { if (!still) draw.animateTo(1f, tween(900, easing = ZEaseOut)) }
+    LaunchedEffect(monthKey) { if (!still) draw.animateTo(1f, tween(400, easing = ZEaseOut)) }
 
     // Gliding: when the numbers change but the month is the same (and the line is as long), the old line eases into the new.
     var from by remember { mutableStateOf(spentByDay) }
@@ -118,7 +118,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
         } else { from = spentByDay; fromExpected = expected }
         to = spentByDay; toExpected = expected; toKey = monthKey
         glide.snapTo(0f)
-        glide.animateTo(1f, tween(550, easing = ZEaseOut))
+        glide.animateTo(1f, tween(300, easing = ZEaseOut))
     }
     val g = glide.value
     val values = if (g >= 1f || from.size != to.size) to else to.mapIndexed { i, v -> lerp(from[i], v, g) }
