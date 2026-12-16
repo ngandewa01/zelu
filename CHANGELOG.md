@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.22 (internal) — 2026-12-16
+
+- Menu: topics in titled groups (Your money, App, Support); Backup and Alerts pages split into titled groups.
+- Arrows only on rows that open a screen; rows that act right away have none.
+- Erase everything sits alone in red at the bottom of its page.
+- Exclude EMI is a switch.
+
 ## 1.5.21 (internal) — 2026-12-16
 
 - New backup password screen: a lock that shuts when both passwords match, one strength bar, rule chips that tick, and the second field opens only when ready.

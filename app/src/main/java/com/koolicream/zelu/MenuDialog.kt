@@ -125,6 +125,20 @@ internal fun MenuDialog(s: AppState, v: Filtered) {
 }
 
 // One row of the menu. on is set for a switch; more rows stay under "More options" until opened or searched for.
+// Rows that do their job right away (no screen opens), so they get no arrow.
+private val ACTS_NOW = setOf("Back up now", "Check for new payments", "Read older messages", "Read everything again",
+    "Export to Excel (CSV)", "Bring back removed accounts", "Version")
+// The risky row: it leaves the list and sits alone, in red, at the bottom of its page.
+private const val DANGER = "Erase everything"
+// Titled groups inside the longer topic pages.
+private val SUBGROUP = mapOf(
+    "Back up now" to "Backup", "Weekly backup" to "Backup", "Backup password" to "Backup", "Restore from a backup" to "Backup",
+    "App lock" to "Privacy", "Export to Excel (CSV)" to "Privacy",
+    "Payment alerts" to "As it happens", "Daily summary" to "Summaries", "Daily summary time" to "Summaries",
+    "Weekly summary" to "Summaries", "Weekly summary time" to "Summaries", "Monthly recap" to "Summaries",
+    "Bill reminders" to "Bills", "Remind me" to "Bills",
+)
+
 private class Entry(
     val section: String, val title: String, val sub: String, val icon: ImageVector, val tint: Color,
     val words: String = "", val on: Boolean? = null, val more: Boolean = false, val button: String? = null,
@@ -206,7 +220,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 "month start salary payday cycle 25th last working day", value = MonthCycle.describe()) { shut(); monthCycleOpen = true })
             // EMI left out of spend: highlighted while it is off, so it is not forgotten.
             add(Entry(MONEY, "Exclude EMI", "Loan repayments are left out of the spending total", Icons.Rounded.Savings, ZColor.Accent,
-                "emi loan exclude spend spending", value = if (s.excludeEmi) "On" else "Off", warn = !s.excludeEmi) { s.excludeEmi = !s.excludeEmi })
+                "emi loan exclude spend spending", on = s.excludeEmi) { s.excludeEmi = !s.excludeEmi })
             add(Entry(MONEY, "Categories", "What counts as spending, and income categories", Icons.Rounded.Category, ZColor.Accent,
                 "counted ignore income") { shut(); catsOpen = true })
             add(Entry(MONEY, "Events", "Trips, weddings, renovations as one total", Icons.Rounded.Celebration, ZColor.Accent,
@@ -403,12 +417,21 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     else MenuGroup(null, hits, showSection = true, onRun = { runEntry(it) })
                 } else if (page != null) {
                     // One topic's own short page; rarely used rows wait under "More options".
-                    val inSection = all.filter { it.section == page }
+                    val inSection = all.filter { it.section == page && it.title != DANGER }
                     val extra = inSection.filter { it.more }
                     val open = page in opened
+                    val groups = inSection.filter { !it.more || open }.groupBy { SUBGROUP[it.title] }.entries.toList()
                     Spacer(Modifier.height(4.dp))
-                    MenuGroup(null, inSection.filter { !it.more || open }, moreOpen = if (extra.isEmpty()) null else open,
-                        onMore = { opened = if (open) opened - page else opened + page }, onRun = { runEntry(it) })
+                    groups.forEachIndexed { gi, (title, list) ->
+                        if (title == null && gi > 0) Spacer(Modifier.height(16.dp))
+                        MenuGroup(title, list, moreOpen = if (extra.isEmpty() || gi != groups.lastIndex) null else open,
+                            onMore = { opened = if (open) opened - page else opened + page }, onRun = { runEntry(it) })
+                    }
+                    all.firstOrNull { it.section == page && it.title == DANGER }?.let { e ->
+                        Text(e.title, color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp).zCard(zRound(18.dp), outline = true).clip(zRound(18.dp))
+                                .clickable { runEntry(e) }.padding(vertical = 14.dp))
+                    }
                 } else {
                     Spacer(Modifier.height(6.dp))
                     // What needs fixing, each with its own button; or one calm line saying all is well.
@@ -553,9 +576,13 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         Triple(LOOK, Icons.Rounded.Palette, (PALETTES[ZTheme.palette].name + if (ZTheme.dark) " · dark" else "") to false),
                         Triple(HELP, Icons.Rounded.SupportAgent, "" to false),
                     )
-                    Spacer(Modifier.height(16.dp))
+                    // In three titled groups: your money, the app, and support.
+                    listOf(stringResource(R.string.menu_group_money) to topics.subList(0, 3), stringResource(R.string.menu_group_app) to topics.subList(3, 6),
+                        stringResource(R.string.menu_group_support) to topics.subList(6, 7)).forEach { (head, part) ->
+                    Text(head.uppercase(), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp,
+                        modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp))
                     Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
-                        topics.forEachIndexed { i, (name, icon, status) ->
+                        part.forEachIndexed { i, (name, icon, status) ->
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
@@ -569,6 +596,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                                 Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
                             }
                         }
+                    }
                     }
                 }
                 val version = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { null }
@@ -645,8 +673,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
 @Composable
 private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean = false, moreOpen: Boolean? = null, onMore: () -> Unit = {},
                       onRun: (Entry) -> Unit) {
-    if (title != null) Text(title, color = if (title == ATTENTION) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp))
+    if (title != null) Text(title.uppercase(), color = if (title == ATTENTION) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp, modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
         items.forEachIndexed { i, e ->
             if (i > 0) RowDivider()
@@ -695,7 +723,7 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
             checkedThumbColor = ZColor.AccentInk, checkedTrackColor = ZColor.Accent, checkedBorderColor = ZColor.Accent,
             uncheckedThumbColor = ZColor.Muted, uncheckedTrackColor = ZColor.Paper, uncheckedBorderColor = ZColor.Line,
         ))
-        else Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
+        else if (e.title !in ACTS_NOW && e.title != DANGER) Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
     }
 }
 
