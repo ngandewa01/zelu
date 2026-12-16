@@ -1,5 +1,8 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,7 +90,7 @@ internal object LoanExtras {
             (it.counterparty ?: "").lowercase().startsWith(key) && it.date >= Dates.shiftMonth(today, -12) }.maxByOrNull { it.date }?.let { Triple(name, emi, it) }
     }
 
-    LazyColumn(Modifier.fillMaxSize().zPage(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 46.dp, bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().zPage().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 40.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }

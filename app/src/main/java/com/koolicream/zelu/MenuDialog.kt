@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.ui.res.stringResource
 
@@ -118,7 +119,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MenuDialog(s: AppState, v: Filtered) {
     if (s.menuOpen) Dialog(onDismissRequest = { if (s.menuSection != null) s.menuSection = null else s.menuOpen = false },
-        properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         MenuPage(s, v)
     }
 }
@@ -365,7 +366,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
         val page = menuSection
         val tokens = MenuSearch.tokens(find)
 
-        Box(Modifier.fillMaxSize().zPage()) {
+        Box(Modifier.fillMaxSize().zPage().systemBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (page != null && tokens.isEmpty()) {

@@ -1,5 +1,8 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -335,7 +338,7 @@ import java.util.Locale
         if (due != null) {
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().zCard(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), outline = true)
-                    .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp),
+                    .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
