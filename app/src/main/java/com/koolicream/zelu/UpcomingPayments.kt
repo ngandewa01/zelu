@@ -444,14 +444,14 @@ internal object LoanBook {
                     modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Min))
             }
             if (fromSms) SmsTag(stringResource(R.string.usual_emi_from_sms), Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
-            SheetLabel(stringResource(R.string.loan_type))
+            LoanLabel(stringResource(R.string.loan_type))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(types.size) { k ->
                     val o = types[k]
                     SheetChip(o.removeSuffix(" loan"), o == type) { type = o }
                 }
             }
-            SheetLabel(stringResource(R.string.first_emi), if (firstSeen != null && start == firstSeen) stringResource(R.string.first_seen_sms) else null)
+            LoanLabel(stringResource(R.string.first_emi), if (firstSeen != null && start == firstSeen) stringResource(R.string.first_seen_sms) else null)
             Row(Modifier.fillMaxWidth().height(56.dp).clip(zRound(16.dp)).background(ZColor.Paper), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable { start = Dates.shiftMonth(start, -1) }, contentAlignment = Alignment.Center) {
                     Text("‹", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
@@ -460,7 +460,7 @@ internal object LoanBook {
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = start < Dates.todayMonth()) { start = Dates.shiftMonth(start, 1) }, contentAlignment = Alignment.Center) {
                     Text("›", color = if (start < Dates.todayMonth()) ZColor.Ink else ZColor.Line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
             }
-            SheetLabel(stringResource(R.string.loan_word))
+            LoanLabel(stringResource(R.string.loan_word))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledField(amount, { amount = it.filter { c -> c.isDigit() }.take(10) }, stringResource(R.string.example_value, "5,00,000"), KeyboardType.Number,
                     Modifier.weight(1.4f), lead = "₹")
@@ -468,7 +468,7 @@ internal object LoanBook {
                     Modifier.weight(1f), trail = "%")
             }
             // Tenure: whole years as chips, since most loans are; Other opens a field for any number of months.
-            SheetLabel(stringResource(R.string.tenure_word))
+            LoanLabel(stringResource(R.string.tenure_word))
             val presets = listOf(12, 24, 36, 48, 60)
             var other by remember { mutableStateOf(months.toIntOrNull()?.let { it !in presets } ?: false) }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -523,16 +523,16 @@ internal object LoanBook {
             Text(stringResource(R.string.loan_more_link), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).clip(zRound(10.dp)).clickable { more = !more }.padding(horizontal = 12.dp, vertical = 8.dp))
             if (more) {
-                SheetLabel(stringResource(R.string.lender))
+                LoanLabel(stringResource(R.string.lender))
                 FilledField(lender, { lender = it.take(60) }, "", KeyboardType.Text, Modifier.fillMaxWidth())
-                SheetLabel(stringResource(R.string.loan_last4))
+                LoanLabel(stringResource(R.string.loan_last4))
                 FilledField(acct, { acct = it.filter { c -> c.isDigit() }.take(4) }, stringResource(R.string.example_value, "0126"), KeyboardType.Number, Modifier.fillMaxWidth())
             }
         }
     }
 }
 
-@Composable private fun SheetLabel(t: String, tag: String? = null) {
+@Composable private fun LoanLabel(t: String, tag: String? = null) {
     Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(t, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         if (tag != null) SmsTag(tag)
