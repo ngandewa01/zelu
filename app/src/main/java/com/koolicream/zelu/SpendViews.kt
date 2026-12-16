@@ -127,17 +127,21 @@ import androidx.compose.ui.unit.sp
     if (!showCategories) return
     val top = cats.first().second
     var catsAll by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+    // The month's budget lives here, next to what was spent, and is set from here.
+    @Composable fun budgetLink() = Text(
+        if (monthlyBudget > 0) stringResource(R.string.budget_amount, money(monthlyBudget)) else stringResource(R.string.set_monthly_budget),
+        color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.clip(zRound(8.dp)).clickable { onEditMonthly() }.padding(horizontal = 6.dp, vertical = 4.dp))
     Panel {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Eyebrow(stringResource(R.string.by_category), ZColor.Ink)
             FoldArrow(catsAll, Modifier.clip(CircleShape).clickable { catsAll = !catsAll })
             Spacer(Modifier.weight(1f))
-            // The month's budget lives here, next to what was spent, and is set from here.
-            if (dayLabel == null) Text(
-                if (monthlyBudget > 0) stringResource(R.string.budget_amount, money(monthlyBudget)) else stringResource(R.string.set_monthly_budget),
-                color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(zRound(8.dp)).clickable { onEditMonthly() }.padding(horizontal = 6.dp, vertical = 4.dp))
+            if (dayLabel == null && !bigText) budgetLink()
         }
+        // With large text there is no room beside the heading, so the budget link takes its own line under it.
+        if (dayLabel == null && bigText) budgetLink()
         // The arrow folds the whole list away (just this heading stays) or opens all of it.
         // Longer lists open on the five biggest, with a button for the rest.
         var catsMore by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }

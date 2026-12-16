@@ -57,7 +57,8 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
             Column(Modifier.weight(1f).clip(zRound(12.dp)).background(if (on) ZColor.Line else ZColor.Card)
                 .clickable { onPick(value) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(hint, color = if (on) ZColor.InkSoft else ZColor.Muted, fontSize = 12.sp)
+                Text(hint, color = if (on) ZColor.InkSoft else ZColor.Muted, fontSize = 12.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
             }
         }
     }

@@ -43,7 +43,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -92,8 +94,8 @@ import kotlinx.coroutines.launch
     smsGiven: Boolean = false, notifGiven: Boolean = false,
 ) {
     val step = when (stage) { Stage.PRIVACY -> 0; Stage.NAME -> 1; Stage.MONTH -> 2; Stage.PERM -> 3; Stage.NOTIF -> 4; Stage.BACKUP -> 5; else -> -1 }
-    Box(Modifier.fillMaxSize().zPage().padding(28.dp)) {
-        if (step >= 0) Row(Modifier.align(Alignment.TopCenter).padding(top = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding().padding(horizontal = 24.dp)) {
+        if (step >= 0) Row(Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(zRound(18.dp)).clickable(enabled = step > 0) { onBack() }
                 .then(if (step > 0) Modifier.buttonLabel("Back") else Unspoken), contentAlignment = Alignment.Center) {
                 if (step > 0) Text("‹", color = ZColor.Ink, fontSize = 24.sp, modifier = Unspoken)
@@ -105,11 +107,12 @@ import kotlinx.coroutines.launch
             }
             Spacer(Modifier.width(46.dp))
         }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         if (stage == Stage.SCAN) SettingUp(scanDone, scanTotal)
         // One screen glides out as the next glides in, so the first run reads as one movement.
         else AnimatedContent(
             targetState = stage,
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier.fillMaxSize(),
             // Both screens are drawn from the same middle. Without this they are lined up top-left while the box resizes,
             // which slides the icon down and to the right as one screen hands over to the next.
             contentAlignment = Alignment.Center,
@@ -131,7 +134,12 @@ import kotlinx.coroutines.launch
             },
             label = "onboarding",
         ) { shownStage ->
-            Column(Modifier.padding(top = 40.dp).navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            // Short screens sit in the middle; a tall one (large text) scrolls, starting under the progress bar.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val viewH = maxHeight
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth().heightIn(min = viewH).padding(top = 16.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically)) {
             when (shownStage) {
                 Stage.PRIVACY -> {
                     // A picture, not a list: every message stays inside the phone, which is locked, and the cloud is crossed out.
@@ -188,6 +196,9 @@ import kotlinx.coroutines.launch
                 else -> SplashBrand()
             }
             }
+            }
+            }
+        }
         }
     }
 }

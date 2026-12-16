@@ -833,8 +833,10 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
             MutedText(stringResource(R.string.events_intro_sub), 12)
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("+ " + stringResource(R.string.new_event), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 14.dp, vertical = 8.dp))
-                Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).zFill(zRound(16.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 14.dp, vertical = 8.dp))
+                // "Not now" keeps its one line; with large text the button gives way instead.
+                Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
                     modifier = Modifier.clip(zRound(10.dp)).clickable { sp.edit().putBoolean("events_intro_off", true).apply(); off = true }
                         .padding(horizontal = 12.dp, vertical = 8.dp))
             }
