@@ -1078,4 +1078,16 @@
     <string name="menu_group_support">Support</string>
     <string name="change_backup_password">Change backup password</string>
     <string name="example_value">e.g. %1$s</string>
+    <string name="usual_emi_from_sms">Usual monthly EMI, from SMS</string>
+    <string name="loan_word">Loan</string>
+    <string name="tenure_word">Tenure</string>
+    <string name="n_years_short">%1$d yr</string>
+    <string name="other_word">Other</string>
+    <string name="months_word">months</string>
+    <string name="left_to_pay">left to pay</string>
+    <string name="emis_paid_last">%1$d of %2$d EMIs paid · last EMI %3$s</string>
+    <string name="loan_amount_word">amount</string>
+    <string name="rate_word">rate</string>
+    <string name="loan_add_missing">Add the %1$s to see what\'s left.</string>
+    <string name="loan_more_link">Loan a/c last 4 · Lender name</string>
 </resources>

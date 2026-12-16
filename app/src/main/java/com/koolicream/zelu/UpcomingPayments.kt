@@ -28,7 +28,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -408,72 +417,154 @@ internal object LoanBook {
     var amount by remember { mutableStateOf(saved?.amount?.let { Math.round(it).toString() } ?: "") }
     var rate by remember { mutableStateOf(saved?.rate?.toString() ?: "") }
     var months by remember { mutableStateOf(saved?.months?.toString() ?: "") }
-    var typeOpen by remember { mutableStateOf(false) }
     val types = listOf("Personal loan", "Home loan", "Car loan", "Education loan", "Gold loan", "Consumer loan", "Business loan")
+    val fromSms = saved?.emi == null && (usualEmi(lenderName, rows) != null)
+    val closeLabel = stringResource(R.string.close)
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.loan_details), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            MutedText(stringResource(R.string.loan_filled_note), 13)
-            FormField(stringResource(R.string.lender), lender) { lender = it }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1f)) { FormField(stringResource(R.string.loan_last4), acct, KeyboardType.Number) { acct = it.filter { c -> c.isDigit() }.take(4) } }
+        Column(Modifier.fillMaxWidth().heightIn(max = 680.dp).verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            // The lender's tile and name, with a close button, like the other sheets.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MerchantTile(lender.ifBlank { lenderName }, "EMI", 44.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    FieldLabel(stringResource(R.string.loan_type))
-                    Text("$type ▾", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().clip(zRound(14.dp)).border(1.5.dp, ZColor.Line, zRound(14.dp)).clickable { typeOpen = !typeOpen }.padding(14.dp))
+                    Text(lender.ifBlank { stringResource(R.string.loan_details) }, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.loan_filled_note), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.size(40.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.semantics { contentDescription = closeLabel },
+                    contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 15.sp) }
+            }
+            // The EMI, large: filled from the usual monthly debit, still editable.
+            Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text("₹", color = ZColor.Muted, fontSize = 26.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.width(4.dp))
+                BasicTextField(emi, { emi = it.filter { c -> c.isDigit() }.take(9) }, singleLine = true,
+                    textStyle = TextStyle(color = ZColor.Ink, fontSize = 40.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num),
+                    cursorBrush = SolidColor(ZColor.Accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Min))
+            }
+            if (fromSms) SmsTag(stringResource(R.string.usual_emi_from_sms), Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
+            SheetLabel(stringResource(R.string.loan_type))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(types.size) { k ->
+                    val o = types[k]
+                    SheetChip(o.removeSuffix(" loan"), o == type) { type = o }
                 }
             }
-            if (typeOpen) Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(zRound(12.dp)).background(ZColor.Tile)) {
-                types.forEach { o -> Text(o, color = ZColor.Ink, fontSize = 14.sp, fontWeight = if (o == type) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.fillMaxWidth().clickable { type = o; typeOpen = false }.padding(12.dp)) }
-            }
-            FormField(stringResource(R.string.emi_amount), emi, KeyboardType.Number, hint = stringResource(R.string.usual_monthly_debit)) { emi = it.filter { c -> c.isDigit() } }
-            FieldLabel(stringResource(R.string.first_emi), if (firstSeen != null && start == firstSeen) stringResource(R.string.first_seen_sms) else null)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(CircleShape).clickable { start = Dates.shiftMonth(start, -1) }.padding(horizontal = 14.dp, vertical = 4.dp))
+            SheetLabel(stringResource(R.string.first_emi), if (firstSeen != null && start == firstSeen) stringResource(R.string.first_seen_sms) else null)
+            Row(Modifier.fillMaxWidth().height(56.dp).clip(zRound(16.dp)).background(ZColor.Paper), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(CircleShape).clickable { start = Dates.shiftMonth(start, -1) }, contentAlignment = Alignment.Center) {
+                    Text("‹", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
                 Text(Dates.monthLong(start) + " " + start.take(4), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("›", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(CircleShape).clickable { if (start < Dates.todayMonth()) start = Dates.shiftMonth(start, 1) }.padding(horizontal = 14.dp, vertical = 4.dp))
+                Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = start < Dates.todayMonth()) { start = Dates.shiftMonth(start, 1) }, contentAlignment = Alignment.Center) {
+                    Text("›", color = if (start < Dates.todayMonth()) ZColor.Ink else ZColor.Line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1.4f)) { FormField(stringResource(R.string.loan_amount), amount, KeyboardType.Number, placeholder = "5,00,000") { amount = it.filter { c -> c.isDigit() } } }
-                Box(Modifier.weight(1f)) { FormField(stringResource(R.string.rate_pct), rate, KeyboardType.Decimal, placeholder = "14") { rate = it.filter { c -> c.isDigit() || c == '.' } } }
+            SheetLabel(stringResource(R.string.loan_word))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilledField(amount, { amount = it.filter { c -> c.isDigit() }.take(10) }, stringResource(R.string.example_value, "5,00,000"), KeyboardType.Number,
+                    Modifier.weight(1.4f), lead = "₹")
+                FilledField(rate, { rate = it.filter { c -> c.isDigit() || c == '.' }.take(5) }, stringResource(R.string.example_value, "14"), KeyboardType.Decimal,
+                    Modifier.weight(1f), trail = "%")
             }
-            FormField(stringResource(R.string.tenure_months), months, KeyboardType.Number, placeholder = "48") { months = it.filter { c -> c.isDigit() }.take(3) }
+            // Tenure: whole years as chips, since most loans are; Other opens a field for any number of months.
+            SheetLabel(stringResource(R.string.tenure_word))
+            val presets = listOf(12, 24, 36, 48, 60)
+            var other by remember { mutableStateOf(months.toIntOrNull()?.let { it !in presets } ?: false) }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(presets.size) { k ->
+                    val n = presets[k]
+                    SheetChip(stringResource(R.string.n_years_short, n / 12), !other && months == n.toString()) { months = n.toString(); other = false }
+                }
+                item { SheetChip(stringResource(R.string.other_word), other) { other = true; if (months.toIntOrNull() in presets) months = "" } }
+            }
+            if (other) {
+                Spacer(Modifier.height(8.dp))
+                FilledField(months, { months = it.filter { c -> c.isDigit() }.take(3) }, stringResource(R.string.example_value, "42"), KeyboardType.Number,
+                    Modifier.fillMaxWidth(), trail = stringResource(R.string.months_word))
+            }
             val a = amount.toDoubleOrNull(); val rt = rate.toDoubleOrNull(); val n = months.toIntOrNull(); val e = emi.toDoubleOrNull()
             val ready = a != null && a > 0 && rt != null && n != null && n > 0 && e != null && e > 0 && lender.isNotBlank()
+            Spacer(Modifier.height(24.dp))
             if (ready) {
                 val t = LoanBook.Terms(lender.trim(), acct, type, e!!, start, a!!, rt!!, n!!)
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(12.dp)).background(ZColor.IncomeSoft).padding(12.dp)) {
-                    Text(stringResource(R.string.emi_works_out, money(LoanBook.emiFor(a, rt, n)), money(e)), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    MutedText(stringResource(R.string.left_and_last, money(LoanBook.left(t)), Dates.monthLong(LoanBook.endMonth(t)).take(3) + " " + LoanBook.endMonth(t).take(4)), 12)
+                val paid = (LoanBook.monthsBetween(start, Dates.todayMonth()) + 1).coerceIn(0, n)
+                val endM = LoanBook.endMonth(t)
+                Column(Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.IncomeSoft).padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(money(LoanBook.left(t)), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.left_to_pay), color = ZColor.Muted, fontSize = 12.sp)
+                    }
+                    Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(8.dp).clip(zRound(4.dp)).background(ZColor.Income.copy(alpha = 0.18f))) {
+                        Box(Modifier.fillMaxWidth(paid.toFloat() / n).fillMaxHeight().clip(zRound(4.dp)).background(ZColor.Income))
+                    }
+                    Text(stringResource(R.string.emis_paid_last, paid, n, MONTH_ABBR[endM.substring(5, 7).toInt() - 1] + " " + endM.take(4)), color = ZColor.Muted, fontSize = 12.sp)
+                    val calc = LoanBook.emiFor(a, rt, n)
+                    if (Math.abs(calc - e) > e * 0.05) Text(stringResource(R.string.emi_works_out, money(calc), money(e)), color = ZColor.InkSoft, fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 4.dp))
                 }
-            } else MutedText(stringResource(R.string.loan_preview_hint), 12)
-            Text(stringResource(R.string.save), color = if (ready) ZColor.AccentInk else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(14.dp)).background(if (ready) ZColor.Accent else ZColor.Tile)
-                    .clickable(enabled = ready) {
-                        LoanBook.put(ctx, lenderName.ifBlank { lender.trim() }, LoanBook.Terms(lender.trim(), acct, type, e!!, start, a!!, rt!!, n!!))
-                        Toast.makeText(ctx, ctx.getString(R.string.loan_saved), Toast.LENGTH_SHORT).show(); onDismiss()
-                    }.testTag("loan-save").padding(13.dp))
+            } else {
+                val miss = listOfNotNull(if (a == null || a <= 0) stringResource(R.string.loan_amount_word) else null,
+                    if (rt == null) stringResource(R.string.rate_word) else null, if (n == null || n <= 0) stringResource(R.string.tenure_word).lowercase() else null)
+                Text(stringResource(R.string.loan_add_missing, miss.joinToString(", ")), color = ZColor.Muted, fontSize = 13.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Paper).padding(16.dp))
+            }
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.45f }.lift(zRound(28.dp), if (ready) 2 else 0).zFill(zRound(28.dp), ZColor.Accent)
+                .clickable(enabled = ready) {
+                    LoanBook.put(ctx, lenderName.ifBlank { lender.trim() }, LoanBook.Terms(lender.trim(), acct, type, e!!, start, a!!, rt!!, n!!))
+                    Toast.makeText(ctx, ctx.getString(R.string.loan_saved), Toast.LENGTH_SHORT).show(); onDismiss()
+                }.testTag("loan-save").padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.save), color = ZColor.AccentInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+            // Rarely needed, and usually filled from SMS: the account's last 4 and the lender's name.
+            var more by remember { mutableStateOf(false) }
+            Text(stringResource(R.string.loan_more_link), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).clip(zRound(10.dp)).clickable { more = !more }.padding(horizontal = 12.dp, vertical = 8.dp))
+            if (more) {
+                SheetLabel(stringResource(R.string.lender))
+                FilledField(lender, { lender = it.take(60) }, "", KeyboardType.Text, Modifier.fillMaxWidth())
+                SheetLabel(stringResource(R.string.loan_last4))
+                FilledField(acct, { acct = it.filter { c -> c.isDigit() }.take(4) }, stringResource(R.string.example_value, "0126"), KeyboardType.Number, Modifier.fillMaxWidth())
+            }
         }
     }
 }
 
-@Composable private fun FieldLabel(t: String, tag: String? = null) {
-    Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(t, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        if (tag != null) Text("  $tag", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+@Composable private fun SheetLabel(t: String, tag: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (tag != null) SmsTag(tag)
     }
 }
 
-@Composable private fun FormField(label: String, value: String, kb: KeyboardType = KeyboardType.Text, hint: String? = null, placeholder: String? = null, onChange: (String) -> Unit) {
-    Column {
-        FieldLabel(label, hint)
-        OutlinedTextField(value, onChange, singleLine = true, shape = zRound(14.dp), modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = kb), placeholder = placeholder?.let { { Text(stringResource(R.string.example_value, it), color = ZColor.Muted.copy(alpha = 0.55f)) } })
+@Composable private fun SmsTag(t: String, modifier: Modifier = Modifier) {
+    Text("✓ $t", color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = modifier.clip(zRound(10.dp)).background(ZColor.IncomeSoft).padding(horizontal = 8.dp, vertical = 2.dp))
+}
+
+@Composable private fun SheetChip(t: String, on: Boolean, onClick: () -> Unit) {
+    Text(t, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.clip(zRound(18.dp)).background(if (on) ZColor.Accent else ZColor.Paper).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 9.dp))
+}
+
+@Composable private fun FilledField(value: String, onChange: (String) -> Unit, hint: String, kb: KeyboardType, modifier: Modifier,
+                                    lead: String? = null, trail: String? = null) {
+    var focused by remember { mutableStateOf(false) }
+    Row(modifier.height(56.dp).clip(zRound(16.dp)).background(ZColor.Paper)
+        .border(if (focused) 1.5.dp else 0.dp, if (focused) ZColor.Accent else Color.Transparent, zRound(16.dp))
+        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (lead != null) { Text(lead, color = ZColor.Muted, fontSize = 16.sp); Spacer(Modifier.width(4.dp)) }
+        BasicTextField(value, onChange, singleLine = true,
+            textStyle = TextStyle(color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = ZStyle.num),
+            cursorBrush = SolidColor(ZColor.Accent), keyboardOptions = KeyboardOptions(keyboardType = kb),
+            modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
+            decorationBox = { inner -> Box { if (value.isEmpty()) Text(hint, color = ZColor.Muted.copy(alpha = 0.55f), fontSize = 16.sp, maxLines = 1); inner() } })
+        if (trail != null) { Spacer(Modifier.width(4.dp)); Text(trail, color = ZColor.Muted, fontSize = 13.sp) }
     }
 }
+
 
 /** Bank names as people write them: "Union Bank OF" (cut off in the SMS) → "Union Bank of India", "Hdfc" → "HDFC". */
 internal fun fullBankName(n: String): String =

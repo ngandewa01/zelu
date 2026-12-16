@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.25 (internal) — 2026-12-16
+
+- Loan details sheet redone: lender header, EMI large with a from-SMS tag, type chips, a month stepper, tenure chips, and a live card with what's left, EMIs paid and the last EMI month.
+- Empty loan fields show faint "e.g." hints instead of values that looked filled in.
+- Loans: EMI tile labels no longer cut off; shorter "Add terms" box.
+
 ## 1.5.24 (internal) — 2026-12-16
 
 - Menu stays open behind its pop-ups; closing one brings you back to the menu.
