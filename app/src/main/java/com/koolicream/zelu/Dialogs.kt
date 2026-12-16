@@ -871,7 +871,6 @@ import androidx.compose.ui.window.Dialog
                     if (onSplit != null) RoundAction(Icons.AutoMirrored.Rounded.CallSplit, stringResource(if (t.id.contains('#')) R.string.remove_split else R.string.split)) { onSplit() }
                     RoundAction(Icons.Rounded.Celebration, event ?: stringResource(R.string.event_word)) { eventPicking = true }
                     RoundAction(Icons.Rounded.EditNote, stringResource(R.string.note_word)) { writing = true }
-                    if (t.raw.isNotBlank()) RoundAction(Icons.Rounded.Sms, stringResource(R.string.message_label)) { showMsg = !showMsg }
                 }
                 // Your note: a reminder of what it was for. A dashed line until there is one, then a sticky note.
                 run {
