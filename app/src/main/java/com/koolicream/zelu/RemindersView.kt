@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +57,7 @@ import java.util.Calendar
     onAdd: (String, Double, String, Boolean) -> Unit = { _, _, _, _ -> }, onRemove: (String) -> Unit = {},
     adding: Boolean = false, setAdding: (Boolean) -> Unit = {},
     tab: Int = 0, onTab: (Int) -> Unit = {}, people: @Composable () -> Unit = {},
-    onMandatesChanged: () -> Unit = {}, fixedCard: @Composable () -> Unit = {},
+    onMandatesChanged: () -> Unit = {}, planPill: (@Composable () -> Unit)? = null, planBar: Pair<Double, Double>? = null,
 ) {
     var detail by remember { mutableStateOf<Reminder?>(null) }
     val ctxAdd = LocalContext.current
@@ -96,97 +97,66 @@ import java.util.Calendar
     Spacer(Modifier.height(4.dp))
     // Adding a bill is the round + button above the nav bar (MainActivity), so the title stands alone.
     Text(stringResource(R.string.dues_reminders), color = ZColor.Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+    Spacer(Modifier.height(16.dp))
+    DuesSegment(listOf(stringResource(R.string.upcoming_tab), stringResource(R.string.paid_2), stringResource(R.string.people_tab)), duesTab, onTab)
 
-    Spacer(Modifier.height(12.dp))
-    TabRowWrap {
-        IconTab(Icons.Rounded.Schedule, stringResource(R.string.upcoming_tab), 0xFFEAB308, 0xFFFACC15, duesTab == 0, pending.size, modifier = Modifier.weight(1f)) { onTab(0) }
-        IconTab(Icons.Rounded.TaskAlt, stringResource(R.string.paid_2), 0xFF22B455, 0xFF3DD171, duesTab == 1, modifier = Modifier.weight(1f)) { onTab(1) }
-        IconTab(Icons.Rounded.Group, stringResource(R.string.people_tab), 0xFF3B82F6, 0xFF60A5FA, duesTab == 2, modifier = Modifier.weight(1f)) { onTab(2) }
-    }
-    // The fixed plan sits first under Upcoming: what to set aside each month, and how this month is going.
-    if (duesTab == 0) fixedCard()
-
-    // Summary: what is overdue, what lands this week, and where the month is heading.
     val weekEnd = Dates.shiftDays(today, 7)
     val overdueList = pending.filter { it.dueDate < today }
-    val weekList = pending.filter { it.dueDate >= today && it.dueDate <= weekEnd }
-    val laterList = pending.filter { it.dueDate > weekEnd }
-    val stripHas = pending.any { it.dueDate >= today && it.dueDate <= Dates.shiftDays(today, 29) }
-    val groupsUsed = listOf(overdueList, weekList, laterList).count { it.isNotEmpty() }
-    if (duesTab == 0 && pending.isNotEmpty() && (groupsUsed >= 2 || stripHas)) Panel {
-        run {
-        // Only the totals that have something in them: a "₹0" box says nothing.
-        val od = overdueList.sumOf { it.amount }
-        val wk = weekList.sumOf { it.amount }
-        val lt = laterList.sumOf { it.amount }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (od > 0) Fact(stringResource(R.string.overdue), money(od), ZColor.Warn)
-            if (wk > 0) Fact(stringResource(R.string.next_7_days), money(wk))
-            if (lt > 0) Fact(stringResource(R.string.later), money(lt))
-        }
-        // The 30-day strip shows whenever a bill falls inside it, so it never shows only empty days.
-        // Today has an outline; a day with a bill takes the theme colour and opens it; swipe for later days.
-        val stripEnd = Dates.shiftDays(today, 29)
-        if (pending.any { it.dueDate >= today && it.dueDate <= stripEnd }) {
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (i in 0..29) {
-                val d = Dates.shiftDays(today, i)
-                val due = pending.filter { it.dueDate == d }
-                val letter = "SMTWTFS"[Dates.parse(d).get(java.util.Calendar.DAY_OF_WEEK) - 1].toString()
-                val dayN = d.substring(8, 10).toInt()
-                val shape = zRound(10.dp)
-                Column(Modifier.width(50.dp).clip(shape)
-                    .background(if (due.isNotEmpty()) ZColor.Accent.copy(alpha = 0.16f) else ZColor.Paper)
-                    .then(if (due.isNotEmpty()) Modifier.border(1.dp, ZColor.Accent.copy(alpha = 0.55f), shape) else Modifier)
-                    .then(if (i == 0) Modifier.border(2.dp, ZColor.Ink, shape) else Modifier)
-                    .then(if (due.isNotEmpty()) Modifier.clickable { detail = due.first() } else Modifier)
-                    .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (i == 0) "Today" else if (dayN == 1) MONTH_ABBR[d.substring(5, 7).toInt() - 1] else letter,
-                        color = if (i == 0) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
-                        fontWeight = if (i == 0 || dayN == 1) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-                    Text(dayN.toString(), color = ZColor.Ink, fontSize = 15.sp,
-                        fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Medium)
-                    // A bill day shows its amount; an empty day shows nothing, so bill days stand out.
-                    Text(if (due.isNotEmpty()) shortMoney(due.sumOf { it.amount }) else " ",
-                        color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
-            }
-        }
-        }
-        }
+    val upcoming = pending.filter { it.dueDate >= today }
+    val shades = dueShades()
+    val byDay = remember(upcoming) { upcoming.groupBy { it.dueDate }.mapValues { e -> e.value.sumOf { it.amount } } }
+    fun shadeOf(r: Reminder) = byDay[r.dueDate]?.let { shades[shadeIndex(it)].bg }
+    // Ticking a bill: it leaves the list, and the Undo pill above the nav bar can bring it back.
+    fun tick(r: Reminder, name: String) { onMark(r.id, true); DuesUndo.show(ctxAdd.getString(R.string.marked_paid, name)) { onMark(r.id, false) } }
+    @Composable fun row(r: Reminder, paidRow: Boolean) {
+        val md = if (paidRow) null else mandateFor(r)
+        val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" })
+        val acct = r.account.takeIf { a -> a.isNotBlank() && listOf(r.counterparty ?: "", name).none { n ->
+            n.isNotBlank() && (n.contains(a.trim(), ignoreCase = true) || a.contains(n.trim(), ignoreCase = true)) } }
+        val tag = reminderTag(r)?.let { stringResource(it) }
+        val sub = listOfNotNull(tag ?: if (r.recurring) "Monthly" else null, (if (paidRow) "Paid " else "Due ") + prettyDate(r.dueDate), acct,
+            r.minAmount?.let { "min " + money(it) }).joinToString(" · ")
+        DueRow(name, sub, r.amount, if (paidRow) shades[shadeIndex(r.amount)].bg else shadeOf(r), paid = paidRow, autopay = md != null,
+            onOpen = { if (md != null) mandateOpen = md else detail = r }) { if (paidRow) onMark(r.id, false) else tick(r, name) }
     }
 
-    if (duesTab != 0) { /* the Upcoming list is only on its own tab */ }
-    else if (pending.isEmpty()) {
-        Spacer(Modifier.height(10.dp))
-        MutedText(stringResource(R.string.nothing_due), 13)
-    } else {
-        Spacer(Modifier.height(4.dp))
-        OnceHint("dues_tick", "Tap ✓ when a bill is paid.")
-        @Composable fun group(label: String, list: List<Reminder>, overdue: Boolean) {
-            if (list.isEmpty()) return
-            Spacer(Modifier.height(14.dp))
-            // The total for each group is already in the summary above, so the heading is just its name.
-            Eyebrow(label, if (overdue) ZColor.Ink else ZColor.Muted)
-            list.forEach { r -> val md = mandateFor(r)
-                ReminderCard(r, overdue = overdue, autopay = md != null, onOpen = { if (md != null) mandateOpen = md else detail = r }) { onMark(r.id, true) } }
+    if (duesTab == 0) {
+        val week = pending.filter { it.dueDate <= weekEnd }.sumOf { it.amount }
+        DuesHero(stringResource(R.string.next_7_days_due), week,
+            sub = if (overdueList.isNotEmpty()) stringResource(R.string.overdue_amount, money(overdueList.sumOf { it.amount })) else null,
+            subColor = ZColor.Warn, action = planPill)
+        if (overdueList.isNotEmpty()) {
+            Spacer(Modifier.height(24.dp))
+            Eyebrow(stringResource(R.string.overdue), ZColor.Warn)
+            overdueList.forEach { row(it, false) }
         }
-        group("Overdue", overdueList, true)
-        group("This week", weekList, false)
-        group("Later", laterList, false)
+        if (upcoming.isEmpty()) {
+            if (overdueList.isEmpty()) { Spacer(Modifier.height(16.dp)); Panel { MutedText(stringResource(R.string.nothing_due), 14) } }
+        } else {
+            // The calendar is the list: pick a day, see its bills. It starts on the next day with a bill.
+            var picked by rememberSaveable { mutableStateOf<String?>(null) }
+            val sel = picked ?: upcoming.first().dueDate
+            DueDayStrip(upcoming, today, sel) { picked = it }
+            val day = upcoming.filter { it.dueDate == sel }
+            Spacer(Modifier.height(24.dp))
+            Text(if (sel == today) stringResource(R.string.today) else prettyDate(sel), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 4.dp))
+            if (day.isEmpty()) { Spacer(Modifier.height(8.dp)); Panel { MutedText(stringResource(R.string.nothing_due_this_day), 14) } }
+            day.forEach { row(it, false) }
+        }
     }
     if (duesTab == 1) {
-        Spacer(Modifier.height(14.dp))
-        if (paidNow.isEmpty() && paidOlder.isEmpty()) Panel { MutedText(stringResource(R.string.nothing_paid_yet_bills_you)) }
-        if (paidNow.isNotEmpty()) {
-            Eyebrow(stringResource(R.string.paid_this_month))
-            paidNow.forEach { r -> ReminderCard(r, overdue = false, paid = true, onOpen = { detail = r }) { onMark(r.id, false) } }
-        }
+        val (due, done) = planBar ?: (0.0 to 0.0)
+        DuesHero(stringResource(R.string.paid_in_month, Dates.monthLong(curMonth).substringBefore(' ')), paidNow.sumOf { it.amount },
+            bar = if (due > 0) (done / due).toFloat() else null,
+            sub = if (due <= 0) null else if (done >= due - 0.5) stringResource(R.string.plan_bills_all_paid) else stringResource(R.string.plan_bills_paid_of, money(done), money(due)))
+        Spacer(Modifier.height(8.dp))
+        if (paidNow.isEmpty() && paidOlder.isEmpty()) { Spacer(Modifier.height(8.dp)); Panel { MutedText(stringResource(R.string.nothing_paid_yet_bills_you)) } }
+        paidNow.forEach { row(it, true) }
         if (paidOlder.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             FoldHeading(stringResource(R.string.earlier_months), paidOlder.size, showOlderPaid) { showOlderPaid = !showOlderPaid }
-            if (showOlderPaid) paidOlder.take(25).forEach { r -> ReminderCard(r, overdue = false, paid = true, onOpen = { detail = r }) { onMark(r.id, false) } }
+            if (showOlderPaid) paidOlder.take(25).forEach { row(it, true) }
         }
     }
     if (duesTab == 2) people()
@@ -200,8 +170,8 @@ import java.util.Calendar
         mandates = Storage.loadMandates(ctxAdd); onMandatesChanged()
     }
     if (duesTab == 0 && (listed.isNotEmpty() || endedUndo != null)) {
-        var autopayOpen by remember { mutableStateOf(true) }
-        Spacer(Modifier.height(18.dp))
+        var autopayOpen by rememberSaveable { mutableStateOf(false) }
+        Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Eyebrow(stringResource(R.string.autopay_mandates))

@@ -57,18 +57,8 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
     val people = personBalances(allRows, repaid)
     val get = people.sumOf { it.net.coerceAtLeast(0.0) }
     val pay = people.sumOf { (-it.net).coerceAtLeast(0.0) }
-    Spacer(Modifier.height(12.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        @Composable fun androidx.compose.foundation.layout.RowScope.tile(label: String, amount: Double, tone: androidx.compose.ui.graphics.Color, arrow: String) {
-            Column(Modifier.weight(1f).zCard(zRound(18.dp), outline = true)
-                .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                MutedText(label, 12)
-                Text(money(amount) + " " + arrow, fontFamily = ZStyle.num, color = tone, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-        }
-        tile(stringResource(R.string.you_get), get, ZColor.Income, "↙")
-        tile(stringResource(R.string.you_pay), pay, ZColor.Warn, "↗")
-    }
+    // One tinted card: what people owe you, with what you owe under it.
+    DuesHero(stringResource(R.string.people_owe_you), get, sub = stringResource(R.string.you_owe_amount, money(pay)))
     if (people.isEmpty() && groups.isEmpty()) {
         Spacer(Modifier.height(12.dp))
         Panel { MutedText(stringResource(R.string.people_empty), 13) }

@@ -2,6 +2,15 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.17 (internal) — 2026-12-16
+
+- Dues redesigned: one tab switch with a sliding dark pill, and a soft top card with the one number that matters on each tab.
+- To pay: a calendar from today to your last due date; days with bills are shaded by amount (darker = bigger). Tap a day to see its bills.
+- Ticking a bill draws the check, the bill leaves, and "Marked paid · Undo" appears above the tab bar.
+- Fixed plan opens from the "Plan" button; its suggestions moved to the plan page. Paid shows how your plan bills are going.
+- Card bill reminders are named after the card, not words from the warning.
+- Autopays are folded under one row.
+
 ## 1.5.16 (internal) — 2026-12-16
 
 - Opened payment card: Split, Event, Note and Message show the icon above the word, so no label is cut off with large text.

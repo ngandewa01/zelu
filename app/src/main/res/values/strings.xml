@@ -1051,4 +1051,15 @@
     <string name="left_word">left</string>
     <string name="of_your_budget">of your %1$s budget</string>
     <string name="other_word">Other</string>
+    <string name="marked_paid">%1$s marked paid</string>
+    <string name="next_7_days_due">Due in the next 7 days</string>
+    <string name="overdue_amount">%1$s overdue</string>
+    <string name="nothing_due_this_day">Nothing due this day</string>
+    <string name="paid_in_month">Paid in %1$s</string>
+    <string name="plan_bills_all_paid">Plan bills all paid</string>
+    <string name="plan_bills_paid_of">Plan bills: %1$s of %2$s paid</string>
+    <string name="people_owe_you">People owe you</string>
+    <string name="you_owe_amount">you owe %1$s</string>
+    <string name="plan_pill">Plan %1$s</string>
+    <string name="set_up_plan">Set up plan</string>
 </resources>

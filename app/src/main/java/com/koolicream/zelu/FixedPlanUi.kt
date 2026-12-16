@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
 /** What this month's due items add up to, and how much of that is already paid. */
-private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String, marked: Set<String>): Pair<Double, Double> {
+internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String, marked: Set<String>): Pair<Double, Double> {
     val due = items.filter { FixedPlan.dueIn(it, month) }
     return due.sumOf { it.amount } to due.filter { FixedPlan.isPaid(it, month, rows, marked) }.sumOf { it.amount }
 }
@@ -120,7 +120,7 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
 
 /** The whole plan: the set-aside number, every item by how often it falls with this month's state, and the year ahead. */
 @Composable internal fun FixedPlanPage(items: List<FixedItem>, rows: List<Row>, payees: List<String>, marked: Set<String>,
-    onToggle: (String) -> Unit, onSave: (FixedItem) -> Unit, onDelete: (String) -> Unit, onBack: () -> Unit) {
+    suggest: @Composable () -> Unit = {}, onToggle: (String) -> Unit, onSave: (FixedItem) -> Unit, onDelete: (String) -> Unit, onBack: () -> Unit) {
     val month = Dates.todayMonth()
     var editing by remember { mutableStateOf<FixedItem?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -147,6 +147,8 @@ private fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: String
                         MutedText(stringResource(R.string.fixed_paid_of, money(paid), money(due)), 12)
                     }
                 }
+                // Payments that look fixed, asked about one at a time; the Dues plan pill shows a dot while one waits.
+                suggest()
                 if (items.isEmpty()) {
                     Spacer(Modifier.height(14.dp))
                     MutedText(stringResource(R.string.fixed_plan_empty_long), 13)

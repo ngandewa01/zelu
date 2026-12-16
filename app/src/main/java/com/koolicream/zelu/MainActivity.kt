@@ -839,11 +839,13 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         adding = addingBill, setAdding = { addingBill = it },
                         tab = duesTab, onTab = { duesTab = it },
                         people = { PeopleTab(rows, repaid, groups, groupOf, { lendPerson = it }, { borrowPerson = it }) { t, r -> drill = t to r } },
-                        fixedCard = {
-                            FixedPlanCard(fixedPlan, rows, fixedPaid) { open(Page.Fixed) }
-                            // Payments that look fixed: asked about one at a time, never added without a yes.
-                            FixedSuggestCard(rows, fixedPlan, notFixed, fixedPayees(rows), onSave = { saveFixedItem(it) }, onNotFixed = { markNotFixed(it) })
-                        })
+                        planPill = {
+                            // The fixed plan lives behind this pill; a dot means Zelu has a payment to ask about on the plan page.
+                            val hint = remember(rows, fixedPlan, notFixed) { FixedPlan.suggestions(rows, fixedPlan, notFixed, Dates.todayMonth()).isNotEmpty() }
+                            HeroPill(if (fixedPlan.isEmpty()) stringResource(R.string.set_up_plan) else stringResource(R.string.plan_pill, money(FixedPlan.setAside(fixedPlan))),
+                                dot = hint) { open(Page.Fixed) }
+                        },
+                        planBar = remember(fixedPlan, rows, fixedPaid) { if (fixedPlan.isEmpty()) null else monthProgress(fixedPlan, rows, Dates.todayMonth(), fixedPaid) })
                 }
                 }
             }
@@ -856,7 +858,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .buttonLabel(if (view == Tab.DUES) "Add bill" else "Add payment"),
                 contentAlignment = Alignment.Center,
             ) { androidx.compose.material3.Icon(Icons.Rounded.Add, null, tint = ZColor.AccentInk, modifier = Modifier.size(28.dp)) }
-            BottomNav(view, Modifier.align(Alignment.BottomCenter)) { view = it; daySel = 0 }
+            BottomNav(view, Modifier.align(Alignment.BottomCenter)) { view = it; daySel = 0; DuesUndo.shown = null }
+            if (view == Tab.DUES) DuesUndoBar(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 96.dp, start = 16.dp, end = 16.dp))
+            // Back closes the Undo pill first.
+            androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
             undo?.let { u ->
                 LaunchedEffect(u) { delay(6000); if (undo === u) undo = null }
                 Row(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 88.dp).fillMaxWidth()
@@ -945,7 +950,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     )
                 }
                 Page.Loans -> LoansPage(rows, onBack = { back() }, onOpenRows = { title, r -> drill = title to r })
-                Page.Fixed -> FixedPlanPage(fixedPlan, rows, marked = fixedPaid, onToggle = { toggleFixedPaid(it, Dates.todayMonth()) },
+                Page.Fixed -> FixedPlanPage(fixedPlan, rows, marked = fixedPaid,
+                    suggest = { FixedSuggestCard(rows, fixedPlan, notFixed, fixedPayees(rows), onSave = { saveFixedItem(it) }, onNotFixed = { markNotFixed(it) }) }, onToggle = { toggleFixedPaid(it, Dates.todayMonth()) },
                     payees = remember(rows) { fixedPayees(rows) },
                     onSave = { saveFixedItem(it) }, onDelete = { deleteFixedItem(it) }, onBack = { back() })
                 is Page.Event -> {
