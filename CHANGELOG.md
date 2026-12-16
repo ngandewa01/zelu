@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.13 (internal) — 2026-12-16
+
+- Card bill reminders ending "Ignore if paid" are no longer counted as money received; they show in Dues with the total and minimum due.
+
 ## 1.5.12 (internal) — 2026-12-16
 
 - Amounts: negatives read "-₹500"; big short amounts show crores ("1.5Cr") and ₹99,500 shows as "1L".

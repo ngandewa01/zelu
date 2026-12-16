@@ -1,1 +1,1 @@
-Fixes: Dues items no longer vanish when another bill is due nearby. Amounts read cleaner: "-₹500", crores as "Cr", ₹99,500 as "1L". The Home estimate adds up after money paid back, and Settings shows your real reminder choice.
+Fix: card bill reminders like "Pay Total Amount Due ... Ignore if paid" are no longer counted as money received. They now show in Dues with the total due, minimum due and due date.
