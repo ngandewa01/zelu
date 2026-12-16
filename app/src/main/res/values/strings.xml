@@ -1076,4 +1076,5 @@
     <string name="menu_group_money">Your money</string>
     <string name="menu_group_app">App</string>
     <string name="menu_group_support">Support</string>
+    <string name="change_backup_password">Change backup password</string>
 </resources>

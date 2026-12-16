@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.24 (internal) — 2026-12-16
+
+- Menu stays open behind its pop-ups; closing one brings you back to the menu.
+- The Change backup password pop-up uses the new password design.
+- Dues: the Autopay and Ended arrows no longer sit off-centre in a second circle.
+
 ## 1.5.23 (production) — 2026-12-16
 
 Everything from 1.5.21 and 1.5.22: the new backup password screen, the Add fixed outflow sheet, the Fixed plan page, the tidier menu, and onboarding that fits every screen and text size.

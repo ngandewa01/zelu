@@ -619,8 +619,14 @@ private val NUDGES = listOf(
 
 // The last question: a password for the weekly backup. A backup is what lets a new phone, or a new install, get everything
 // back, and it is locked with this password, which Zelu cannot recover.
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable private fun BackupAsk(onSave: (String) -> Unit, onSkip: () -> Unit) {
+    BackupPasswordForm(stringResource(R.string.backup_ask_title), stringResource(R.string.not_now), onSave, onSkip)
+}
+
+/** The password form shared by onboarding and the menu: the lock, title, one card with both fields, the strength bar and
+ *  rule chips, the can't-reset note, Save, and a quiet second action (Not now or Cancel). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable internal fun BackupPasswordForm(title: String, secondary: String, onSave: (String) -> Unit, onSkip: () -> Unit) {
     var pw by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -632,7 +638,7 @@ private val NUDGES = listOf(
     val matches = longEnough && again == pw
     val mismatch = again.isNotEmpty() && !pw.startsWith(again) && again != pw
     BackupLock(matches)
-    Text(stringResource(R.string.backup_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Text(title, color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Text(stringResource(R.string.backup_ask_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
     Column(Modifier.fillMaxWidth().lift(zRound(24.dp), 1).zCard(zRound(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PwField(pw, { pw = it; problem = null }, stringResource(R.string.password), shown, problem == R.string.use_at_least_characters) {
@@ -691,6 +697,6 @@ private val NUDGES = listOf(
         }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
         Text(stringResource(R.string.save_password), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
-    Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+    Text(secondary, color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(zRound(10.dp)).clickable { onSkip() }.padding(horizontal = 18.dp, vertical = 8.dp))
 }

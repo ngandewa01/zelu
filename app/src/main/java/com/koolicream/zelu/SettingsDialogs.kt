@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -356,37 +359,20 @@ internal fun ReportDialog(s: AppState) {
 internal fun BackupPasswordDialog(s: AppState) {
     with(s) {
         if (backupPwOpen) {
-            var pw by remember { mutableStateOf("") }
-            var pw2 by remember { mutableStateOf("") }
-            Dialog(onDismissRequest = { backupPwOpen = false }) {
-                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
-                    Text(if (Backup.hasPassword(context)) "Change backup password" else "Set a backup password", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
-                    MutedText(stringResource(R.string.locks_your_backups_if_you), 12)
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = pw, onValueChange = { pw = it }, singleLine = true, label = { Text(stringResource(R.string.password)) },
-                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = pw2, onValueChange = { pw2 = it }, singleLine = true, label = { Text(stringResource(R.string.type_it_again)) },
-                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(14.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { backupPwOpen = false }.padding(12.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
-                            when {
-                                pw.length < BackupCrypto.MIN_PASSWORD -> Toast.makeText(context, context.getString(R.string.use_at_least_characters, BackupCrypto.MIN_PASSWORD), Toast.LENGTH_SHORT).show()
-                                pw != pw2 -> Toast.makeText(context, context.getString(R.string.the_two_passwords_don_t), Toast.LENGTH_SHORT).show()
-                                else -> {
-                                    Backup.setPassword(context, pw)
-                                    backupPwOpen = false
-                                    if (backupAfterPw) { backupAfterPw = false; backupNow() }
-                                    else Toast.makeText(context, context.getString(R.string.backup_password_saved), Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+            // The same form as onboarding, in a full-height window so the keyboard never covers Save.
+            Dialog(onDismissRequest = { backupPwOpen = false },
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+                Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(16.dp), contentAlignment = Alignment.Center) {
+                    Column(Modifier.fillMaxWidth().lift(zRound(28.dp), 3).zFill(zRound(28.dp), ZColor.Paper).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        BackupPasswordForm(stringResource(if (Backup.hasPassword(context)) R.string.change_backup_password else R.string.backup_ask_title),
+                            stringResource(R.string.cancel), onSave = { pw ->
+                                Backup.setPassword(context, pw)
+                                backupPwOpen = false
+                                if (backupAfterPw) { backupAfterPw = false; backupNow() }
+                                else Toast.makeText(context, context.getString(R.string.backup_password_saved), Toast.LENGTH_SHORT).show()
+                            }, onSkip = { backupPwOpen = false })
                     }
                 }
             }
