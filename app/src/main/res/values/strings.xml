@@ -972,7 +972,7 @@
     <string name="loan_line">EMI %1$s · next %2$s</string>
     <string name="repaid_amt">%1$s repaid</string>
     <string name="left_ends">%1$s left · ends %2$s</string>
-    <string name="add_terms_hint">Add amount, rate and tenure to see what\'s left</string>
+    <string name="add_terms_hint">Add terms to see what\'s left</string>
     <string name="found_emi_sms">Found from your EMI SMS</string>
     <string name="not_a_loan_q">Not a loan?</string>
     <string name="part_payment_q">PART-PAYMENT?</string>
@@ -1077,4 +1077,5 @@
     <string name="menu_group_app">App</string>
     <string name="menu_group_support">Support</string>
     <string name="change_backup_password">Change backup password</string>
+    <string name="example_value">e.g. %1$s</string>
 </resources>

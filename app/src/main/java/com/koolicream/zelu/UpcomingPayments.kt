@@ -471,7 +471,7 @@ internal object LoanBook {
     Column {
         FieldLabel(label, hint)
         OutlinedTextField(value, onChange, singleLine = true, shape = zRound(14.dp), modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = kb), placeholder = placeholder?.let { { Text(it) } })
+            keyboardOptions = KeyboardOptions(keyboardType = kb), placeholder = placeholder?.let { { Text(stringResource(R.string.example_value, it), color = ZColor.Muted.copy(alpha = 0.55f)) } })
     }
 }
 

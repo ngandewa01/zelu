@@ -234,7 +234,7 @@ private fun loanName(n: String): String {
 
 @Composable private fun LoanFact(k: String, v: String, modifier: Modifier, tone: Color? = null) {
     Column(modifier.clip(zRound(14.dp)).background(if (tone == ZColor.AmberInk) ZColor.AmberSoft else ZColor.Tile).padding(10.dp)) {
-        Text(k, color = tone ?: ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(k, color = tone ?: ZColor.Muted, fontSize = 12.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(v, color = tone ?: ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
