@@ -1,1 +1,1 @@
-Opened payments are now neat cards with pill buttons for Split, Event, Note and Message. Message pops up the bank SMS right from its button, with the amount Zelu read highlighted. The payment page menu has Read messages again.
+Tidier payment cards: the Split, Event, Note and Message buttons never cut off their names, round amounts drop the ".00", and the category and visits tags are lighter.

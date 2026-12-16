@@ -65,8 +65,10 @@ internal object RowOpen {
             val ink = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink
             Text(androidx.compose.ui.text.buildAnnotatedString {
                 append((if (moneyIn) "+" else "") + money(kotlin.math.floor(kotlin.math.abs(a))))
-                withStyle(androidx.compose.ui.text.SpanStyle(color = ZColor.Muted, fontWeight = FontWeight.Medium)) {
-                    append(String.format(java.util.Locale.US, ".%02d", (Math.round(kotlin.math.abs(a) * 100) % 100).toInt()))
+                // Paise only when there are some: ₹25, but ₹349.50.
+                val paise = (Math.round(kotlin.math.abs(a) * 100) % 100).toInt()
+                if (paise != 0) withStyle(androidx.compose.ui.text.SpanStyle(color = ZColor.Muted, fontWeight = FontWeight.Medium)) {
+                    append(String.format(java.util.Locale.US, ".%02d", paise))
                 }
             }, fontFamily = ZStyle.num, color = ink, fontSize = 34.sp, fontWeight = FontWeight.SemiBold,
                 textDecoration = if (t.kind == Kind.IGNORE) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
@@ -119,7 +121,7 @@ internal object RowOpen {
             if (eventPicking && s != null) EventChooser(stringResource(R.string.add_to_event), Events.of(t), onDismiss = { eventPicking = false }) {
                 eventPicking = false; s.setEvent(listOf(t.id.substringBefore('#')), it) }
             Text(stringResource(R.string.all_details) + " ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 4.dp).clip(zRound(12.dp)).clickable { onDetails(t) }.padding(12.dp))
+                modifier = Modifier.clip(zRound(12.dp)).clickable { onDetails(t) }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
 }
@@ -128,11 +130,13 @@ private val SHADOW_INK = androidx.compose.ui.graphics.Color(0xFF18123C)
 
 // An action in the opened card: icon and word in a soft pill, 48dp tall; dark while what it opened is showing.
 @Composable private fun Pill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, on: Boolean = false, onClick: () -> Unit) {
-    Row(modifier.heightIn(min = 48.dp).clip(zRound(12.dp)).background(if (on) ZColor.Ink else ZColor.Tile).zPress().clickable { onClick() }.padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Icon(icon, null, tint = if (on) ZColor.Card else ZColor.Accent, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(label, color = if (on) ZColor.Card else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // Icon above the word, so the word gets the whole width and fits even with large phone text.
+    Column(modifier.heightIn(min = 56.dp).clip(zRound(12.dp)).background(if (on) ZColor.Ink else ZColor.Tile).zPress().clickable { onClick() }
+        .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        androidx.compose.material3.Icon(icon, null, tint = if (on) ZColor.Card else ZColor.Accent, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(4.dp))
+        FitText(label, if (on) ZColor.Card else ZColor.Ink, 12f, FontWeight.SemiBold)
     }
 }
 
@@ -189,9 +193,9 @@ private val SMS_AMT = Regex("""(?i)(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})
 // A fact you can change (category, visits): soft tint. An action (Message, Split, Event): outlined, one step quieter.
 @Composable private fun Chip2(text: String, color: androidx.compose.ui.graphics.Color, action: Boolean = false, onClick: () -> Unit) {
     Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-        modifier = Modifier.zPress().heightIn(min = 40.dp).clip(zRound(20.dp))
-            .then(if (action) Modifier.border(1.dp, ZColor.Line, zRound(20.dp)) else Modifier.background(ZColor.Tile))
-            .clickable { onClick() }.padding(horizontal = 16.dp, vertical = 10.dp))
+        modifier = Modifier.zPress().heightIn(min = 32.dp).clip(zRound(16.dp))
+            .then(if (action) Modifier.border(1.dp, ZColor.Line, zRound(16.dp)) else Modifier.background(ZColor.Tile))
+            .clickable { onClick() }.padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
 @Composable private fun Fact(label: String, value: String) {

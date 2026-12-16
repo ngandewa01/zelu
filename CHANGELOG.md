@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.16 (internal) — 2026-12-16
+
+- Opened payment card: Split, Event, Note and Message show the icon above the word, so no label is cut off with large text.
+- Round amounts show without ".00"; paise appear only when there are some.
+- Category and visits chips are smaller, and the gap above All details is tighter.
+
 ## 1.5.15 (internal) — 2026-12-16
 
 - A payment opened in a list is a raised card: amount with paise, category and visits, Split / Event / Note / Message as pill buttons, then Paid from, Date and Counted in totals.
