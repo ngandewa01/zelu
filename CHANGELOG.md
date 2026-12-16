@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.21 (internal) — 2026-12-16
+
+- New backup password screen: a lock that shuts when both passwords match, one strength bar, rule chips that tick, and the second field opens only when ready.
+- Add fixed outflow is now a sheet: big amount, a How often switch, a day strip, payee tiles and a line saying what it adds to the plan.
+- Fixed plan page: tinted top card, clean rows with status chips, group totals, and a one-colour year chart with the set-aside line.
+- Onboarding never slides under the progress bar or past the bottom, and large text no longer wraps buttons.
+
 ## 1.5.20 (production) — 2026-12-16
 
 Everything from 1.5.12 to 1.5.19, plus onboarding keeps Continue above the navigation bar and keyboard.

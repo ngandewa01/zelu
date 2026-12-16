@@ -90,7 +90,7 @@ object DuesUndo {
 
 /** The tinted top card: a label, one big number, and optional action, line and progress bar. */
 @Composable internal fun DuesHero(label: String, amount: Double, sub: String? = null, subColor: Color = ZColor.InkSoft,
-    bar: Float? = null, action: (@Composable () -> Unit)? = null) {
+    bar: Float? = null, note: String? = null, action: (@Composable () -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp).clip(zRound(24.dp))
         .background(lerp(ZColor.Card, ZColor.Accent, if (ZTheme.dark) 0.20f else 0.13f)).padding(horizontal = 16.dp, vertical = 24.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -98,6 +98,7 @@ object DuesUndo {
                 Text(label, color = ZColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 FitText(money(amount), ZColor.Ink, 32f, FontWeight.Bold)
+                if (note != null) Text(note, color = ZColor.InkSoft, fontSize = 13.sp)
             }
             if (action != null) { Spacer(Modifier.width(8.dp)); action() }
         }
