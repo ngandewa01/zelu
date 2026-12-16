@@ -2,6 +2,14 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.18 (internal) — 2026-12-16
+
+- Autopay and Ended are each one tidy card, folded under a heading like the rest of Dues.
+- End is a quiet outlined button; ended autopays have Restart. Both show Undo above the tab bar.
+- Ended shows the three most recent first, with "Show all".
+- The + button no longer covers the last row.
+- Messages are read again once, so card bills get their card name ("ICICI CC 8003").
+
 ## 1.5.17 (internal) — 2026-12-16
 
 - Dues redesigned: one tab switch with a sliding dark pill, and a soft top card with the one number that matters on each tab.

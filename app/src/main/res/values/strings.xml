@@ -1062,4 +1062,8 @@
     <string name="you_owe_amount">you owe %1$s</string>
     <string name="plan_pill">Plan %1$s</string>
     <string name="set_up_plan">Set up plan</string>
+    <string name="restart_autopay">Restart</string>
+    <string name="autopay_active_again">%1$s is active again</string>
+    <string name="autopay_title">Autopay</string>
+    <string name="n_active">%1$d active</string>
 </resources>

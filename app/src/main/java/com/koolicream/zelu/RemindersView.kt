@@ -160,119 +160,113 @@ import java.util.Calendar
         }
     }
     if (duesTab == 2) people()
-    // Autopay set-ups sit under the bills to pay, since each is a bill that pays itself.
-    // Every autopay is listed here, as in the mock, so each live one has its End button.
-    val listed = mandates
-    var endedUndo by remember { mutableStateOf<Mandate?>(null) }
-    endedUndo?.let { u -> LaunchedEffect(u) { delay(6000); if (endedUndo === u) endedUndo = null } }
+    // Autopay set-ups sit under the bills to pay, since each is a bill that pays itself: one card, folded under its heading.
     fun setEnded(md: Mandate, ended: Boolean) {
-        Storage.setMandateStatus(ctxAdd, md.key, if (ended) "ended" else null)
+        Storage.setMandateStatus(ctxAdd, md.key, if (ended) "ended" else "active")
         mandates = Storage.loadMandates(ctxAdd); onMandatesChanged()
     }
-    if (duesTab == 0 && (listed.isNotEmpty() || endedUndo != null)) {
-        var autopayOpen by rememberSaveable { mutableStateOf(false) }
-        Spacer(Modifier.height(24.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow(stringResource(R.string.autopay_mandates))
-                InfoDot(stringResource(R.string.upi_autopay_set_up_from))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MutedText("${listed.count { isLive(it) }} active", 12)
-                FoldArrow(autopayOpen, Modifier.clip(CircleShape).clickable { autopayOpen = !autopayOpen })
-            }
+    val liveMandates = mandates.filter { isLive(it) }
+    val endedMandates = mandates.filter { !isLive(it) }.sortedByDescending { it.lastMs }
+    @Composable fun foldHead(title: String, count: String, open: Boolean, muted: Boolean, onFlip: () -> Unit) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(12.dp)).clickable { onFlip() }.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = if (muted) ZColor.Muted else ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(count, color = ZColor.Muted, fontSize = 13.sp)
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(32.dp).zCard(CircleShape), contentAlignment = Alignment.Center) { FoldArrow(open) }
         }
-
-        Spacer(Modifier.height(6.dp))
-        // Ended or paused set-ups are history: folded away under one line unless you open them.
-        var showEnded by remember { mutableStateOf(false) }
-        val liveMandates = listed.filter { isLive(it) }
-        val endedMandates = listed.filter { it !in liveMandates }
-        @Composable fun mandateRow(md: Mandate) {
-            val live = md.status == "active" || md.status == "scheduled"
-            val tone = when (md.status) { "paused" -> ZColor.Warn; "ended" -> ZColor.Muted; else -> ZColor.Income }
-            val miss = missed[md.key]
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).zCard(zRound(14.dp))
-                .border(1.dp, ZColor.Line, zRound(14.dp)).clickable { mandateOpen = md }.padding(12.dp)) {
+    }
+    @Composable fun quiet(label: String, tone: Color, onClick: () -> Unit) {
+        Box(Modifier.heightIn(min = 40.dp).clip(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp)).clickable { onClick() }
+            .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            Text(label, color = tone, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+    @Composable fun mandateRow(md: Mandate, first: Boolean) {
+        val live = isLive(md)
+        val miss = missed[md.key]
+        // A scheduled date in the past means that month's debit has happened: show the next monthly one.
+        val nxt = md.nextDate?.let { d0 -> var d = d0; var g = 0
+            while (d < today && g++ < 24) { val ym = Dates.shiftMonth(d.take(7), 1); d = ym + "-" + minOf(d.substring(8, 10).toInt(), Dates.daysInMonth(ym)).toString().padStart(2, '0') }
+            d }
+        if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
+        Column(Modifier.fillMaxWidth().clickable { mandateOpen = md }.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                MerchantTile(md.merchant, "Bills", 38.dp, Kind.EXPENSE)
+                MerchantTile(md.merchant, "Bills", 40.dp, Kind.EXPENSE)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(md.merchant, color = if (live) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
-                    val live2 = md.status == "active" || md.status == "scheduled"
-                    // A scheduled date in the past means that month's debit has happened: show the next monthly one.
-                    val nxt = md.nextDate?.let { d0 -> var d = d0; var g = 0
-                        while (d < today && g++ < 24) { val ym = Dates.shiftMonth(d.take(7), 1); d = ym + "-" + minOf(d.substring(8, 10).toInt(), Dates.daysInMonth(ym)).toString().padStart(2, '0') }
-                        d }
-                    // With the End pill on the right, the amount moves into this line.
-                    val pill = live && miss == null
-                    MutedText((if (live2 && nxt != null) "Monthly · next " + prettyDate(nxt) else "Set up " + prettyDate(Dates.fmtMs(md.since))) +
-                        (if (md.account.isNotBlank()) " · " + md.account else "") + (if (pill && md.amount != null) " · " + money(md.amount) else ""), 12, oneLine = true)
-                    val inDues = reminders.any { it.recurring && (it.counterparty ?: "").equals(md.merchant, ignoreCase = true) }
-                    if (live2 && md.amount != null) {
-                        if (inDues) Text(stringResource(R.string.in_your_dues), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        else Text(stringResource(R.string.add_to_dues), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 2.dp).clickable { onAdd(md.merchant, md.amount, nxt ?: Dates.today(), true) })
+                    val line = if (live) listOfNotNull(md.amount?.let { money(it) + " monthly" } ?: "Monthly",
+                            if (md.amount == null && nxt != null) "next " + prettyDate(nxt) else null, md.account.ifBlank { null })
+                        else listOfNotNull("Ended " + prettyDate(Dates.fmtMs(md.lastMs)), md.amount?.let { money(it) })
+                    Text(line.joinToString(" · "), color = ZColor.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp))
+                    if (live && md.amount != null) {
+                        val inDues = reminders.any { it.recurring && (it.counterparty ?: "").equals(md.merchant, ignoreCase = true) }
+                        if (inDues) Text("✓ " + stringResource(R.string.in_your_dues), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 4.dp))
+                        else Text(stringResource(R.string.add_to_dues), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 4.dp).clip(zRound(8.dp)).clickable { onAdd(md.merchant, md.amount, nxt ?: Dates.today(), true) }
+                                .padding(vertical = 4.dp))
                     }
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    if (md.amount != null && !(live && miss == null)) Text(money(md.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    if (!live || miss != null) Text(when (md.status) { "paused" -> "PAUSED"; "ended" -> "ENDED"; else -> "ACTIVE" }, color = tone, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
-                // Cancelled in your UPI app and no message came: end it right here, with Undo.
-                if (live && miss == null) {
-                    Spacer(Modifier.width(10.dp))
-                    // A soft red pill with a small stop sign.
-                    Row(Modifier.clip(zRound(20.dp)).background(ZColor.WarnSoft)
-                        .clickable { setEnded(md, true); endedUndo = md }.padding(start = 9.dp, end = 11.dp, top = 6.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(9.dp).clip(zRound(2.dp)).background(ZColor.Warn))
-                        Spacer(Modifier.width(5.dp))
-                        Text(stringResource(R.string.end_autopay), color = ZColor.Warn, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                    }
+                Spacer(Modifier.width(8.dp))
+                if (live) quiet(stringResource(R.string.end_autopay), ZColor.Warn) {
+                    setEnded(md, true); DuesUndo.show(ctxAdd.getString(R.string.autopay_moved_ended, md.merchant)) { setEnded(md, false) }
+                } else quiet(stringResource(R.string.restart_autopay), ZColor.Accent) {
+                    setEnded(md, false); DuesUndo.show(ctxAdd.getString(R.string.autopay_active_again, md.merchant)) { setEnded(md, true) }
                 }
             }
-            if (miss != null) {
-                Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(zRound(12.dp)).background(ZColor.WarnSoft).padding(10.dp)) {
+            if (live && miss != null) {
+                Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(12.dp)).background(ZColor.WarnSoft).padding(12.dp)) {
                     Text(if (miss.second != null) stringResource(R.string.autopay_no_debit_since, money(md.amount ?: 0.0), prettyDate(miss.second!!))
-                        else stringResource(R.string.autopay_no_debit_seen), color = ZColor.Ink, fontSize = 12.5.sp)
+                        else stringResource(R.string.autopay_no_debit_seen), color = ZColor.Ink, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                        Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.weight(1f).zFill(zRound(10.dp), ZColor.Accent)
-                                .clickable { setEnded(md, true); endedUndo = md }.padding(vertical = 8.dp))
-                        Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f).zFill(zRound(20.dp), ZColor.Ink)
+                                .clickable { setEnded(md, true); DuesUndo.show(ctxAdd.getString(R.string.autopay_moved_ended, md.merchant)) { setEnded(md, false) } }
+                                .padding(vertical = 12.dp))
+                        Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.weight(1f).zCard(zRound(10.dp))
-                                .border(1.dp, ZColor.Line, zRound(10.dp))
+                            modifier = Modifier.weight(1f).clip(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp))
                                 .clickable { Storage.markMandateStillOn(ctxAdd, md.key, miss.first); stillOn = stillOn + (md.key to miss.first) }
-                                .padding(vertical = 8.dp))
+                                .padding(vertical = 12.dp))
                     }
                 }
-            }
-            }
-        }
-        endedUndo?.let { u ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(zRound(12.dp)).background(ZColor.Ink).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.autopay_moved_ended, u.merchant), color = ZColor.Paper, fontSize = 12.5.sp, modifier = Modifier.weight(1f),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.undo), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { setEnded(u, false); endedUndo = null }.padding(start = 12.dp))
-            }
-        }
-        if (autopayOpen) {
-            liveMandates.forEach { mandateRow(it) }
-            // Ended set-ups are history: their own heading, folded until opened.
-            if (endedMandates.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                FoldHeading(stringResource(R.string.ended_label), endedMandates.size, showEnded) { showEnded = !showEnded }
-                if (showEnded) endedMandates.forEach { mandateRow(it) }
             }
         }
     }
+    if (duesTab == 0 && mandates.isNotEmpty()) {
+        var autopayOpen by rememberSaveable { mutableStateOf(false) }
+        var endedOpen by rememberSaveable { mutableStateOf(false) }
+        var endedAll by rememberSaveable { mutableStateOf(false) }
+        if (liveMandates.isNotEmpty()) {
+            Spacer(Modifier.height(32.dp))
+            foldHead(stringResource(R.string.autopay_title), stringResource(R.string.n_active, liveMandates.size), autopayOpen, false) { autopayOpen = !autopayOpen }
+            if (autopayOpen) Column(Modifier.fillMaxWidth().padding(top = 8.dp).zCard(zRound(20.dp))) {
+                liveMandates.forEachIndexed { i, md -> mandateRow(md, i == 0) }
+            }
+        }
+        if (endedMandates.isNotEmpty()) {
+            Spacer(Modifier.height(24.dp))
+            foldHead(stringResource(R.string.ended_label), endedMandates.size.toString(), endedOpen, true) { endedOpen = !endedOpen }
+            if (endedOpen) Column(Modifier.fillMaxWidth().padding(top = 8.dp).zCard(zRound(20.dp))) {
+                val shown = if (endedAll) endedMandates else endedMandates.take(3)
+                shown.forEachIndexed { i, md -> mandateRow(md, i == 0) }
+                if (endedMandates.size > 3 && !endedAll) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
+                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { endedAll = true }, contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.show_all_n, endedMandates.size), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+    // Room under the last row so the round + button never covers it.
+    Spacer(Modifier.height(96.dp))
 
     mandateOpen?.let { md ->
         Dialog(onDismissRequest = { mandateOpen = null }) {
