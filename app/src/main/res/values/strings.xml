@@ -1082,7 +1082,6 @@
     <string name="loan_word">Loan</string>
     <string name="tenure_word">Tenure</string>
     <string name="n_years_short">%1$d yr</string>
-    <string name="other_word">Other</string>
     <string name="months_word">months</string>
     <string name="left_to_pay">left to pay</string>
     <string name="emis_paid_last">%1$d of %2$d EMIs paid · last EMI %3$s</string>
