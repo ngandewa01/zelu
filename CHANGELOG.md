@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.26 (internal) — 2026-12-16
+
+- Calculator redone: f(x) and see-through pills in the header, no corner marks, calmer keys with only = solid, a bigger display, and past results as chips.
+- Home greeting lines up: the logo matches the buttons and the name sits on the same centre.
+
 ## 1.5.25 (internal) — 2026-12-16
 
 - Loan details sheet redone: lender header, EMI large with a from-SMS tag, type chips, a month stepper, tenure chips, and a live card with what's left, EMIs paid and the last EMI month.

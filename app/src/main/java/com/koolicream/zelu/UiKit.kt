@@ -141,17 +141,18 @@ import androidx.compose.ui.semantics.semantics
 
 @Composable internal fun BrandBar(name: String = "") {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LogoMark(34f, round = true)
-        Spacer(Modifier.width(9.dp))
+        // The logo matches the 44dp buttons on the right, so the whole row lines up on one centre.
+        LogoMark(44f, round = true)
+        Spacer(Modifier.width(12.dp))
         if (name.isNotBlank()) {
             // The greeting word stays small on top; the name is large below it and trims with "…" so it never runs under the icons.
             val template = greetingPick()
             // Keep the punctuation of the line: "Hey!" and "Namaste!" show their exclamation mark.
             val word = template.replace(", %1\$s", "").replace(" %1\$s", "").replace("%1\$s", "").trim()
             Column(Modifier.weight(1f, fill = false)) {
-                Text(word, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                Text(word, color = ZColor.Muted, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(name, color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, maxLines = 1,
+                Text(name, color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 24.sp, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         } else Row {
