@@ -383,5 +383,9 @@ class ParserTest {
     fun cardDueReminderIgnoreIfPaidIsNotAPayment() {
         val body = "Pay Total Amount Due of Rs 7,803.00 or Minimum Amount Due of Rs 400.00 by 23-Dec-26 towards ICICI Bank Credit Card XX8003. Delay/Non-payment is reported to Credit Bureaus. Ignore if paid."
         assertTrue(Parser.isNotAPayment(body, "VM-ICICIT-S"))
+        val r = Parser.parseReminder(body, received, "VM-ICICIT-S")!!
+        assertEquals(7803.0, r.amount, 0.001)
+        assertEquals(400.0, r.minAmount!!, 0.001)
+        assertEquals("2026-12-23", r.dueDate)
     }
 }
