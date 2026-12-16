@@ -3,6 +3,11 @@ package com.koolicream.zelu
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -254,86 +259,168 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
     }
 }
 
-/** Add or change an item: name, amount, how often, which months, the day, and the payee whose payments tick it off. */
+/** Add or change an item, as a sheet from the bottom: the amount large first, then the name, how often, the due months,
+ *  the day, and the payee whose payments tick it off. A line at the end says what it adds to the plan. */
 @Composable private fun FixedItemDialog(initial: FixedItem?, payees: List<String>, onDismiss: () -> Unit,
     onDelete: (() -> Unit)?, onSave: (FixedItem) -> Unit) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var amount by remember { mutableStateOf(initial?.amount?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: "") }
     var every by remember { mutableStateOf(initial?.every ?: 1) }
     var months by remember { mutableStateOf(initial?.months ?: emptySet()) }
-    var day by remember { mutableStateOf((initial?.day ?: 1).toString()) }
+    var day by remember { mutableStateOf((initial?.day ?: 1).coerceIn(1, 31)) }
     var payee by remember { mutableStateOf(initial?.payee ?: "") }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).zCard(zRound(20.dp))
-            .verticalScroll(rememberScrollState()).padding(18.dp)) {
-            Text(stringResource(if (initial == null || initial.id.isBlank()) R.string.fixed_add else R.string.fixed_edit), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
-            Field(stringResource(R.string.fixed_name), name) { name = it.take(40) }
-            Field(stringResource(R.string.fixed_amount), amount, KeyboardType.Number) { v -> amount = v.filter { it.isDigit() || it == '.' }.take(10) }
-            Eyebrow(stringResource(R.string.fixed_how_often))
-            Spacer(Modifier.height(6.dp))
-            ChipScroll {
-                listOf(1 to R.string.fixed_every_month, 3 to R.string.fixed_quarterly, 6 to R.string.fixed_half_yearly, 12 to R.string.fixed_yearly).forEach { (e, label) ->
-                    Chip(stringResource(label), every == e) {
-                        every = e
-                        // Picking how often fills in the months from this one; tap months to change them.
-                        months = FixedPlan.monthsFrom(e, Dates.todayMonth().substring(5, 7).toInt())
+    var typing by remember { mutableStateOf(false) }
+    val editing = initial != null && initial.id.isNotBlank()
+    val still = noMotion()
+    var shown by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
+            contentAlignment = Alignment.BottomCenter) {
+            androidx.compose.animation.AnimatedVisibility(shown,
+                enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(if (still) 0 else 300, easing = ZEaseOut)) { it }) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 720.dp)
+                    .lift(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), 3)
+                    .zCard(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
+                    .windowInsetsPadding(WindowInsets.navigationBars).imePadding()
+                    .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).clip(zRound(2.dp)).background(ZColor.Line))
+                    Spacer(Modifier.height(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(if (editing) R.string.fixed_edit else R.string.fixed_add), color = ZColor.Ink, fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        if (onDelete != null) Text(stringResource(R.string.delete_word), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(zRound(10.dp)).clickable { onDelete() }.padding(horizontal = 12.dp, vertical = 8.dp))
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.spoken(stringResource(R.string.close)),
+                            contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 15.sp) }
                     }
-                }
-            }
-            if (every > 1) {
-                Spacer(Modifier.height(10.dp))
-                Eyebrow(stringResource(R.string.fixed_due_in))
-                Spacer(Modifier.height(6.dp))
-                (1..12).chunked(6).forEach { line ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        line.forEach { m ->
-                            val on = m in months
-                            Box(Modifier.weight(1f).clip(zRound(10.dp)).background(if (on) ZColor.Accent else ZColor.Card)
-                                .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(10.dp))
-                                .clickable { months = if (on) months - m else months + m }.padding(vertical = 7.dp), contentAlignment = Alignment.Center) {
-                                Text(MONTH_ABBR[m - 1], color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 12.sp)
+                    // The amount, large and centred: the number that matters most.
+                    Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Text("₹", color = ZColor.Muted, fontSize = 28.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.width(4.dp))
+                        BasicTextField(value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' }.take(10) }, singleLine = true,
+                            textStyle = TextStyle(color = ZColor.Ink, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num),
+                            cursorBrush = SolidColor(ZColor.Accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                            decorationBox = { inner -> Box { if (amount.isEmpty()) Text("0", color = ZColor.Line, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num); inner() } })
+                    }
+                    Text(stringResource(R.string.fixed_each_time), color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Spacer(Modifier.height(16.dp))
+                    Field(stringResource(R.string.fixed_name), name) { name = it.take(40) }
+                    Label(stringResource(R.string.fixed_how_often))
+                    val opts = listOf(1, 3, 6, 12)
+                    DuesSegment(listOf(stringResource(R.string.fixed_monthly_short), stringResource(R.string.fixed_quarterly),
+                        stringResource(R.string.fixed_half_short), stringResource(R.string.fixed_yearly)), opts.indexOf(every).coerceAtLeast(0)) { i ->
+                        every = opts[i]
+                        // Picking how often fills in the months from this one; tap months to change them.
+                        months = FixedPlan.monthsFrom(every, Dates.todayMonth().substring(5, 7).toInt())
+                    }
+                    if (every > 1) {
+                        Label(stringResource(R.string.fixed_due_in))
+                        (1..12).chunked(6).forEach { line ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                line.forEach { m ->
+                                    val on = m in months
+                                    Box(Modifier.weight(1f).clip(zRound(10.dp)).background(if (on) ZColor.Tile else ZColor.Paper)
+                                        .clickable { months = if (on) months - m else months + m }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                        Text(MONTH_ABBR[m - 1], color = if (on) ZColor.Accent else ZColor.Ink, fontSize = 12.sp,
+                                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                                    }
+                                }
                             }
                         }
                     }
+                    // The day as a strip of 1 to 31: nothing to type, nothing out of range.
+                    Label(stringResource(R.string.fixed_day))
+                    val dayList = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (day - 3).coerceAtLeast(0))
+                    androidx.compose.foundation.lazy.LazyRow(state = dayList, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(31) { i ->
+                            val d = i + 1
+                            val on = d == day
+                            Box(Modifier.size(width = 40.dp, height = 48.dp).clip(zRound(12.dp)).background(if (on) ZColor.Accent else ZColor.Paper)
+                                .clickable { day = d }, contentAlignment = Alignment.Center) {
+                                Text("$d", color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+                            }
+                        }
+                    }
+                    // Payees as tiles; the picked one gets a tick, and Search types any other.
+                    Label(stringResource(R.string.fixed_match))
+                    val sugg = (listOfNotNull(payee.takeIf { it.isNotBlank() }) + payees.filter { !it.equals(payee, ignoreCase = true) }).take(8)
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(sugg.size) { i ->
+                            val p = sugg[i]
+                            val on = p.equals(payee, ignoreCase = true)
+                            Column(Modifier.width(72.dp).clip(zRound(12.dp)).clickable { payee = if (on) "" else p; typing = false }.padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box {
+                                    MerchantTile(p, "", 48.dp)
+                                    if (on) Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(20.dp).clip(CircleShape).background(ZColor.Card).padding(2.dp)
+                                        .clip(CircleShape).background(ZColor.Income), contentAlignment = Alignment.Center) {
+                                        Text("✓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(niceName(p), color = ZColor.Ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        item {
+                            Column(Modifier.width(72.dp).clip(zRound(12.dp)).clickable { typing = true }.padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(48.dp).clip(CircleShape).background(ZColor.Paper), contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted)
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(stringResource(R.string.search_or_ask_remind_me), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    if (typing) {
+                        Spacer(Modifier.height(8.dp))
+                        Field(stringResource(R.string.fixed_payee_hint), payee) { payee = it.take(60) }
+                    }
+                    val amt = amount.toDoubleOrNull() ?: 0.0
+                    if (amt > 0) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(stringResource(R.string.fixed_summary, money(amt / every), nextDue(every, months, day)), color = ZColor.Ink, fontSize = 13.sp,
+                            modifier = Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Tile).padding(horizontal = 16.dp, vertical = 12.dp))
+                    }
+                    val ok = name.isNotBlank() && amt > 0 && (every <= 1 || months.isNotEmpty())
+                    Spacer(Modifier.height(16.dp))
+                    Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ok) 1f else 0.45f }.lift(zRound(28.dp), if (ok) 2 else 0)
+                        .zFill(zRound(28.dp), ZColor.Accent).clickable(enabled = ok) {
+                            onSave(FixedItem(initial?.id?.takeIf { it.isNotBlank() } ?: ("f" + System.currentTimeMillis()), name.trim(), amt, every,
+                                if (every <= 1) emptySet() else months, day, payee.trim()))
+                        }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(if (editing) R.string.save else R.string.fixed_add_to_plan), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            Field(stringResource(R.string.fixed_day), day, KeyboardType.Number) { v -> day = v.filter { it.isDigit() }.take(2) }
-            Eyebrow(stringResource(R.string.fixed_match))
-            Spacer(Modifier.height(6.dp))
-            Field(stringResource(R.string.fixed_payee_hint), payee) { payee = it.take(60) }
-            val sugg = payees.filter { payee.isBlank() || it.contains(payee, ignoreCase = true) }.filter { !it.equals(payee, ignoreCase = true) }.take(8)
-            if (sugg.isNotEmpty()) ChipScroll { sugg.forEach { p -> Chip(niceName(p), false) { payee = p } } }
-            val amt = amount.toDoubleOrNull() ?: 0.0
-            if (amt > 0 && every > 1) {
-                Spacer(Modifier.height(8.dp))
-                MutedText(stringResource(R.string.fixed_share_hint, money(amt / every)), 12)
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onDelete != null) Text(stringResource(R.string.delete_word), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(10.dp)).clickable { onDelete() }.padding(10.dp))
-                Spacer(Modifier.weight(1f))
-                Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(10.dp)).clickable { onDismiss() }.padding(10.dp))
-                Spacer(Modifier.width(6.dp))
-                val ok = name.isNotBlank() && amt > 0 && (every <= 1 || months.isNotEmpty())
-                Box(Modifier.clip(zRound(16.dp)).background(if (ok) ZColor.Ink else ZColor.Line).clickable(enabled = ok) {
-                    onSave(FixedItem(initial?.id?.takeIf { it.isNotBlank() } ?: ("f" + System.currentTimeMillis()), name.trim(), amt, every,
-                        if (every <= 1) emptySet() else months, (day.toIntOrNull() ?: 1).coerceIn(1, 31), payee.trim()))
-                }.padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
 }
 
+@Composable private fun Label(text: String) {
+    Text(text, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+}
+
+/** "5 Mar": the next date this item falls due, counting from today. */
+private fun nextDue(every: Int, months: Set<Int>, day: Int): String {
+    val today = Dates.today()
+    val m0 = today.substring(5, 7).toInt()
+    val d0 = today.substring(8, 10).toInt()
+    val due = if (every <= 1 || months.isEmpty()) (1..12).toSet() else months
+    val m = (0..12).map { ((m0 - 1 + it) % 12) + 1 }.withIndex().first { (k, m) -> m in due && (k > 0 || day >= d0) }.value
+    return "$day ${MONTH_ABBR[m - 1]}"
+}
+
 @Composable private fun Field(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(zRound(12.dp)).border(1.dp, ZColor.Line, zRound(12.dp))
-        .padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label, color = ZColor.Muted, fontSize = 11.sp)
+    Column(Modifier.fillMaxWidth()) {
+        Label(label)
         BasicTextField(value = value, onValueChange = onChange, singleLine = true,
-            textStyle = TextStyle(color = ZColor.Ink, fontSize = 15.sp), cursorBrush = SolidColor(ZColor.Ink),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboard), modifier = Modifier.fillMaxWidth())
+            textStyle = TextStyle(color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium), cursorBrush = SolidColor(ZColor.Accent),
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(16.dp)).background(ZColor.Paper).padding(horizontal = 16.dp, vertical = 17.dp))
     }
 }
 

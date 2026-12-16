@@ -624,8 +624,13 @@
     <string name="fixed_amount">Amount each time (₹)</string>
     <string name="fixed_how_often">How often</string>
     <string name="fixed_due_in">Due in</string>
-    <string name="fixed_day">Day of month</string>
-    <string name="fixed_match">Tick off with payments to</string>
+    <string name="fixed_day">Day of the month</string>
+    <string name="fixed_match">Tick off when you pay</string>
+    <string name="fixed_each_time">each time</string>
+    <string name="fixed_monthly_short">Monthly</string>
+    <string name="fixed_half_short">Half-year</string>
+    <string name="fixed_add_to_plan">Add to plan</string>
+    <string name="fixed_summary">%1$s a month set aside · next due %2$s</string>
     <string name="fixed_payee_hint">Payee (optional)</string>
     <string name="fixed_add_q">Add %1$s to your fixed plan?</string>
     <string name="fixed_seen_monthly">%1$s around day %2$d, every month for %3$d months</string>
