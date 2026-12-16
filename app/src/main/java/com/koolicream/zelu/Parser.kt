@@ -207,7 +207,7 @@ object Parser {
         RegexOption.IGNORE_CASE,
     )
     private val MIN_AMT = Regex(
-        """min(?:imum)?\s*(?:amt|amount)?\s*(?:due)?\s*[:\-]?\s*(?:Rs\.?|INR|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""",
+        """min(?:imum)?\s*(?:amt|amount)?\s*(?:due)?\s*(?:of\s*)?[:\-]?\s*(?:Rs\.?|INR|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""",
         RegexOption.IGNORE_CASE,
     )
     private val RECURRING = Regex(
