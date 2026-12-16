@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.20 (production) — 2026-12-16
+
+Everything from 1.5.12 to 1.5.19, plus onboarding keeps Continue above the navigation bar and keyboard.
+
 ## 1.5.19 (internal) — 2026-12-16
 
 - The name screen's Continue button and the menu no longer sit under the phone's navigation buttons.
