@@ -1,1 +1,1 @@
-Fix: card bill reminders like "Pay Total Amount Due ... Ignore if paid" are no longer counted as money received. They now show in Dues with the total due, minimum due and due date.
+New tab bar: each tab icon animates when you pick it. The payment page has one bank-message button. Zelu re-reads your messages once, so card bill reminders wrongly counted as money received disappear and card balances correct themselves.

@@ -26,6 +26,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -350,21 +351,21 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         items.forEach { t ->
             val on = view == t.key
             val tint = if (on) ZColor.Accent else ZColor.Muted
+            val src = remember { MutableInteractionSource() }
+            val pressed by src.collectIsPressedAsState()
             Column(
-                // No press rectangle: the selected circle and its label already show which tab is open.
-                Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onPick(t.key) }
+                // No press rectangle: the filled icon and its label already show which tab is open.
+                Modifier.weight(1f).clickable(interactionSource = src, indication = null) { onPick(t.key) }
                     .testTag("nav-" + t.key.key).padding(vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Apple: a bare icon (no circle), coloured when chosen, like an iOS tab bar.
-                Box(Modifier.size(32.dp).then(if (ZStyle.apple) Modifier else Modifier.clip(CircleShape)
-                    .background(if (on) tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.16f) else ZColor.Tile)
-                    .border(if (on) 1.5.dp else 1.dp, if (on) tint else ZColor.Line, CircleShape)),
-                    contentAlignment = Alignment.Center) {
-                    androidx.compose.material3.Icon(t.icon, null, tint = tint, modifier = Modifier.size(19.dp))
+                // A bare icon: grey outline, or the filled one that animates in when chosen (NavGlyph). Dips under the finger.
+                val dip by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.94f else 1f, tween(160, easing = ZEaseOut), label = "dip")
+                Box(Modifier.size(32.dp).graphicsLayer { scaleX = dip; scaleY = dip }, contentAlignment = Alignment.Center) {
+                    NavGlyph(t.key, on, tint)
                 }
                 Spacer(Modifier.height(2.dp))
-                Text(t.label, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
+                Text(t.label, color = tint, fontSize = 11.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
             }
         }

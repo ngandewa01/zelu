@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.14 (internal) — 2026-12-16
+
+- Tab bar: no circles; tabs are grey outlines, and the chosen one turns blue with a short animation of its own (Home's roof settles, Spend's slice swings in, Payees' second person steps in, Dues' bill prints). Off when phone animations are off.
+- Payment page: one way to open the bank message (the Details row); the duplicate round button is gone.
+- Messages are re-read once with the fixed parser, so an old card reminder counted as money received disappears and card balances correct themselves.
+
 ## 1.5.13 (internal) — 2026-12-16
 
 - Card bill reminders ending "Ignore if paid" are no longer counted as money received; they show in Dues with the total and minimum due.
