@@ -214,6 +214,7 @@ object Parser {
         """\b(emi|sip|auto ?pay|autopay|auto[- ]?debit|e-?mandate|nach|standing instruction|mandate|subscription|monthly|every month|recurring|renewal|renews)\b""",
         RegexOption.IGNORE_CASE,
     )
+    private val CARD_BILL = Regex("""\bcredit\s*card\b""", RegexOption.IGNORE_CASE)
     private val DUE_KW = Regex("""\b(due(?:\s*(?:on|date|by))?|pay(?:able)?\s*by|last date(?:\s*to pay)?)\b""", RegexOption.IGNORE_CASE)
     private val DATE_NAMED = Regex("""\b(\d{1,2})[-/ ]([A-Za-z]{3,9})[-/ ]?(\d{2,4})?\b""")
     private val MONTHS = mapOf(
@@ -893,6 +894,8 @@ object Parser {
             cp = (if (bk.isNotEmpty()) "$bk " else "") + "Loan $loanNo"
         }
         val account = if (loanNo != null) accountOf(text, source, Dir.DEBIT).substringBefore(' ') else accountOf(text, source, Dir.DEBIT)
+        // A card bill is named after the card ("ICICI CC 8003"), never a word from its warning ("reported to Credit Bureaus").
+        if (loanNo == null && account.isNotBlank() && CARD_BILL.containsMatchIn(text)) cp = null
         val ref = REF.find(text)?.groupValues?.get(1)
         val id = if (ref != null) "rem-$ref" else "rem-" + hash("$dueDate|$amount|$text")
         return Reminder(id, dueDate, amount, minAmount, cp, account, recurring, text, source)

@@ -387,5 +387,6 @@ class ParserTest {
         assertEquals(7803.0, r.amount, 0.001)
         assertEquals(400.0, r.minAmount!!, 0.001)
         assertEquals("2026-12-23", r.dueDate)
+        assertNull(r.counterparty)
     }
 }
