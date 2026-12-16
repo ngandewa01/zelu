@@ -31,7 +31,9 @@ object Parser {
     // "Never share OTP/PIN": a safety line at the end of a real alert, not an OTP message.
     private val SAFETY_LINE = Regex(
         """\b(?:never|do not|don'?t|pls do not|please do not)\s+share\s+(?:your\s+)?(?:otp|""" +
-            """pin|cvv|password|card details|bank details)(?:\s*(?:[/,]|or|and)\s*(?:your\s+)?(?:otp|pin|cvv|password|card details|bank details))*""",
+            """pin|cvv|password|card details|bank details)(?:\s*(?:[/,]|or|and)\s*(?:your\s+)?(?:otp|pin|cvv|password|card details|bank details))*|""" +
+            // "Pay ... by 23-Dec. Ignore if paid.": a reminder's sign-off, not a payment that happened.
+            """\b(?:please\s+|kindly\s+|pls\s+)?ignore\s+if\s+(?:already\s+)?paid\b|\bif\s+(?:already\s+)?paid,?\s+(?:please\s+|kindly\s+)?ignore\b""",
         RegexOption.IGNORE_CASE,
     )
     // The tail of a completed payment's alert that talks about something else: cashback still to come ("Cashback of

@@ -378,4 +378,10 @@ class ParserTest {
         val body = "Union Bank of India A/c*1422 Dr Rs20.00 on 28-11-26 20:05 by MB 162475807286 Fv.SANTO, Bal Rs762.15 Not U?Call 18002333/SMS BLOCK 1422 to 8879635472"
         assertEquals(762.15, Parser.balanceFromTxn(body)!!, 0.001)
     }
+
+    @Test
+    fun cardDueReminderIgnoreIfPaidIsNotAPayment() {
+        val body = "Pay Total Amount Due of Rs 7,803.00 or Minimum Amount Due of Rs 400.00 by 23-Dec-26 towards ICICI Bank Credit Card XX8003. Delay/Non-payment is reported to Credit Bureaus. Ignore if paid."
+        assertTrue(Parser.isNotAPayment(body, "VM-ICICIT-S"))
+    }
 }
