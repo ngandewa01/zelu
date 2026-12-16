@@ -453,8 +453,10 @@
     <string name="split">Split</string>
     <string name="remove_split">Remove split</string>
     <string name="investment_label">Investment</string>
-    <string name="backup_ask_title">Keep your data safe</string>
-    <string name="backup_ask_sub">A password for your weekly backup. It brings everything back on a new phone. Zelu can\'t recover it, so keep it somewhere safe.</string>
+    <string name="backup_ask_title">Lock your backup</string>
+    <string name="backup_ask_sub">Your weekly backup is sealed with this password. You\'ll need it on a new phone.</string>
+    <string name="pw_cant_reset">Zelu can\'t reset this password. Keep it in your password manager or somewhere safe.</string>
+    <string name="pw_no_match_yet">These don\'t match yet</string>
     <string name="save_password">Save password</string>
     <string name="one_visit">1 visit</string>
     <string name="one_time">1 time</string>
@@ -813,9 +815,9 @@
     <string name="pw_strength_weak">Weak</string>
     <string name="pw_strength_fair">Fair</string>
     <string name="pw_strength_strong">Strong</string>
-    <string name="pw_rule_length">At least %1$d characters</string>
+    <string name="pw_rule_length">%1$d+ characters</string>
     <string name="pw_rule_number">A number</string>
-    <string name="pw_rule_symbol">A symbol, like ! or #</string>
+    <string name="pw_rule_symbol">A symbol</string>
     <string name="last_7_days_by_day">Last 7 days, day by day</string>
     <string name="name_ask_title">What should we call you?</string>
     <string name="name_ask_sub">This helps personalize your experience</string>

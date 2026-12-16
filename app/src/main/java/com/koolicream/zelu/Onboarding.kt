@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Payments
@@ -35,6 +36,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -513,16 +515,6 @@ private val NUDGES = listOf(
     }
 }
 
-@Composable private fun PwRule(ok: Boolean, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(if (ok) ZColor.Income else ZColor.Tile), contentAlignment = Alignment.Center) {
-            Text(if (ok) "✓" else "·", color = if (ok) Color.White else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(text, color = if (ok) ZColor.Ink else ZColor.Muted, fontSize = 14.sp)
-    }
-}
-
 // The first question after the privacy notice: what to call the person. Skipping keeps the Zelu name on the home screen.
 @Composable private fun NameAsk(onNext: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -556,68 +548,148 @@ private val NUDGES = listOf(
         modifier = Modifier.clip(zRound(10.dp)).clickable { Profile.markAsked(context); onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
 }
 
+// A rule chip: grey with a dot until the rule is met, then green with a tick that draws in.
+@Composable private fun PwRule(ok: Boolean, text: String) {
+    val t by animateFloatAsState(if (ok) 1f else 0f, tween(if (noMotion()) 0 else 240, easing = ZEaseOut), label = "rule")
+    val fg = androidx.compose.ui.graphics.lerp(ZColor.Muted, ZColor.Income, t)
+    Row(Modifier.clip(zRound(16.dp)).background(androidx.compose.ui.graphics.lerp(ZColor.Tile, ZColor.Income.copy(alpha = 0.14f), t))
+        .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+            val w = size.width
+            if (t < 0.5f) drawCircle(fg, radius = w * 0.17f * (1f - t * 2f))
+            if (t > 0f) {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.12f, w * 0.52f); lineTo(w * 0.4f, w * 0.78f); lineTo(w * 0.9f, w * 0.24f)
+                }
+                val m = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
+                val part = androidx.compose.ui.graphics.Path()
+                m.getSegment(0f, m.length * t, part, true)
+                drawPath(part, fg, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.16f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// A lock that acts out the state: the shackle stands open until both passwords match, then drops shut and turns green.
+@Composable private fun BackupLock(locked: Boolean) {
+    val t by animateFloatAsState(if (locked) 1f else 0f, tween(if (noMotion()) 0 else 380, easing = ZEaseOut), label = "lock")
+    val tone = androidx.compose.ui.graphics.lerp(ZColor.Accent, ZColor.Income, t)
+    Box(Modifier.size(84.dp).clip(zIconShape()).background(androidx.compose.ui.graphics.lerp(ZColor.Tile, ZColor.Income.copy(alpha = 0.16f), t)),
+        contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(40.dp)) {
+            val w = size.width
+            val lift = (1f - t) * w * 0.14f
+            val shackle = androidx.compose.ui.graphics.Path().apply {
+                // Open: the right leg lifts clear of the body; shut: both legs sit inside it.
+                moveTo(w * 0.32f, w * 0.48f - lift * 0.2f)
+                lineTo(w * 0.32f, w * 0.32f - lift)
+                cubicTo(w * 0.32f, w * 0.12f - lift, w * 0.68f, w * 0.12f - lift, w * 0.68f, w * 0.32f - lift)
+                lineTo(w * 0.68f, w * 0.48f - lift * 1.6f)
+            }
+            drawPath(shackle, tone, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            drawRoundRect(tone, topLeft = androidx.compose.ui.geometry.Offset(w * 0.2f, w * 0.44f),
+                size = androidx.compose.ui.geometry.Size(w * 0.6f, w * 0.44f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.1f))
+            drawCircle(ZColor.Card, radius = w * 0.055f, center = androidx.compose.ui.geometry.Offset(w * 0.5f, w * 0.64f))
+        }
+    }
+}
+
+// A filled password field: tinted surface, a purple edge while typing in it, and an optional trailing slot.
+@Composable private fun PwField(value: String, onChange: (String) -> Unit, label: String, shown: Boolean, error: Boolean,
+                                trailing: @Composable () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(16.dp)).background(ZColor.Paper)
+            .border(if (focused || error) 1.5.dp else 1.dp, when { error -> ZColor.Warn; focused -> ZColor.Accent; else -> Color.Transparent }, zRound(16.dp))
+            .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.text.BasicTextField(value = value, onValueChange = onChange, singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Medium),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent),
+                visualTransformation = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                modifier = Modifier.weight(1f).padding(vertical = 16.dp).onFocusChanged { focused = it.isFocused })
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { trailing() }
+        }
+    }
+}
+
 // The last question: a password for the weekly backup. A backup is what lets a new phone, or a new install, get everything
-// back, and it is locked with this password, which Zelu cannot recover. Nothing here can be skipped by accident: it is one
-// field pair and two buttons.
+// back, and it is locked with this password, which Zelu cannot recover.
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable private fun BackupAsk(onSave: (String) -> Unit, onSkip: () -> Unit) {
     var pw by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<Int?>(null) }
-    val field = Modifier.fillMaxWidth()
     var shown by remember { mutableStateOf(false) }
     val hasNumber = pw.any { it.isDigit() }
     val hasSymbol = pw.any { !it.isLetterOrDigit() }
     val longEnough = pw.length >= BackupCrypto.MIN_PASSWORD
     val score = listOf(longEnough, hasNumber, hasSymbol, pw.length >= 12).count { it }
-    val matches = again.isNotEmpty() && again == pw
-    Box(Modifier.size(84.dp).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-        Icon(Icons.Rounded.Lock, null, tint = ZColor.Accent, modifier = Modifier.size(40.dp))
-    }
+    val matches = longEnough && again == pw
+    val mismatch = again.isNotEmpty() && !pw.startsWith(again) && again != pw
+    BackupLock(matches)
     Text(stringResource(R.string.backup_ask_title), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Text(stringResource(R.string.backup_ask_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
-    androidx.compose.material3.OutlinedTextField(value = pw, onValueChange = { pw = it; problem = null }, singleLine = true,
-        label = { Text(stringResource(R.string.password)) },
-        visualTransformation = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-        trailingIcon = {
+    Column(Modifier.fillMaxWidth().lift(zRound(24.dp), 1).zCard(zRound(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PwField(pw, { pw = it; problem = null }, stringResource(R.string.password), shown, problem == R.string.use_at_least_characters) {
             androidx.compose.material3.IconButton(onClick = { shown = !shown }) {
                 Icon(if (shown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                     stringResource(if (shown) R.string.hide_password else R.string.show_password), tint = ZColor.Muted)
             }
-        },
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
-        modifier = field)
-    // How strong it is: three bars, and the rules that make it stronger, each ticked as it is met.
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        val lit = if (pw.isEmpty()) 0 else if (score >= 3) 3 else if (score == 2) 2 else 1
+        }
+        // One bar that fills as the password gets stronger, with the level beside it.
+        val fill by animateFloatAsState(if (pw.isEmpty()) 0f else (score.coerceAtLeast(1) / 4f), tween(if (noMotion()) 0 else 300, easing = ZEaseOut), label = "bar")
         val tone = when { score >= 3 -> ZColor.Income; score == 2 -> ZColor.Accent; else -> ZColor.Warn }
-        repeat(3) { i ->
-            Box(Modifier.weight(1f).height(5.dp).clip(zRound(3.dp)).background(if (i < lit) tone else ZColor.Line))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(6.dp).clip(zRound(3.dp)).background(ZColor.Line)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(fill).clip(zRound(3.dp)).background(tone))
+            }
+            if (pw.isNotEmpty()) {
+                Spacer(Modifier.width(16.dp))
+                Text(stringResource(if (score >= 3) R.string.pw_strength_strong else if (score == 2) R.string.pw_strength_fair else R.string.pw_strength_weak),
+                    color = tone, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(stringResource(if (score >= 3) R.string.pw_strength_strong else if (score == 2) R.string.pw_strength_fair else R.string.pw_strength_weak),
-            color = if (pw.isEmpty()) ZColor.Muted else if (score >= 3) ZColor.Income else if (score == 2) ZColor.Accent else ZColor.Warn,
-            fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PwRule(longEnough, stringResource(R.string.pw_rule_length, BackupCrypto.MIN_PASSWORD))
-        PwRule(hasNumber, stringResource(R.string.pw_rule_number))
-        PwRule(hasSymbol, stringResource(R.string.pw_rule_symbol))
-    }
-    androidx.compose.material3.OutlinedTextField(value = again, onValueChange = { again = it; problem = null }, singleLine = true,
-        label = { Text(stringResource(R.string.type_it_again)) },
-        isError = problem != null,
-        supportingText = { problem?.let { Text(stringResource(it, BackupCrypto.MIN_PASSWORD)) } },
-        visualTransformation = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-        trailingIcon = if (!matches) null else ({ Icon(Icons.Rounded.Check, stringResource(R.string.passwords_match), tint = ZColor.Income) }),
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
-        modifier = field)
-    Cta(stringResource(R.string.save_password)) {
-        when {
-            pw.length < BackupCrypto.MIN_PASSWORD -> problem = R.string.use_at_least_characters
-            pw != again -> problem = R.string.the_two_passwords_don_t
-            else -> onSave(pw)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PwRule(longEnough, stringResource(R.string.pw_rule_length, BackupCrypto.MIN_PASSWORD))
+            PwRule(hasNumber, stringResource(R.string.pw_rule_number))
+            PwRule(hasSymbol, stringResource(R.string.pw_rule_symbol))
         }
+        // The second field opens only once the first one is long enough, so the screen starts calm.
+        androidx.compose.animation.AnimatedVisibility(longEnough || again.isNotEmpty(),
+            enter = androidx.compose.animation.expandVertically(tween(if (noMotion()) 0 else 260, easing = ZEaseOut)) + fadeIn(tween(if (noMotion()) 0 else 200)),
+            exit = androidx.compose.animation.shrinkVertically(tween(if (noMotion()) 0 else 200)) + fadeOut(tween(if (noMotion()) 0 else 150))) {
+            Column {
+                PwField(again, { again = it; problem = null }, stringResource(R.string.type_it_again), shown, mismatch || problem == R.string.the_two_passwords_don_t) {
+                    if (matches) Icon(Icons.Rounded.Check, stringResource(R.string.passwords_match), tint = ZColor.Income)
+                }
+                if (mismatch || problem == R.string.the_two_passwords_don_t)
+                    Text(stringResource(R.string.pw_no_match_yet), color = ZColor.Warn, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        if (problem == R.string.use_at_least_characters)
+            Text(stringResource(R.string.use_at_least_characters, BackupCrypto.MIN_PASSWORD), color = ZColor.Warn, fontSize = 13.sp)
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Icon(Icons.Rounded.Info, null, tint = ZColor.Muted, modifier = Modifier.size(16.dp).padding(top = 2.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.pw_cant_reset), color = ZColor.Muted, fontSize = 13.sp)
+    }
+    // Save stays dimmed until both fields are valid; a tap while dimmed says what is missing.
+    val ready = matches
+    Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.45f }.lift(zRound(28.dp), if (ready) 2 else 0)
+        .zFill(zRound(28.dp), ZColor.Accent).clickable {
+            when {
+                !longEnough -> problem = R.string.use_at_least_characters
+                pw != again -> problem = R.string.the_two_passwords_don_t
+                else -> onSave(pw)
+            }
+        }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+        Text(stringResource(R.string.save_password), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
     Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(zRound(10.dp)).clickable { onSkip() }.padding(horizontal = 18.dp, vertical = 8.dp))
