@@ -1,1 +1,1 @@
-Home now says how far over or under budget you are in rupees, and you can pick its chart in Settings: pace line, daily bars, one bar, or where it went. Top payees show each logo.
+Fixes: Dues items no longer vanish when another bill is due nearby. Amounts read cleaner: "-₹500", crores as "Cr", ₹99,500 as "1L". The Home estimate adds up after money paid back, and Settings shows your real reminder choice.

@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.12 (internal) — 2026-12-16
+
+- Amounts: negatives read "-₹500"; big short amounts show crores ("1.5Cr") and ₹99,500 shows as "1L".
+- Dues: Fixed plan, repeat and loan items no longer vanish when an unrelated bill is due nearby.
+- Settings: "Remind me" shows the option you picked; Home chart has its own icon.
+- Home: the estimate adds up after money paid back; tapping a past month's chart no longer opens the budget.
+
 ## 1.5.11 (internal) — 2026-12-15
 
 - Home: the total is followed by how far over or under budget you are in rupees; the % badge and the peak dots are gone.
