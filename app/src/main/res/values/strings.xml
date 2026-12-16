@@ -1089,4 +1089,8 @@
     <string name="rate_word">rate</string>
     <string name="loan_add_missing">Add the %1$s to see what\'s left.</string>
     <string name="loan_more_link">Loan a/c last 4 · Lender name</string>
+    <string name="see_through">See-through</string>
+    <string name="see_solid">Solid</string>
+    <string name="see_light">Light</string>
+    <string name="see_clear">Clear</string>
 </resources>

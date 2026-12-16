@@ -19,11 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,7 +51,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,11 +58,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.view.WindowCompat
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 
 private val FUNCS = setOf("sin(", "cos(", "tan(", "log(", "ln(", "√(")
 
@@ -233,7 +226,7 @@ private fun showNum(v: Double): String = when {
     LaunchedEffect(Unit) { visible.targetState = true }
 
     val density = LocalDensity.current.density
-    var opacity by rememberSaveable { mutableFloatStateOf(0.95f) }
+    var opacity by rememberSaveable { mutableFloatStateOf(1f) }
     // The card's place and size in dp, from the top-left of the screen. -1 until it is first shown, then centred.
     var cx by rememberSaveable { mutableFloatStateOf(-1f) }
     var cy by rememberSaveable { mutableFloatStateOf(-1f) }
@@ -263,7 +256,8 @@ private fun showNum(v: Double): String = when {
             AnimatedVisibility(visibleState = visible, enter = fadeIn() + scaleIn(initialScale = 0.92f), exit = fadeOut() + scaleOut(targetScale = 0.92f)) {
                 Box(Modifier.offset(cx.dp, cy.dp).size(cw.dp, ch.dp)) {
                     Column(Modifier.fillMaxSize()
-                        .clip(zRound(26.dp))
+                        .lift(zRound(28.dp), 3)
+                        .clip(zRound(28.dp))
                         .background(ZColor.Card.copy(alpha = opacity))
                         .clickable(enabled = false) { }
                         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
@@ -274,77 +268,61 @@ private fun showNum(v: Double): String = when {
                                 place(cx + drag.x / density, cy + drag.y / density, cw, ch)
                             }
                         }) {
-                            Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(width = 44.dp, height = 5.dp).clip(zRound(3.dp)).background(ZColor.Muted.copy(alpha = 0.5f)))
+                            Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(width = 36.dp, height = 4.dp).clip(zRound(2.dp)).background(ZColor.Line))
                             }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.weight(1f))
-                                Text(stringResource(R.string.close), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clickable { onDismiss() }.padding(6.dp))
+                            // Title, then three small controls: scientific keys, how see-through, and close.
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                CalcPill("f(x)", sci, stringResource(R.string.scientific_keys)) { sci = !sci }
+                                val level = SEE_LEVELS.indexOfFirst { it == opacity }.coerceAtLeast(0)
+                                CalcPill("◐ " + stringResource(SEE_NAMES[level]), level > 0, stringResource(R.string.see_through)) {
+                                    opacity = SEE_LEVELS[(level + 1) % SEE_LEVELS.size]
+                                }
+                                Box(Modifier.size(36.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.buttonLabel(stringResource(R.string.close)),
+                                    contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Unspoken) }
                             }
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("See-through", color = ZColor.Muted, fontSize = 12.sp)
-                            Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.4f..1f, modifier = Modifier.weight(1f))
                         }
                         Column(Modifier.weight(1f)) {
                             Spacer(Modifier.height(4.dp))
                     Spacer(Modifier.height(8.dp))
+                    // Past results as chips; tap one to carry on from it.
                     if (history.isNotEmpty()) {
-                        Text(stringResource(R.string.history), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(4.dp))
-                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 120.dp)) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(history.size) { i ->
                                 val (sum, result) = history[i]
-                                Row(Modifier.fillMaxWidth().clip(zRound(10.dp))
+                                Row(Modifier.clip(zRound(14.dp)).background(ZColor.Paper)
                                     .clickable { entry = result; tokens = emptyList(); done = false; doneLine = "" }
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Text(sum, color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                                    Text("= $result", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                    Text("$sum = ", color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
+                                    Text(result, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 }
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
                     }
-                    Box(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).padding(horizontal = 14.dp, vertical = 12.dp),
-                        contentAlignment = Alignment.CenterEnd) {
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(line.ifEmpty { " " }, color = ZColor.Muted, fontSize = 15.sp, maxLines = 1)
-                            Text(shown.ifEmpty { "0" }, color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        }
+                    // The sum above, the number large below it, right-aligned, with no box around it.
+                    Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 8.dp), horizontalAlignment = Alignment.End) {
+                        Text(line.ifEmpty { " " }, color = ZColor.Muted, fontSize = 16.sp, maxLines = 1, fontFamily = ZStyle.num)
+                        FitText(shown.ifEmpty { "0" }, ZColor.Ink, 48f, FontWeight.SemiBold)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text(if (sci) stringResource(R.string.basic_keys) else stringResource(R.string.scientific_keys), color = ZColor.Accent,
-                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally)
-                            .clip(zRound(10.dp)).clickable { sci = !sci }.padding(horizontal = 12.dp, vertical = 6.dp))
                     if (sci) {
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         KeyRows(listOf(
                             listOf("sin", "cos", "tan", "log", "ln"),
                             listOf("x²", "^", "√", "(", ")"),
                             listOf("π", "e", "n!", "1/x", "abs"),
                         ), sci = true, onKey = ::pressKey, modifier = Modifier.weight(3f))
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     KeyRows(listOf(
-                        listOf("C", "⌫", "÷", "×"),
-                        listOf("7", "8", "9", "-"),
-                        listOf("4", "5", "6", "+"),
-                        listOf("1", "2", "3", "="),
-                        listOf("0", ".", "±", "%"),
+                        listOf("C", "⌫", "%", "÷"),
+                        listOf("7", "8", "9", "×"),
+                        listOf("4", "5", "6", "-"),
+                        listOf("1", "2", "3", "+"),
+                        listOf("±", "0", ".", "="),
                     ), sci = false, onKey = ::pressKey, modifier = Modifier.weight(5f))
                         }
-                    }
-                    // Corner marks, so it is clear the corners can be dragged.
-                    Canvas(Modifier.fillMaxSize()) {
-                        val r = 12.dp.toPx(); val inset = 6.dp.toPx(); val st = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
-                        val m = ZColor.Muted.copy(alpha = 0.6f)
-                        drawArc(m, 180f, 90f, false, Offset(inset, inset), Size(2 * r, 2 * r), style = st)
-                        drawArc(m, 270f, 90f, false, Offset(size.width - inset - 2 * r, inset), Size(2 * r, 2 * r), style = st)
-                        drawArc(m, 0f, 90f, false, Offset(size.width - inset - 2 * r, size.height - inset - 2 * r), Size(2 * r, 2 * r), style = st)
-                        drawArc(m, 90f, 90f, false, Offset(inset, size.height - inset - 2 * r), Size(2 * r, 2 * r), style = st)
                     }
                     // Grips on every edge and corner: drag one to resize from that side.
                     val g = 18.dp; val c = 32.dp
@@ -371,17 +349,33 @@ private fun showNum(v: Double): String = when {
     })
 }
 
+private val SEE_LEVELS = listOf(1f, 0.85f, 0.65f)
+private val SEE_NAMES = listOf(R.string.see_solid, R.string.see_light, R.string.see_clear)
+
+@Composable private fun CalcPill(text: String, on: Boolean, label: String, onClick: () -> Unit) {
+    Box(Modifier.height(36.dp).clip(zRound(18.dp)).background(if (on) ZColor.Tile else ZColor.Paper).clickable { onClick() }
+        .buttonLabel(label).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = if (on) ZColor.Accent else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Unspoken)
+    }
+}
+
+// Numbers on grey; C, ⌫, % and ± in muted text; operators on a light tint with coloured signs; only = is solid.
+// Every key shrinks a little while pressed.
 @Composable private fun KeyRows(rows: List<List<String>>, sci: Boolean, onKey: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (sci) 8.dp else 10.dp)) {
         rows.forEach { row ->
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (sci) 8.dp else 10.dp)) {
                 row.forEach { k ->
-                    val isOp = k in listOf("÷", "×", "-", "+", "=", "^")
-                    Box(Modifier.weight(1f).fillMaxHeight().clip(zRound(14.dp))
-                        .background(if (isOp) ZColor.Accent else if (sci) ZColor.Paper else ZColor.Tile).clickable { onKey(k) },
+                    val eq = k == "="
+                    val isOp = k in listOf("÷", "×", "-", "+", "^")
+                    val fn = k in listOf("C", "⌫", "%", "±")
+                    val shape = zRound(if (sci) 14.dp else 20.dp)
+                    Box(Modifier.weight(1f).fillMaxHeight().zPress().then(if (eq) Modifier.lift(shape, 2) else Modifier).clip(shape)
+                        .background(when { eq -> ZColor.Accent; isOp -> ZColor.Tile; else -> ZColor.Paper }).clickable { onKey(k) },
                         contentAlignment = Alignment.Center) {
-                        Text(if (k == "^") "xʸ" else k, color = if (isOp) ZColor.AccentInk else if (sci) ZColor.Muted else ZColor.Ink,
-                            fontSize = if (sci) 14.sp else 20.sp, fontWeight = FontWeight.SemiBold)
+                        Text(when (k) { "^" -> "xʸ"; "-" -> "−"; else -> k },
+                            color = when { eq -> ZColor.AccentInk; isOp -> ZColor.Accent; fn || sci -> ZColor.Muted; else -> ZColor.Ink },
+                            fontSize = when { sci -> 14.sp; isOp || eq -> 24.sp; fn -> 18.sp; else -> 22.sp }, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
