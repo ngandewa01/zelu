@@ -210,23 +210,23 @@ private fun MenuPage(s: AppState, v: Filtered) {
             if (notifBlocked) add(Entry(ATTENTION, "Alerts are off", "Turn on notifications for payment and bill alerts",
                 Icons.Rounded.NotificationsOff, ZColor.Warn, button = "Turn on") { shut(); fixNotif() })
             if (!hasPw && rows.isNotEmpty()) add(Entry(ATTENTION, "Set a backup password", "Backups wait until you set one",
-                Icons.Rounded.VpnKey, ZColor.Warn, button = "Set") { shut(); backupAfterPw = false; backupPwOpen = true })
+                Icons.Rounded.VpnKey, ZColor.Warn, button = "Set") { backupAfterPw = false; backupPwOpen = true })
 
             // One place for budgets: the month's total and each category's limit are on the same page.
             add(Entry(MONEY, "Budgets", "The month's total and a limit per category", Icons.Rounded.Speed, ZColor.Accent, "limit spending monthly category",
                 value = if (monthlyBudget > 0) money(monthlyBudget) else "Not set") { shut(); budgetsOpen = true })
             // When a month starts: the calendar month, or the day the salary arrives.
             add(Entry(MONEY, "Month", "Calendar month, or from your payday", Icons.Rounded.CalendarMonth, ZColor.Accent,
-                "month start salary payday cycle 25th last working day", value = MonthCycle.describe()) { shut(); monthCycleOpen = true })
+                "month start salary payday cycle 25th last working day", value = MonthCycle.describe()) { monthCycleOpen = true })
             // EMI left out of spend: highlighted while it is off, so it is not forgotten.
             add(Entry(MONEY, "Exclude EMI", "Loan repayments are left out of the spending total", Icons.Rounded.Savings, ZColor.Accent,
                 "emi loan exclude spend spending", on = s.excludeEmi) { s.excludeEmi = !s.excludeEmi })
             add(Entry(MONEY, "Categories", "What counts as spending, and income categories", Icons.Rounded.Category, ZColor.Accent,
-                "counted ignore income") { shut(); catsOpen = true })
+                "counted ignore income") { catsOpen = true })
             add(Entry(MONEY, "Events", "Trips, weddings, renovations as one total", Icons.Rounded.Celebration, ZColor.Accent,
                 "trip wedding party holiday renovation") { shut(); eventsOpen = true })
             add(Entry(MONEY, "Savings plan", "What's left after SIPs, EMIs and goals", Icons.Rounded.Savings, ZColor.Income,
-                "sip emi goal") { shut(); savingsOpen = true })
+                "sip emi goal") { savingsOpen = true })
             add(Entry(MONEY, "Investments", "EPF, mutual funds, SIPs", Icons.AutoMirrored.Rounded.ShowChart, ZColor.Income,
                 "epf nps mutual fund stocks") { shut(); view = Tab.INVEST; daySel = 0 })
 
@@ -257,7 +257,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 value = if (missedCount > 0) "$missedCount" else null, warn = missedCount > 0) { openMissed() })
             add(Entry(MESSAGES, "Banks Zelu doesn't know", "A bank or wallet that was skipped? Tell Zelu here", Icons.Rounded.AddBusiness,
                 ZColor.Muted, "unrecognised senders wallet sender") {
-                shut(); sendersOpen = true; senderList = null
+                sendersOpen = true; senderList = null
                 scope.launch { senderList = withContext(Dispatchers.IO) { Ingest.unrecognisedSenders(context) } }
             })
             add(Entry(MESSAGES, "Read older messages", "Goes back through your whole inbox. Can take a minute.", Icons.Rounded.History,
@@ -299,11 +299,11 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 if (hasPw) "Saved to Downloads/Zelu every week; the newest 4 are kept" else "Needs a backup password first",
                 Icons.Rounded.Backup, ZColor.Income, "automatic", on = autoBackup && hasPw) {
                 // Without a password a weekly backup can't run: ask for one first instead of showing a switch that does nothing.
-                if (!hasPw) { shut(); backupAfterPw = false; backupPwOpen = true }
+                if (!hasPw) { backupAfterPw = false; backupPwOpen = true }
                 else { autoBackup = !autoBackup; Backup.setAutoOn(context, autoBackup) }
             })
             add(Entry(BACKUP, "Backup password", "needed to restore on a new phone",
-                Icons.Rounded.VpnKey, if (hasPw) ZColor.Income else ZColor.Warn, value = if (hasPw) "Set" else "Not set", warn = !hasPw) { shut(); backupAfterPw = false; backupPwOpen = true })
+                Icons.Rounded.VpnKey, if (hasPw) ZColor.Income else ZColor.Warn, value = if (hasPw) "Set" else "Not set", warn = !hasPw) { backupAfterPw = false; backupPwOpen = true })
             add(Entry(BACKUP, "Restore from a backup", "Load a backup file, for example on a new phone", Icons.Rounded.CloudDownload, ZColor.Muted,
                 "import new phone") { shut(); restoreLauncher?.launch(arrayOf("*/*")) })
             add(Entry(BACKUP, "App lock", "Ask for your phone lock when opening Zelu", Icons.Rounded.Fingerprint, ZColor.Income,
@@ -326,10 +326,10 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 }
             })
             add(Entry(BACKUP, "Erase everything", "Delete all Zelu data from this phone", Icons.Rounded.DeleteForever, ZColor.Warn,
-                "delete wipe reset") { shut(); eraseOpen = true })
+                "delete wipe reset") { eraseOpen = true })
 
             add(Entry(LOOK, "Theme colours", "", Icons.Rounded.Palette, ZColor.Accent, "colour color palette", value = PALETTES[ZTheme.palette].name) {
-                shut(); themeOpen = true
+                themeOpen = true
             })
             add(Entry(LOOK, "Dark theme", "", Icons.Rounded.DarkMode, ZColor.Accent, "night light", on = ZTheme.dark) {
                 ZTheme.dark = !ZTheme.dark
@@ -341,10 +341,10 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 value = START_PAGES.firstOrNull { it.first == startNow }?.second ?: "Home") { startPick = true })
 
             add(Entry(HELP, "How Zelu works", "Reading messages, dues, accounts, backup", Icons.Rounded.Lightbulb, ZColor.Accent,
-                "guide faq") { shut(); helpOpen = true })
+                "guide faq") { helpOpen = true })
             add(Entry(HELP, "Report a problem", "Email " + Storage.reportEmail(context), Icons.Rounded.BugReport, ZColor.Accent,
-                "bug feedback contact support") { shut(); reportOpen = true })
-            add(Entry(HELP, "Privacy policy", "What Zelu reads and keeps", Icons.Rounded.PrivacyTip, ZColor.Income, "data") { shut(); privacyOpen = true })
+                "bug feedback contact support") { reportOpen = true })
+            add(Entry(HELP, "Privacy policy", "What Zelu reads and keeps", Icons.Rounded.PrivacyTip, ZColor.Income, "data") { privacyOpen = true })
             add(Entry(HELP, "Keep Zelu running", "Stop battery saver blocking new messages", Icons.Rounded.BatteryChargingFull, ZColor.Accent,
                 "battery background stopped not working") { shut(); Notifier.openBatterySettings(context) })
             // The version, in the spot the sample-data switch used to be. Ten quick taps on it turn sample data on (for

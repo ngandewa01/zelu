@@ -173,7 +173,7 @@ import java.util.Calendar
             Text(title, color = if (muted) ZColor.Muted else ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(count, color = ZColor.Muted, fontSize = 13.sp)
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(32.dp).zCard(CircleShape), contentAlignment = Alignment.Center) { FoldArrow(open) }
+            FoldArrow(open)
         }
     }
     @Composable fun quiet(label: String, tone: Color, onClick: () -> Unit) {
