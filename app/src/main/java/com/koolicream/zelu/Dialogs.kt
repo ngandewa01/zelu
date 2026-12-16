@@ -728,6 +728,8 @@ import androidx.compose.ui.window.Dialog
                                 onClick = { more = false; onEvent("") })
                             if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
                                 onClick = { more = false; samePicking = true })
+                            if (RowOpen.app != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.read_messages_again)) },
+                                onClick = { more = false; RowOpen.app?.rescan(full = true) })
                             if (t.raw.isNotBlank()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.report_this_message)) },
                                 onClick = { more = false; report() })
                             if (onDelete != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.delete_payment), color = ZColor.Warn) },
@@ -867,10 +869,17 @@ import androidx.compose.ui.window.Dialog
                     }
                 }
                 // What can be done to it: one row of equal round buttons.
+                var shutAt by remember { mutableStateOf(0L) }
+                Box(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().staggerIn(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     if (onSplit != null) RoundAction(Icons.AutoMirrored.Rounded.CallSplit, stringResource(if (t.id.contains('#')) R.string.remove_split else R.string.split)) { onSplit() }
                     RoundAction(Icons.Rounded.Celebration, event ?: stringResource(R.string.event_word)) { eventPicking = true }
                     RoundAction(Icons.Rounded.EditNote, stringResource(R.string.note_word)) { writing = true }
+                    if (t.raw.isNotBlank()) RoundAction(Icons.Rounded.Sms, stringResource(R.string.message_label)) {
+                        if (System.currentTimeMillis() - shutAt > 300) showMsg = !showMsg
+                    }
+                }
+                if (showMsg) BankMessagePop(t) { showMsg = false; shutAt = System.currentTimeMillis() }
                 }
                 // Your note: a reminder of what it was for. A dashed line until there is one, then a sticky note.
                 run {
@@ -1021,22 +1030,6 @@ import androidx.compose.ui.window.Dialog
                         androidx.compose.material3.Switch(checked = t.kind != Kind.IGNORE, onCheckedChange = { next -> onCount(next) },
                             colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
                                 uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line))
-                    }
-                    if (t.raw.isNotBlank()) {
-                        DetailDivider()
-                        DetailLine(stringResource(R.string.bank_message), Modifier.clickable { showMsg = !showMsg }) {
-                            Text(if (showMsg) "▴" else "›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
-                        }
-                        androidx.compose.animation.AnimatedVisibility(showMsg) {
-                            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).fillMaxWidth()) {
-                                Text(Parser.senderCore(t.source) + " · " + fullDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) " · $it" else "" }),
-                                    color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Spacer(Modifier.height(8.dp))
-                                androidx.compose.foundation.text.selection.SelectionContainer {
-                                    Text(t.raw, color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp)
-                                }
-                            }
-                        }
                     }
                 }
             }

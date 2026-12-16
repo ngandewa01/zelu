@@ -870,6 +870,8 @@
     <string name="reset">Reset</string>
     <string name="quick_add">Quick add:</string>
     <string name="date_label">Date</string>
+    <string name="copy_text">Copy text</string>
+    <string name="read_messages_again">Read messages again</string>
     <string name="shared_expense">Shared expense</string>
     <string name="split_between">Split between</string>
     <string name="split_preview_empty">Enter an amount above to preview the split</string>

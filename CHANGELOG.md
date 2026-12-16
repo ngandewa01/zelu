@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.15 (internal) — 2026-12-16
+
+- A payment opened in a list is a raised card: amount with paise, category and visits, Split / Event / Note / Message as pill buttons, then Paid from, Date and Counted in totals.
+- Message pops the bank's text out of its button, with the amount Zelu read marked; tap outside or Back to close. Same on the full payment page, which drops the Bank message row.
+- Payment page ⋮ has Read messages again.
+
 ## 1.5.14 (internal) — 2026-12-16
 
 - Tab bar: no circles; tabs are grey outlines, and the chosen one turns blue with a short animation of its own (Home's roof settles, Spend's slice swings in, Payees' second person steps in, Dues' bill prints). Off when phone animations are off.

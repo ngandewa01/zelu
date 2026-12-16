@@ -1,1 +1,1 @@
-New tab bar: each tab icon animates when you pick it. The payment page has one bank-message button. Zelu re-reads your messages once, so card bill reminders wrongly counted as money received disappear and card balances correct themselves.
+Opened payments are now neat cards with pill buttons for Split, Event, Note and Message. Message pops up the bank SMS right from its button, with the amount Zelu read highlighted. The payment page menu has Read messages again.
