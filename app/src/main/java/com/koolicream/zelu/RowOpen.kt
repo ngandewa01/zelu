@@ -81,6 +81,8 @@ internal object RowOpen {
                 Chip2((if (t.category == "Unknown") stringResource(R.string.categorise_pill) else t.category) + " ▾", ZColor.Ink) { if (s != null) sorting = true else onDetails(t) }
                 if (s != null && payee != null && visits >= 1) Chip2((if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) + " ›", ZColor.Accent) {
                     RowOpen.id = null
+                    // From a list shown in a window (All payments), close it first, or the page opens behind it.
+                    if (t.kind == Kind.INCOME || t.kind == Kind.EXPENSE) s.drill = null
                     if (t.kind == Kind.INCOME) s.open(Page.Income(payee)) else if (t.kind == Kind.EXPENSE) s.open(Page.Payee(payee))
                     else s.drill = niceName(payee) to s.rows.filter { it.counterparty == payee && it.direction == t.direction }
                 }
