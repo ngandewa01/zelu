@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.28 (internal) — 2026-12-17
+
+- Tapping the category pill on an opened payment shows the category list straight away.
+
 ## 1.5.27 (production) — 2026-12-16
 
 Everything from 1.5.24 to 1.5.26: the new calculator, the aligned home greeting, the loan details sheet, the Change backup password design, the menu staying open behind its pop-ups, and the Dues and Loans fixes.
