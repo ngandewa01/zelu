@@ -34,8 +34,6 @@ internal object RowOpen {
     var id by mutableStateOf<String?>(null)
     var app: AppState? = null
     fun toggle(t: Row) { id = if (id == t.id) null else t.id }
-    // Set by the category pill: the payment's window opens with its category list already showing.
-    var pickCategory = false
 }
 
 // A payment opened right in its list: who, when and how much large, then category and visits, the account, the
@@ -44,6 +42,10 @@ internal object RowOpen {
     AnimatedVisibility(RowOpen.id == t.id, enter = expandVertically(tween(280, easing = ZEaseOut)) + fadeIn(tween(200)),
         exit = shrinkVertically(tween(220, easing = ZEaseOut)) + fadeOut(tween(120))) {
         val s = RowOpen.app
+        // The category pill opens the category list right here, like the visits pill opens its page.
+        var sorting by remember(t.id) { mutableStateOf(false) }
+        if (sorting && s != null) QuickCategoryDialog(t, { payee, id, kind, cat -> s.decide(id, kind, cat, payee, true) },
+            { cb -> s.newCatCallback = cb }) { sorting = false }
         val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
         var showMsg by remember(t.id) { mutableStateOf(false) }
         var eventPicking by remember(t.id) { mutableStateOf(false) }
@@ -76,7 +78,7 @@ internal object RowOpen {
                 textDecoration = if (t.kind == Kind.IGNORE) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip2((if (t.category == "Unknown") stringResource(R.string.categorise_pill) else t.category) + " ▾", ZColor.Ink) { RowOpen.pickCategory = true; onDetails(t) }
+                Chip2((if (t.category == "Unknown") stringResource(R.string.categorise_pill) else t.category) + " ▾", ZColor.Ink) { if (s != null) sorting = true else onDetails(t) }
                 if (s != null && payee != null && visits >= 1) Chip2((if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) + " ›", ZColor.Accent) {
                     RowOpen.id = null
                     if (t.kind == Kind.INCOME) s.open(Page.Income(payee)) else if (t.kind == Kind.EXPENSE) s.open(Page.Payee(payee))
