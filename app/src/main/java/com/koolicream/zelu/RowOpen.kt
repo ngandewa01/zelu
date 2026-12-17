@@ -34,6 +34,8 @@ internal object RowOpen {
     var id by mutableStateOf<String?>(null)
     var app: AppState? = null
     fun toggle(t: Row) { id = if (id == t.id) null else t.id }
+    // Set by the category pill: the payment's window opens with its category list already showing.
+    var pickCategory = false
 }
 
 // A payment opened right in its list: who, when and how much large, then category and visits, the account, the
@@ -74,7 +76,7 @@ internal object RowOpen {
                 textDecoration = if (t.kind == Kind.IGNORE) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip2((if (t.category == "Unknown") stringResource(R.string.categorise_pill) else t.category) + " ▾", ZColor.Ink) { onDetails(t) }
+                Chip2((if (t.category == "Unknown") stringResource(R.string.categorise_pill) else t.category) + " ▾", ZColor.Ink) { RowOpen.pickCategory = true; onDetails(t) }
                 if (s != null && payee != null && visits >= 1) Chip2((if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) + " ›", ZColor.Accent) {
                     RowOpen.id = null
                     if (t.kind == Kind.INCOME) s.open(Page.Income(payee)) else if (t.kind == Kind.EXPENSE) s.open(Page.Payee(payee))

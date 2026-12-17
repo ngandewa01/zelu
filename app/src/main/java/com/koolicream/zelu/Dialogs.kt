@@ -740,7 +740,8 @@ import androidx.compose.ui.window.Dialog
                 Spacer(Modifier.height(8.dp))
                 var newTitle by remember { mutableStateOf(t.counterparty ?: "") }
                 var saved by remember { mutableStateOf<String?>(null) }
-                var editing by remember { mutableStateOf(false) }
+                // Opened from the category pill: start with the category list showing, like the pill's ▾ promises.
+                var editing by remember { mutableStateOf(RowOpen.pickCategory.also { RowOpen.pickCategory = false }) }
                 Column(Modifier.fillMaxWidth().staggerIn().padding(bottom = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     // Who, when and how much.
