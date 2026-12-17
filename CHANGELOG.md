@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.29 (internal) — 2026-12-17
+
+- The category pill now reliably opens the payment with its category list showing.
+
 ## 1.5.28 (internal) — 2026-12-17
 
 - Tapping the category pill on an opened payment shows the category list straight away.
