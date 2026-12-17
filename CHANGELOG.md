@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.30 (internal) — 2026-12-17
+
+- On a payment opened in a list, the category pill opens a small category picker right there.
+- In All payments, the visits pill now opens the payee's page in front.
+
 ## 1.5.29 (internal) — 2026-12-17
 
 - The category pill now reliably opens the payment with its category list showing.
