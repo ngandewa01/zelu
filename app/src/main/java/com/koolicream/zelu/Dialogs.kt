@@ -691,6 +691,9 @@ import androidx.compose.ui.window.Dialog
     var showMsg by remember { mutableStateOf(false) }
     // A page of its own, not a small box: it fills the screen and Back closes it.
     // The page lifts above the keyboard, so what you type stays in sight.
+    // Opened from the category pill: read once here, outside the window, and cleared only after it has opened.
+    val startPicking = remember(t.id) { RowOpen.pickCategory }
+    androidx.compose.runtime.LaunchedEffect(t.id) { RowOpen.pickCategory = false }
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
@@ -740,8 +743,7 @@ import androidx.compose.ui.window.Dialog
                 Spacer(Modifier.height(8.dp))
                 var newTitle by remember { mutableStateOf(t.counterparty ?: "") }
                 var saved by remember { mutableStateOf<String?>(null) }
-                // Opened from the category pill: start with the category list showing, like the pill's ▾ promises.
-                var editing by remember { mutableStateOf(RowOpen.pickCategory.also { RowOpen.pickCategory = false }) }
+                var editing by remember { mutableStateOf(startPicking) }
                 Column(Modifier.fillMaxWidth().staggerIn().padding(bottom = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     // Who, when and how much.
