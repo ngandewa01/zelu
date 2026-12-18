@@ -205,17 +205,17 @@ object Forecast {
             val at = Dates.shiftDays(pe, -daysLeft)
             if (at < ps || first > Dates.shiftDays(ps, -14)) continue
             val asOf = Dates.shiftDays(at, 1)
-            val (pc, pn) = regular(rows, asOf, ps, pe)
+            val (_, pn) = regular(rows, asOf, ps, pe)
             val pmod = model(rows, pn, asOf, first) ?: continue
             val (_, pd) = ahead(pmod, at, pe)
             val pAhead = pd + pmod.bigPerDay * daysLeft
-            val inMonth = rows.filter { it.kind == Kind.EXPENSE && it.date >= ps && it.date <= pe }
-            val spentAt = inMonth.filter { it.date <= at }.rupees()
-            val actual = inMonth.rupees()
+            // Only the part the estimate guesses is checked: everyday spending and big buys after that day. Spent so
+            // far is known, and EMI, rent and regular payments come from reminders and regular payments, not a guess.
+            val actual = rows.filter { it.kind == Kind.EXPENSE && it.date >= ps && it.date <= pe }.rupees()
+            val actualAhead = rows.filter { it.date > at && it.date <= pe && everyday(it, pn) }.rupees()
             if (actual <= 0 || pAhead <= 0) continue
-            val guess = spentAt + pc.sumOf { it.amount } + pAhead
-            misses.add(pm to abs(actual - guess) / actual)
-            ratios.add((actual - spentAt - pc.sumOf { it.amount }) / pAhead)
+            misses.add(pm to abs(actualAhead - pAhead) / actual)
+            ratios.add(actualAhead / pAhead)
         }
         misses.reverse()
 

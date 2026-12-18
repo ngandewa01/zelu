@@ -54,8 +54,8 @@ import androidx.compose.ui.unit.sp
             Text(stringResource(R.string.est_head, prettyDate(from), prettyDate(to)), color = ZColor.Muted, fontSize = 13.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("≈ " + money(shown), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.weight(1f))
+                    maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onHow).spoken(stringResource(R.string.estimate_how_title)),
                     contentAlignment = Alignment.Center) {
                     Box(Modifier.size(24.dp).border(1.5.dp, ZColor.Accent, CircleShape), contentAlignment = Alignment.Center) {
@@ -148,10 +148,15 @@ private fun abs(v: Double) = kotlin.math.abs(v)
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
         Spacer(Modifier.width(8.dp))
-        Text(name, color = ZColor.Ink, fontSize = 14.sp, maxLines = 1)
-        if (sub != null) { Spacer(Modifier.width(6.dp)); Text(sub, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f, fill = false)) }
-        if (open != null) { Spacer(Modifier.width(4.dp)); Text(if (open) "▴" else "▾", color = ZColor.Muted, fontSize = 11.sp, modifier = Unspoken) }
-        Spacer(Modifier.weight(1f).width(8.dp))
+        // The name and its note wrap under each other when the row is narrow; the amount always shows in full.
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, color = ZColor.Ink, fontSize = 14.sp, maxLines = 1)
+                if (open != null) { Spacer(Modifier.width(4.dp)); Text(if (open) "▴" else "▾", color = ZColor.Muted, fontSize = 11.sp, modifier = Unspoken) }
+            }
+            if (sub != null) Text(sub, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
+        }
+        Spacer(Modifier.width(8.dp))
         Text(value, fontFamily = ZStyle.num, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

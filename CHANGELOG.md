@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.33 (internal) — 2026-12-18
+
+- Month-end estimate: the big number shows again, and long notes no longer cut off.
+- The past-month check only judges the part the estimate guesses (everyday spending and big buys), not EMI, rent or regular payments.
+
 ## 1.5.32 (internal) — 2026-12-18
 
 - Fixed a crash when opening the month-end estimate.
