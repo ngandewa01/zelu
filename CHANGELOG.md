@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.34 (internal) — 2026-12-18
+
+- Month-end estimate: big one-offs are no longer added in; a note shows how often your months had one and where the month would end if one came.
+- The past-month check now judges only the everyday guess.
+- In "How Zelu works this out", tap a month to see the guess, what really happened and its biggest payments, and categorise an uncategorised one.
+
 ## 1.5.33 (internal) — 2026-12-18
 
 - Month-end estimate: the big number shows again, and long notes no longer cut off.
