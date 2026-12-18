@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.31 (internal) — 2026-12-18
+
+- Month-end estimate rebuilt: a steadier normal day with gentle weekday nudges, so one big day no longer doubles a weekday.
+- Regular payments (same day every month, or same time every year) are counted as still to come.
+- The rest of today counts from when you usually spend; occasional big buys are added back as a small amount a day.
+- The estimate is rounded and shows a likely range, where your budget sits, and how far off it was on your past months.
+
 ## 1.5.30 (internal) — 2026-12-17
 
 - On a payment opened in a list, the category pill opens a small category picker right there.
