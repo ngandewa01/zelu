@@ -288,25 +288,20 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         // heatColor: 2.0 is plenty of room (green), 0.0 is none (red); here, the share of the budget that is left, doubled.
         // Graphite stays black-and-white: the amount and line are plain ink, orange marks the dots and forecast.
         val mono = PALETTES[ZTheme.palette].name == "Graphite" || ZStyle.apple
-        // Day N of this month against day N of the last one; with a payday month, days are counted from its first day.
-        // Month-end estimate from the same numbers as above: spent, bills still due, and a normal day's spending
-        // (last 30 days, big one-offs left out) for the days still to come.
-        // The rest of the month, day by day: each remaining day counts at the usual amount for its weekday.
-        val usual = remember(allRows, account, excludeEmi, today, liveMonth) {
-            if (!liveMonth) emptyMap()
-            else Analytics.weekdayUsual(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }, today)
-        }
-        val left = remember(f, today, liveMonth) { if (!liveMonth) emptyList() else Analytics.daysLeftByWeekday(f.month, today) }
-        val restDays = left.sumOf { it.second }
-        val rest = left.sumOf { (wd, n) -> n * (usual[wd] ?: 0.0) }
-        // Money friends paid back for things you paid for (lent), dated inside the period shown, is not your spending.
         val recovered = remember(repayLog, f) {
             val (from, to) = Analytics.range(f)
             repayLog.filter { !it.key.startsWith("b:") && it.date >= from && it.date <= to }.sumOf { it.amount }
         }
         val heroSpent = (s.spent - recovered).coerceAtLeast(0.0)
-        val forecast = if (!liveMonth || heroSpent <= 0) 0.0 else heroSpent + billsLeft + rest
-        var openDays by remember { mutableStateOf(false) }
+        // Month-end estimate (see Forecast): spent, bills and regular payments still to come, everyday days and big buys.
+        val est = remember(allRows, account, excludeEmi, today, liveMonth, heroSpent, billsLeft, reminders) {
+            if (!liveMonth || heroSpent <= 0) null
+            else Forecast.estimate(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") },
+                f.month, today, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), heroSpent, billsLeft,
+                reminders.mapNotNull { it.counterparty })
+        }
+        val estStep = est?.let { Forecast.step(it) } ?: 100.0
+        val forecast = est?.let { Forecast.round(it.estimate, estStep) } ?: 0.0
         var howOpen by remember { mutableStateOf(false) }
         var explain by remember { mutableStateOf(false) }
         // The day a finger is on while dragging along the chart; the number above follows it.
@@ -355,87 +350,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Modifier.clip(zRound(12.dp)),
                     tickLabel = { d -> if (MonthCycle.rule.payday) dayMonth(MonthCycle.dateAt(f.month, d)) else d.toString() },
                     dot = if (mono) ZColor.Warn else lineColor)
-                if (explain) {
-                    androidx.compose.material3.AlertDialog(onDismissRequest = { explain = false }, containerColor = ZColor.Card,
-                        // ⓘ beside the title opens how the numbers are worked out, in a box of its own.
-                        title = { Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.estimate_title, money(forecast)), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
-                            Spacer(Modifier.width(8.dp))
-                            Box(Modifier.size(24.dp).clip(CircleShape).border(1.5.dp, ZColor.Accent, CircleShape).clickable { howOpen = true }
-                                .spoken(stringResource(R.string.estimate_how_title)), contentAlignment = Alignment.Center) {
-                                Text("i", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-                            }
-                        } },
-                        text = { Column {
-                            @Composable fun line(k: String, v: String) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                                Text(k, color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f)); Text(v, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            line(stringResource(R.string.estimate_spent, untilDay), money(heroSpent))
-                            if (billsLeft > 0) line(stringResource(R.string.estimate_bills), "+ " + money(billsLeft))
-                            // "Next 22 days ▾": tap to see the weekdays it was built from.
-                            Row(Modifier.fillMaxWidth().clip(zRound(8.dp)).clickable { openDays = !openDays }.padding(vertical = 3.dp)) {
-                                Text(stringResource(R.string.estimate_next, restDays) + if (openDays) "  ▴" else "  ▾", color = ZColor.Accent, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                Text("+ " + money(rest), fontFamily = ZStyle.num, color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            if (openDays) Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(zRound(10.dp)).background(ZColor.Tile)
-                                .padding(horizontal = 10.dp, vertical = 6.dp)) {
-                                val names = java.text.DateFormatSymbols.getInstance().shortWeekdays
-                                left.forEach { (wd, n) ->
-                                    val u = usual[wd] ?: 0.0
-                                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                                        Text(stringResource(R.string.estimate_weekday, n, names[wd], money(u)), color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                        Text(money(n * u), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp)
-                                    }
-                                }
-                            }
-                            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(ZColor.Line))
-                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                                Text(stringResource(R.string.estimate_total), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                Text("≈ " + money(forecast), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            MutedText(stringResource(R.string.estimate_note), 12)
-                        } },
-                        confirmButton = { androidx.compose.material3.TextButton(onClick = { explain = false }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.SemiBold) } },
-                        dismissButton = { androidx.compose.material3.TextButton(onClick = { explain = false; onEditBudget() }) {
-                            Text(stringResource(if (hasBudget) R.string.estimate_change_budget else R.string.set_budget_action), color = ZColor.Muted) } })
-                }
-                if (howOpen) {
-                    // The steps, then one weekday worked out with real dates: the first weekday in the list above.
-                    val wd = left.firstOrNull()?.first
-                    val working = remember(wd, allRows, today) {
-                        if (wd == null) emptyList() else Analytics.weekdayWorking(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") }, today, wd)
-                    }
-                    val longNames = java.text.DateFormatSymbols.getInstance().weekdays
-                    androidx.compose.material3.AlertDialog(onDismissRequest = { howOpen = false }, containerColor = ZColor.Card,
-                        title = { Text(stringResource(R.string.estimate_how_title), color = ZColor.Ink, fontWeight = FontWeight.SemiBold) },
-                        text = { Column {
-                            listOf(R.string.estimate_how_1, R.string.estimate_how_2, R.string.estimate_how_3).forEachIndexed { i, res ->
-                                Row(Modifier.padding(vertical = 3.dp)) {
-                                    Text("${i + 1}.", color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.width(18.dp))
-                                    Text(stringResource(res), color = ZColor.Ink, fontSize = 13.sp, lineHeight = 18.sp)
-                                }
-                            }
-                            if (wd != null && working.isNotEmpty()) {
-                                Spacer(Modifier.height(10.dp))
-                                Column(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Tile).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                                    val dayName = java.text.DateFormatSymbols.getInstance().shortWeekdays[wd]
-                                    working.forEach { (d, amt, w) ->
-                                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                                            Text("$dayName ${prettyDate(d)} · ${money(amt)} × ${Math.round(w * 100)}%", color = ZColor.Ink, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                            Text(money(amt * w), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 12.sp)
-                                        }
-                                    }
-                                    Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(1.dp).background(ZColor.Line))
-                                    Row(Modifier.fillMaxWidth()) {
-                                        Text(stringResource(R.string.estimate_how_usual, longNames[wd]), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                        Text(money(usual[wd] ?: 0.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-                            }
-                        } },
-                        confirmButton = { androidx.compose.material3.TextButton(onClick = { howOpen = false }) { Text(stringResource(R.string.estimate_how_ok), color = ZColor.Accent, fontWeight = FontWeight.SemiBold) } })
-                }
+                if (explain && est != null) EstimateSheet(est, forecast, estStep, if (hasBudget) budget else 0.0, heroSpent, billsLeft, untilDay,
+                    f.month, { explain = false }, { explain = false; onEditBudget() }) { howOpen = true }
+                if (howOpen && est != null) EstimateHowSheet(est) { howOpen = false }
             }
             // One row below: a link to set a budget when there is none, and the EMI switch at the other end.
             val showEmi = emiAmt > 0 || excludeEmi
