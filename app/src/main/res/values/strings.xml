@@ -661,7 +661,7 @@
     <string name="est_range_rough">Rough: likely between %1$s and %2$s</string>
     <string name="est_over">≈ %1$s over budget</string>
     <string name="est_under">≈ %1$s under budget</string>
-    <string name="est_tested" formatted="false">Tested on your last %1$d months: usually within %2$d%</string>
+    <string name="est_tested">Tested on your last %1$d months: usually within %2$d%%</string>
     <string name="est_band_budget">Budget %1$s</string>
     <string name="est_band_lean">more likely to go over than under</string>
     <string name="est_spent">Spent so far</string>

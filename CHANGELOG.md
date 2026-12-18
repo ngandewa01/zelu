@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.32 (internal) — 2026-12-18
+
+- Fixed a crash when opening the month-end estimate.
+
 ## 1.5.31 (internal) — 2026-12-18
 
 - Month-end estimate rebuilt: a steadier normal day with gentle weekday nudges, so one big day no longer doubles a weekday.
