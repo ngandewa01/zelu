@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.sp
                                        spentDays: Int, month: String, onDismiss: () -> Unit, onBudget: () -> Unit, onHow: () -> Unit) {
     val low = Forecast.round(r.low, step); val high = Forecast.round(r.high, step)
     val (from, to) = MonthCycle.range(month)
-    val big = r.big
     AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card,
         title = { Column {
             Text(stringResource(R.string.est_head, prettyDate(from), prettyDate(to)), color = ZColor.Muted, fontSize = 13.sp)
@@ -78,7 +77,7 @@ import androidx.compose.ui.unit.sp
 
             // One bar split into the parts below, in their colours.
             val comeColor = ZColor.InkSoft.copy(alpha = 0.55f)
-            val parts = listOf(spent to ZColor.Ink, bills + r.comeTotal to comeColor, r.everyday to ZColor.Accent, big to ZColor.AmberInk).filter { it.first > 0 }
+            val parts = listOf(spent to ZColor.Ink, bills + r.comeTotal to comeColor, r.everyday to ZColor.Accent).filter { it.first > 0 }
             Row(Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth().height(8.dp).clip(zRound(4.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 parts.forEach { (v, c) -> Box(Modifier.weight(v.toFloat()).fillMaxHeight().background(c)) }
             }
@@ -102,11 +101,23 @@ import androidx.compose.ui.unit.sp
                 if (r.todayPart >= 1) InsetRow(stringResource(R.string.est_today), stringResource(R.string.est_today_sub), money(r.todayPart))
                 r.days.forEach { d -> InsetRow(names[d.weekday], stringResource(R.string.est_weekday_sub, d.count, money(d.usual)), money(d.count * d.usual)) }
             }
-            if (big >= 1) Part(ZColor.AmberInk, stringResource(R.string.est_big), stringResource(R.string.est_big_sub, money(r.bigPerDay)), "+ " + money(big))
             Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(ZColor.Line))
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Text(stringResource(R.string.estimate_total), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text("≈ " + money(shown), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            // Big one-offs aren't in the estimate: how often a month had one, and where the month would end if one came.
+            if (r.oneOffMonths > 0) Row(Modifier.padding(vertical = 8.dp).fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Tile)
+                .padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Box(Modifier.size(22.dp).clip(CircleShape).background(ZColor.AmberSoft), contentAlignment = Alignment.Center) {
+                    Text("!", color = ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(stringResource(R.string.est_risk_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.est_risk_body, r.oneOffMonths, r.oneOffOf, money(Forecast.round(r.oneOffTypical, 1000.0)),
+                        money(Forecast.round(shown + r.oneOffTypical, step))), color = ZColor.Ink, fontSize = 13.sp, lineHeight = 18.sp)
+                }
             }
             Spacer(Modifier.height(4.dp))
             MutedText(stringResource(R.string.est_note), 12)
@@ -195,19 +206,59 @@ private fun abs(v: Double) = kotlin.math.abs(v)
                     InsetRow(names[d.weekday], if (pct >= 0) stringResource(R.string.est_how_lift_up, pct) else stringResource(R.string.est_how_lift_down, -pct), money(d.usual))
                 }
             }
-            if (r.misses.isNotEmpty()) {
+            if (r.checks.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 MutedText(stringResource(R.string.est_how_chart, r.days.sumOf { it.count }), 12)
-                val top = maxOf(r.misses.maxOf { it.second }, 0.05)
-                Row(Modifier.padding(top = 8.dp).fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-                    r.misses.forEach { (_, m) ->
-                        Box(Modifier.weight(1f).fillMaxHeight((m / top).toFloat().coerceIn(0.04f, 1f)).clip(zRound(4.dp)).background(ZColor.Income.copy(alpha = 0.7f)))
+                // Each month is a button: tap it to see the guess, what really happened and the biggest payments.
+                var sel by remember { mutableStateOf(r.checks.indices.maxBy { r.checks[it].miss }) }
+                val top = maxOf(r.checks.maxOf { it.miss }, 0.05)
+                Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    r.checks.forEachIndexed { i, c ->
+                        val on = i == sel
+                        val label = Dates.monthLabel(c.month).take(3)
+                        Column(Modifier.weight(1f).clip(zRound(6.dp)).clickable { sel = i }.spoken(label + ", " + Math.round(c.miss * 100) + "%"),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.BottomCenter) {
+                                Box(Modifier.fillMaxWidth().fillMaxHeight((c.miss / top).toFloat().coerceIn(0.04f, 1f)).clip(zRound(4.dp))
+                                    .background(ZColor.Income.copy(alpha = if (on) 1f else 0.5f)))
+                            }
+                            Text(label + "\n" + Math.round(c.miss * 100) + "%", color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp, lineHeight = 14.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                        }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    r.misses.forEach { (mk, m) ->
-                        Text(Dates.monthLabel(mk).take(3) + "\n" + Math.round(m * 100) + "%", color = ZColor.Muted, fontSize = 11.sp, lineHeight = 14.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
+                val c = r.checks[sel.coerceIn(0, r.checks.size - 1)]
+                Spacer(Modifier.height(8.dp))
+                Inset {
+                    Text(stringResource(R.string.est_check_head, Dates.monthLabel(c.month).take(3), c.days), color = ZColor.Ink, fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 3.dp))
+                    InsetRow(stringResource(R.string.est_check_guess), "", money(c.guess))
+                    InsetRow(stringResource(R.string.est_check_actual), "", money(c.actual))
+                    InsetRow(stringResource(R.string.est_check_off), "", stringResource(R.string.est_check_off_val, money(abs(c.actual - c.guess)), Math.round(c.miss * 100).toInt()))
+                    if (c.top.isNotEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(ZColor.Line))
+                        MutedText(stringResource(R.string.est_check_top), 12)
+                        c.top.forEach { t ->
+                            val unknown = t.kind == Kind.EXPENSE && t.category == "Unknown"
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(rowTitle(t), color = ZColor.Ink, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (unknown) stringResource(R.string.unknown_label) else t.category, color = if (unknown) ZColor.Warn else ZColor.Muted,
+                                    fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(money(t.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp)
+                            }
+                        }
+                        val s = RowOpen.app
+                        c.top.firstOrNull { it.kind == Kind.EXPENSE && it.category == "Unknown" }?.let { u ->
+                            if (s != null) {
+                                var sorting by remember(u.id) { mutableStateOf(false) }
+                                Text(stringResource(R.string.est_categorise, rowTitle(u)), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(top = 4.dp).clip(zRound(8.dp)).clickable { sorting = true }.padding(vertical = 6.dp))
+                                if (sorting) QuickCategoryDialog(u, { payee, id, kind, cat -> s.decide(id, kind, cat, payee, true) },
+                                    { cb -> s.newCatCallback = cb }) { sorting = false }
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(4.dp))

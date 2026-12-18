@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 
 /**
  * The month-end estimate on Home: spent so far, bills and regular payments still to come, everyday spending for the
- * days left (a normal day, nudged by weekday), and big buys spread thin. It replays itself on past months to say how
+ * days left (a normal day, nudged by weekday); big one-offs are shown apart as a risk. It replays itself on past months to say how
  * far off it usually is, and takes its range from those misses once there are enough of them.
  */
 object Forecast {
@@ -25,26 +25,34 @@ object Forecast {
         val todayPart: Double,
         val days: List<Day>,
         val everyday: Double,
-        val bigPerDay: Double,
-        val big: Double,
         val estimate: Double,
         val low: Double,
         val high: Double,
         val rough: Boolean,
         val historyDays: Int,
-        /** Past months replayed with the same days left: month key and how far off, as a share (0.04 = 4%). */
-        val misses: List<Pair<String, Double>>,
+        /** Past months replayed with the same days left, oldest first. */
+        val checks: List<Check>,
         val normalDay: Double,
         val weekdayLift: Map<Int, Double>,
+        /** Big one-offs: how many of [oneOffOf] past months had one, and a typical month's one-offs. */
+        val oneOffMonths: Int,
+        val oneOffOf: Int,
+        val oneOffTypical: Double,
     ) {
+        val misses get() = checks.map { it.month to it.miss }
         val comeTotal get() = come.sumOf { it.amount }
         /** "usually within 5%": the middle miss, rounded up to a whole percent. Null until 3 months are replayed. */
         val within: Int? get() = if (misses.size < 3) null else kotlin.math.ceil(median(misses.map { it.second }) * 100).toInt().coerceAtLeast(1)
     }
 
+    /** One past month replayed: the everyday guess, what everyday spending really was, and its biggest payments. */
+    data class Check(val month: String, val days: Int, val guess: Double, val actual: Double, val top: List<Row>) {
+        val miss get() = if (actual > 0) abs(actual - guess) / actual else 0.0
+    }
+
     private class Model(
-        val normal: Double, val lift: Map<Int, Double>, val bigPerDay: Double, val sigma: Double, val nEff: Double,
-        val bigVarPerDay: Double, val afterHour: DoubleArray, val historyDays: Int,
+        val normal: Double, val lift: Map<Int, Double>, val sigma: Double, val nEff: Double,
+        val cap: Double, val afterHour: DoubleArray, val historyDays: Int,
     )
 
     private fun everyday(r: Row, regular: Set<String>) =
@@ -104,15 +112,10 @@ object Forecast {
         }
         val total = lift.values.sum()
         lift.keys.toList().forEach { lift[it] = lift.getValue(it) * 7 / total }
-        // Big buys: what the cap took off over the last 90 days, spread as an amount a day.
-        val days90 = Dates.daysBetween(start90, asOf).coerceAtLeast(1)
-        val excess = byDay.values.map { it - cap }.filter { it > 0 }
-        val bigPerDay = excess.sum() / days90
-        val bigVar = excess.sumOf { it * it } / days90
         // The share of a day's spending that usually comes after each hour.
         val hourTotal = hourAmt.sum()
         val after = DoubleArray(25) { h -> if (hourTotal <= 0) (24 - h) / 24.0 else (h until 24).sumOf { hourAmt[it] } / hourTotal }
-        return Model(normal, lift, bigPerDay, sigma, sw * sw / sw2, bigVar, after, days.size)
+        return Model(normal, lift, sigma, sw * sw / sw2, cap, after, days.size)
     }
 
     private fun dayOfMonth(d: String) = d.substring(8, 10).toInt()
@@ -165,7 +168,7 @@ object Forecast {
         return come.sortedBy { it.date } to names
     }
 
-    /** Everyday plus big buys for [daysLeft] whole days after [asOf], and the weekday breakdown. */
+    /** Everyday spending for [daysLeft] whole days after [asOf], and the weekday breakdown. */
     private fun ahead(m: Model, asOf: String, end: String): Pair<List<Day>, Double> {
         val counts = HashMap<Int, Int>()
         var d = Dates.shiftDays(asOf, 1)
@@ -191,13 +194,13 @@ object Forecast {
         val todayPart = m.normal * (m.lift[weekday(today)] ?: 1.0) * m.afterHour[(hour + 1).coerceIn(0, 24)]
         val dayCount = days.sumOf { it.count } + m.afterHour[(hour + 1).coerceIn(0, 24)]
         val everyday = dayTotal + todayPart
-        val big = m.bigPerDay * dayCount
         val known = spent + bills + come.sumOf { it.amount }
-        val ahead = everyday + big
 
-        // Replay the last 6 months with the same days left, using only what was known on that day.
+        // Replay the last 6 months with the same days left, using only what was known on that day. Only the everyday
+        // guess is checked, with very big days capped as in the guess: spent so far is known, regular payments come
+        // from their own list, and big one-offs are shown apart as a risk.
         val daysLeft = days.sumOf { it.count }
-        val misses = ArrayList<Pair<String, Double>>()
+        val checks = ArrayList<Check>()
         val ratios = ArrayList<Double>()
         for (i in 1..6) {
             val pm = Dates.shiftMonth(month, -i)
@@ -207,17 +210,25 @@ object Forecast {
             val asOf = Dates.shiftDays(at, 1)
             val (_, pn) = regular(rows, asOf, ps, pe)
             val pmod = model(rows, pn, asOf, first) ?: continue
-            val (_, pd) = ahead(pmod, at, pe)
-            val pAhead = pd + pmod.bigPerDay * daysLeft
-            // Only the part the estimate guesses is checked: everyday spending and big buys after that day. Spent so
-            // far is known, and EMI, rent and regular payments come from reminders and regular payments, not a guess.
-            val actual = rows.filter { it.kind == Kind.EXPENSE && it.date >= ps && it.date <= pe }.rupees()
-            val actualAhead = rows.filter { it.date > at && it.date <= pe && everyday(it, pn) }.rupees()
-            if (actual <= 0 || pAhead <= 0) continue
-            misses.add(pm to abs(actualAhead - pAhead) / actual)
-            ratios.add(actualAhead / pAhead)
+            val (_, guess) = ahead(pmod, at, pe)
+            val after = rows.filter { it.kind == Kind.EXPENSE && it.date > at && it.date <= pe }
+            val actual = after.filter { everyday(it, pn) }.groupBy { it.date }.values.sumOf { minOf(it.rupees(), pmod.cap) }
+            if (guess <= 0) continue
+            checks.add(Check(pm, daysLeft, guess, actual, after.sortedByDescending { it.paise }.take(3)))
+            ratios.add(actual / guess)
         }
-        misses.reverse()
+        checks.reverse()
+
+        // Big one-offs over the same months: single everyday payments bigger than a capped day.
+        var oneOffMonths = 0; var oneOffOf = 0
+        val oneOffSums = ArrayList<Double>()
+        for (i in 1..6) {
+            val (ps, pe) = MonthCycle.range(Dates.shiftMonth(month, -i))
+            if (first > ps) continue
+            oneOffOf++
+            val sum = rows.filter { it.date in ps..pe && everyday(it, regularNames) && it.amount > m.cap }.rupees()
+            if (sum > 0) { oneOffMonths++; oneOffSums.add(sum) }
+        }
 
         // With 3 or more months replayed, the middle miss corrects a steady lean (at most 15%) and the spread of
         // misses gives the range; before that, the range comes from how much days vary.
@@ -225,17 +236,18 @@ object Forecast {
         val est: Double; val low: Double; val high: Double
         if (ratios.size >= 3) {
             val mid = median(ratios).coerceIn(0.85, 1.15)
-            est = known + ahead * mid
-            low = minOf(est, known + ahead * quantile(ratios, 0.1).coerceAtLeast(0.0))
-            high = maxOf(est, known + ahead * quantile(ratios, 0.9))
+            est = known + everyday * mid
+            low = minOf(est, known + everyday * quantile(ratios, 0.1).coerceAtLeast(0.0))
+            high = maxOf(est, known + everyday * quantile(ratios, 0.9))
         } else {
             val var0 = dayCount * m.sigma * m.sigma + dayCount * dayCount * m.sigma * m.sigma / m.nEff
             val widen = if (rough) 2.0 else 1.0
-            est = known + ahead
+            est = known + everyday
             low = maxOf(known, est - 1.28 * sqrt(var0) * widen)
-            high = est + 1.28 * sqrt(var0 + dayCount * m.bigVarPerDay) * widen
+            high = est + 1.28 * sqrt(var0) * widen
         }
-        return Result(come, todayPart, days, everyday, m.bigPerDay, big, est, low, high, rough, m.historyDays, misses, m.normal, m.lift)
+        return Result(come, todayPart, days, everyday, est, low, high, rough, m.historyDays, checks, m.normal, m.lift,
+            oneOffMonths, oneOffOf, median(oneOffSums))
     }
 
     /** Rounds to about a tenth of the range: ₹100, ₹500, ₹1,000 or ₹5,000. */
