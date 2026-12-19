@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.38 (internal) — 2026-12-19
+
+- With "Exclude EMI" on, loan items in the Fixed plan are left out of the month-end estimate too.
+
 ## 1.5.37 (internal) — 2026-12-19
 
 - Month-end estimate = spent so far + fixed payments not paid yet + daily spending for the days left.

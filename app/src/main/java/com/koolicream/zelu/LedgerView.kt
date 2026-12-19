@@ -298,7 +298,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             if (!liveMonth || heroSpent <= 0) null
             else Forecast.estimate(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") },
                 f.month, today, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), heroSpent, billsLeft,
-                reminders.mapNotNull { it.counterparty }, RowOpen.app?.fixedPlan ?: emptyList(), RowOpen.app?.fixedPaid ?: emptySet())
+                reminders.mapNotNull { it.counterparty }, (RowOpen.app?.fixedPlan ?: emptyList()).filter { i ->
+                    // With "Exclude EMI" on, loan items in the Fixed plan are left out too.
+                    !(excludeEmi && (Regex("(?i)\\b(emi|loan)\\b").containsMatchIn(i.name) ||
+                        (i.payee.isNotBlank() && allRows.any { it.category == "EMI" && (it.counterparty ?: "").contains(i.payee, ignoreCase = true) })))
+                }, RowOpen.app?.fixedPaid ?: emptySet())
         }
         val estStep = est?.let { Forecast.step(it) } ?: 100.0
         val forecast = est?.let { Forecast.round(it.estimate, estStep) } ?: 0.0
