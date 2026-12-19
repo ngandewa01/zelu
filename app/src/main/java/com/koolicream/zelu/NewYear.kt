@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -100,7 +101,7 @@ internal object NewYear {
 }
 
 /** Snow (Christmas) or one short burst of fireworks (New Year) behind the Home card. Nothing with animations off. */
-internal fun Modifier.festive(): Modifier = androidx.compose.ui.composed {
+internal fun Modifier.festive(): Modifier = composed {
     val today = Dates.today()
     val mode = NewYear.festive(today)
     if (mode == 0 || noMotion()) return@composed this
