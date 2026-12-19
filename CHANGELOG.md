@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.39 (internal) — 2026-12-19
+
+- The big-payment note now means one single payment of ₹10,000 or more, not many mid-size payments added up.
+
 ## 1.5.38 (internal) — 2026-12-19
 
 - With "Exclude EMI" on, loan items in the Fixed plan are left out of the month-end estimate too.

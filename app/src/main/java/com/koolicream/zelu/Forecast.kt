@@ -267,15 +267,17 @@ object Forecast {
         }
         checks.reverse()
 
-        // Big one-offs over the same months: single everyday payments bigger than a capped day.
+        // Big one-offs over the same months: the biggest single very big payment in each month.
         var oneOffMonths = 0; var oneOffOf = 0
         val oneOffSums = ArrayList<Double>()
         for (i in 1..6) {
             val (ps, pe) = MonthCycle.range(Dates.shiftMonth(month, -i))
             if (first > ps) continue
             oneOffOf++
-            val sum = rows.filter { it.date in ps..pe && everyday(it, allRegular) && it.amount > m.cap }.rupees()
-            if (sum > 0) { oneOffMonths++; oneOffSums.add(sum) }
+            // One very big payment: more than 3 capped days and at least ₹10,000. The month's biggest one is kept.
+            val bar = max(3 * m.cap, 10_000.0)
+            val top = rows.filter { it.date in ps..pe && everyday(it, allRegular) && it.amount > bar }.maxOfOrNull { it.amount }
+            if (top != null) { oneOffMonths++; oneOffSums.add(top) }
         }
 
         // With 3 or more months replayed, the middle miss corrects a steady lean (up to half) and the spread of

@@ -688,8 +688,8 @@
     <string name="est_how_lift_down">usually %1$d%% less</string>
     <string name="est_how_chart">How close it got in past months (guessing the last %1$d days)</string>
     <string name="est_how_chart_note">Shorter bar = closer guess.</string>
-    <string name="est_risk_title">Big one-off payments aren\'t included</string>
-    <string name="est_risk_body">%1$d of your last %2$d months had one, about %3$s. If one comes this month, you\'d end near %4$s.</string>
+    <string name="est_risk_title">Very big payments aren\'t included</string>
+    <string name="est_risk_body">%1$d of your last %2$d months had one very big payment, usually about %3$s. If one comes this month, you\'d end near %4$s.</string>
     <string name="est_check_head">%1$s · last %2$d days</string>
     <string name="est_check_guess">Zelu guessed</string>
     <string name="est_check_actual">You spent</string>
