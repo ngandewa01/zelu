@@ -217,6 +217,13 @@ object Forecast {
             checks.add(Check(pm, daysLeft, guess, actual, after.sortedByDescending { it.paise }.take(3)))
             ratios.add(actual / guess)
         }
+        // Zelu learns how your last days usually go (many people spend less just before payday): each past month's
+        // guess is scaled by how the OTHER months turned out, so a month never grades itself, and today's guess is
+        // scaled by all of them.
+        if (ratios.size >= 3) for (j in checks.indices) {
+            val lean = median(ratios.filterIndexed { i, _ -> i != j }).coerceIn(0.5, 1.5)
+            checks[j] = checks[j].copy(guess = checks[j].guess * lean)
+        }
         checks.reverse()
 
         // Big one-offs over the same months: single everyday payments bigger than a capped day.
@@ -230,12 +237,12 @@ object Forecast {
             if (sum > 0) { oneOffMonths++; oneOffSums.add(sum) }
         }
 
-        // With 3 or more months replayed, the middle miss corrects a steady lean (at most 15%) and the spread of
+        // With 3 or more months replayed, the middle miss corrects a steady lean (up to half) and the spread of
         // misses gives the range; before that, the range comes from how much days vary.
         val rough = m.historyDays < 14
         val est: Double; val low: Double; val high: Double
         if (ratios.size >= 3) {
-            val mid = median(ratios).coerceIn(0.85, 1.15)
+            val mid = median(ratios).coerceIn(0.5, 1.5)
             est = known + everyday * mid
             low = minOf(est, known + everyday * quantile(ratios, 0.1).coerceAtLeast(0.0))
             high = maxOf(est, known + everyday * quantile(ratios, 0.9))

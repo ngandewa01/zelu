@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.36 (internal) — 2026-12-19
+
+- Month-end estimate learns how your last days usually go (for example, spending less just before payday) from your own past months.
+
 ## 1.5.35 (internal) — 2026-12-19
 
 - Month-end estimate: very big days no longer push up what a normal day costs, so the guess is closer.
