@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -163,7 +164,8 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                 // Payments that look fixed, asked about one at a time; the Dues plan pill shows a dot while one waits.
                 suggest()
                 // Any time of year: the same steps as the New Year card.
-                QuietButton(stringResource(R.string.ny_plan_year), color = ZColor.Accent) { RowOpen.app?.open(Page.NewYear) }
+                // Any time of year: the same steps as the New Year banner.
+                PlanYearRow { RowOpen.app?.open(Page.NewYear) }
                 if (items.isEmpty()) {
                     Spacer(Modifier.height(14.dp))
                     MutedText(stringResource(R.string.fixed_plan_empty_long), 13)
@@ -253,33 +255,76 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
 /** Twelve bars of what falls due each month, against the set-aside line: the quarter months are covered by the quiet ones. */
 @Composable private fun YearAhead(items: List<FixedItem>, month: String) {
     val year = remember(items, month) { FixedPlan.yearAhead(items, month) }
+    val base = items.filter { it.every <= 1 }.sumOf { it.amount }
     val aside = FixedPlan.setAside(items)
-    val top = maxOf(year.maxOf { it.second }, aside, 1.0)
+    val top = maxOf(year.maxOf { it.second }, aside, 1.0) * 1.12
+    val bigMonths = year.filter { it.second > base + 0.5 }
+    val soft = ZColor.Accent.copy(alpha = 0.25f); val acc = ZColor.Accent; val dash = ZColor.Muted.copy(alpha = 0.7f)
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).lift(zRound(20.dp), 1).zCard(zRound(20.dp)).padding(20.dp)) {
-        Eyebrow(stringResource(R.string.fixed_next_12))
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(130.dp)) {
-            // A dashed line at the monthly set-aside, over the bar area (the month letters take the bottom 16dp).
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(bottom = 16.dp)) {
-                val y = size.height * (1f - (aside / top).toFloat().coerceIn(0.02f, 0.85f))
-                drawLine(ZColor.Muted.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y),
-                    strokeWidth = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
-            }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.fixed_next_12), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            MutedText(stringResource(R.string.fixed_year_total, money(year.sumOf { it.second })), 13)
+        }
+        Spacer(Modifier.height(24.dp))
+        // Each month: what you pay every month (light) with the quarterly or yearly payments on top (dark); big months show their total.
+        Box(Modifier.fillMaxWidth().height(150.dp)) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                year.forEach { (m, v) ->
-                    val big = v > aside
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        Box(Modifier.fillMaxWidth().fillMaxHeight((v / top).toFloat().coerceIn(0.02f, 0.85f))
-                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                            .background(if (big) ZColor.Accent else ZColor.Tile))
-                        Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].take(1), color = ZColor.Muted, fontSize = 11.sp)
+                year.forEach { (_, v) ->
+                    val extra = (v - base).coerceAtLeast(0.0)
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (extra > 0.5) Text(shortMoney(v), color = ZColor.Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1, softWrap = false)
+                        Spacer(Modifier.height(4.dp))
+                        Column(Modifier.fillMaxWidth().height((130 * (v / top)).coerceAtLeast(3.0).dp).clip(zRound(6.dp))) {
+                            if (extra > 0.5) Box(Modifier.fillMaxWidth().weight(extra.toFloat()).background(acc))
+                            if (base > 0) Box(Modifier.fillMaxWidth().weight(base.toFloat()).background(soft))
+                        }
                     }
                 }
             }
+            // The set-aside line, at the same scale as the bars.
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val y = size.height - 130.dp.toPx() * (aside / top).toFloat()
+                drawLine(dash, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y),
+                    strokeWidth = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        MutedText(stringResource(R.string.fixed_year_note, money(aside)), 12)
+        // Month letters on their own line, so they all sit level; this month in bold.
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            year.forEachIndexed { k, (m, _) ->
+                Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].take(1), color = if (k == 0) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
+                    fontWeight = if (k == 0) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Legend(soft, stringResource(R.string.fixed_every_month))
+            if (bigMonths.isNotEmpty()) Legend(acc, stringResource(R.string.fixed_legend_big))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Canvas(Modifier.width(14.dp).height(2.dp)) {
+                    drawLine(dash, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2), 1.5.dp.toPx(),
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
+                }
+                Spacer(Modifier.width(6.dp)); MutedText(stringResource(R.string.fixed_set_aside_short), 12)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        MutedText(if (bigMonths.isEmpty()) stringResource(R.string.fixed_year_note, money(aside))
+            else stringResource(R.string.fixed_year_note2, money(aside), money((aside - base).coerceAtLeast(0.0)),
+                bigMonths.joinToString(", ") { MONTH_ABBR[it.first.substring(5, 7).toInt() - 1] }), 13)
     }
+}
+
+@Composable private fun Legend(c: androidx.compose.ui.graphics.Color, t: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(c, zRound(3.dp))); Spacer(Modifier.width(6.dp)); MutedText(t, 12)
+    }
+}
+
+/** ₹28,649 → "₹28.6k", ₹1,20,000 → "₹1.2L": fits above a thin bar. */
+private fun shortMoney(v: Double): String = when {
+    v >= 100000 -> "₹" + "%.1f".format(v / 100000).removeSuffix(".0") + "L"
+    v >= 1000 -> "₹" + "%.1f".format(v / 1000).removeSuffix(".0") + "k"
+    else -> "₹" + v.toLong()
 }
 
 /** Add or change an item, as a sheet from the bottom: the amount large first, then the name, how often, the due months,
@@ -451,3 +496,19 @@ private fun nextDue(every: Int, months: Set<Int>, day: Int): String {
 internal fun fixedPayees(rows: List<Row>): List<String> = rows.filter { it.direction == Dir.DEBIT }
     .mapNotNull { it.counterparty?.takeIf { c -> c.isNotBlank() } }.groupingBy { it }.eachCount().entries
     .sortedByDescending { it.value }.map { it.key }.take(40)
+
+/** "Plan my year" on the Fixed plan page: the gold year badge, what it covers, and an arrow. */
+@Composable private fun PlanYearRow(onClick: () -> Unit) {
+    val year = NewYear.planYear(Dates.today()).toString()
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp).lift(zRound(20.dp), 1).zCard(zRound(20.dp)).clip(zRound(20.dp)).clickable { onClick() }.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(year, color = ZColor.AmberInk, fontWeight = FontWeight.Bold, fontSize = 15.sp, fontFamily = ZStyle.num,
+            modifier = Modifier.background(ZColor.AmberSoft, zRound(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.ny_plan_year), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            MutedText(stringResource(R.string.ny_card_sub), 13)
+        }
+        Text("›", color = ZColor.Accent, fontSize = 22.sp, modifier = Unspoken)
+    }
+}

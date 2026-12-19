@@ -10,6 +10,14 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +69,12 @@ internal object NewYear {
     /** Set when the New Year steps finish, so the Fixed plan page shows "Your plan is ready" once. */
     var justPlanned by mutableStateOf(false)
 
+    /** Where you were in the steps and what you picked, kept if you leave and come back. */
+    var step = 0
+    val ticked = mutableStateMapOf<String, Boolean>()
+    val added = mutableStateListOf<Pair<NyStep, FixedItem>>()
+    fun reset() { step = 0; ticked.clear(); added.clear() }
+
     private fun md(today: String) = today.substring(5)
 
     /** 1 for Christmas (20–26 Dec), 2 for New Year (27 Dec – 3 Jan), 0 otherwise. */
@@ -88,6 +102,9 @@ internal object NewYear {
         val p = prefs(ctx)
         p.edit().putInt("closed_$y", p.getInt("closed_$y", 0) + 1).putString("closedOn_$y", today).apply()
     }
+
+    /** ✕ on the banner: hidden until next year. */
+    fun hideYear(ctx: android.content.Context, today: String) { prefs(ctx).edit().putInt("closed_${planYear(today)}", 2).apply() }
 
     fun finish(ctx: android.content.Context, today: String) { prefs(ctx).edit().putBoolean("done_${planYear(today)}", true).apply() }
 
@@ -149,29 +166,12 @@ internal fun Modifier.festive(): Modifier = composed {
     }
 }
 
-/** Home card from 26 Dec to 15 Jan: plan the year in a few steps. */
-@Composable internal fun NewYearCard(onStart: () -> Unit) {
-    val ctx = LocalContext.current
-    val today = Dates.today()
-    var shown by remember { mutableStateOf(NewYear.showCard(ctx, today)) }
-    if (!shown) return
-    val year = NewYear.planYear(today).toString()
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp).lift(zRound(20.dp), 1).zCard(zRound(20.dp)).clickable { onStart() }.padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(year, color = ZColor.AmberInk, fontWeight = FontWeight.Bold, fontSize = 15.sp, fontFamily = ZStyle.num,
-            modifier = Modifier.background(ZColor.AmberSoft, zRound(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.ny_card_title, year), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            MutedText(stringResource(R.string.ny_card_sub), 13)
-        }
-        Box(Modifier.size(40.dp).clickable { NewYear.close(ctx, today); shown = false }, contentAlignment = Alignment.Center) {
-            Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.spoken(stringResource(R.string.ny_close)))
-        }
-    }
-}
+internal enum class NyStep { EMI, INSURE, HOME, SAVE, BUDGET }
 
-private enum class NyStep { EMI, INSURE, HOME, SAVE, BUDGET }
+/** A payment the steps offer: the plan item, its step, and for card bills the usual range (they start unticked). */
+internal class NyFound(val item: FixedItem, val step: NyStep, val card: Boolean = false, val low: Double = 0.0, val high: Double = 0.0, val seen: Int = 0) {
+    val key get() = item.payee + "|" + item.amount.toLong()
+}
 
 /** Which step a payment belongs to, from what its payments are categorised as. */
 private fun stepOf(name: String, payee: String, save: Boolean, rows: List<Row>): NyStep {
@@ -187,146 +187,364 @@ private fun stepOf(name: String, payee: String, save: Boolean, rows: List<Row>):
     }
 }
 
-/** The New Year steps: loans, insurance, household, savings, then the everyday budget. Ends on the Fixed plan. */
+private fun median(xs: List<Double>): Double = xs.sorted().let { if (it.isEmpty()) 0.0 else it[it.size / 2] }
+
+/**
+ * What the New Year steps offer. Wider than the Fixed plan's own suggestions: EMIs are found whatever the "Exclude EMI"
+ * switch says, two loans with one lender count as two, and credit-card bills come with their usual amount.
+ */
+internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): List<NyFound> {
+    val since = Dates.shiftMonth(month, -6)
+    val recent = rows.filter { it.direction == Dir.DEBIT && it.date.take(7) > since && it.date.take(7) <= month && !it.counterparty.isNullOrBlank() }
+    fun inPlan(payee: String, amt: Double) = plan.any { p ->
+        p.payee.isNotBlank() && (p.payee.equals(payee, true) || payee.contains(p.payee, true)) && kotlin.math.abs(p.amount - amt) <= amt * 0.15
+    }
+    val out = ArrayList<NyFound>()
+    // EMIs: each lender's payments split into clusters of like amounts, one loan per cluster seen in 3+ of the last 6 months.
+    recent.filter { it.category == "EMI" }.groupBy { it.counterparty!! }.forEach { (payee, rs) ->
+        val clusters = ArrayList<MutableList<Row>>()
+        rs.sortedBy { it.amount }.forEach { r ->
+            val c = clusters.lastOrNull()
+            if (c != null && r.amount <= median(c.map { it.amount }) * 1.15) c.add(r) else clusters.add(mutableListOf(r))
+        }
+        clusters.forEach { c ->
+            val months = c.map { it.date.take(7) }.distinct().size
+            if (months < 3) return@forEach
+            val amt = Math.round(median(c.map { it.amount })).toDouble()
+            if (inPlan(payee, amt)) return@forEach
+            val day = median(c.map { it.date.substring(8, 10).toDouble() }).toInt()
+            out.add(NyFound(FixedItem("", niceName(payee), amt, 1, emptySet(), day, payee), NyStep.EMI, seen = months))
+        }
+    }
+    // Card bills: the total paid to each card per month, in 3+ of the last 6 months; the middle month is the usual amount.
+    recent.filter { it.category == "Card bill" }.groupBy { it.counterparty!! }.forEach { (payee, rs) ->
+        val perMonth = rs.groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
+        if (perMonth.size < 3) return@forEach
+        val amt = Math.round(median(perMonth.values.toList()) / 100.0) * 100.0
+        if (amt <= 0 || inPlan(payee, amt)) return@forEach
+        val day = median(rs.map { it.date.substring(8, 10).toDouble() }).toInt()
+        out.add(NyFound(FixedItem("", niceName(payee), amt, 1, emptySet(), day, payee), NyStep.EMI, card = true,
+            low = perMonth.values.min(), high = perMonth.values.max(), seen = perMonth.size))
+    }
+    // Everything else the Fixed plan would suggest, put in its step.
+    val taken = out.map { it.item.payee.lowercase() }.toSet()
+    FixedPlan.suggestions(rows, plan, emptySet(), month).forEach { s ->
+        val i = s.item
+        if (i.payee.lowercase() in taken) return@forEach
+        val st = stepOf(i.name, i.payee, false, rows)
+        if (st == NyStep.EMI && rows.any { it.category == "EMI" && it.counterparty == i.payee }) return@forEach
+        out.add(NyFound(i, st, seen = s.times))
+    }
+    return out
+}
+
+/** Home banner from 26 Dec to 15 Jan: what Zelu found, Start or Later. */
+@Composable internal fun NewYearCard(rows: List<Row>, onStart: () -> Unit) {
+    val ctx = LocalContext.current
+    val today = Dates.today()
+    var shown by remember { mutableStateOf(NewYear.showCard(ctx, today)) }
+    if (!shown) return
+    val year = NewYear.planYear(today).toString()
+    val plan = RowOpen.app?.fixedPlan ?: emptyList()
+    val found = remember(rows, plan) { nyFound(rows, plan, Dates.todayMonth()) }
+    val emis = found.count { it.step == NyStep.EMI && !it.card }
+    val ins = found.count { it.step == NyStep.INSURE }
+    val cards = found.count { it.card }
+    val navy = Color(0xFF1F2A44); val gold = Color(0xFFF5C76A)
+    val sparks = remember { List(18) { floatArrayOf(0.4f + Math.random().toFloat() * 0.58f, Math.random().toFloat() * 0.55f, 0.3f + Math.random().toFloat() * 0.6f) } }
+    Box(Modifier.fillMaxWidth().padding(top = 12.dp).lift(zRound(24.dp), 2)
+        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(navy, Color(0xFF2D3F6B))), zRound(24.dp))
+        .drawBehind { sparks.forEach { (x, y, a) -> drawCircle(gold.copy(alpha = a), 2.dp.toPx(), Offset(x * size.width, y * size.height)) } }
+        .padding(20.dp)) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(year, color = Color(0xFF3A2A08), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, fontFamily = ZStyle.num,
+                modifier = Modifier.background(gold, zRound(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.ny_card_title, year), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.ny_card_body), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, lineHeight = 20.sp)
+            val chips = listOfNotNull(
+                if (emis > 0) pluralStringResource(R.plurals.ny_found_emi, emis, emis) else null,
+                if (ins > 0) pluralStringResource(R.plurals.ny_found_ins, ins, ins) else null,
+                if (cards > 0) pluralStringResource(R.plurals.ny_found_card, cards, cards) else null)
+            if (chips.isNotEmpty()) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                chips.forEach { Text(it, color = Color.White, fontSize = 12.sp, maxLines = 1,
+                    modifier = Modifier.background(Color.White.copy(alpha = 0.12f), zRound(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).height(48.dp).zPress().background(Color.White, zRound(24.dp)).clickable { onStart() }, contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.ny_start), color = navy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.height(48.dp).clip(zRound(24.dp)).clickable { NewYear.close(ctx, today); shown = false }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.ny_later), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                }
+            }
+        }
+        Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(40.dp).clip(zRound(20.dp)).clickable { NewYear.hideYear(ctx, today); shown = false },
+            contentAlignment = Alignment.Center) {
+            Text("✕", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp, modifier = Modifier.spoken(stringResource(R.string.ny_close)))
+        }
+    }
+}
+
+/** The New Year steps: loans and card bills, insurance, household, savings, then the everyday budget. Ends on the Fixed plan. */
 @Composable internal fun NewYearPage(rows: List<Row>, plan: List<FixedItem>, budget: Double,
     onFinish: (List<FixedItem>, Double) -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val today = Dates.today()
     val year = NewYear.planYear(today).toString()
-    var step by remember { mutableStateOf(0) }
     val steps = NyStep.values()
-    val found = remember(rows, plan) { FixedPlan.suggestions(rows, plan, emptySet(), Dates.todayMonth()).map { it.item } }
-    val ticked = remember { mutableStateMapOf<String, Boolean>() }
-    val added = remember { mutableStateListOf<Pair<NyStep, FixedItem>>() }
+    var step by remember { mutableStateOf(NewYear.step) }
+    val found = remember(rows, plan) { nyFound(rows, plan, Dates.todayMonth()) }
+    val ticked = NewYear.ticked
+    val added = NewYear.added
     var budgetText by remember { mutableStateOf(if (budget > 0) budget.toLong().toString() else "") }
-    BackHandler { if (step > 0) step-- else onBack() }
+    var leaving by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    fun go(k: Int) { step = k; NewYear.step = k }
+    fun on(f: NyFound) = ticked[f.key] ?: !f.card
+    BackHandler { if (step > 0) go(step - 1) else leaving = true }
     val s = steps[step]
     fun finish() {
         val now = System.currentTimeMillis()
-        val picked = found.filter { i -> ticked[i.payee + i.name] != false }
-            .mapIndexed { k, i -> i.copy(id = "f${now + k}", save = stepOf(i.name, i.payee, false, rows) == NyStep.SAVE) }
-        val extra = added.mapIndexed { k, (st, i) -> i.copy(id = "f${now + 100 + k}", save = st == NyStep.SAVE) }
+        val picked = found.filter { on(it) }.mapIndexed { k, f -> f.item.copy(id = "f${now + k}", save = f.step == NyStep.SAVE) }
+        val extra = added.mapIndexed { k, (st, i) -> i.copy(id = "f${now + 500 + k}", save = st == NyStep.SAVE) }
         NewYear.finish(ctx, today)
         NewYear.justPlanned = true
+        NewYear.reset()
         onFinish(picked + extra, budgetText.toDoubleOrNull() ?: budget)
     }
+    fun stepName(x: NyStep) = when (x) { NyStep.EMI -> R.string.ny_emi_short; NyStep.INSURE -> R.string.ny_ins_t; NyStep.HOME -> R.string.ny_home_t
+        NyStep.SAVE -> R.string.ny_save_t; NyStep.BUDGET -> R.string.ny_budget_t }
     Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 40.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp)) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TopIcon(stringResource(R.string.back), onClick = { if (step > 0) step-- else onBack() }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                    TopIcon(stringResource(R.string.back), onClick = { if (step > 0) go(step - 1) else leaving = true }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.ny_card_title, year), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        MutedText(stringResource(R.string.ny_step_of, step + 1, steps.size), 12)
+                        MutedText(stringResource(R.string.ny_step_of, step + 1, steps.size) + " · " + stringResource(stepName(s)), 12, oneLine = true)
                     }
                 }
-                // Progress: one short bar per step.
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     steps.indices.forEach { k -> Box(Modifier.weight(1f).height(4.dp).background(if (k <= step) ZColor.Accent else ZColor.Line, zRound(2.dp))) }
                 }
                 Spacer(Modifier.height(24.dp))
                 Text(stringResource(when (s) { NyStep.EMI -> R.string.ny_emi_t; NyStep.INSURE -> R.string.ny_ins_t; NyStep.HOME -> R.string.ny_home_t
-                    NyStep.SAVE -> R.string.ny_save_t; NyStep.BUDGET -> R.string.ny_budget_t }), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    NyStep.SAVE -> R.string.ny_save_t; NyStep.BUDGET -> R.string.ny_budget_t }), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                MutedText(stringResource(when (s) { NyStep.EMI -> R.string.ny_emi_s; NyStep.INSURE -> R.string.ny_ins_s; NyStep.HOME -> R.string.ny_home_s
-                    NyStep.SAVE -> R.string.ny_save_s; NyStep.BUDGET -> R.string.ny_budget_s }), 14)
-                Spacer(Modifier.height(16.dp))
+                MutedText(if (s == NyStep.EMI) stringResource(R.string.ny_emi_s, year) else stringResource(when (s) { NyStep.INSURE -> R.string.ny_ins_s; NyStep.HOME -> R.string.ny_home_s
+                    NyStep.SAVE -> R.string.ny_save_s; else -> R.string.ny_budget_s }), 14)
             }
             if (s == NyStep.BUDGET) item {
+                Spacer(Modifier.height(16.dp))
                 BasicTextField(value = budgetText, onValueChange = { v -> budgetText = v.filter { it.isDigit() }.take(8) }, singleLine = true,
-                    textStyle = TextStyle(color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num), cursorBrush = SolidColor(ZColor.Accent),
+                    textStyle = TextStyle(color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num), cursorBrush = SolidColor(ZColor.Accent),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     decorationBox = { inner -> Row(verticalAlignment = Alignment.CenterVertically) { Text("₹ ", color = ZColor.Muted, fontSize = 22.sp); inner() } },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).zCard(zRound(16.dp)).padding(horizontal = 16.dp, vertical = 14.dp))
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).lift(zRound(16.dp), 1).zCard(zRound(16.dp)).padding(horizontal = 16.dp, vertical = 14.dp))
                 Spacer(Modifier.height(12.dp))
-                val newItems = found.filter { ticked[it.payee + it.name] != false } + added.map { it.second }
+                val newItems = found.filter { on(it) }.map { it.item } + added.map { it.second }
                 MutedText(stringResource(R.string.ny_budget_note, money(FixedPlan.setAside(plan + newItems))), 13)
             } else {
                 val have = plan.filter { stepOf(it.name, it.payee, it.save, rows) == s }
-                val offer = found.filter { stepOf(it.name, it.payee, false, rows) == s }
+                val offer = found.filter { it.step == s && !it.card }
+                val cards = found.filter { it.step == s && it.card }
                 val mine = added.filter { it.first == s }
                 item {
-                    Column(Modifier.fillMaxWidth().lift(zRound(20.dp), 1).zCard(zRound(20.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        var first = true
-                        fun sep() { first = false }
-                        have.forEach { i ->
-                            if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line)); sep()
-                            NyRow(i.name, stringResource(R.string.ny_in_plan), i.amount, null) {}
+                    if (have.isNotEmpty() || offer.isNotEmpty() || mine.isNotEmpty()) {
+                        if (s == NyStep.EMI) NyGroupTitle(stringResource(R.string.ny_group_emi), null)
+                        Spacer(Modifier.height(if (s == NyStep.EMI) 0.dp else 16.dp))
+                        NyCard {
+                            have.forEach { i -> NyLine(i.name, i.payee, nyDaySub(i), i.amount, null, null, inPlan = true) {} }
+                            offer.forEach { f -> NyLine(f.item.name, f.item.payee, nyDaySub(f.item) + " · " + stringResource(R.string.ny_seen, f.seen), f.item.amount, null, on(f)) { ticked[f.key] = !on(f) } }
+                            mine.forEach { (_, i) -> NyLine(i.name, "", nyDaySub(i) + " · " + stringResource(R.string.ny_added), i.amount, null, true) { added.removeAll { it.second === i } } }
                         }
-                        offer.forEach { i ->
-                            if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line)); sep()
-                            val key = i.payee + i.name
-                            NyRow(i.name, everyText(i.every), i.amount, ticked[key] != false) { ticked[key] = ticked[key] == false }
-                        }
-                        mine.forEach { (_, i) ->
-                            if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line)); sep()
-                            NyRow(i.name, everyText(i.every), i.amount, true) { added.removeAll { it.second === i } }
-                        }
-                        if (first) Box(Modifier.padding(vertical = 14.dp)) { MutedText(stringResource(R.string.ny_none_found), 13) }
+                    } else {
+                        Spacer(Modifier.height(16.dp))
+                        NyCard { Box(Modifier.padding(vertical = 16.dp)) { MutedText(stringResource(R.string.ny_none_found), 13) } }
                     }
+                    if (cards.isNotEmpty()) {
+                        NyGroupTitle(stringResource(R.string.ny_group_cards), stringResource(R.string.ny_usual))
+                        NyCard {
+                            cards.forEach { f -> NyLine(f.item.name, f.item.payee, stringResource(R.string.ny_card_sub_line, f.item.day), f.item.amount,
+                                stringResource(R.string.ny_range, money(f.low), money(f.high)), on(f), approx = true) { ticked[f.key] = !on(f) } }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.padding(horizontal = 4.dp)) { MutedText(stringResource(R.string.ny_cards_note), 12) }
+                    }
+                    // Add one Zelu didn't find: a dashed row that opens the sheet.
                     Spacer(Modifier.height(12.dp))
-                    NyAddForm { added.add(s to it) }
+                    val dash = ZColor.Line
+                    Row(Modifier.fillMaxWidth().clip(zRound(20.dp))
+                        .drawBehind { drawRoundRect(dash, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f))),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())) }
+                        .clickable { adding = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).background(ZColor.Accent.copy(alpha = 0.12f), zRound(20.dp)), contentAlignment = Alignment.Center) {
+                            Text("＋", color = ZColor.Accent, fontSize = 18.sp, modifier = Unspoken)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(stringResource(nyAddTitle(s)), color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            MutedText(stringResource(R.string.ny_add_sub), 12)
+                        }
+                    }
+                    // What this step adds to the monthly set-aside.
+                    val adds = found.filter { it.step == s && on(it) }.sumOf { FixedPlan.share(it.item) } + mine.sumOf { FixedPlan.share(it.second) }
+                    Spacer(Modifier.height(24.dp))
+                    Row(Modifier.fillMaxWidth().background(ZColor.Accent.copy(alpha = 0.1f), zRound(16.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { MutedText(stringResource(R.string.ny_step_adds), 13) }
+                        Text(stringResource(R.string.fixed_per_month, money(adds)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num)
+                    }
                 }
             }
             item {
-                Spacer(Modifier.height(24.dp))
-                PrimaryButton(stringResource(if (s == NyStep.BUDGET) R.string.ny_finish else R.string.ny_next), enabled = true) {
-                    if (s == NyStep.BUDGET) finish() else step++
+                Spacer(Modifier.height(16.dp))
+                PrimaryButton(if (s == NyStep.BUDGET) stringResource(R.string.ny_finish) else stringResource(R.string.ny_next_to, stringResource(stepName(steps[step + 1]))), enabled = true) {
+                    if (s == NyStep.BUDGET) finish() else go(step + 1)
+                }
+            }
+        }
+    }
+    if (adding) NyAddSheet(s, onDismiss = { adding = false }) { added.add(s to it); adding = false }
+    if (leaving) androidx.compose.material3.AlertDialog(onDismissRequest = { leaving = false }, containerColor = ZColor.Card,
+        title = { Text(stringResource(R.string.ny_leave_t), color = ZColor.Ink) },
+        text = { Text(stringResource(R.string.ny_leave_s), color = ZColor.InkSoft) },
+        confirmButton = { QuietButton(stringResource(R.string.ny_stay), color = ZColor.Accent) { leaving = false } },
+        dismissButton = { QuietButton(stringResource(R.string.ny_leave)) { leaving = false; onBack() } })
+}
+
+@Composable private fun everyText(every: Int): String = stringResource(when (every) { 1 -> R.string.fixed_every_month; 3 -> R.string.ny_every3; 6 -> R.string.fixed_half_yearly; else -> R.string.ny_yearly })
+
+@Composable private fun nyDaySub(i: FixedItem): String =
+    if (i.every <= 1) stringResource(R.string.fixed_day_n, i.day) else i.months.sorted().joinToString(" · ") { MONTH_ABBR[it - 1] }
+
+private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi; NyStep.INSURE -> R.string.ny_add_ins; NyStep.HOME -> R.string.ny_add_home; else -> R.string.ny_add_save }
+
+@Composable private fun NyGroupTitle(t: String, extra: String?) {
+    Row(Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp)) {
+        Text(t, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (extra != null) Text(" · $extra", color = ZColor.Muted, fontSize = 13.sp)
+    }
+}
+
+@Composable private fun NyCard(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().lift(zRound(20.dp), 1).zCard(zRound(20.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) { content() }
+}
+
+/** One payment: logo, name, day, amount (≈ and a range for card bills) and its tick. In-plan ones carry a green tag and can't be unticked. */
+@Composable private fun NyLine(name: String, payee: String, sub: String, amount: Double, range: String?, on: Boolean?, inPlan: Boolean = false, approx: Boolean = false, onTap: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).then(if (on != null) Modifier.clickable { onTap() } else Modifier).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        MerchantTile(payee.ifBlank { name }, "", 40.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(sub, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (inPlan) Text(stringResource(R.string.ny_in_plan), color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp).background(ZColor.IncomeSoft, zRound(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text((if (approx) "≈ " else "") + money(amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1)
+            if (range != null) Text(range, color = ZColor.Muted, fontSize = 11.sp, fontFamily = ZStyle.num, maxLines = 1)
+        }
+        Spacer(Modifier.width(12.dp))
+        when {
+            inPlan -> Box(Modifier.size(24.dp).background(ZColor.IncomeSoft, zRound(12.dp)), contentAlignment = Alignment.Center) {
+                Text("✓", color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
+            on == true -> Box(Modifier.size(24.dp).background(ZColor.Accent, zRound(12.dp)), contentAlignment = Alignment.Center) {
+                Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
+            else -> Box(Modifier.size(24.dp).border(2.dp, ZColor.Line, zRound(12.dp)))
+        }
+    }
+}
+
+/** The sheet for a payment Zelu didn't find: quick picks, name, a big amount, how often and the day. */
+@Composable private fun NyAddSheet(s: NyStep, onDismiss: () -> Unit, onAdd: (FixedItem) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var every by remember { mutableStateOf(if (s == NyStep.INSURE) 12 else 1) }
+    var day by remember { mutableStateOf(5) }
+    val picks = androidx.compose.ui.res.stringArrayResource(when (s) { NyStep.EMI -> R.array.ny_picks_emi; NyStep.INSURE -> R.array.ny_picks_ins; NyStep.HOME -> R.array.ny_picks_home; else -> R.array.ny_picks_save })
+    val still = noMotion()
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
+            contentAlignment = Alignment.BottomCenter) {
+            androidx.compose.animation.AnimatedVisibility(shown,
+                enter = androidx.compose.animation.slideInVertically(tween(if (still) 0 else 300, easing = ZEaseOut)) { it }) {
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                Column(Modifier.fillMaxWidth().lift(shape, 3).zCard(shape)
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
+                    .windowInsetsPadding(WindowInsets.navigationBars).imePadding()
+                    .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(nyAddTitle(s)), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    SheetLabel(stringResource(R.string.ny_quick))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        picks.forEach { p -> Chip(p, name == p) { name = p } }
+                    }
+                    SheetLabel(stringResource(R.string.ny_name))
+                    val field = Modifier.fillMaxWidth().heightIn(min = 56.dp).background(ZColor.Paper, zRound(16.dp)).padding(horizontal = 16.dp, vertical = 16.dp)
+                    BasicTextField(name, { name = it.take(40) }, singleLine = true, textStyle = TextStyle(color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+                        cursorBrush = SolidColor(ZColor.Accent), modifier = field,
+                        decorationBox = { inner -> Box { if (name.isEmpty()) Text(stringResource(R.string.ny_name_hint), color = ZColor.Muted, fontSize = 16.sp); inner() } })
+                    SheetLabel(stringResource(R.string.ny_amount))
+                    BasicTextField(amount, { v -> amount = v.filter { it.isDigit() }.take(8) }, singleLine = true,
+                        textStyle = TextStyle(color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num),
+                        cursorBrush = SolidColor(ZColor.Accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).background(ZColor.Paper, zRound(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                        decorationBox = { inner -> Row(verticalAlignment = Alignment.CenterVertically) { Text("₹ ", color = ZColor.Muted, fontSize = 22.sp); inner() } })
+                    SheetLabel(stringResource(R.string.ny_how_often))
+                    // A segmented control: the picked one lifts onto a white pill.
+                    Row(Modifier.fillMaxWidth().background(ZColor.Paper, zRound(14.dp)).padding(4.dp)) {
+                        listOf(1, 3, 12).forEach { e ->
+                            val sel = every == e
+                            Box(Modifier.weight(1f).heightIn(min = 44.dp).then(if (sel) Modifier.lift(zRound(10.dp), 1).background(ZColor.Card, zRound(10.dp)) else Modifier)
+                                .clip(zRound(10.dp)).clickable { every = e }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                                Text(everyText(e), color = if (sel) ZColor.Ink else ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                    SheetLabel(stringResource(R.string.ny_day))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1, 3, 5, 7, 10, 12, 15, 18, 20, 25, 28).forEach { d ->
+                            val sel = day == d
+                            Box(Modifier.size(44.dp).background(if (sel) ZColor.Accent else ZColor.Paper, zRound(22.dp)).clip(zRound(22.dp)).clickable { day = d },
+                                contentAlignment = Alignment.Center) {
+                                Text(d.toString(), color = if (sel) ZColor.AccentInk else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+                            }
+                        }
+                    }
+                    val amt = amount.toDoubleOrNull() ?: 0.0
+                    val ok = name.isNotBlank() && amt > 0
+                    Spacer(Modifier.height(24.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        QuietButton(stringResource(R.string.cancel)) { onDismiss() }
+                        Spacer(Modifier.width(8.dp))
+                        PrimaryButton(if (ok) stringResource(R.string.ny_add_amount, money(amt), everyText(every).lowercase()) else stringResource(R.string.ny_add), enabled = ok, modifier = Modifier.weight(1f)) {
+                            val first = (Dates.todayMonth().substring(5, 7).toInt() % 12) + 1
+                            onAdd(FixedItem("", name.trim(), amt, every, FixedPlan.monthsFrom(every, first), day))
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-@Composable private fun everyText(every: Int): String = stringResource(when (every) { 1 -> R.string.fixed_every_month; 3 -> R.string.fixed_quarterly; 6 -> R.string.fixed_half_yearly; else -> R.string.fixed_yearly })
-
-/** One payment in a step: name, how often, amount, and a tick (null when it is already in the plan). */
-@Composable private fun NyRow(name: String, sub: String, amount: Double, on: Boolean?, onTap: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(if (on != null) Modifier.clickable { onTap() } else Modifier).padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            MutedText(sub, 12)
-        }
-        Text(money(amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
-        Spacer(Modifier.width(12.dp))
-        val bg = when (on) { true -> ZColor.Accent; false -> Color.Transparent; null -> ZColor.Line }
-        Box(Modifier.size(24.dp).background(bg, zRound(12.dp)).then(if (on == false) Modifier.background(ZColor.Line.copy(alpha = 0.6f), zRound(12.dp)) else Modifier),
-            contentAlignment = Alignment.Center) {
-            if (on != false) Text("✓", color = if (on == true) ZColor.AccentInk else ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
-        }
-    }
-}
-
-/** "Add another": name, amount and how often, folded away until tapped. */
-@Composable private fun NyAddForm(onAdd: (FixedItem) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    if (!open) { QuietButton(stringResource(R.string.ny_add_another), color = ZColor.Accent) { open = true }; return }
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var every by remember { mutableStateOf(1) }
-    val field = Modifier.fillMaxWidth().heightIn(min = 52.dp).zCard(zRound(16.dp)).padding(horizontal = 16.dp, vertical = 15.dp)
-    val style = TextStyle(color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.padding(start = 4.dp, bottom = 4.dp)) { MutedText(stringResource(R.string.ny_name), 12) }
-        BasicTextField(name, { name = it.take(40) }, singleLine = true, textStyle = style, cursorBrush = SolidColor(ZColor.Accent), modifier = field)
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.padding(start = 4.dp, bottom = 4.dp)) { MutedText(stringResource(R.string.ny_amount), 12) }
-        BasicTextField(amount, { v -> amount = v.filter { it.isDigit() }.take(8) }, singleLine = true, textStyle = style.copy(fontFamily = ZStyle.num),
-            cursorBrush = SolidColor(ZColor.Accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = field)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(1, 3, 12).forEach { e -> Chip(everyText(e), every == e) { every = e } }
-        }
-        Spacer(Modifier.height(16.dp))
-        val amt = amount.toDoubleOrNull() ?: 0.0
-        val ok = name.isNotBlank() && amt > 0
-        PrimaryButton(stringResource(R.string.ny_add), enabled = ok) {
-            val next = (Dates.todayMonth().substring(5, 7).toInt() % 12) + 1
-            onAdd(FixedItem("", name.trim(), amt, every, FixedPlan.monthsFrom(every, next), 5))
-            name = ""; amount = ""; every = 1; open = false
-        }
-    }
+@Composable private fun SheetLabel(t: String) {
+    Spacer(Modifier.height(16.dp))
+    Text(t, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(6.dp))
 }

@@ -2,6 +2,15 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.45 (internal) — 2026-12-20
+
+- New Year banner: what Zelu found, with Start and Later buttons.
+- Plan steps now find every EMI (even with "Exclude EMI" on, and two loans with one bank) and credit card bills with their usual amount.
+- New add sheet: quick picks, big amount, how often and the day.
+- Leaving the steps asks first and keeps your picks.
+- Next 12 months chart redone: monthly and big payments split, totals on big months, level month letters, legend.
+- "Plan my year" is now a proper row on the Fixed plan page.
+
 ## 1.5.44 (internal) — 2026-12-19
 
 - Plan your year: from 26 Dec to 15 Jan a Home card walks you through loans, insurance, household, savings and an everyday budget, then shows the set-aside amount on your Fixed plan. Also under "Plan my year" on the Fixed plan page.

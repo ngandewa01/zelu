@@ -268,7 +268,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // A newer version on Play shows as a banner first thing on Home.
     UpdateBanner()
     // From 26 Dec to 15 Jan: plan the year.
-    NewYearCard { RowOpen.app?.open(Page.NewYear) }
+    NewYearCard(allRows) { RowOpen.app?.open(Page.NewYear) }
     Panel {
         val isMonth = f.period == "month"
         val liveMonth = isMonth && f.month == Dates.todayMonth()
