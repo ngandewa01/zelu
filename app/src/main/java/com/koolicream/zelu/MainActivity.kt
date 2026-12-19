@@ -436,22 +436,22 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         // Each tab keeps its own scroll place, also after Android closes Zelu in the background.
         val tabScrolls = Tab.entries.associateWith { t -> androidx.compose.runtime.saveable.rememberSaveable(t.key, saver = androidx.compose.foundation.ScrollState.Saver) { androidx.compose.foundation.ScrollState(0) } }
         val pageScroll = tabScrolls.getValue(view)
-        val pageAlpha = remember { Animatable(1f) }
-        val pageShift = remember { Animatable(0f) }
         var lastTab by remember { mutableStateOf(view) }
+        // A new tab starts already faded and to the side in its very first frame (set here, not after it has drawn once),
+        // so it never flashes in place before sliding.
+        val tabDir = (Tab.entries.indexOf(view) - Tab.entries.indexOf(lastTab)).let { if (it > 0) 1f else if (it < 0) -1f else 0f }
+        val pageAlpha = remember(view) { Animatable(if (tabDir == 0f) 1f else 0f) }
+        val pageShift = remember(view) { Animatable(tabDir) }
         // After the first read, Home is not simply there: it rises into view.
         val intro = remember { Animatable(if (homeIntro) 0f else 1f) }
         LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(500, easing = ZEaseOut)); homeIntro = false } }
         // The payments marked on Home's Recent strip: nothing sorted them, a refund may belong to a purchase, or a message came twice.
         val attention = remember(rows, refundSuggestions, dupOk) { Analytics.attention(rows, refundSuggestions, Analytics.possibleDuplicates(rows, dupOk)) }
-        LaunchedEffect(view) {                              // each tab opens where you left it and fades in
-            Stagger.mark()
-            // From the side of the tab you tapped: right for one further along, left for one before.
-            val dir = (Tab.values().indexOf(view) - Tab.values().indexOf(lastTab)).let { if (it > 0) 1f else if (it < 0) -1f else 0f }
+        LaunchedEffect(view) {                              // each tab opens where you left it, sliding in from the side of the tab tapped
             lastTab = view
-            pageAlpha.snapTo(0.6f); pageShift.snapTo(dir)
-            launch { pageShift.animateTo(0f, tween(240, easing = ZEaseOut)) }
-            pageAlpha.animateTo(1f, tween(200))
+            // One motion for the whole page: the cards don't also rise one by one, which made the change feel jumpy.
+            launch { pageShift.animateTo(0f, tween(260, easing = ZEaseOut)) }
+            pageAlpha.animateTo(1f, tween(200, easing = ZEaseOut))
         }
         Box(Modifier.fillMaxSize().zPage()) {
             // Page colour behind the status bar, drawn on top, so scrolled content never runs under the clock.
