@@ -2,6 +2,15 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.43 (production) — 2026-12-19
+
+Everything since 1.5.27:
+- Month-end estimate rebuilt: spent so far + fixed payments not paid yet (Fixed plan, reminders, repeating bills) + daily spending for the days left, with a likely range and a check on your past months.
+- Very big payments are shown as a note you can open, not added to the estimate.
+- Simpler wording in the estimate.
+- Category pill on an opened payment opens the category picker right there; visits pill works from All payments.
+- Smoother tab changes, and Home opens as fast as the other tabs.
+
 ## 1.5.42 (internal) — 2026-12-19
 
 - Home opens as fast as the other tabs: the month-end estimate is worked out in the background and kept.
