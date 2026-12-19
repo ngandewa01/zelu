@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.35 (internal) — 2026-12-19
+
+- Month-end estimate: very big days no longer push up what a normal day costs, so the guess is closer.
+- "How close it got" never shows more than 100% off.
+- Simpler words throughout the estimate.
+
 ## 1.5.34 (internal) — 2026-12-18
 
 - Month-end estimate: big one-offs are no longer added in; a note shows how often your months had one and where the month would end if one came.
