@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.40 (internal) — 2026-12-19
+
+- The very-big-payments note opens to show those payments; tap one to change its category.
+
 ## 1.5.39 (internal) — 2026-12-19
 
 - The big-payment note now means one single payment of ₹10,000 or more, not many mid-size payments added up.

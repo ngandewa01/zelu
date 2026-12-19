@@ -38,6 +38,8 @@ object Forecast {
         val oneOffMonths: Int,
         val oneOffOf: Int,
         val oneOffTypical: Double,
+        /** Those very big payments, newest first. */
+        val oneOffRows: List<Row> = emptyList(),
     ) {
         val misses get() = checks.map { it.month to it.miss }
         val comeTotal get() = come.sumOf { it.amount }
@@ -270,14 +272,15 @@ object Forecast {
         // Big one-offs over the same months: the biggest single very big payment in each month.
         var oneOffMonths = 0; var oneOffOf = 0
         val oneOffSums = ArrayList<Double>()
+        val oneOffRows = ArrayList<Row>()
         for (i in 1..6) {
             val (ps, pe) = MonthCycle.range(Dates.shiftMonth(month, -i))
             if (first > ps) continue
             oneOffOf++
             // One very big payment: more than 3 capped days and at least ₹10,000. The month's biggest one is kept.
             val bar = max(3 * m.cap, 10_000.0)
-            val top = rows.filter { it.date in ps..pe && everyday(it, allRegular) && it.amount > bar }.maxOfOrNull { it.amount }
-            if (top != null) { oneOffMonths++; oneOffSums.add(top) }
+            val top = rows.filter { it.date in ps..pe && everyday(it, allRegular) && it.amount > bar }.maxByOrNull { it.paise }
+            if (top != null) { oneOffMonths++; oneOffSums.add(top.amount); oneOffRows.add(top) }
         }
 
         // With 3 or more months replayed, the middle miss corrects a steady lean (up to half) and the spread of
@@ -297,7 +300,7 @@ object Forecast {
             high = est + 1.28 * sqrt(var0) * widen
         }
         return Result(come, todayPart, days, everyday, est, low, high, rough, m.historyDays, checks, m.normal, m.lift,
-            oneOffMonths, oneOffOf, median(oneOffSums))
+            oneOffMonths, oneOffOf, median(oneOffSums), oneOffRows)
     }
 
     /** Rounds to about a tenth of the range: ₹100, ₹500, ₹1,000 or ₹5,000. */

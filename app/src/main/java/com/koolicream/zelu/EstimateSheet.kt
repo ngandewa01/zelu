@@ -113,10 +113,31 @@ import androidx.compose.ui.unit.sp
                     Text("!", color = ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken)
                 }
                 Spacer(Modifier.width(10.dp))
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.est_risk_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.est_risk_body, r.oneOffMonths, r.oneOffOf, money(Forecast.round(r.oneOffTypical, 1000.0)),
                         money(Forecast.round(shown + r.oneOffTypical, step))), color = ZColor.Ink, fontSize = 13.sp, lineHeight = 18.sp)
+                    // "See them": the payments themselves, newest first. Tap one to change its category.
+                    var seeBig by remember { mutableStateOf(false) }
+                    if (r.oneOffRows.isNotEmpty()) Text(stringResource(R.string.est_risk_see) + if (seeBig) "  ▴" else "  ▾", color = ZColor.Accent,
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp).clip(zRound(8.dp)).clickable { seeBig = !seeBig }.padding(vertical = 6.dp))
+                    val app = RowOpen.app
+                    var sorting by remember { mutableStateOf<Row?>(null) }
+                    if (seeBig) r.oneOffRows.forEach { t ->
+                        val unknown = t.category == "Unknown"
+                        Row(Modifier.fillMaxWidth().clip(zRound(8.dp)).then(if (app != null) Modifier.clickable { sorting = t } else Modifier)
+                            .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(rowTitle(t), color = ZColor.Ink, fontSize = 13.sp, maxLines = 1)
+                                Text(prettyDate(t.date) + " · " + (if (unknown) stringResource(R.string.unknown_label) else t.category),
+                                    color = if (unknown) ZColor.Warn else ZColor.Muted, fontSize = 12.sp, maxLines = 1)
+                            }
+                            Text(money(t.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    sorting?.let { t -> if (app != null) QuickCategoryDialog(t, { payee, id, kind, cat -> app.decide(id, kind, cat, payee, true) },
+                        { cb -> app.newCatCallback = cb }) { sorting = null } }
                 }
             }
             Spacer(Modifier.height(4.dp))
