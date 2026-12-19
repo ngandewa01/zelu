@@ -47,7 +47,7 @@ object Forecast {
 
     /** One past month replayed: the everyday guess, what everyday spending really was, and its biggest payments. */
     data class Check(val month: String, val days: Int, val guess: Double, val actual: Double, val top: List<Row>) {
-        val miss get() = if (actual > 0) abs(actual - guess) / actual else 0.0
+        val miss get() = max(actual, guess).let { if (it > 0) abs(actual - guess) / it else 0.0 }
     }
 
     private class Model(
@@ -92,10 +92,10 @@ object Forecast {
         var d = start
         while (d < asOf) { days.add(d); d = Dates.shiftDays(d, 1) }
         val x = days.map { byDay[it] ?: 0.0 }
-        // A rare very big day is capped: at 3 times a usual spending day, and never below the 90th-percentile day, so a
-        // regular big weekend shop is left alone.
+        // A very big day is capped at 3 times a usual spending day (days with no spending left out of "usual"), so a
+        // month with a few huge payments doesn't make every day look expensive.
         val med = median(x.filter { it > 0 })
-        val cap = max(3 * med, quantile(x, 0.9)).let { if (it <= 0) Double.MAX_VALUE else it }
+        val cap = if (med > 0) 3 * med else Double.MAX_VALUE
         val capped = x.map { minOf(it, cap) }
         // Recent weeks count more: a day's weight halves every 21 days.
         val w = days.map { 0.5.pow((Dates.daysBetween(it, asOf) - 1) / 21.0) }
