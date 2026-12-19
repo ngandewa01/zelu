@@ -949,6 +949,11 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onDelete = { to -> back(); deleteCategory(c, to) }, allOpen = period != "month",
                     )
                 }
+                Page.NewYear -> NewYearPage(rows, fixedPlan, monthlyBudget, onFinish = { items, b ->
+                    items.forEach { saveFixedItem(it) }
+                    if (b > 0 && b != monthlyBudget) scope.launch { withContext(Dispatchers.IO) { Storage.saveMonthlyBudget(context, b) }; monthlyBudget = b }
+                    back(); open(Page.Fixed)
+                }, onBack = { back() })
                 Page.Loans -> LoansPage(rows, onBack = { back() }, onOpenRows = { title, r -> drill = title to r })
                 Page.Fixed -> FixedPlanPage(fixedPlan, rows, marked = fixedPaid,
                     suggest = { FixedSuggestCard(rows, fixedPlan, notFixed, fixedPayees(rows), onSave = { saveFixedItem(it) }, onNotFixed = { markNotFixed(it) }) }, onToggle = { toggleFixedPaid(it, Dates.todayMonth()) },

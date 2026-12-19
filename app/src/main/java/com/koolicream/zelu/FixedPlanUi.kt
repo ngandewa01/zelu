@@ -144,6 +144,14 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     }
                     TopIcon(stringResource(R.string.fixed_add), onClick = { adding = true }) { Text("＋", color = ZColor.Ink, fontSize = 18.sp, modifier = Unspoken) }
                 }
+                // Just back from the New Year steps: one line saying the plan is ready.
+                if (NewYear.justPlanned) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.ny_ready, (Dates.todayMonth().take(4).toInt() + if (Dates.todayMonth().endsWith("-12")) 1 else 0).toString(), money(FixedPlan.setAside(items))),
+                        color = ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth().background(ZColor.IncomeSoft, zRound(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp))
+                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { NewYear.justPlanned = false } }
+                }
                 val (due, paid) = monthProgress(items, rows, month, marked)
                 // The same tinted top card as Dues: the set-aside amount, one line on what to do with it, and this month's progress.
                 val allPaid = due > 0 && paid >= due
@@ -154,22 +162,25 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     subColor = if (allPaid) ZColor.Income else ZColor.InkSoft, bar = if (due > 0) (paid / due).toFloat() else null)
                 // Payments that look fixed, asked about one at a time; the Dues plan pill shows a dot while one waits.
                 suggest()
+                // Any time of year: the same steps as the New Year card.
+                QuietButton(stringResource(R.string.ny_plan_year), color = ZColor.Accent) { RowOpen.app?.open(Page.NewYear) }
                 if (items.isEmpty()) {
                     Spacer(Modifier.height(14.dp))
                     MutedText(stringResource(R.string.fixed_plan_empty_long), 13)
                 }
             }
             // Grouped by how often they fall: every month first, then quarterly, half-yearly, yearly.
-            listOf(1, 3, 6, 12).forEach { every ->
-                val group = items.filter { it.every == every }.sortedBy { it.day }
+            // Savings sit in their own group after every month, whatever their frequency.
+            listOf(1, 0, 3, 6, 12).forEach { every ->
+                val group = (if (every == 0) items.filter { it.save } else items.filter { !it.save && it.every == every }).sortedBy { it.day }
                 if (group.isNotEmpty()) {
                     item {
                         // The heading with what the group adds to the plan each month.
                         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(when (every) { 1 -> R.string.fixed_every_month; 3 -> R.string.fixed_quarterly; 6 -> R.string.fixed_half_yearly; else -> R.string.fixed_yearly }),
+                            Text(stringResource(when (every) { 0 -> R.string.fixed_savings; 1 -> R.string.fixed_every_month; 3 -> R.string.fixed_quarterly; 6 -> R.string.fixed_half_yearly; else -> R.string.fixed_yearly }),
                                 color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             val perMonth = group.sumOf { FixedPlan.share(it) }
-                            Text(if (every == 1) money(perMonth) else stringResource(R.string.fixed_per_month, money(perMonth)),
+                            Text(if (every <= 1) money(perMonth) else stringResource(R.string.fixed_per_month, money(perMonth)),
                                 color = ZColor.Muted, fontSize = 12.sp, fontFamily = ZStyle.num)
                         }
                         Column(Modifier.fillMaxWidth().lift(zRound(20.dp), 1).zCard(zRound(20.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -402,7 +413,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ok) 1f else 0.45f }.lift(zRound(28.dp), if (ok) 2 else 0)
                         .zFill(zRound(28.dp), ZColor.Accent).clickable(enabled = ok) {
                             onSave(FixedItem(initial?.id?.takeIf { it.isNotBlank() } ?: ("f" + System.currentTimeMillis()), name.trim(), amt, every,
-                                if (every <= 1) emptySet() else months, day, payee.trim()))
+                                if (every <= 1) emptySet() else months, day, payee.trim(), initial?.save ?: false))
                         }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                         Text(stringResource(if (editing) R.string.save else R.string.fixed_add_to_plan), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     }

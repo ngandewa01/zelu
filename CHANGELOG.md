@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.44 (internal) — 2026-12-19
+
+- Plan your year: from 26 Dec to 15 Jan a Home card walks you through loans, insurance, household, savings and an everyday budget, then shows the set-aside amount on your Fixed plan. Also under "Plan my year" on the Fixed plan page.
+- New Savings group on the Fixed plan.
+- Festive look: snow on the Home card and a Santa cap at Christmas, fireworks once a day at New Year.
+
 ## 1.5.43 (production) — 2026-12-19
 
 Everything since 1.5.27:

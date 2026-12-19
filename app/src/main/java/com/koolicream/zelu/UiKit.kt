@@ -34,6 +34,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -142,7 +143,7 @@ import androidx.compose.ui.semantics.semantics
 @Composable internal fun BrandBar(name: String = "") {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // The logo matches the 44dp buttons on the right, so the whole row lines up on one centre.
-        LogoMark(44f, round = true)
+        Box { LogoMark(44f, round = true); SantaCap(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-10).dp)) }
         Spacer(Modifier.width(12.dp))
         if (name.isNotBlank()) {
             // The greeting word stays small on top; the name is large below it and trims with "…" so it never runs under the icons.

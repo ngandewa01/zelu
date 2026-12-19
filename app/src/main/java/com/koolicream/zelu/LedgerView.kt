@@ -267,6 +267,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
     // Where the money went is on the Spend tab, so it isn't repeated here.
     // A newer version on Play shows as a banner first thing on Home.
     UpdateBanner()
+    // From 26 Dec to 15 Jan: plan the year.
+    NewYearCard { RowOpen.app?.open(Page.NewYear) }
     Panel {
         val isMonth = f.period == "month"
         val liveMonth = isMonth && f.month == Dates.todayMonth()
@@ -331,7 +333,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             ArrayList<Double>(untilDay).also { r -> var acc = 0.0; for (d in 1..untilDay) { acc += perDay[d]; r.add(acc) } }
         }
         val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: heroSpent
-        Column(Modifier.pageTurn(f.month + f.period).fillMaxWidth().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier)) {
+        Column(Modifier.pageTurn(f.month + f.period).fillMaxWidth().festive().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier)) {
             // While a finger is on the chart, the day it is on; otherwise no label: the total speaks for itself.
             scrubDay?.let { Eyebrow(stringResource(R.string.spent_by, dayText(it)), soft) }
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.

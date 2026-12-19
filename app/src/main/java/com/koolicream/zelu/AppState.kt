@@ -832,6 +832,8 @@ sealed class Page(val route: String) {
     object Fixed : Page("fixed")
     /** Every loan: EMIs a month, each loan's progress and months, part-payments and calculators. */
     object Loans : Page("loans")
+    /** The New Year steps: loans, insurance, household, savings and the everyday budget. */
+    object NewYear : Page("newyear")
 
     companion object {
         fun of(route: String): Page? = when {
@@ -843,6 +845,7 @@ sealed class Page(val route: String) {
             route.startsWith("event:") -> Event(route.removePrefix("event:"))
             route == "fixed" -> Fixed
             route == "loans" -> Loans
+            route == "newyear" -> NewYear
             else -> null
         }
     }

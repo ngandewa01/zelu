@@ -7,6 +7,8 @@ package com.koolicream.zelu
  */
 data class FixedItem(
     val id: String, val name: String, val amount: Double, val every: Int, val months: Set<Int>, val day: Int, val payee: String = "",
+    /** Money you put away (a SIP, a saving), shown in its own Savings group. */
+    val save: Boolean = false,
 )
 
 /** The fixed plan's sums: what to set aside each month, what is due when, and what is already paid. */
