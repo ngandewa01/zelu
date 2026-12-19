@@ -294,15 +294,23 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }
         val heroSpent = (s.spent - recovered).coerceAtLeast(0.0)
         // Month-end estimate (see Forecast): spent, bills and regular payments still to come, everyday days and big buys.
-        val est = remember(allRows, account, excludeEmi, today, liveMonth, heroSpent, billsLeft, reminders, RowOpen.app?.fixedPlan, RowOpen.app?.fixedPaid) {
-            if (!liveMonth || heroSpent <= 0) null
-            else Forecast.estimate(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") },
-                f.month, today, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), heroSpent, billsLeft,
-                reminders.mapNotNull { it.counterparty }, (RowOpen.app?.fixedPlan ?: emptyList()).filter { i ->
-                    // With "Exclude EMI" on, loan items in the Fixed plan are left out too.
-                    !(excludeEmi && (Regex("(?i)\\b(emi|loan)\\b").containsMatchIn(i.name) ||
-                        (i.payee.isNotBlank() && allRows.any { it.category == "EMI" && (it.counterparty ?: "").contains(i.payee, ignoreCase = true) })))
-                }, RowOpen.app?.fixedPaid ?: emptySet())
+        // Worked out away from the screen and kept between tab changes, so Home opens at once; the card fills in when ready.
+        val plan = RowOpen.app?.fixedPlan ?: emptyList()
+        val planPaid = RowOpen.app?.fixedPaid ?: emptySet()
+        val estKey = listOf(System.identityHashCode(allRows), allRows.size, account, excludeEmi, today, liveMonth, heroSpent, billsLeft,
+            System.identityHashCode(reminders), plan, planPaid, f.month)
+        val est by androidx.compose.runtime.produceState(EstimateCache.get(estKey), estKey) {
+            if (EstimateCache.has(estKey)) { value = EstimateCache.get(estKey); return@produceState }
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                if (!liveMonth || heroSpent <= 0) null
+                else Forecast.estimate(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") },
+                    f.month, today, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), heroSpent, billsLeft,
+                    reminders.mapNotNull { it.counterparty }, plan.filter { i ->
+                        // With "Exclude EMI" on, loan items in the Fixed plan are left out too.
+                        !(excludeEmi && (Regex("(?i)\\b(emi|loan)\\b").containsMatchIn(i.name) ||
+                            (i.payee.isNotBlank() && allRows.any { it.category == "EMI" && (it.counterparty ?: "").contains(i.payee, ignoreCase = true) })))
+                    }, planPaid)
+            }.also { EstimateCache.put(estKey, it) }
         }
         val estStep = est?.let { Forecast.step(it) } ?: 100.0
         val forecast = est?.let { Forecast.round(it.estimate, estStep) } ?: 0.0
@@ -1002,4 +1010,13 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 .clip(zRound(3.dp)).background(if (i == at) ZColor.Accent else ZColor.Line))
         }
     }
+}
+
+/** The last month-end estimate and what it was worked out from, kept across tab changes. */
+internal object EstimateCache {
+    private var key: Any? = null
+    private var value: Forecast.Result? = null
+    @Synchronized fun has(k: Any) = k == key
+    @Synchronized fun get(k: Any): Forecast.Result? = if (k == key) value else null
+    @Synchronized fun put(k: Any, v: Forecast.Result?) { key = k; value = v }
 }

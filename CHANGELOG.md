@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.42 (internal) — 2026-12-19
+
+- Home opens as fast as the other tabs: the month-end estimate is worked out in the background and kept.
+
 ## 1.5.41 (internal) — 2026-12-19
 
 - Switching tabs is smoother: the page slides in once, without flashing first or cards rising separately.
