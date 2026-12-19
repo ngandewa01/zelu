@@ -2,7 +2,7 @@
 
 Each release lists what users see. Newest first.
 
-## 1.5.45 (internal) — 2026-12-20
+## 1.5.45 (internal) — 2026-12-19
 
 - New Year banner: what Zelu found, with Start and Later buttons.
 - Plan steps now find every EMI (even with "Exclude EMI" on, and two loans with one bank) and credit card bills with their usual amount.

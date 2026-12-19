@@ -297,8 +297,8 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Legend(soft, stringResource(R.string.fixed_every_month))
-            if (bigMonths.isNotEmpty()) Legend(acc, stringResource(R.string.fixed_legend_big))
+            ChartKey(soft, stringResource(R.string.fixed_every_month))
+            if (bigMonths.isNotEmpty()) ChartKey(acc, stringResource(R.string.fixed_legend_big))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.Canvas(Modifier.width(14.dp).height(2.dp)) {
                     drawLine(dash, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2), 1.5.dp.toPx(),
@@ -314,7 +314,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
     }
 }
 
-@Composable private fun Legend(c: androidx.compose.ui.graphics.Color, t: String) {
+@Composable private fun ChartKey(c: androidx.compose.ui.graphics.Color, t: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(c, zRound(3.dp))); Spacer(Modifier.width(6.dp)); MutedText(t, 12)
     }
