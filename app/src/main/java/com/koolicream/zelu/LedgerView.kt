@@ -294,11 +294,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }
         val heroSpent = (s.spent - recovered).coerceAtLeast(0.0)
         // Month-end estimate (see Forecast): spent, bills and regular payments still to come, everyday days and big buys.
-        val est = remember(allRows, account, excludeEmi, today, liveMonth, heroSpent, billsLeft, reminders) {
+        val est = remember(allRows, account, excludeEmi, today, liveMonth, heroSpent, billsLeft, reminders, RowOpen.app?.fixedPlan, RowOpen.app?.fixedPaid) {
             if (!liveMonth || heroSpent <= 0) null
             else Forecast.estimate(allRows.filter { (account == "All" || it.account == account) && !(excludeEmi && it.category == "EMI") },
                 f.month, today, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), heroSpent, billsLeft,
-                reminders.mapNotNull { it.counterparty })
+                reminders.mapNotNull { it.counterparty }, RowOpen.app?.fixedPlan ?: emptyList(), RowOpen.app?.fixedPaid ?: emptySet())
         }
         val estStep = est?.let { Forecast.step(it) } ?: 100.0
         val forecast = est?.let { Forecast.round(it.estimate, estStep) } ?: 0.0

@@ -168,6 +168,31 @@ object Forecast {
         return come.sortedBy { it.date } to names
     }
 
+    /**
+     * Payees with a big payment (more than 3 usual days) in at least 3 of the last 6 months, at amounts within 25% of
+     * each other: those not paid yet this month are still to come, on their usual day.
+     */
+    private fun bigRepeats(rows: List<Row>, known: Set<String>, today: String, month: String, first: String): Pair<List<Come>, Set<String>> {
+        val m = model(rows, known, today, first) ?: return emptyList<Come>() to emptySet()
+        val (cs, ce) = MonthCycle.range(month)
+        val months = (1..6).map { MonthCycle.range(Dates.shiftMonth(month, -it)) }
+        val big = rows.filter { everyday(it, known) && it.amount > m.cap && !it.counterparty.isNullOrBlank() }.groupBy { it.counterparty!! }
+        val come = ArrayList<Come>(); val names = HashSet<String>()
+        big.forEach { (payee, ps) ->
+            val per = months.mapNotNull { (a, b) -> ps.filter { it.date in a..b }.maxByOrNull { it.paise } }
+            if (per.size < 3) return@forEach
+            val mid = median(per.map { it.amount })
+            if (per.any { abs(it.amount - mid) > mid * 0.25 }) return@forEach
+            names.add(payee)
+            if (ps.any { it.date in cs..today }) return@forEach
+            val dom = median(per.map { dayOfMonth(it.date).toDouble() }).toInt()
+            var d = cs; var due = ce
+            while (d <= ce) { if (dayOfMonth(d) == minOf(dom, Dates.daysInMonth(d.take(7)))) { due = d; break }; d = Dates.shiftDays(d, 1) }
+            come.add(Come(payee, maxOf(due, today), mid))
+        }
+        return come to names
+    }
+
     /** Everyday spending for [daysLeft] whole days after [asOf], and the weekday breakdown. */
     private fun ahead(m: Model, asOf: String, end: String): Pair<List<Day>, Double> {
         val counts = HashMap<Int, Int>()
@@ -183,13 +208,29 @@ object Forecast {
      * what the hero shows as spent; [bills] is unpaid reminders due this month; [billNames] keeps a reminder's payee
      * from being counted again as a regular payment.
      */
-    fun estimate(rows: List<Row>, month: String, today: String, hour: Int, spent: Double, bills: Double, billNames: List<String>): Result? {
+    fun estimate(rows: List<Row>, month: String, today: String, hour: Int, spent: Double, bills: Double, billNames: List<String>,
+                 plan: List<FixedItem> = emptyList(), planPaid: Set<String> = emptySet()): Result? {
         val first = rows.filter { it.kind == Kind.EXPENSE }.minOfOrNull { it.date } ?: return null
         val (cycleStart, end) = MonthCycle.range(month)
-        val (come0, regularNames) = regular(rows, today, cycleStart, end)
+        val (come0, found) = regular(rows, today, cycleStart, end)
+        // The Fixed plan comes first: each item due in this month and not paid yet (by you or a payment to its payee).
+        val planCome = plan.mapNotNull { i ->
+            var d = cycleStart; var due: String? = null
+            while (d <= end) { if (dayOfMonth(d) == minOf(i.day.coerceAtLeast(1), Dates.daysInMonth(d.take(7)))) { due = d; break }; d = Dates.shiftDays(d, 1) }
+            due?.takeIf { FixedPlan.dueIn(i, it.take(7)) && !FixedPlan.isPaid(i, it.take(7), rows, planPaid) }?.let { Come(i.name, maxOf(it, today), i.amount) }
+        }
+        val planKeys = plan.map { it.payee.lowercase() }.filter { it.isNotBlank() }
+        fun planned(name: String) = name.lowercase().let { n -> planKeys.any { n.contains(it) || it.contains(n) } }
+        // Payees in the plan never count as daily spending or as one-offs.
+        val regularNames = found + rows.mapNotNull { it.counterparty }.filter { planned(it) }.toSet()
+        // Big payments to the same payee in 3 or more of the last 6 months are a repeating bill (a home loan EMI that
+        // isn't marked as EMI), not a one-off: counted as still to come when not paid yet this month.
+        val bigRepeat = bigRepeats(rows, regularNames, today, month, first)
         val billKeys = billNames.map { it.lowercase() }
-        val come = come0.filter { c -> billKeys.none { k -> k.isNotBlank() && (c.name.lowercase().contains(k) || k.contains(c.name.lowercase())) } }
-        val m = model(rows, regularNames, today, first) ?: return null
+        val come = (planCome + (come0 + bigRepeat.first).filter { c -> !planned(c.name) &&
+            billKeys.none { k -> k.isNotBlank() && (c.name.lowercase().contains(k) || k.contains(c.name.lowercase())) } }).sortedBy { it.date }
+        val allRegular = regularNames + bigRepeat.second
+        val m = model(rows, allRegular, today, first) ?: return null
         val (days, dayTotal) = ahead(m, today, end)
         val todayPart = m.normal * (m.lift[weekday(today)] ?: 1.0) * m.afterHour[(hour + 1).coerceIn(0, 24)]
         val dayCount = days.sumOf { it.count } + m.afterHour[(hour + 1).coerceIn(0, 24)]
@@ -209,10 +250,10 @@ object Forecast {
             if (at < ps || first > Dates.shiftDays(ps, -14)) continue
             val asOf = Dates.shiftDays(at, 1)
             val (_, pn) = regular(rows, asOf, ps, pe)
-            val pmod = model(rows, pn, asOf, first) ?: continue
+            val pmod = model(rows, pn + allRegular, asOf, first) ?: continue
             val (_, guess) = ahead(pmod, at, pe)
             val after = rows.filter { it.kind == Kind.EXPENSE && it.date > at && it.date <= pe }
-            val actual = after.filter { everyday(it, pn) }.groupBy { it.date }.values.sumOf { minOf(it.rupees(), pmod.cap) }
+            val actual = after.filter { everyday(it, pn + allRegular) }.groupBy { it.date }.values.sumOf { minOf(it.rupees(), pmod.cap) }
             if (guess <= 0) continue
             checks.add(Check(pm, daysLeft, guess, actual, after.sortedByDescending { it.paise }.take(3)))
             ratios.add(actual / guess)
@@ -233,7 +274,7 @@ object Forecast {
             val (ps, pe) = MonthCycle.range(Dates.shiftMonth(month, -i))
             if (first > ps) continue
             oneOffOf++
-            val sum = rows.filter { it.date in ps..pe && everyday(it, regularNames) && it.amount > m.cap }.rupees()
+            val sum = rows.filter { it.date in ps..pe && everyday(it, allRegular) && it.amount > m.cap }.rupees()
             if (sum > 0) { oneOffMonths++; oneOffSums.add(sum) }
         }
 

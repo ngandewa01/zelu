@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.37 (internal) — 2026-12-19
+
+- Month-end estimate = spent so far + fixed payments not paid yet + daily spending for the days left.
+- Fixed plan items (loans, insurance, household) now count in the estimate until they're paid.
+- A big payment to the same payee most months (like a home loan EMI not marked as EMI) counts as a fixed payment, not a one-off.
+
 ## 1.5.36 (internal) — 2026-12-19
 
 - Month-end estimate learns how your last days usually go (for example, spending less just before payday) from your own past months.
