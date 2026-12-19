@@ -320,12 +320,6 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
     }
 }
 
-/** ₹28,649 → "₹28.6k", ₹1,20,000 → "₹1.2L": fits above a thin bar. */
-private fun shortMoney(v: Double): String = when {
-    v >= 100000 -> "₹" + "%.1f".format(v / 100000).removeSuffix(".0") + "L"
-    v >= 1000 -> "₹" + "%.1f".format(v / 1000).removeSuffix(".0") + "k"
-    else -> "₹" + v.toLong()
-}
 
 /** Add or change an item, as a sheet from the bottom: the amount large first, then the name, how often, the due months,
  *  the day, and the payee whose payments tick it off. A line at the end says what it adds to the plan. */
