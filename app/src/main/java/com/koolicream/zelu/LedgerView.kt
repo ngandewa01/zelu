@@ -299,7 +299,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val planPaid = RowOpen.app?.fixedPaid ?: emptySet()
         val estKey = listOf(System.identityHashCode(allRows), allRows.size, account, excludeEmi, today, liveMonth, heroSpent, billsLeft,
             System.identityHashCode(reminders), plan, planPaid, f.month)
-        val est by androidx.compose.runtime.produceState(EstimateCache.get(estKey), estKey) {
+        val estState = androidx.compose.runtime.produceState(EstimateCache.get(estKey), estKey) {
             if (EstimateCache.has(estKey)) { value = EstimateCache.get(estKey); return@produceState }
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 if (!liveMonth || heroSpent <= 0) null
@@ -312,6 +312,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     }, planPaid)
             }.also { EstimateCache.put(estKey, it) }
         }
+        val est = estState.value
         val estStep = est?.let { Forecast.step(it) } ?: 100.0
         val forecast = est?.let { Forecast.round(it.estimate, estStep) } ?: 0.0
         var howOpen by remember { mutableStateOf(false) }
