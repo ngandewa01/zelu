@@ -413,25 +413,6 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         }
         Spacer(Modifier.height(8.dp))
         if (recent.isEmpty()) MutedText(stringResource(R.string.no_transactions_here))
-        else if (ZStyle.apple) {
-            // Apple: one grouped list (no cards inside the card), hairline dividers, a grey chevron on each row.
-            recent.take(5).forEachIndexed { i, t ->
-                if (i > 0) Box(Modifier.padding(start = 48.dp).fillMaxWidth().height(0.5.dp).background(ZColor.Line))
-                val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
-                val at = TxnTime.label(t)
-                Row(Modifier.fillMaxWidth().clickable { onRowClick(t) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MerchantTile(t.counterparty ?: "", t.category, 36.dp, t.kind)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        MutedText(prettyDay(t.date) + (if (at.isNotEmpty()) ", $at" else ""), 12)
-                    }
-                    Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount), color = if (moneyIn) ZColor.Income else ZColor.Ink,
-                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
-                    androidx.compose.material3.Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Line, modifier = Modifier.padding(start = 6.dp).size(20.dp))
-                }
-            }
-        }
         else {
         val stripScroll = rememberScrollState()
         val stripScope = rememberCoroutineScope()
