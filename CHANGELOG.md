@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.50 (internal) — 2026-12-20
+
+- Pick dates for export is now one calendar: scroll through months, tap the first and last day, or tap "Whole month".
+- Recent shows side-scrolling cards in every theme.
+- Export and plan sheets no longer hide their buttons behind the phone's bottom bar.
+
 ## 1.5.49 (internal) — 2026-12-20
 
 - Export to Excel now asks which payments: this month, last month, last 3 months, this or last financial year, your own dates, or everything. You can include ignored payments too.

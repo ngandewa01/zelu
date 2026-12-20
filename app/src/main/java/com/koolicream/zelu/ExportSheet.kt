@@ -106,8 +106,31 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
     val n = picked.size
     val shownFrom = if (a.isEmpty()) earliest.ifEmpty { b } else a
     val close = { s.exportOpen = false }
+    var cal by remember { mutableStateOf(false) }
+    fun rowsIn(f: String, t: String) = all.filter { (f.isEmpty() || it.date >= f) && it.date <= t && (ignored || it.kind != Kind.IGNORE) }
+    fun exportNow(f: String, t: String, rows: List<Row>) {
+        busy = true
+        val start = f.ifEmpty { earliest.ifEmpty { t } }
+        val name = "zelu_${start}_to_$t.csv"
+        val sum = "${inr(rows.size)} payment${if (rows.size == 1) "" else "s"} · ${niceDay(start)} – ${niceDay(t)}"
+        s.withStorage {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) { Exporter.saveCsv(ctx, rows, name) }
+                busy = false
+                if (res != null) saved = Triple(name, sum, res)
+                else Toast.makeText(ctx, "Couldn't save to Downloads", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     saved?.let { (name, sum, res) -> SavedDialog(name, sum, res, onDone = close); return }
+    if (cal) {
+        RangeCalendar(today, earliest, from, to, count = { f, t -> rowsIn(f, t).size }, onDismiss = { cal = false }) { f, t ->
+            from = f; to = t; sel = -1; cal = false
+            exportNow(f, t, rowsIn(f, t))
+        }
+        return
+    }
 
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
@@ -132,18 +155,19 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
                             Triple(-1, "Pick dates", "Any range")
                         cells.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                pair.forEach { (i, l, sub) -> RangeCell(l, sub, sel == i, Modifier.weight(1f)) { sel = i } }
+                                pair.forEach { (i, l, sub) -> RangeCell(l, sub, sel == i, Modifier.weight(1f)) { sel = i; if (i < 0) cal = true } }
                             }
                         }
                         val last = ranges.lastIndex
                         RangeCell(ranges[last].label, ranges[last].sub, sel == last, Modifier.fillMaxWidth()) { sel = last }
                         if (sel < 0) {
                             Spacer(Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DateField("From", from, Modifier.weight(1f)) { DatePick.request = (from.ifEmpty { today }) to { d -> from = minOf(d, today) } }
-                                DateField("To", to, Modifier.weight(1f)) { DatePick.request = (to.ifEmpty { today }) to { d -> to = minOf(d, today) } }
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(14.dp)).background(ZColor.Paper).clickable { cal = true }
+                                .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("${niceDay(from)} – ${niceDay(to)}", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                    fontFamily = ZStyle.num, modifier = Modifier.weight(1f))
+                                Text("Change", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            if (bad) Text("\"From\" must be on or before \"To\".", color = ZColor.AmberInk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                         }
                         Label("Include")
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(12.dp)).clickable { ignored = !ignored },
@@ -167,18 +191,7 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
                         Spacer(Modifier.width(8.dp))
                         PrimaryButton(if (bad || n == 0) "Export" else "Export ${inr(n)} payments", enabled = !bad && n > 0 && !busy,
                             modifier = Modifier.weight(1f)) {
-                            busy = true
-                            val name = "zelu_${shownFrom}_to_$b.csv"
-                            val sum = "${inr(n)} payment${if (n == 1) "" else "s"} · ${niceDay(shownFrom)} – ${niceDay(b)}"
-                            val rows = picked
-                            s.withStorage {
-                                scope.launch {
-                                    val res = withContext(Dispatchers.IO) { Exporter.saveCsv(ctx, rows, name) }
-                                    busy = false
-                                    if (res != null) saved = Triple(name, sum, res)
-                                    else Toast.makeText(ctx, "Couldn't save to Downloads", Toast.LENGTH_SHORT).show()
-                                }
-                            }
+                            exportNow(a, b, picked)
                         }
                     }
                 }
@@ -202,14 +215,6 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(label, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, textAlign = TextAlign.Center)
         Text(sub, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, fontFamily = ZStyle.num, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable private fun DateField(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 56.dp).clip(zRound(14.dp)).background(ZColor.Paper).clickable { onClick() }
-        .padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
-        Text(label, color = ZColor.Muted, fontSize = 12.sp)
-        Text(if (value.isEmpty()) "Pick" else niceDay(value), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
     }
 }
 
