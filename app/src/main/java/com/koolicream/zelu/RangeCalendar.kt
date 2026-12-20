@@ -73,6 +73,7 @@ private fun daysBetween(a: String, b: String): Int {
  */
 @Composable internal fun RangeCalendar(today: String, earliest: String, initFrom: String, initTo: String,
                                        count: (String, String) -> Int, onDismiss: () -> Unit, onExport: (String, String) -> Unit) {
+    val navPad = navBottom()
     val thisYear = today.take(4)
     // From the oldest payment (at most 5 years back, at least 12 months) to this month.
     val months = remember(today, earliest) {
@@ -95,7 +96,7 @@ private fun daysBetween(a: String, b: String): Int {
         else if (d < f) { from = d; to = f } else to = d
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler { onDismiss() }
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() },
             contentAlignment = Alignment.BottomCenter) {
@@ -104,7 +105,7 @@ private fun daysBetween(a: String, b: String): Int {
                 val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                 Column(Modifier.fillMaxWidth().fillMaxHeight(0.88f).lift(shape, 3).zCard(shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                    .windowInsetsPadding(WindowInsets.navigationBars)) {
+                    .padding(bottom = navPad)) {
                     // Top: the two days picked, Clear, and what to tap next.
                     Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 8.dp)) {
                         Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))

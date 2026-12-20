@@ -85,6 +85,7 @@ private fun niceDay(d: String): String =
 private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en", "IN")).format(n)
 
 @Composable internal fun ExportSheet(s: AppState) {
+    val navPad = navBottom()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val today = remember { Dates.today() }
@@ -135,7 +136,7 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler { close() }
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() },
             contentAlignment = Alignment.BottomCenter) {
@@ -144,7 +145,7 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
                 val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                 Column(Modifier.fillMaxWidth().lift(shape, 3).zCard(shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                    .windowInsetsPadding(WindowInsets.navigationBars)) {
+                    .padding(bottom = navPad)) {
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp)) {
                         Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))
                         Spacer(Modifier.height(16.dp))

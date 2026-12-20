@@ -572,6 +572,7 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
 
 /** The sheet for a payment Zelu didn't find: quick picks, name, a big amount, how often and the day. */
 @Composable private fun NyAddSheet(s: NyStep, taken: List<String>, onDismiss: () -> Unit, onAdd: (FixedItem) -> Unit) {
+    val navPad = navBottom()
     var name by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var every by remember { mutableStateOf(if (s == NyStep.INSURE) 12 else 1) }
@@ -584,7 +585,7 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
             contentAlignment = Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(shown,
@@ -592,7 +593,7 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
                 val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                 Column(Modifier.fillMaxWidth().lift(shape, 3).zCard(shape)
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
-                    .heightIn(max = 760.dp).windowInsetsPadding(WindowInsets.navigationBars).imePadding()) {
+                    .heightIn(max = 760.dp).padding(bottom = navPad).imePadding()) {
                   // The form scrolls; Cancel and Add stay pinned under it.
                   Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))
@@ -724,6 +725,7 @@ private fun monthsLeft(end: String): Int = LoanBook.monthsBetween(Dates.todayMon
 
 /** The last-EMI picker: year tabs, a month grid (past months greyed), a live line on what is left, Don't know and the pinned button. */
 @Composable private fun NyEndSheet(name: String, amount: Double, initial: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val navPad = navBottom()
     val now = Dates.todayMonth()
     val y0 = now.take(4).toInt() + if (now.endsWith("-12")) 1 else 0
     var pick by remember { mutableStateOf(initial) }
@@ -732,7 +734,7 @@ private fun monthsLeft(end: String): Int = LoanBook.monthsBetween(Dates.todayMon
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
             contentAlignment = Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(shown,
@@ -740,7 +742,7 @@ private fun monthsLeft(end: String): Int = LoanBook.monthsBetween(Dates.todayMon
                 val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                 Column(Modifier.fillMaxWidth().lift(shape, 3).zCard(shape)
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
-                    .windowInsetsPadding(WindowInsets.navigationBars)) {
+                    .padding(bottom = navPad)) {
                     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
                         Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))
                         Spacer(Modifier.height(16.dp))

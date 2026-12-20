@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.51 (internal) — 2026-12-20
+
+- Bottom sheets (export, calendar, add payment, plan) keep their buttons above the phone's bottom bar, with gesture or 3-button navigation.
+
 ## 1.5.50 (internal) — 2026-12-20
 
 - Pick dates for export is now one calendar: scroll through months, tap the first and last day, or tap "Whole month".

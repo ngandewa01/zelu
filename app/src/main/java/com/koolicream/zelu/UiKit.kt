@@ -984,3 +984,17 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
         Text(stringResource(R.string.checking_short), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Unspoken)
     }
 }
+
+/**
+ * Height of the phone's bottom bar (gesture handle or 3-button bar). Read from the screen's own window, so call it
+ * before opening a Dialog: inside a dialog window Android can report no insets on some phones, and a bottom sheet's
+ * buttons would then sit under the bar.
+ */
+@Composable internal fun navBottom(): androidx.compose.ui.unit.Dp {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val compose = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
+    val px = androidx.core.view.ViewCompat.getRootWindowInsets(view)
+        ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+    return with(density) { maxOf(px, compose).toDp() }
+}
