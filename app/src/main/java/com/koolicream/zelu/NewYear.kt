@@ -261,8 +261,6 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                 modifier = Modifier.background(gold, zRound(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.ny_card_title, year), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.ny_card_body), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, lineHeight = 20.sp)
             val chips = listOfNotNull(
                 if (emis > 0) pluralStringResource(R.plurals.ny_found_emi, emis, emis) else null,
                 if (ins > 0) pluralStringResource(R.plurals.ny_found_ins, ins, ins) else null,

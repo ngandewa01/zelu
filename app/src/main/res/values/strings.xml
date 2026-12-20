@@ -1130,7 +1130,6 @@
     <string name="ny_ready">✓ Your %1$s plan is ready · set aside %2$s a month</string>
     <string name="ny_card_title">Plan your %1$s</string>
     <string name="ny_card_sub">EMIs, insurance, savings · 2 minutes</string>
-    <string name="ny_card_body">Tell Zelu your EMIs, insurance and savings. You\'ll get one number to set aside each month.</string>
     <plurals name="ny_found_emi"><item quantity="one">%1$d EMI found</item><item quantity="other">%1$d EMIs found</item></plurals>
     <plurals name="ny_found_ins"><item quantity="one">%1$d insurance</item><item quantity="other">%1$d insurance</item></plurals>
     <plurals name="ny_found_card"><item quantity="one">%1$d card bill</item><item quantity="other">%1$d card bills</item></plurals>
