@@ -160,6 +160,12 @@ jobs:
       # alpha: Closed testing, from main only; Play sends it for review, and with managed publishing on an approved
       # release waits in Play Console, Publishing overview, until you press "Publish".
       # Release notes come from distribution/whatsnew/whatsnew-en-US.
+      - name: Read app version
+        id: ver
+        run: |
+          f=app/build.gradle.kts
+          v() { grep -m1 -oP "val $1 = \K[0-9]+" $f; }
+          printf 'name=%d.%d.%02d\n' "$(v first)" "$(v middle)" "$(v last)" >> "$GITHUB_OUTPUT"
       - name: Upload to Google Play
         if: >-
           github.event_name == 'workflow_dispatch' && inputs.upload_to_play && env.PLAY_JSON != '' &&
@@ -172,5 +178,5 @@ jobs:
           mappingFile: app/build/outputs/mapping/release/mapping.txt
           track: ${{ inputs.play_track }}
           status: completed
-          releaseName: ${{ github.run_number }} (0.3.${{ github.run_number }})
+          releaseName: ${{ github.run_number }} (${{ steps.ver.outputs.name }})
           whatsNewDirectory: distribution/whatsnew
