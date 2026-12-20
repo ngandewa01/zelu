@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.49 (internal) — 2026-12-20
+
+- Export to Excel now asks which payments: this month, last month, last 3 months, this or last financial year, your own dates, or everything. You can include ignored payments too.
+- After saving, a pop-up shows where the file is (Downloads › Zelu), with Share and Open.
+- redBus logo.
+
 ## 1.5.48 (internal) — 2026-12-20
 
 - Plan step 1 has much less text.

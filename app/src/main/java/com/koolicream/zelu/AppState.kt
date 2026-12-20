@@ -87,6 +87,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var missedCount by mutableStateOf(0)
     var missedSeen by mutableStateOf(Storage.missedSeen(context))
     var eraseOpen by mutableStateOf(false)
+    var exportOpen by mutableStateOf(false)
     var dupOk by mutableStateOf<Set<String>>(emptySet())
     var sendersOpen by mutableStateOf(false)
     var senderList by mutableStateOf<List<Ingest.UnknownSender>?>(null)

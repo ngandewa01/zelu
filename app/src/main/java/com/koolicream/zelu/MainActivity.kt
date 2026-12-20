@@ -406,6 +406,7 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         SplitChoiceDialog(s)
         PeopleSplitDialog(s)
         EraseDialog(s)
+        if (exportOpen) ExportSheet(s)
         ReadAgainDialog(s)
         HelpDialog(s)
         if (eventsOpen) EventsListDialog(rows, onOpen = { eventsOpen = false; open(Page.Event(it)) }, onNew = { eventsOpen = false; newEventOpen = true },
