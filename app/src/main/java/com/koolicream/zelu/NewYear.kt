@@ -450,7 +450,7 @@ private fun cardEmiFromBills(card: String, last4: String, spends: List<Row>, row
                                 if (loans && on(f)) endOf(f.key, f.item).let { (e, auto) ->
                                     val guessed = f.guessed && NewYear.ends[f.key] == null
                                     NyEndRow(e, if (guessed) R.string.ny_guessed else if (auto) R.string.ny_from_loans else null) { endFor = f.key to f.item } }
-                                if (f.why.isNotEmpty() && on(f)) NyWhy(f, onNot = { ticked[f.key] = false }, onEnd = { endFor = f.key to f.item }) } }
+                                if (f.why.isNotEmpty() && on(f)) NyWhy(f, onNot = { ticked[f.key] = false }, onEnd = { endFor = f.key to f.item }) }
                             mine.forEach { (_, i) -> NyLine(i.name, "", nyDaySub(i) + " · " + stringResource(R.string.ny_added), i.amount, null, true) { added.removeAll { it.second === i } }
                                 if (loans) endOf("add:" + i.name + i.amount, i).let { (e, _) -> NyEndRow(e, null) { endFor = ("add:" + i.name + i.amount) to i } } }
                         }
