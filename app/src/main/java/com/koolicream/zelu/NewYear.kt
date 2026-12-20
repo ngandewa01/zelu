@@ -204,7 +204,7 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
     }
     val out = ArrayList<NyFound>()
     // EMIs: each lender's payments split into clusters of like amounts, one loan per cluster seen in 3+ of the last 6 months.
-    recent.filter { it.category == "EMI" }.groupBy { it.counterparty!! }.forEach { (payee, rs) ->
+    recent.filter { it.category == "EMI" && " CC " !in " ${it.account} " }.groupBy { it.counterparty!! }.forEach { (payee, rs) ->
         val clusters = ArrayList<MutableList<Row>>()
         rs.sortedBy { it.amount }.forEach { r ->
             val c = clusters.lastOrNull()
@@ -219,28 +219,30 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
             out.add(NyFound(FixedItem("", niceName(payee), amt, 1, emptySet(), day, payee), NyStep.EMI, seen = months))
         }
     }
-    // Card bills, one per card. Paying through Cred or PhonePe puts every card under one payee, so the card comes from
-    // its own "payment received" message (the card's account), else the card's last digits in the payment message.
-    val bills = recent.filter { it.category == "Card bill" } + rows.filter {
-        it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Card bill" && it.account.isNotBlank() &&
-            it.date.take(7) > since && it.date.take(7) <= month }
-    val digits = Regex("(?i)(?:card|cc|a/c)[^0-9]{0,24}(?:[x*]+|ending\\s*(?:in|with)?\\s*)(\\d{4})")
-    val credited = bills.filter { it.direction == Dir.CREDIT }.map { it.account }.toSet()
-    fun cardOf(r: Row): String? = when {
-        r.direction == Dir.CREDIT -> r.account
-        else -> digits.find(r.raw)?.groupValues?.get(1)?.let { d -> credited.firstOrNull { it.contains(d) } ?: "Card ••$d" }
-            ?: if (credited.isEmpty()) r.counterparty else null
-    }
-    // A debit already shown by the card's own credit is skipped, so a bill isn't counted twice.
-    bills.mapNotNull { r -> cardOf(r)?.let { it to r } }
-        .filter { (card, r) -> r.direction == Dir.CREDIT || card !in credited }
-        .groupBy({ it.first }, { it.second }).forEach { (card, rs) ->
-        val perMonth = rs.groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
-        if (perMonth.size < 3) return@forEach
+    // Card bills, one per card Zelu knows from your spends ("HDFC CC 1234"): the usual bill is the card's usual month of
+    // spending. Paying through Cred hides which card was paid, so the spends are the reliable source.
+    val cardSpends = rows.filter { it.direction == Dir.DEBIT && it.kind == Kind.EXPENSE && " CC " in " ${it.account} " &&
+        it.date.take(7) > since && it.date.take(7) <= month }
+    cardSpends.groupBy { it.account }.forEach { (card, rs) ->
+        val last4 = card.filter { it.isDigit() }.takeLast(4)
+        val bank = card.substringBefore(" CC").trim()
+        // EMIs charged on the card: a repeating "EMI" charge of about the same amount, each its own loan.
+        val emiRows = rs.filter { Regex("(?i)\\bemi\\b").containsMatchIn(it.raw) || it.category == "EMI" }
+        emiRows.groupBy { Math.round(it.amount / 50.0) }.values
+            .filter { g -> g.map { it.date.take(7) }.distinct().size >= 2 }.forEach { g ->
+                val amt = Math.round(median(g.map { it.amount })).toDouble()
+                if (inPlan(card, amt)) return@forEach
+                out.add(NyFound(FixedItem("", "Card EMI ··$last4", amt, 1, emptySet(), median(g.map { it.date.substring(8, 10).toDouble() }).toInt(), card),
+                    NyStep.EMI, seen = g.map { it.date.take(7) }.distinct().size))
+            }
+        val perMonth = (rs - emiRows.toSet()).groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
+        if (perMonth.size < 2) return@forEach
         val amt = Math.round(median(perMonth.values.toList()) / 100.0) * 100.0
         if (amt <= 0 || inPlan(card, amt)) return@forEach
-        val day = median(rs.map { it.date.substring(8, 10).toDouble() }).toInt()
-        out.add(NyFound(FixedItem("", niceName(card), amt, 1, emptySet(), day, card), NyStep.EMI, card = true,
+        // The bill usually goes out the month after: use the day you usually pay it, else the 5th.
+        val payDays = recent.filter { it.category == "Card bill" && (last4.isNotEmpty() && last4 in it.raw) }.map { it.date.substring(8, 10).toDouble() }
+        out.add(NyFound(FixedItem("", (if (bank.isNotBlank()) "$bank card" else "Card") + " ··$last4", amt, 1, emptySet(),
+            if (payDays.isEmpty()) 5 else median(payDays).toInt(), card), NyStep.EMI, card = true,
             low = perMonth.values.min(), high = perMonth.values.max(), seen = perMonth.size))
     }
     // Everything else the Fixed plan would suggest, put in its step.
