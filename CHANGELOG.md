@@ -6,6 +6,8 @@ Each release lists what users see. Newest first.
 
 - Plan steps: each credit card's bill shows on its own, even when all cards are paid through Cred or another app.
 - Simpler New Year banner, and a shorter "In your plan" tag.
+- Next and Back stay pinned at the bottom of each step, with what the step adds.
+- Add sheet: common ones as tiles with icons (Groceries, Milk, Driver and more); ones you already have are hidden.
 
 ## 1.5.45 (internal) — 2026-12-19
 

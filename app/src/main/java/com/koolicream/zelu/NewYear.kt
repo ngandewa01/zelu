@@ -420,12 +420,22 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                 }
                 Spacer(Modifier.height(12.dp))
             }
-            PrimaryButton(if (s == NyStep.BUDGET) stringResource(R.string.ny_finish) else stringResource(R.string.ny_next_to, stringResource(stepName(steps[step + 1]))), enabled = true) {
-                if (s == NyStep.BUDGET) finish() else go(step + 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (step > 0) {
+                    Box(Modifier.height(52.dp).clip(zRound(26.dp)).border(1.5.dp, ZColor.Line, zRound(26.dp)).clickable { go(step - 1) }.padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.back), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
+                PrimaryButton(if (s == NyStep.BUDGET) stringResource(R.string.ny_finish) else stringResource(R.string.ny_next_to, stringResource(stepName(steps[step + 1]))),
+                    enabled = true, modifier = Modifier.weight(1f)) {
+                    if (s == NyStep.BUDGET) finish() else go(step + 1)
+                }
             }
         }
     }
-    if (adding) NyAddSheet(s, onDismiss = { adding = false }) { added.add(s to it); adding = false }
+    if (adding) NyAddSheet(s, (plan.map { it.name } + found.filter { on(it) }.map { it.item.name } + added.map { it.second.name }).map { it.lowercase() }, onDismiss = { adding = false }) { added.add(s to it); adding = false }
     if (leaving) androidx.compose.material3.AlertDialog(onDismissRequest = { leaving = false }, containerColor = ZColor.Card,
         title = { Text(stringResource(R.string.ny_leave_t), color = ZColor.Ink) },
         text = { Text(stringResource(R.string.ny_leave_s), color = ZColor.InkSoft) },
@@ -482,12 +492,16 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
 }
 
 /** The sheet for a payment Zelu didn't find: quick picks, name, a big amount, how often and the day. */
-@Composable private fun NyAddSheet(s: NyStep, onDismiss: () -> Unit, onAdd: (FixedItem) -> Unit) {
+@Composable private fun NyAddSheet(s: NyStep, taken: List<String>, onDismiss: () -> Unit, onAdd: (FixedItem) -> Unit) {
     var name by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var every by remember { mutableStateOf(if (s == NyStep.INSURE) 12 else 1) }
     var day by remember { mutableStateOf(5) }
-    val picks = androidx.compose.ui.res.stringArrayResource(when (s) { NyStep.EMI -> R.array.ny_picks_emi; NyStep.INSURE -> R.array.ny_picks_ins; NyStep.HOME -> R.array.ny_picks_home; else -> R.array.ny_picks_save })
+    // Common ones for this step: icon, name, how often. Anything you already have is left out.
+    val all = androidx.compose.ui.res.stringArrayResource(when (s) { NyStep.EMI -> R.array.ny_picks_emi; NyStep.INSURE -> R.array.ny_picks_ins; NyStep.HOME -> R.array.ny_picks_home; else -> R.array.ny_picks_save })
+        .map { it.split("|").let { p -> Triple(p[0], p[1], p[2].toInt()) } }
+    val picks = all.filter { (_, n, _) -> taken.none { t -> t.contains(n.lowercase()) || n.lowercase().contains(t) } }
+    val hidden = all.size - picks.size
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
@@ -500,19 +514,36 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
                 Column(Modifier.fillMaxWidth().lift(shape, 3).zCard(shape)
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
                     .windowInsetsPadding(WindowInsets.navigationBars).imePadding()
-                    .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
+                    .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))
                     Spacer(Modifier.height(16.dp))
                     Text(stringResource(nyAddTitle(s)), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    SheetLabel(stringResource(R.string.ny_quick))
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        picks.forEach { p -> Chip(p, name == p) { name = p } }
+                    if (picks.isNotEmpty()) {
+                        SheetLabel(stringResource(R.string.ny_quick))
+                        picks.chunked(3).forEach { line ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                line.forEach { (icon, n, e) ->
+                                    val sel = name == n
+                                    Column(Modifier.weight(1f).clip(zRound(16.dp)).background(if (sel) ZColor.Accent.copy(alpha = 0.12f) else ZColor.Paper)
+                                        .border(2.dp, if (sel) ZColor.Accent else Color.Transparent, zRound(16.dp)).zPress()
+                                        .clickable { name = n; every = e }.padding(vertical = 12.dp, horizontal = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Box(Modifier.size(40.dp).background(ZColor.Card, zRound(20.dp)), contentAlignment = Alignment.Center) { Text(icon, fontSize = 20.sp, modifier = Unspoken) }
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(n, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        Text(everyText(e).lowercase(), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
+                                    }
+                                }
+                                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                        if (hidden > 0) MutedText(pluralStringResource(R.plurals.ny_hidden, hidden, hidden), 12)
                     }
                     SheetLabel(stringResource(R.string.ny_name))
                     val field = Modifier.fillMaxWidth().heightIn(min = 56.dp).background(ZColor.Paper, zRound(16.dp)).padding(horizontal = 16.dp, vertical = 16.dp)
                     BasicTextField(name, { name = it.take(40) }, singleLine = true, textStyle = TextStyle(color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium),
                         cursorBrush = SolidColor(ZColor.Accent), modifier = field,
-                        decorationBox = { inner -> Box { if (name.isEmpty()) Text(stringResource(R.string.ny_name_hint), color = ZColor.Muted, fontSize = 16.sp); inner() } })
+                        decorationBox = { inner -> Box { if (name.isEmpty()) Text(stringResource(when (s) { NyStep.EMI -> R.string.ny_name_hint; NyStep.INSURE -> R.string.ny_hint_ins; NyStep.HOME -> R.string.ny_hint_home; else -> R.string.ny_hint_save }), color = ZColor.Muted, fontSize = 16.sp); inner() } })
                     SheetLabel(stringResource(R.string.ny_amount))
                     BasicTextField(amount, { v -> amount = v.filter { it.isDigit() }.take(8) }, singleLine = true,
                         textStyle = TextStyle(color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num),

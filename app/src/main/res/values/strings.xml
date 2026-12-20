@@ -1157,15 +1157,19 @@
     <string name="ny_leave">Leave</string>
     <string name="ny_every3">Every 3 months</string>
     <string name="ny_yearly">Once a year</string>
-    <string name="ny_quick">Quick pick</string>
+    <string name="ny_quick">Common ones</string>
     <string name="ny_name_hint">e.g. Car loan · SBI</string>
+    <string name="ny_hint_ins">e.g. Health insurance · Star</string>
+    <string name="ny_hint_home">e.g. Rent</string>
+    <string name="ny_hint_save">e.g. SIP · Groww</string>
+    <plurals name="ny_hidden"><item quantity="one">%1$d hidden: you\'ve already added it.</item><item quantity="other">%1$d hidden: you\'ve already added them.</item></plurals>
     <string name="ny_how_often">How often</string>
     <string name="ny_day">Day it goes out</string>
     <string name="ny_add_amount">Add %1$s %2$s</string>
-    <string-array name="ny_picks_emi"><item>Home loan</item><item>Car loan</item><item>Personal loan</item><item>Gold loan</item><item>Education loan</item></string-array>
-    <string-array name="ny_picks_ins"><item>Term life</item><item>Health insurance</item><item>Car insurance</item><item>Bike insurance</item><item>LIC</item></string-array>
-    <string-array name="ny_picks_home"><item>Rent</item><item>Maid</item><item>School fees</item><item>Society maintenance</item><item>Electricity</item><item>Internet</item></string-array>
-    <string-array name="ny_picks_save"><item>SIP</item><item>RD</item><item>PPF</item><item>Emergency fund</item><item>Gold savings</item></string-array>
+    <string-array name="ny_picks_emi"><item>🏠|Home loan|1</item><item>🚗|Car loan|1</item><item>👤|Personal loan|1</item><item>🪙|Gold loan|1</item><item>🎓|Education loan|1</item><item>🛵|Bike loan|1</item></string-array>
+    <string-array name="ny_picks_ins"><item>🛡️|Term life|12</item><item>🏥|Health insurance|12</item><item>🚗|Car insurance|12</item><item>🛵|Bike insurance|12</item><item>📜|LIC|3</item><item>🏠|Home insurance|12</item></string-array>
+    <string-array name="ny_picks_home"><item>🏠|Rent|1</item><item>🛒|Groceries|1</item><item>🧹|Maid|1</item><item>🎓|School fees|12</item><item>🏢|Society maintenance|1</item><item>⚡|Electricity|1</item><item>📶|Internet|1</item><item>📱|Mobile recharge|1</item><item>🍼|Milk|1</item><item>🔥|Gas cylinder|1</item><item>🚗|Driver|1</item><item>📺|DTH / OTT|1</item></string-array>
+    <string-array name="ny_picks_save"><item>📈|SIP|1</item><item>🏦|RD|1</item><item>🪙|Gold savings|1</item><item>📘|PPF|12</item><item>🆘|Emergency fund|1</item><item>👧|Sukanya Samriddhi|12</item></string-array>
     <string name="ny_close">Hide the New Year card</string>
     <string name="ny_step_of">Step %1$d of %2$d</string>
     <string name="ny_emi_t">Loans, EMIs and card bills</string>
