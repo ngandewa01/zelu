@@ -513,8 +513,9 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
                 val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                 Column(Modifier.fillMaxWidth().lift(shape, 3).zCard(shape)
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
-                    .windowInsetsPadding(WindowInsets.navigationBars).imePadding()
-                    .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp)) {
+                    .heightIn(max = 760.dp).windowInsetsPadding(WindowInsets.navigationBars).imePadding()) {
+                  // The form scrolls; Cancel and Add stay pinned under it.
+                  Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))
                     Spacer(Modifier.height(16.dp))
                     Text(stringResource(nyAddTitle(s)), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -572,10 +573,12 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
                             }
                         }
                     }
+                    Spacer(Modifier.height(16.dp))
+                  }
                     val amt = amount.toDoubleOrNull() ?: 0.0
                     val ok = name.isNotBlank() && amt > 0
-                    Spacer(Modifier.height(24.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
+                    Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         QuietButton(stringResource(R.string.cancel)) { onDismiss() }
                         Spacer(Modifier.width(8.dp))
                         PrimaryButton(if (ok) stringResource(R.string.ny_add_amount, money(amt), everyText(every).lowercase()) else stringResource(R.string.ny_add), enabled = ok, modifier = Modifier.weight(1f)) {
