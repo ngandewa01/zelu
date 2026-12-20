@@ -584,7 +584,7 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
             contentAlignment = Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(shown,
@@ -732,7 +732,7 @@ private fun monthsLeft(end: String): Int = LoanBook.monthsBetween(Dates.todayMon
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
             contentAlignment = Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(shown,

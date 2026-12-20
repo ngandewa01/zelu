@@ -112,7 +112,7 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
     val still = noMotion()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         BackHandler { close() }
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close() },
             contentAlignment = Alignment.BottomCenter) {
