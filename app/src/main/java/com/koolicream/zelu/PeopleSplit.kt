@@ -2,6 +2,7 @@
 
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.GridView
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import android.content.Context
 import android.Manifest
@@ -156,7 +156,7 @@ private const val YOU = "\u0000you"
     val chosenGroup = s.groups.entries.firstOrNull { (_, m) -> m.isNotEmpty() && m.toSet() == people.filter { it != YOU }.toSet() }?.key
 
     Dialog(onDismissRequest = { s.peopleSplitFor = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TopIcon(stringResource(R.string.back), onClick = { s.peopleSplitFor = null }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }

@@ -336,7 +336,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
  *  the day, and the payee whose payments tick it off. A line at the end says what it adds to the plan. */
 @Composable private fun FixedItemDialog(initial: FixedItem?, payees: List<String>, onDismiss: () -> Unit,
     onDelete: (() -> Unit)?, onSave: (FixedItem) -> Unit) {
-    val navPad = navBottom()
+    val gap = rememberBarGap()
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var amount by remember { mutableStateOf(initial?.amount?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: "") }
     var every by remember { mutableStateOf(initial?.every ?: 1) }
@@ -349,7 +349,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
     var shown by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
+        Box(Modifier.fillMaxSize().measureBarGap(gap).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
             contentAlignment = Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(shown,
                 enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(if (still) 0 else 300, easing = ZEaseOut)) { it }) {
@@ -357,7 +357,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     .lift(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), 3)
                     .zCard(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
-                    .padding(bottom = navPad).imePadding()
+                    .padding(bottom = gap.value).imePadding()
                     .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).clip(zRound(2.dp)).background(ZColor.Line))
                     Spacer(Modifier.height(16.dp))

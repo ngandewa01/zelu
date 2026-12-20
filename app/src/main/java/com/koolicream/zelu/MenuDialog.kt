@@ -1,6 +1,6 @@
 package com.koolicream.zelu
 
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.ui.res.stringResource
 
@@ -373,7 +373,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
         val page = menuSection
         val tokens = MenuSearch.tokens(find)
 
-        Box(Modifier.fillMaxSize().zPage().systemBarsPadding()) {
+        Box(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (page != null && tokens.isEmpty()) {

@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.52 (internal) — 2026-12-20
+
+- Sheets and full-screen windows (export, calendar, add payment, plan, menu, payments list, split, calculator) now measure where they really end on screen, so their buttons stay above the phone's bottom bar on every phone, with gesture or 3-button navigation.
+
 ## 1.5.51 (internal) — 2026-12-20
 
 - Bottom sheets (export, calendar, add payment, plan) keep their buttons above the phone's bottom bar, with gesture or 3-button navigation.

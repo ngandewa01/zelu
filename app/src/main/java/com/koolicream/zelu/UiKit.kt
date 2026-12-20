@@ -69,6 +69,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -985,16 +987,49 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
     }
 }
 
-/**
- * Height of the phone's bottom bar (gesture handle or 3-button bar). Read from the screen's own window, so call it
- * before opening a Dialog: inside a dialog window Android can report no insets on some phones, and a bottom sheet's
- * buttons would then sit under the bar.
- */
-@Composable internal fun navBottom(): androidx.compose.ui.unit.Dp {
+// ---- Dialog windows and the phone's bottom bar ----
+// Some phones place a dialog window lower than the screen (by about the status bar's height) and tell it nothing about
+// the system bars, so anything at its bottom ends up under the gesture handle or the 3-button bar, or off the screen.
+// Rather than trust the dialog's insets, the gap is measured: where the dialog's full-size box really ends on screen,
+// against where the bottom bar starts on the app's own screen (whose insets are right).
+
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) { if (c is android.app.Activity) return c; c = c.baseContext }
+    return null
+}
+
+/** Space to leave at the bottom of a dialog; set by [measureBarGap]. */
+internal class BarGap { var value by mutableStateOf(0.dp) }
+
+@Composable internal fun rememberBarGap(): BarGap = remember { BarGap() }
+
+/** Put on the full-size box at the root of a Dialog. */
+internal fun Modifier.measureBarGap(gap: BarGap): Modifier = androidx.compose.ui.composed {
     val view = androidx.compose.ui.platform.LocalView.current
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val compose = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
-    val px = androidx.core.view.ViewCompat.getRootWindowInsets(view)
-        ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
-    return with(density) { maxOf(px, compose).toDp() }
+    val screen = remember(view) { view.context.findActivity()?.window?.decorView }
+    this.then(Modifier.onGloballyPositioned { c ->
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        val bottom = loc[1] + c.positionInRoot().y.toInt() + c.size.height
+        val navType = androidx.core.view.WindowInsetsCompat.Type.navigationBars()
+        val barTop = if (screen != null) {
+            val sl = IntArray(2)
+            screen.getLocationOnScreen(sl)
+            val nav = androidx.core.view.ViewCompat.getRootWindowInsets(screen)?.getInsets(navType)?.bottom ?: 0
+            sl[1] + screen.height - nav
+        } else {
+            val nav = androidx.core.view.ViewCompat.getRootWindowInsets(view)?.getInsets(navType)?.bottom ?: 0
+            loc[1] + c.positionInRoot().y.toInt() + c.size.height - nav
+        }
+        val dp = with(density) { maxOf(0, bottom - barTop).toDp() }
+        if (dp != gap.value) gap.value = dp
+    })
+}
+
+/** For a full-screen page in a Dialog: measures and pads its bottom so it ends above the phone's bottom bar. */
+internal fun Modifier.padBarGap(): Modifier = androidx.compose.ui.composed {
+    val gap = rememberBarGap()
+    measureBarGap(gap).padding(bottom = gap.value)
 }
