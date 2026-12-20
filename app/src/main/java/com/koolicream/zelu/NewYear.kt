@@ -216,14 +216,28 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
             out.add(NyFound(FixedItem("", niceName(payee), amt, 1, emptySet(), day, payee), NyStep.EMI, seen = months))
         }
     }
-    // Card bills: the total paid to each card per month, in 3+ of the last 6 months; the middle month is the usual amount.
-    recent.filter { it.category == "Card bill" }.groupBy { it.counterparty!! }.forEach { (payee, rs) ->
+    // Card bills, one per card. Paying through Cred or PhonePe puts every card under one payee, so the card comes from
+    // its own "payment received" message (the card's account), else the card's last digits in the payment message.
+    val bills = recent.filter { it.category == "Card bill" } + rows.filter {
+        it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Card bill" && it.account.isNotBlank() &&
+            it.date.take(7) > since && it.date.take(7) <= month }
+    val digits = Regex("(?i)(?:card|cc|a/c)[^0-9]{0,24}(?:[x*]+|ending\\s*(?:in|with)?\\s*)(\\d{4})")
+    val credited = bills.filter { it.direction == Dir.CREDIT }.map { it.account }.toSet()
+    fun cardOf(r: Row): String? = when {
+        r.direction == Dir.CREDIT -> r.account
+        else -> digits.find(r.raw)?.groupValues?.get(1)?.let { d -> credited.firstOrNull { it.contains(d) } ?: "Card ••$d" }
+            ?: if (credited.isEmpty()) r.counterparty else null
+    }
+    // A debit already shown by the card's own credit is skipped, so a bill isn't counted twice.
+    bills.mapNotNull { r -> cardOf(r)?.let { it to r } }
+        .filter { (card, r) -> r.direction == Dir.CREDIT || card !in credited }
+        .groupBy({ it.first }, { it.second }).forEach { (card, rs) ->
         val perMonth = rs.groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
         if (perMonth.size < 3) return@forEach
         val amt = Math.round(median(perMonth.values.toList()) / 100.0) * 100.0
-        if (amt <= 0 || inPlan(payee, amt)) return@forEach
+        if (amt <= 0 || inPlan(card, amt)) return@forEach
         val day = median(rs.map { it.date.substring(8, 10).toDouble() }).toInt()
-        out.add(NyFound(FixedItem("", niceName(payee), amt, 1, emptySet(), day, payee), NyStep.EMI, card = true,
+        out.add(NyFound(FixedItem("", niceName(card), amt, 1, emptySet(), day, card), NyStep.EMI, card = true,
             low = perMonth.values.min(), high = perMonth.values.max(), seen = perMonth.size))
     }
     // Everything else the Fixed plan would suggest, put in its step.

@@ -20,7 +20,7 @@ android {
         // (versionCode) still comes from CI and always goes up, so internal test builds never clash with a release.
         val first = 1
         val middle = 5
-        val last = 45
+        val last = 46
         versionCode = run
         versionName = "%d.%d.%02d".format(first, middle, last)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

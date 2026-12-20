@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.46 (internal) — 2026-12-20
+
+- Plan steps: each credit card's bill shows on its own, even when all cards are paid through Cred or another app.
+- Simpler New Year banner, and a shorter "In your plan" tag.
+
 ## 1.5.45 (internal) — 2026-12-19
 
 - New Year banner: what Zelu found, with Start and Later buttons.

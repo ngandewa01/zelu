@@ -1179,7 +1179,7 @@
     <string name="ny_budget_t">Everyday spending</string>
     <string name="ny_budget_s">How much you want to spend in a month on food, shopping and the rest.</string>
     <string name="ny_budget_note">Your fixed plan will be %1$s a month on top of this.</string>
-    <string name="ny_in_plan">Already in your plan</string>
+    <string name="ny_in_plan">In your plan</string>
     <string name="ny_none_found">Nothing found yet. Add one below if you have it.</string>
     <string name="ny_add_another">＋ Add another</string>
     <string name="ny_name">Name</string>
