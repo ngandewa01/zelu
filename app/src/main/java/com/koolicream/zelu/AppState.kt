@@ -268,6 +268,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             // Your notes, events and "not the same" answers: read on every load, not only after a change.
             scope.launch {
                 fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
+                dropPaidOffLoans()
                 notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
                 fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
                 Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
@@ -287,6 +288,19 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             registry = withContext(Dispatchers.IO) { Storage.accountRegistry(context) }
             stage = Stage.APP
         }
+    }
+
+    /** Loans whose last EMI month has gone by come off the plan, with a note (and Undo) saying what is freed. */
+    private suspend fun dropPaidOffLoans() {
+        val month = Dates.todayMonth()
+        val done = fixedPlan.filter { it.ends.isNotBlank() && it.ends < month }
+        if (done.isEmpty()) return
+        val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
+        val next = fixedPlan - done.toSet()
+        fixedPlan = next
+        withContext(Dispatchers.IO) { Storage.saveFixedPlan(context, next) }
+        undo = (if (done.size == 1) context.getString(R.string.loan_paid_off, done[0].name, money(done[0].amount))
+            else context.getString(R.string.loans_paid_off, done.size, money(done.sumOf { it.amount }))) to snap
     }
 
     /** Adds or changes one item of the fixed plan (matched by id). */

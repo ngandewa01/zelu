@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.47 (internal) — 2026-12-20
+
+- Loans can have a last EMI month (filled from your Loans page when Zelu knows it). The set-aside and the 12-month chart count a loan only until then.
+- When a loan's last month passes, it comes off your plan with a note on how much a month is freed.
+
 ## 1.5.46 (internal) — 2026-12-20
 
 - Plan steps: each credit card's bill shows on its own, even when all cards are paid through Cred or another app.

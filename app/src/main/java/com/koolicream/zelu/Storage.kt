@@ -997,7 +997,7 @@ object Storage {
                 val o = a.getJSONObject(k)
                 val ms = o.optJSONArray("m")
                 FixedItem(o.getString("id"), o.getString("n"), o.getDouble("a"), o.optInt("e", 1),
-                    if (ms == null) emptySet() else (0 until ms.length()).map { ms.getInt(it) }.toSet(), o.optInt("d", 1), o.optString("p", ""), o.optBoolean("s", false))
+                    if (ms == null) emptySet() else (0 until ms.length()).map { ms.getInt(it) }.toSet(), o.optInt("d", 1), o.optString("p", ""), o.optBoolean("s", false), o.optString("x", ""))
             }
         } catch (e: Exception) { CrashLog.warn("Storage.loadFixedPlan", e); emptyList() }
     }
@@ -1016,7 +1016,7 @@ object Storage {
         val a = org.json.JSONArray()
         items.forEach { i ->
             a.put(JSONObject().put("id", i.id).put("n", i.name).put("a", i.amount).put("e", i.every)
-                .put("m", org.json.JSONArray(i.months.sorted())).put("d", i.day).put("p", i.payee).put("s", i.save))
+                .put("m", org.json.JSONArray(i.months.sorted())).put("d", i.day).put("p", i.payee).put("s", i.save).put("x", i.ends))
         }
         doc(context, "fixed_plan.json").writeKeepingBackup(a.toString())
     }

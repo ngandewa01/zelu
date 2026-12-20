@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +74,9 @@ internal object NewYear {
     var step = 0
     val ticked = mutableStateMapOf<String, Boolean>()
     val added = mutableStateListOf<Pair<NyStep, FixedItem>>()
-    fun reset() { step = 0; ticked.clear(); added.clear() }
+    /** Last EMI months you picked, by line; "" means you said you don't know. */
+    val ends = mutableStateMapOf<String, String>()
+    fun reset() { step = 0; ticked.clear(); added.clear(); ends.clear() }
 
     private fun md(today: String) = today.substring(5)
 
@@ -315,14 +318,21 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
     var budgetText by remember { mutableStateOf(if (budget > 0) budget.toLong().toString() else "") }
     var leaving by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var endFor by remember { mutableStateOf<Pair<String, FixedItem>?>(null) }
+    // A loan's last EMI: what you picked here, else what the plan or the Loans page already knows.
+    val known = remember(rows) { mutableMapOf<String, String>() }
+    fun autoEnd(payee: String): String = if (payee.isBlank()) "" else known.getOrPut(payee) { LoanBook.get(ctx, payee)?.let { LoanBook.endMonth(it) } ?: "" }
+    fun endOf(key: String, i: FixedItem): Pair<String, Boolean> = NewYear.ends[key]?.let { it to false } ?: i.ends.ifBlank { autoEnd(i.payee) }.let { it to (i.ends.isBlank() && it.isNotBlank()) }
     fun go(k: Int) { step = k; NewYear.step = k }
     fun on(f: NyFound) = ticked[f.key] ?: !f.card
     BackHandler { if (step > 0) go(step - 1) else leaving = true }
     val s = steps[step]
     fun finish() {
         val now = System.currentTimeMillis()
-        val picked = found.filter { on(it) }.mapIndexed { k, f -> f.item.copy(id = "f${now + k}", save = f.step == NyStep.SAVE) }
-        val extra = added.mapIndexed { k, (st, i) -> i.copy(id = "f${now + 500 + k}", save = st == NyStep.SAVE) }
+        val picked = found.filter { on(it) }.mapIndexed { k, f -> f.item.copy(id = "f${now + k}", save = f.step == NyStep.SAVE,
+            ends = if (f.step == NyStep.EMI && !f.card) endOf(f.key, f.item).first else "") }
+        val extra = added.mapIndexed { k, (st, i) -> i.copy(id = "f${now + 500 + k}", save = st == NyStep.SAVE,
+            ends = if (st == NyStep.EMI) endOf("add:" + i.name + i.amount, i).first else "") }
         NewYear.finish(ctx, today)
         NewYear.justPlanned = true
         NewYear.reset()
@@ -372,9 +382,13 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                         if (s == NyStep.EMI) NyGroupTitle(stringResource(R.string.ny_group_emi), null)
                         Spacer(Modifier.height(if (s == NyStep.EMI) 0.dp else 16.dp))
                         NyCard {
-                            have.forEach { i -> NyLine(i.name, i.payee, nyDaySub(i), i.amount, null, null, inPlan = true) {} }
-                            offer.forEach { f -> NyLine(f.item.name, f.item.payee, nyDaySub(f.item) + " · " + stringResource(R.string.ny_seen, f.seen), f.item.amount, null, on(f)) { ticked[f.key] = !on(f) } }
-                            mine.forEach { (_, i) -> NyLine(i.name, "", nyDaySub(i) + " · " + stringResource(R.string.ny_added), i.amount, null, true) { added.removeAll { it.second === i } } }
+                            val loans = s == NyStep.EMI
+                            have.forEach { i -> NyLine(i.name, i.payee, nyDaySub(i), i.amount, null, null, inPlan = true) {}
+                                if (loans) endOf("plan:" + i.id, i).let { (e, auto) -> NyEndRow(e, auto) { endFor = ("plan:" + i.id) to i } } }
+                            offer.forEach { f -> NyLine(f.item.name, f.item.payee, nyDaySub(f.item) + " · " + stringResource(R.string.ny_seen, f.seen), f.item.amount, null, on(f)) { ticked[f.key] = !on(f) }
+                                if (loans && on(f)) endOf(f.key, f.item).let { (e, auto) -> NyEndRow(e, auto) { endFor = f.key to f.item } } }
+                            mine.forEach { (_, i) -> NyLine(i.name, "", nyDaySub(i) + " · " + stringResource(R.string.ny_added), i.amount, null, true) { added.removeAll { it.second === i } }
+                                if (loans) endOf("add:" + i.name + i.amount, i).let { (e, auto) -> NyEndRow(e, auto) { endFor = ("add:" + i.name + i.amount) to i } } }
                         }
                     } else {
                         Spacer(Modifier.height(16.dp))
@@ -433,6 +447,14 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                     if (s == NyStep.BUDGET) finish() else go(step + 1)
                 }
             }
+        }
+    }
+    endFor?.let { (key, item) ->
+        NyEndSheet(item.name, item.amount, endOf(key, item).first, onDismiss = { endFor = null }) { v ->
+            NewYear.ends[key] = v
+            // A loan already in the plan is changed right away.
+            if (key.startsWith("plan:")) RowOpen.app?.saveFixedItem(item.copy(ends = v))
+            endFor = null
         }
     }
     if (adding) NyAddSheet(s, (plan.map { it.name } + found.filter { on(it) }.map { it.item.name } + added.map { it.second.name }).map { it.lowercase() }, onDismiss = { adding = false }) { added.add(s to it); adding = false }
@@ -596,4 +618,93 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
     Spacer(Modifier.height(16.dp))
     Text(t, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(6.dp))
+}
+
+private fun monthsLeft(end: String): Int = LoanBook.monthsBetween(Dates.todayMonth(), end).coerceAtLeast(0)
+
+@Composable private fun monthYear(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt() - 1] + " " + m.take(4)
+
+/** Under a loan: "Last EMI · 5 EMIs left · May 2027 ›", or "counted all year · Add ›". The whole 48dp row opens the picker. */
+@Composable private fun NyEndRow(end: String, auto: Boolean, onClick: () -> Unit) {
+    val label = if (end.isBlank()) stringResource(R.string.ny_last_emi) + " · " + stringResource(R.string.ny_all_year)
+        else stringResource(R.string.ny_last_emi) + " · " + stringResource(R.string.ny_left, monthsLeft(end)) + (if (auto) " · " + stringResource(R.string.ny_from_loans) else "")
+    val dash = ZColor.Line
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .drawBehind { drawLine(dash, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f))) }
+        .clickable { onClick() }.padding(start = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = ZColor.InkSoft, fontSize = 13.sp, maxLines = 2, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(if (end.isBlank()) stringResource(R.string.ny_add_end) else monthYear(end), color = if (end.isBlank()) ZColor.Accent else ZColor.Ink,
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+        Text("  ›", color = ZColor.Muted, fontSize = 16.sp, modifier = Unspoken)
+    }
+}
+
+/** The last-EMI picker: year tabs, a month grid (past months greyed), a live line on what is left, Don't know and the pinned button. */
+@Composable private fun NyEndSheet(name: String, amount: Double, initial: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val now = Dates.todayMonth()
+    val y0 = now.take(4).toInt() + if (now.endsWith("-12")) 1 else 0
+    var pick by remember { mutableStateOf(initial) }
+    val years = listOf(y0, y0 + 1, y0 + 2)
+    var tab by remember { mutableStateOf(initial.takeIf { it.isNotBlank() }?.take(4)?.toInt()?.let { y -> years.indexOf(y).takeIf { it >= 0 } ?: 3 } ?: 0) }
+    val still = noMotion()
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onDismiss() },
+            contentAlignment = Alignment.BottomCenter) {
+            androidx.compose.animation.AnimatedVisibility(shown,
+                enter = androidx.compose.animation.slideInVertically(tween(if (still) 0 else 300, easing = ZEaseOut)) { it }) {
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                Column(Modifier.fillMaxWidth().lift(shape, 3).zCard(shape)
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { }
+                    .windowInsetsPadding(WindowInsets.navigationBars)) {
+                    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
+                        Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(ZColor.Line, zRound(2.dp)))
+                        Spacer(Modifier.height(16.dp))
+                        Text(stringResource(R.string.ny_end_q, name), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(16.dp))
+                        Row(Modifier.fillMaxWidth().background(ZColor.Paper, zRound(14.dp)).padding(4.dp)) {
+                            (years.map { it.toString() } + stringResource(R.string.ny_later_years)).forEachIndexed { k, t ->
+                                val sel = tab == k
+                                Box(Modifier.weight(1f).heightIn(min = 40.dp).then(if (sel) Modifier.lift(zRound(10.dp), 1).background(ZColor.Card, zRound(10.dp)) else Modifier)
+                                    .clip(zRound(10.dp)).clickable { tab = k }, contentAlignment = Alignment.Center) {
+                                    Text(t, color = if (sel) ZColor.Ink else ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        // Twelve months of the picked year, or later years (counted to their December).
+                        val cells = if (tab < 3) (1..12).map { m -> "${years[tab]}-%02d".format(m) to MONTH_ABBR[m - 1] }
+                            else (y0 + 3..y0 + 10).map { y -> "$y-12" to (if (y == y0 + 10) "$y+" else "$y") }
+                        cells.chunked(4).forEach { line ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                line.forEach { (v, t) ->
+                                    val past = v <= now
+                                    val sel = pick == v
+                                    Box(Modifier.weight(1f).height(48.dp).graphicsLayer { alpha = if (past) 0.35f else 1f }.zPress()
+                                        .background(if (sel) ZColor.Accent else ZColor.Paper, zRound(14.dp)).clip(zRound(14.dp))
+                                        .clickable(enabled = !past) { pick = v }, contentAlignment = Alignment.Center) {
+                                        Text(t, color = if (sel) ZColor.AccentInk else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(if (pick.isBlank()) stringResource(R.string.ny_end_pick) else stringResource(R.string.ny_end_live, monthsLeft(pick), money(monthsLeft(pick) * amount)),
+                            color = ZColor.Ink, fontSize = 13.sp, fontFamily = ZStyle.num,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).background(ZColor.Accent.copy(alpha = 0.1f), zRound(14.dp)).padding(horizontal = 16.dp, vertical = 14.dp))
+                        Spacer(Modifier.height(16.dp))
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
+                    Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        QuietButton(stringResource(R.string.ny_dont_know)) { onPick("") }
+                        Spacer(Modifier.width(8.dp))
+                        PrimaryButton(if (pick.isBlank()) stringResource(R.string.ny_choose_month) else stringResource(R.string.ny_last_in, monthYear(pick)),
+                            enabled = pick.isNotBlank(), modifier = Modifier.weight(1f)) { onPick(pick) }
+                    }
+                }
+            }
+        }
+    }
 }

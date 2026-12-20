@@ -9,6 +9,8 @@ data class FixedItem(
     val id: String, val name: String, val amount: Double, val every: Int, val months: Set<Int>, val day: Int, val payee: String = "",
     /** Money you put away (a SIP, a saving), shown in its own Savings group. */
     val save: Boolean = false,
+    /** The month of the last payment ("2027-05") for a loan that ends; blank when it runs on. */
+    val ends: String = "",
 )
 
 /** The fixed plan's sums: what to set aside each month, what is due when, and what is already paid. */
@@ -19,10 +21,13 @@ object FixedPlan {
         if (i.every <= 1) i.amount else i.amount * i.months.size.coerceAtLeast(1) / 12.0
 
     /** The one number to move to your bills account on salary day. */
-    fun setAside(items: List<FixedItem>): Double = items.sumOf { share(it) }
+    fun setAside(items: List<FixedItem>): Double = items.filter { live(it, Dates.todayMonth()) }.sumOf { share(it) }
+
+    /** Whether [i] still runs in [month]: a loan stops after its last EMI. */
+    fun live(i: FixedItem, month: String): Boolean = i.ends.isBlank() || month <= i.ends
 
     /** Whether [i] falls in [month] ("2026-11"). */
-    fun dueIn(i: FixedItem, month: String): Boolean = i.every <= 1 || (month.substring(5, 7).toIntOrNull() ?: 0) in i.months
+    fun dueIn(i: FixedItem, month: String): Boolean = live(i, month) && (i.every <= 1 || (month.substring(5, 7).toIntOrNull() ?: 0) in i.months)
 
     /** The months a new item falls in, from the first one: quarterly from April is Apr, Jul, Oct, Jan. */
     fun monthsFrom(every: Int, first: Int): Set<Int> =

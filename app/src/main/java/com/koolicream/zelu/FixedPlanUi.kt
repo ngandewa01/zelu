@@ -255,10 +255,14 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
 /** Twelve bars of what falls due each month, against the set-aside line: the quarter months are covered by the quiet ones. */
 @Composable private fun YearAhead(items: List<FixedItem>, month: String) {
     val year = remember(items, month) { FixedPlan.yearAhead(items, month) }
-    val base = items.filter { it.every <= 1 }.sumOf { it.amount }
+    // What falls every month, month by month: a loan that ends drops out after its last EMI.
+    fun baseOf(m: String) = items.filter { it.every <= 1 && FixedPlan.dueIn(it, m) }.sumOf { it.amount }
+    val base = baseOf(month)
     val aside = FixedPlan.setAside(items)
     val top = maxOf(year.maxOf { it.second }, aside, 1.0) * 1.12
-    val bigMonths = year.filter { it.second > base + 0.5 }
+    val bigMonths = year.filter { it.second > baseOf(it.first) + 0.5 }
+    // The first loan in the plan that ends within these 12 months.
+    val ending = items.filter { it.ends.isNotBlank() && it.ends >= month && it.ends < Dates.shiftMonth(month, 11) }.minByOrNull { it.ends }
     val soft = ZColor.Accent.copy(alpha = 0.25f); val acc = ZColor.Accent; val dash = ZColor.Muted.copy(alpha = 0.7f)
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).lift(zRound(20.dp), 1).zCard(zRound(20.dp)).padding(20.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -269,14 +273,15 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
         // Each month: what you pay every month (light) with the quarterly or yearly payments on top (dark); big months show their total.
         Box(Modifier.fillMaxWidth().height(150.dp)) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                year.forEach { (_, v) ->
-                    val extra = (v - base).coerceAtLeast(0.0)
+                year.forEach { (m, v) ->
+                    val b = baseOf(m)
+                    val extra = (v - b).coerceAtLeast(0.0)
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (extra > 0.5) Text(shortMoney(v), color = ZColor.Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1, softWrap = false)
                         Spacer(Modifier.height(4.dp))
                         Column(Modifier.fillMaxWidth().height((130 * (v / top)).coerceAtLeast(3.0).dp).clip(zRound(6.dp))) {
                             if (extra > 0.5) Box(Modifier.fillMaxWidth().weight(extra.toFloat()).background(acc))
-                            if (base > 0) Box(Modifier.fillMaxWidth().weight(base.toFloat()).background(soft))
+                            if (b > 0) Box(Modifier.fillMaxWidth().weight(b.toFloat()).background(soft))
                         }
                     }
                 }
@@ -306,6 +311,12 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                 }
                 Spacer(Modifier.width(6.dp)); MutedText(stringResource(R.string.fixed_set_aside_short), 12)
             }
+        }
+        if (ending != null) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.fixed_freed, MONTH_ABBR[Dates.shiftMonth(ending.ends, 1).substring(5, 7).toInt() - 1], money(ending.amount)),
+                color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().background(ZColor.IncomeSoft, zRound(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp))
         }
         Spacer(Modifier.height(12.dp))
         MutedText(if (bigMonths.isEmpty()) stringResource(R.string.fixed_year_note, money(aside))
@@ -452,7 +463,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ok) 1f else 0.45f }.lift(zRound(28.dp), if (ok) 2 else 0)
                         .zFill(zRound(28.dp), ZColor.Accent).clickable(enabled = ok) {
                             onSave(FixedItem(initial?.id?.takeIf { it.isNotBlank() } ?: ("f" + System.currentTimeMillis()), name.trim(), amt, every,
-                                if (every <= 1) emptySet() else months, day, payee.trim(), initial?.save ?: false))
+                                if (every <= 1) emptySet() else months, day, payee.trim(), initial?.save ?: false, initial?.ends ?: ""))
                         }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                         Text(stringResource(if (editing) R.string.save else R.string.fixed_add_to_plan), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     }
