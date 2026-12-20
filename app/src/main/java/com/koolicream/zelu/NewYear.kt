@@ -332,7 +332,7 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
         NyStep.SAVE -> R.string.ny_save_t; NyStep.BUDGET -> R.string.ny_budget_t }
     Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 40.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 180.dp)) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TopIcon(stringResource(R.string.back), onClick = { if (step > 0) go(step - 1) else leaving = true }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
@@ -405,20 +405,23 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                             MutedText(stringResource(R.string.ny_add_sub), 12)
                         }
                     }
-                    // What this step adds to the monthly set-aside.
-                    val adds = found.filter { it.step == s && on(it) }.sumOf { FixedPlan.share(it.item) } + mine.sumOf { FixedPlan.share(it.second) }
-                    Spacer(Modifier.height(24.dp))
-                    Row(Modifier.fillMaxWidth().background(ZColor.Accent.copy(alpha = 0.1f), zRound(16.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { MutedText(stringResource(R.string.ny_step_adds), 13) }
-                        Text(stringResource(R.string.fixed_per_month, money(adds)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num)
-                    }
                 }
             }
-            item {
-                Spacer(Modifier.height(16.dp))
-                PrimaryButton(if (s == NyStep.BUDGET) stringResource(R.string.ny_finish) else stringResource(R.string.ny_next_to, stringResource(stepName(steps[step + 1]))), enabled = true) {
-                    if (s == NyStep.BUDGET) finish() else go(step + 1)
+        }
+        // Pinned to the bottom so it is always in sight: what this step adds, then Next.
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().lift(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), 2)
+            .background(ZColor.Card, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
+            if (s != NyStep.BUDGET) {
+                val adds = found.filter { it.step == s && on(it) }.sumOf { FixedPlan.share(it.item) } + added.filter { it.first == s }.sumOf { FixedPlan.share(it.second) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { MutedText(stringResource(R.string.ny_step_adds), 13) }
+                    Text(stringResource(R.string.fixed_per_month, money(adds)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num)
                 }
+                Spacer(Modifier.height(12.dp))
+            }
+            PrimaryButton(if (s == NyStep.BUDGET) stringResource(R.string.ny_finish) else stringResource(R.string.ny_next_to, stringResource(stepName(steps[step + 1]))), enabled = true) {
+                if (s == NyStep.BUDGET) finish() else go(step + 1)
             }
         }
     }
