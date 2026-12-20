@@ -69,6 +69,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.getValue
@@ -1005,7 +1006,7 @@ internal class BarGap { var value by mutableStateOf(0.dp) }
 @Composable internal fun rememberBarGap(): BarGap = remember { BarGap() }
 
 /** Put on the full-size box at the root of a Dialog. */
-internal fun Modifier.measureBarGap(gap: BarGap): Modifier = androidx.compose.ui.composed {
+internal fun Modifier.measureBarGap(gap: BarGap): Modifier = composed {
     val view = androidx.compose.ui.platform.LocalView.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val screen = remember(view) { view.context.findActivity()?.window?.decorView }
@@ -1029,7 +1030,7 @@ internal fun Modifier.measureBarGap(gap: BarGap): Modifier = androidx.compose.ui
 }
 
 /** For a full-screen page in a Dialog: measures and pads its bottom so it ends above the phone's bottom bar. */
-internal fun Modifier.padBarGap(): Modifier = androidx.compose.ui.composed {
+internal fun Modifier.padBarGap(): Modifier = composed {
     val gap = rememberBarGap()
     measureBarGap(gap).padding(bottom = gap.value)
 }
