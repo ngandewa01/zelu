@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.48 (internal) — 2026-12-20
+
+- Plan step 1 has much less text.
+- Every credit card you use shows its own usual bill.
+- EMIs on a card are found, even without "EMI" in the messages: when a card's bill stays higher than its spending by about the same amount, Zelu shows it as a card EMI, finds the big purchase behind it and guesses the last month. "How Zelu found this" shows the bills.
+
 ## 1.5.47 (internal) — 2026-12-20
 
 - Loans can have a last EMI month (filled from your Loans page when Zelu knows it). The set-aside and the 12-month chart count a loan only until then.

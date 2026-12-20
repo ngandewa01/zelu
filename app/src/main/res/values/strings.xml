@@ -1172,7 +1172,7 @@
     <string-array name="ny_picks_save"><item>📈|SIP|1</item><item>🏦|RD|1</item><item>🪙|Gold savings|1</item><item>📘|PPF|12</item><item>🆘|Emergency fund|1</item><item>👧|Sukanya Samriddhi|12</item></string-array>
     <string name="ny_close">Hide the New Year card</string>
     <string name="ny_step_of">Step %1$d of %2$d</string>
-    <string name="ny_emi_t">Loans, EMIs and card bills</string>
+    <string name="ny_emi_t">Loans and card bills</string>
     <string name="ny_emi_s">Untick anything that ends before %1$s.</string>
     <string name="ny_ins_t">Insurance</string>
     <string name="ny_ins_s">Life, health, car or home policies, and when they are due.</string>
@@ -1208,6 +1208,17 @@
     <string name="ny_last_in">Last EMI in %1$s</string>
     <string name="ny_choose_month">Choose a month</string>
     <string name="fixed_freed">From %1$s you set aside %2$s less a month.</string>
+    <string name="ny_in_plan_lc">in your plan</string>
+    <string name="ny_guessed">guessed</string>
+    <string name="ny_cards_info">About card bills</string>
+    <string name="ny_without_emi">without the EMI</string>
+    <string name="ny_how_found">How Zelu found this</string>
+    <string name="ny_spent">Spent</string>
+    <string name="ny_bill">Bill</string>
+    <string name="ny_why_buy">The bill has been about %1$s more than you spent since %2$s. %3$s looks like it became this EMI, so the last EMI is likely %4$s.</string>
+    <string name="ny_why_plain">The bill has been about %1$s more than you spent since %2$s, so this looks like an EMI.</string>
+    <string name="ny_not_emi">Not an EMI</string>
+    <string name="ny_change_end">Change end month</string>
     <string name="ny_plan_year">Plan my year</string>
     <string name="ny_next">Next</string>
     <string name="ny_finish">Make my plan</string>

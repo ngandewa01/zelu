@@ -172,7 +172,9 @@ internal fun Modifier.festive(): Modifier = composed {
 internal enum class NyStep { EMI, INSURE, HOME, SAVE, BUDGET }
 
 /** A payment the steps offer: the plan item, its step, and for card bills the usual range (they start unticked). */
-internal class NyFound(val item: FixedItem, val step: NyStep, val card: Boolean = false, val low: Double = 0.0, val high: Double = 0.0, val seen: Int = 0) {
+internal class NyFound(val item: FixedItem, val step: NyStep, val card: Boolean = false, val low: Double = 0.0, val high: Double = 0.0, val seen: Int = 0,
+    /** For a card EMI found from a higher bill: the purchase behind it (or blank), and month · spent · bill to show how. */
+    val from: String = "", val why: List<Triple<String, Double, Double>> = emptyList(), val guessed: Boolean = false, val withoutEmi: Boolean = false) {
     val key get() = item.payee + "|" + item.amount.toLong()
 }
 
@@ -196,7 +198,7 @@ private fun median(xs: List<Double>): Double = xs.sorted().let { if (it.isEmpty(
  * What the New Year steps offer. Wider than the Fixed plan's own suggestions: EMIs are found whatever the "Exclude EMI"
  * switch says, two loans with one lender count as two, and credit-card bills come with their usual amount.
  */
-internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): List<NyFound> {
+internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String, reminders: List<Reminder> = RowOpen.app?.reminders ?: emptyList()): List<NyFound> {
     val since = Dates.shiftMonth(month, -6)
     val recent = rows.filter { it.direction == Dir.DEBIT && it.date.take(7) > since && it.date.take(7) <= month && !it.counterparty.isNullOrBlank() }
     fun inPlan(payee: String, amt: Double) = plan.any { p ->
@@ -235,7 +237,18 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                 out.add(NyFound(FixedItem("", "Card EMI ··$last4", amt, 1, emptySet(), median(g.map { it.date.substring(8, 10).toDouble() }).toInt(), card),
                     NyStep.EMI, seen = g.map { it.date.take(7) }.distinct().size))
             }
-        val perMonth = (rs - emiRows.toSet()).groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
+        // No "EMI" in the messages: compare each month's bill with what was spent on the card the month before. A bill
+        // higher by about the same amount month after month is an EMI; a big buy just before it is probably what turned into one.
+        var converted: Row? = null
+        var emiFound = false
+        if (emiRows.isEmpty() && last4.isNotEmpty()) cardEmiFromBills(card, last4, rs, rows, reminders, month)?.let { (e, buy, why) ->
+            emiFound = true
+            converted = buy?.first
+            if (!inPlan(card, e)) out.add(NyFound(FixedItem("", "Card EMI ··$last4", e, 1, emptySet(), 5, card, ends = buy?.second ?: ""),
+                NyStep.EMI, seen = why.size, from = buy?.first?.let { b -> niceName(b.counterparty ?: "") + " " + compactMoney(b.amount) + " · " + MONTH_ABBR[b.date.substring(5, 7).toInt() - 1] } ?: "",
+                why = why, guessed = buy != null))
+        }
+        val perMonth = (rs - emiRows.toSet() - listOfNotNull(converted).toSet()).groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
         if (perMonth.size < 2) return@forEach
         val amt = Math.round(median(perMonth.values.toList()) / 100.0) * 100.0
         if (amt <= 0 || inPlan(card, amt)) return@forEach
@@ -243,7 +256,7 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
         val payDays = recent.filter { it.category == "Card bill" && (last4.isNotEmpty() && last4 in it.raw) }.map { it.date.substring(8, 10).toDouble() }
         out.add(NyFound(FixedItem("", (if (bank.isNotBlank()) "$bank card" else "Card") + " ··$last4", amt, 1, emptySet(),
             if (payDays.isEmpty()) 5 else median(payDays).toInt(), card), NyStep.EMI, card = true,
-            low = perMonth.values.min(), high = perMonth.values.max(), seen = perMonth.size))
+            low = perMonth.values.min(), high = perMonth.values.max(), seen = perMonth.size, withoutEmi = emiFound || emiRows.isNotEmpty()))
     }
     // Everything else the Fixed plan would suggest, put in its step.
     val taken = out.map { it.item.payee.lowercase() }.toSet()
@@ -255,6 +268,52 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
         out.add(NyFound(i, st, seen = s.times))
     }
     return out
+}
+
+/** ₹1,20,000 → "₹1.2L", ₹45,000 → "₹45k". */
+private fun compactMoney(v: Double): String = when {
+    v >= 100000 -> "₹" + String.format(java.util.Locale.US, "%.1f", v / 100000).removeSuffix(".0") + "L"
+    v >= 1000 -> "₹" + String.format(java.util.Locale.US, "%.0f", v / 1000) + "k"
+    else -> money(v)
+}
+
+/**
+ * A card EMI read from the bills: each month's bill (the card's "payment received", else its statement) less what was spent
+ * on the card the month before. Three or more months in a row higher by about the same amount (within 15%) is an EMI of that
+ * amount. A single big spend in the month before it began, about that amount times 3–24 months (up to 15% interest), is
+ * taken as the purchase that became the EMI, and gives its last month. Returns (EMI, purchase and last month, month · spent · bill).
+ */
+private fun cardEmiFromBills(card: String, last4: String, spends: List<Row>, rows: List<Row>, reminders: List<Reminder>, month: String):
+    Triple<Double, Pair<Row, String>?, List<Triple<String, Double, Double>>>? {
+    val months = (6 downTo 0).map { Dates.shiftMonth(month, -it) }
+    val paid = rows.filter { it.direction == Dir.CREDIT && it.category == "Card bill" && it.account == card }.groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
+    val stated = reminders.filter { (it.minAmount != null || " CC " in " ${it.account} ") && it.account.endsWith(last4) }
+        .groupBy { it.dueDate.take(7) }.mapValues { (_, v) -> v.maxOf { it.amount } }
+    val spent = spends.groupBy { it.date.take(7) }.mapValues { (_, v) -> v.sumOf { it.amount } }
+    // month → (spent the month before, bill this month)
+    val pairs = months.drop(1).mapNotNull { m ->
+        val bill = paid[m] ?: stated[m] ?: return@mapNotNull null
+        Triple(m, spent[Dates.shiftMonth(m, -1)] ?: 0.0, bill)
+    }
+    // The newest run of months, back from the latest, whose extra stays within 15% of its middle value.
+    val run = ArrayList<Triple<String, Double, Double>>()
+    for (t in pairs.asReversed()) {
+        val extra = t.third - t.second
+        if (extra < 500) break
+        val mid = if (run.isEmpty()) extra else median(run.map { it.third - it.second })
+        if (kotlin.math.abs(extra - mid) > mid * 0.15) break
+        run.add(0, t)
+    }
+    if (run.size < 3) return null
+    val emi = Math.round(median(run.map { it.third - it.second }) / 10.0) * 10.0
+    val start = run.first().first
+    // The purchase: the biggest single spend in the two months before the extra began that fits EMI × months.
+    val before = setOf(Dates.shiftMonth(start, -1), Dates.shiftMonth(start, -2))
+    val buy = spends.filter { it.date.take(7) in before && it.amount >= emi * 2.5 }.sortedByDescending { it.amount }.firstNotNullOfOrNull { b ->
+        listOf(3, 6, 9, 12, 18, 24).firstOrNull { n -> emi * n in b.amount * 0.97..b.amount * 1.15 }?.let { n -> b to Dates.shiftMonth(start, n - 1) }
+    }
+    val shown = (listOfNotNull(Dates.shiftMonth(start, -1).let { pm -> pairs.firstOrNull { it.first == pm } }) + run)
+    return Triple(emi, buy, shown.map { (m, sp, bill) -> Triple(m, sp, bill) })
 }
 
 /** Home banner from 26 Dec to 15 Jan: what Zelu found, Start or Later. */
@@ -360,8 +419,8 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                 Spacer(Modifier.height(24.dp))
                 Text(stringResource(when (s) { NyStep.EMI -> R.string.ny_emi_t; NyStep.INSURE -> R.string.ny_ins_t; NyStep.HOME -> R.string.ny_home_t
                     NyStep.SAVE -> R.string.ny_save_t; NyStep.BUDGET -> R.string.ny_budget_t }), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                MutedText(if (s == NyStep.EMI) stringResource(R.string.ny_emi_s, year) else stringResource(when (s) { NyStep.INSURE -> R.string.ny_ins_s; NyStep.HOME -> R.string.ny_home_s
+                if (s != NyStep.EMI) Spacer(Modifier.height(4.dp))
+                if (s != NyStep.EMI) MutedText(stringResource(when (s) { NyStep.INSURE -> R.string.ny_ins_s; NyStep.HOME -> R.string.ny_home_s
                     NyStep.SAVE -> R.string.ny_save_s; else -> R.string.ny_budget_s }), 14)
             }
             if (s == NyStep.BUDGET) item {
@@ -385,41 +444,39 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String): Lis
                         Spacer(Modifier.height(if (s == NyStep.EMI) 0.dp else 16.dp))
                         NyCard {
                             val loans = s == NyStep.EMI
-                            have.forEach { i -> NyLine(i.name, i.payee, nyDaySub(i), i.amount, null, null, inPlan = true) {}
-                                if (loans) endOf("plan:" + i.id, i).let { (e, auto) -> NyEndRow(e, auto) { endFor = ("plan:" + i.id) to i } } }
-                            offer.forEach { f -> NyLine(f.item.name, f.item.payee, nyDaySub(f.item) + " · " + stringResource(R.string.ny_seen, f.seen), f.item.amount, null, on(f)) { ticked[f.key] = !on(f) }
-                                if (loans && on(f)) endOf(f.key, f.item).let { (e, auto) -> NyEndRow(e, auto) { endFor = f.key to f.item } } }
+                            have.forEach { i -> NyLine(i.name, i.payee, nyDaySub(i) + " · " + stringResource(R.string.ny_in_plan_lc), i.amount, null, null, inPlan = true) {}
+                                if (loans) endOf("plan:" + i.id, i).let { (e, auto) -> NyEndRow(e, if (auto) R.string.ny_from_loans else null) { endFor = ("plan:" + i.id) to i } } }
+                            offer.forEach { f -> NyLine(f.item.name, f.item.payee, f.from.ifBlank { nyDaySub(f.item) }, f.item.amount, null, on(f)) { ticked[f.key] = !on(f) }
+                                if (loans && on(f)) endOf(f.key, f.item).let { (e, auto) ->
+                                    val guessed = f.guessed && NewYear.ends[f.key] == null
+                                    NyEndRow(e, if (guessed) R.string.ny_guessed else if (auto) R.string.ny_from_loans else null) { endFor = f.key to f.item } }
+                                if (f.why.isNotEmpty() && on(f)) NyWhy(f, onNot = { ticked[f.key] = false }, onEnd = { endFor = f.key to f.item }) } }
                             mine.forEach { (_, i) -> NyLine(i.name, "", nyDaySub(i) + " · " + stringResource(R.string.ny_added), i.amount, null, true) { added.removeAll { it.second === i } }
-                                if (loans) endOf("add:" + i.name + i.amount, i).let { (e, auto) -> NyEndRow(e, auto) { endFor = ("add:" + i.name + i.amount) to i } } }
+                                if (loans) endOf("add:" + i.name + i.amount, i).let { (e, _) -> NyEndRow(e, null) { endFor = ("add:" + i.name + i.amount) to i } } }
                         }
                     } else {
                         Spacer(Modifier.height(16.dp))
                         NyCard { Box(Modifier.padding(vertical = 16.dp)) { MutedText(stringResource(R.string.ny_none_found), 13) } }
                     }
                     if (cards.isNotEmpty()) {
-                        NyGroupTitle(stringResource(R.string.ny_group_cards), stringResource(R.string.ny_usual))
+                        var info by remember { mutableStateOf(false) }
+                        Row(Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.ny_group_cards), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Box(Modifier.size(32.dp).clip(zRound(16.dp)).clickable { info = !info }, contentAlignment = Alignment.Center) {
+                                Text("ⓘ", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.spoken(stringResource(R.string.ny_cards_info)))
+                            }
+                        }
+                        if (info) Box(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)) { MutedText(stringResource(R.string.ny_cards_note), 12) }
                         NyCard {
-                            cards.forEach { f -> NyLine(f.item.name, f.item.payee, stringResource(R.string.ny_card_sub_line, f.item.day), f.item.amount,
-                                stringResource(R.string.ny_range, money(f.low), money(f.high)), on(f), approx = true) { ticked[f.key] = !on(f) } }
+                            cards.forEach { f -> NyLine(f.item.name, f.item.payee, stringResource(R.string.fixed_day_n, f.item.day), f.item.amount,
+                                if (f.withoutEmi) stringResource(R.string.ny_without_emi) else null, on(f), approx = true) { ticked[f.key] = !on(f) } }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.padding(horizontal = 4.dp)) { MutedText(stringResource(R.string.ny_cards_note), 12) }
                     }
-                    // Add one Zelu didn't find: a dashed row that opens the sheet.
-                    Spacer(Modifier.height(12.dp))
-                    val dash = ZColor.Line
-                    Row(Modifier.fillMaxWidth().clip(zRound(20.dp))
-                        .drawBehind { drawRoundRect(dash, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f))),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())) }
-                        .clickable { adding = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(40.dp).background(ZColor.Accent.copy(alpha = 0.12f), zRound(20.dp)), contentAlignment = Alignment.Center) {
-                            Text("＋", color = ZColor.Accent, fontSize = 18.sp, modifier = Unspoken)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(stringResource(nyAddTitle(s)), color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            MutedText(stringResource(R.string.ny_add_sub), 12)
-                        }
+                    // Add one Zelu didn't find.
+                    Spacer(Modifier.height(4.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(16.dp)).clickable { adding = true }.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("＋  " + stringResource(nyAddTitle(s)), color = ZColor.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -495,8 +552,6 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
             Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sub, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (inPlan) Text(stringResource(R.string.ny_in_plan), color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    modifier = Modifier.padding(start = 6.dp).background(ZColor.IncomeSoft, zRound(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -626,19 +681,44 @@ private fun monthsLeft(end: String): Int = LoanBook.monthsBetween(Dates.todayMon
 
 @Composable private fun monthYear(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt() - 1] + " " + m.take(4)
 
-/** Under a loan: "Last EMI · 5 EMIs left · May 2027 ›", or "counted all year · Add ›". The whole 48dp row opens the picker. */
-@Composable private fun NyEndRow(end: String, auto: Boolean, onClick: () -> Unit) {
-    val label = if (end.isBlank()) stringResource(R.string.ny_last_emi) + " · " + stringResource(R.string.ny_all_year)
-        else stringResource(R.string.ny_last_emi) + " · " + stringResource(R.string.ny_left, monthsLeft(end)) + (if (auto) " · " + stringResource(R.string.ny_from_loans) else "")
-    val dash = ZColor.Line
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .drawBehind { drawLine(dash, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f))) }
-        .clickable { onClick() }.padding(start = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = ZColor.InkSoft, fontSize = 13.sp, maxLines = 2, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
-        Text(if (end.isBlank()) stringResource(R.string.ny_add_end) else monthYear(end), color = if (end.isBlank()) ZColor.Accent else ZColor.Ink,
-            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+/** Under a loan: "Last EMI … May 2027 ›" (with "guessed" or "from Loans" when Zelu filled it), or "Add ›". The whole row opens the picker. */
+@Composable private fun NyEndRow(end: String, tag: Int?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(zRound(12.dp)).clickable { onClick() }.padding(start = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.ny_last_emi), color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(if (end.isBlank()) stringResource(R.string.ny_add_end) else monthYear(end) + (tag?.let { " · " + stringResource(it) } ?: ""),
+            color = if (end.isBlank()) ZColor.Accent else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num, maxLines = 1)
         Text("  ›", color = ZColor.Muted, fontSize = 16.sp, modifier = Unspoken)
+    }
+}
+
+/** "How Zelu found this": the card's bills against its spends, in plain words, with Not an EMI and Change end month. */
+@Composable private fun NyWhy(f: NyFound, onNot: () -> Unit, onEnd: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.ny_how_found) + if (open) " ▴" else " ▾", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 52.dp).heightIn(min = 40.dp).clip(zRound(8.dp)).clickable { open = !open }.padding(vertical = 10.dp))
+    if (!open) return
+    Column(Modifier.fillMaxWidth().padding(start = 52.dp, bottom = 12.dp).background(ZColor.Paper, zRound(14.dp)).padding(12.dp)) {
+        Row { listOf(f.item.name.replace("Card EMI", "Card"), stringResource(R.string.ny_spent), stringResource(R.string.ny_bill)).forEachIndexed { k, t ->
+            Text(t, color = ZColor.Muted, fontSize = 12.sp, modifier = Modifier.weight(if (k == 0) 1.4f else 1f), textAlign = if (k == 0) null else androidx.compose.ui.text.style.TextAlign.End) } }
+        val e = f.item.amount
+        f.why.forEach { (m, sp, bill) ->
+            val high = bill - sp >= e * 0.85
+            Row(Modifier.padding(top = 6.dp)) {
+                Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1], color = ZColor.Ink, fontSize = 13.sp, modifier = Modifier.weight(1.4f))
+                Text(money(sp), color = ZColor.Ink, fontSize = 13.sp, fontFamily = ZStyle.num, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Text(money(bill), color = if (high) ZColor.Accent else ZColor.Ink, fontSize = 13.sp, fontWeight = if (high) FontWeight.Bold else FontWeight.Normal,
+                    fontFamily = ZStyle.num, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        val start = f.why.firstOrNull { it.third - it.second >= e * 0.85 }?.first ?: ""
+        val startName = if (start.isNotBlank()) MONTH_ABBR[start.substring(5, 7).toInt() - 1] else ""
+        MutedText(if (f.from.isNotBlank() && f.item.ends.isNotBlank()) stringResource(R.string.ny_why_buy, money(e), startName, f.from, monthYear(f.item.ends))
+            else stringResource(R.string.ny_why_plain, money(e), startName), 12)
+        Row {
+            QuietButton(stringResource(R.string.ny_not_emi), color = ZColor.Accent) { onNot() }
+            QuietButton(stringResource(R.string.ny_change_end), color = ZColor.Accent) { onEnd() }
+        }
     }
 }
 
