@@ -85,7 +85,7 @@ import androidx.compose.ui.unit.sp
         ) {
             Text(stringResource(R.string.showing, dayLabel), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.width(8.dp))
-            Text("✕", color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+            ZGlyph("✕", color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
         }
     }
     tabs()

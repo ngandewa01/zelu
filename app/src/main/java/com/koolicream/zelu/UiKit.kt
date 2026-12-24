@@ -183,7 +183,7 @@ import androidx.compose.ui.semantics.semantics
         } else Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
             Box(Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.18f)).clickable { menu = true }
                 .buttonLabel("More"), contentAlignment = Alignment.Center) {
-                Text("⋯", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                ZGlyph("⋯", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
             }
             ZMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 // Savings, card, loan, deposit or wallet: opens the account's own choices.
@@ -202,7 +202,7 @@ import androidx.compose.ui.semantics.semantics
 @Composable internal fun InfoDot(text: String, title: String = "", tint: Color = ZColor.Muted) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.size(28.dp).clip(CircleShape).clickable { open = true }.buttonLabel("What this means"), contentAlignment = Alignment.Center) {
-        Text("ⓘ", color = tint, fontSize = 15.sp, modifier = Unspoken)
+        ZGlyph("ⓘ", color = tint, fontSize = 15.sp, modifier = Unspoken)
     }
     if (open) androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
         Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
@@ -412,7 +412,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
                 else if (leadIcon != null) { leadIcon(valueKey).let { (ic, tn) -> IconDot(ic, tn, 26.dp) }; Spacer(Modifier.width(10.dp)) }
                 Text(valueLabel, color = ZColor.Ink, fontSize = 14.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("▾", color = ZColor.Muted, fontSize = 12.sp)
+                ZGlyph("▾", color = ZColor.Muted, fontSize = 12.sp)
             }
             ZMenu(expanded = expanded, onDismissRequest = { expanded = false },
                 modifier = Modifier.background(ZColor.Card).heightIn(max = 420.dp)) {
@@ -804,7 +804,7 @@ internal class Pick(val icon: androidx.compose.ui.graphics.vector.ImageVector, v
                             Spacer(Modifier.width(12.dp))
                             Text(p.label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (p.selected) FontWeight.SemiBold else FontWeight.Normal,
                                 modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            if (p.selected) Text("✓", color = p.tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            if (p.selected) ZGlyph("✓", color = p.tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -1023,4 +1023,26 @@ internal fun moneyInput(v: String): String {
     val d = v.filter { it.isDigit() || it == '.' }
     val i = d.indexOf('.')
     return if (i < 0) d else d.substring(0, i + 1) + d.substring(i + 1).replace(".", "").take(2)
+}
+
+/** A small symbol drawn as a Material icon, sized like the text it sits in: ✓ check, ✕ close, ‹ back, › open, ▾ expand,
+ *  ⋯/⋮ more, ＋ add, ⓘ info. One icon for each meaning, the same set as the bottom bar and menu. */
+@Composable internal fun ZGlyph(sym: String, color: Color = ZColor.Ink, fontSize: androidx.compose.ui.unit.TextUnit = 16.sp,
+                                @Suppress("UNUSED_PARAMETER") fontWeight: FontWeight? = null, modifier: Modifier = Modifier) {
+    val icon = when (sym) {
+        "✓" -> androidx.compose.material.icons.Icons.Rounded.Check
+        "✕" -> androidx.compose.material.icons.Icons.Rounded.Close
+        "‹" -> androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack
+        "›" -> androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight
+        "▾" -> androidx.compose.material.icons.Icons.Rounded.ExpandMore
+        "▴" -> androidx.compose.material.icons.Icons.Rounded.ExpandLess
+        "⇄" -> androidx.compose.material.icons.Icons.Rounded.SyncAlt
+        "↙" -> androidx.compose.material.icons.Icons.Rounded.CallReceived
+        "↗" -> androidx.compose.material.icons.Icons.Rounded.CallMade
+        "⋯", "⋮" -> androidx.compose.material.icons.Icons.Rounded.MoreVert
+        "＋" -> androidx.compose.material.icons.Icons.Rounded.Add
+        else -> androidx.compose.material.icons.Icons.Rounded.Info
+    }
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { (if (fontSize.isSp) fontSize.toDp() else 16.dp) * 1.3f }
+    androidx.compose.material3.Icon(icon, null, tint = color, modifier = modifier.size(px))
 }

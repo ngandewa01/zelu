@@ -102,7 +102,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
                     }
                 }.testTag("update-action").padding(horizontal = 14.dp, vertical = 8.dp))
         }
-        if (stage == 0) Text("✕", color = ZColor.Muted, fontSize = 16.sp, modifier = Modifier.clip(zRound(10.dp)).clickable {
+        if (stage == 0) ZGlyph("✕", color = ZColor.Muted, fontSize = 16.sp, modifier = Modifier.clip(zRound(10.dp)).clickable {
             hiddenFor = i.availableVersionCode(); prefs.edit().putInt("update_hidden", hiddenFor).apply()
         }.padding(8.dp))
     }

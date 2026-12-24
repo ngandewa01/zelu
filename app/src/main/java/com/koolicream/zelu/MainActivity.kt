@@ -544,7 +544,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             }
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text("▾", color = ZColor.Muted, fontSize = 12.sp)
+                        ZGlyph("▾", color = ZColor.Muted, fontSize = 12.sp)
                     }
                     if (period == "month") NavButton("›", "Next month") { month = Dates.shiftMonth(month, 1); daySel = 0 }
                 }
@@ -560,7 +560,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             ) {
                                 Text(label, color = ZColor.Ink, fontSize = 15.sp,
                                     fontWeight = if (k == period) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                                if (k == period) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                                if (k == period) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                             }
                         }
                         if (period == "custom") {
@@ -726,7 +726,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.read_older) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(10.dp)).clickable { rescan(notify = true, depth = 100_000) }.padding(10.dp))
-                    Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.clip(zRound(10.dp))
+                    ZGlyph("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.clip(zRound(10.dp))
                         .clickable { dismissOlder() }.padding(10.dp))
                 }
                 when (pageView) {

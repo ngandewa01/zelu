@@ -298,7 +298,7 @@ internal fun AddPaymentDialog(s: AppState) {
                     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).checkRow(learnIt) { learnIt = !learnIt }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(22.dp).clip(zRound(6.dp)).background(if (learnIt) ZColor.Accent else ZColor.Paper)
                             .border(1.dp, if (learnIt) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                            if (learnIt) Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                            if (learnIt) ZGlyph("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
@@ -706,7 +706,7 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
         Text(label, color = ZColor.Muted, fontSize = 15.sp, modifier = Modifier.width(80.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() }
         Spacer(Modifier.width(8.dp))
-        Text("›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
+        ZGlyph("›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
     }
 }
 
@@ -721,7 +721,7 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
         Spacer(Modifier.width(12.dp))
         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (selected) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold)
+        if (selected) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold)
     }
 }
 

@@ -72,7 +72,7 @@ object Picking {
             .background(if (on) ZColor.Accent else ZColor.Paper)
             .border(2.dp, if (on) ZColor.Accent else ZColor.Line, zRound(7.dp)),
             contentAlignment = Alignment.Center) {
-            if (on) Text("✓", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            if (on) ZGlyph("✓", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -91,7 +91,7 @@ object Picking {
             .clip(zRound(18.dp)).background(ZColor.Ink).padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).clip(CircleShape).clickable { Picking.clear() }, contentAlignment = Alignment.Center) {
-                    Text("✕", color = ZColor.Paper, fontSize = 16.sp)
+                    ZGlyph("✕", color = ZColor.Paper, fontSize = 16.sp)
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
@@ -147,7 +147,7 @@ object Picking {
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.size(20.dp).clip(zRound(6.dp)).background(if (remember) ZColor.Accent else ZColor.Paper)
                         .border(2.dp, if (remember) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                        if (remember) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        if (remember) ZGlyph("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Text(stringResource(R.string.also_remember_payees), color = ZColor.Ink, fontSize = 13.sp)
                 }
@@ -192,7 +192,7 @@ object Picking {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(20.dp).clip(zRound(6.dp)).background(if (future) ZColor.Accent else ZColor.Paper)
                     .border(2.dp, if (future) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                    if (future) Text("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    if (future) ZGlyph("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Text(stringResource(R.string.similar_future), color = ZColor.Ink, fontSize = 13.sp)
             }

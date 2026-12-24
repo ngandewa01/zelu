@@ -65,7 +65,6 @@ import java.util.Locale
     val name = if (last4 != null) parts.dropLast(1).joinToString(" ") else account
     val tint = bankColor(account)
     val logo = bankLogoRes(account)
-    val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.US)
     // Bank and number on top, the balance as the one big number, and what went out this month under it.
     Column(modifier.clip(zRound(16.dp)).background(ZColor.Paper).border(1.dp, ZColor.Line, zRound(16.dp))
         .padding(14.dp)) {
@@ -106,12 +105,12 @@ import java.util.Locale
             Row {
                 Text(if (bal != null && bal.second > 0) stringResource(R.string.balance_as_of) + " " else stringResource(R.string.balance),
                     color = ZColor.Muted, fontSize = 12.sp)
-                if (bal != null && bal.second > 0) Text(fmt.format(java.util.Date(bal.second)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (bal != null && bal.second > 0) Text(prettyDate(Dates.fmtMs(bal.second)), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(if (bal != null) privateMoney(bal.first) else "—", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
         if (why && est != null && bal != null) ZDialog(stringResource(R.string.balance_how), stringResource(R.string.balance_how_body, privateMoney(bal.first),
-            fmt.format(java.util.Date(bal.second)), privateMoney(est.out), privateMoney(est.into)),
+            prettyDate(Dates.fmtMs(bal.second)), privateMoney(est.out), privateMoney(est.into)),
             stringResource(R.string.got_it_balance), { why = false }, null, { why = false })
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,7 +166,7 @@ import java.util.Locale
             start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (due != null) 130.dp else if (Picking.active) 150.dp else 40.dp)) {
           item { Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.size(38.dp).clip(zRound(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
                     if (logo != null) androidx.compose.foundation.Image(
@@ -177,7 +176,7 @@ import java.util.Locale
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Text(stringResource(R.string.credit_card, bank), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    MutedText("•••• $last4", 12)
+                    MutedText("•• $last4", 12)
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -201,7 +200,7 @@ import java.util.Locale
                     Spacer(Modifier.width(8.dp))
                     Text(summary, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.width(8.dp))
-                    Text("▾", color = ZColor.Muted, fontSize = 12.sp)
+                    ZGlyph("▾", color = ZColor.Muted, fontSize = 12.sp)
                 }
                 if (period == "month" && offset < 0) NavButton("›", "Next cycle") { offset += 1 }
             }
@@ -227,7 +226,7 @@ import java.util.Locale
                         ) {
                             Text(label, color = ZColor.Ink, fontSize = 15.sp,
                                 fontWeight = if (k == period) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                            if (k == period) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold)
+                            if (k == period) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (period == "custom") {
@@ -406,7 +405,7 @@ import java.util.Locale
     val base = bankColor(account)
     val logo = bankLogoRes(account)
     val shown = limit?.let { (it.first - usedSince) to it.second } ?: total
-    val asOf = shown?.let { java.text.SimpleDateFormat("d MMM", java.util.Locale.US).apply { timeZone = Dates.IST }.format(java.util.Date(it.second)) }
+    val asOf = shown?.let { prettyDate(Dates.fmtMs(it.second)) }
     val enquiry = when (bank.uppercase()) {
         "HDFC" -> "5676712" to "CCBAL $last4"
         "ICICI" -> "5676766" to "IBALCC ${last4}XX"

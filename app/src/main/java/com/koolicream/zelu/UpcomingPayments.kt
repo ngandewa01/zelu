@@ -221,7 +221,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(dueName(r), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MutedText(typeWord(t) + (last4(r.account).takeIf { it.isNotEmpty() }?.let { " · ··$it" } ?: ""), 12, oneLine = true)
+            MutedText(typeWord(t) + (last4(r.account).takeIf { it.isNotEmpty() }?.let { " · •• $it" } ?: ""), 12, oneLine = true)
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
@@ -431,7 +431,7 @@ internal object LoanBook {
                     Text(stringResource(R.string.loan_filled_note), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.size(40.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.semantics { contentDescription = closeLabel },
-                    contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 15.sp) }
+                    contentAlignment = Alignment.Center) { ZGlyph("✕", color = ZColor.Muted, fontSize = 15.sp) }
             }
             // The EMI, large: filled from the usual monthly debit, still editable.
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -453,11 +453,11 @@ internal object LoanBook {
             LoanLabel(stringResource(R.string.first_emi), if (firstSeen != null && start == firstSeen) stringResource(R.string.first_seen_sms) else null)
             Row(Modifier.fillMaxWidth().height(56.dp).clip(zRound(16.dp)).background(ZColor.Paper), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable { start = Dates.shiftMonth(start, -1) }, contentAlignment = Alignment.Center) {
-                    Text("‹", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+                    ZGlyph("‹", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
                 Text(Dates.monthLong(start) + " " + start.take(4), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = start < Dates.todayMonth()) { start = Dates.shiftMonth(start, 1) }, contentAlignment = Alignment.Center) {
-                    Text("›", color = if (start < Dates.todayMonth()) ZColor.Ink else ZColor.Line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+                    ZGlyph("›", color = if (start < Dates.todayMonth()) ZColor.Ink else ZColor.Line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
             }
             LoanLabel(stringResource(R.string.loan_word))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -663,7 +663,7 @@ internal fun impliedDues(ctx: android.content.Context, reminders: List<Reminder>
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(dueName(r), color = if (paid) ZColor.Muted else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MutedText(typeWord(t) + (last4(r.account).takeIf { it.isNotEmpty() }?.let { " · ··$it" } ?: ""), 12, oneLine = true)
+            MutedText(typeWord(t) + (last4(r.account).takeIf { it.isNotEmpty() }?.let { " · •• $it" } ?: ""), 12, oneLine = true)
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {

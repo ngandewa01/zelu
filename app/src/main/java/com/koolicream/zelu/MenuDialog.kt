@@ -288,7 +288,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
 
             add(Entry(BACKUP, "Back up now", "Save everything to Downloads/Zelu, locked with a password",
                 Icons.Rounded.CloudUpload, ZColor.Income, "save copy",
-                value = if (lastBackup > 0) java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date(lastBackup)) else "Never",
+                value = if (lastBackup > 0) prettyDate(Dates.fmtMs(lastBackup)) else "Never",
                 warn = lastBackup == 0L) {
                 shut()
                 if (hasPw) backupNow() else { backupAfterPw = true; backupPwOpen = true }
@@ -622,7 +622,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         .padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (i == cur) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f))
-                        if (i == cur) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                        if (i == cur) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
                 }
             }
@@ -638,7 +638,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (key == HeroStyle.key) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f))
-                        if (key == HeroStyle.key) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                        if (key == HeroStyle.key) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
                 }
             }
@@ -653,7 +653,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(label, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (key == startNow) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f))
-                        if (key == startNow) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                        if (key == startNow) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
                 }
             }

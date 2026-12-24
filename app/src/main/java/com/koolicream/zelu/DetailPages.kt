@@ -204,7 +204,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
 
 @Composable private fun PageBar(title: String, subtitle: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+        TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -250,7 +250,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
             item {
                 PageBar(niceName(name), primary + " · " + (if (income) stringResource(R.string.usually_on_day) + " " + usualDays(history) else history.size.toString() + " " + stringResource(if (history.size == 1) R.string.visit else R.string.visits)), onBack) {
                     Box {
-                        TopIcon(stringResource(R.string.more), onClick = { menu = true }) { Text("⋯", color = ZColor.Ink, fontSize = 20.sp, modifier = Unspoken) }
+                        TopIcon(stringResource(R.string.more), onClick = { menu = true }) { ZGlyph("⋯", color = ZColor.Ink, fontSize = 20.sp, modifier = Unspoken) }
                         ZMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             if (withPayee != null && !income) DropdownMenuItem(text = { Text(stringResource(R.string.change_category)) },
                                 onClick = { menu = false; editing = true; renaming = false })
@@ -264,7 +264,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                     FactCard(stringResource(R.string.visits_label), history.count { it.kind != Kind.REFUND }.toString(), Modifier.weight(1f))
                     // All-time total of what counts (switched-off payments left out); the chart already shows the usual month.
                     FactCard(stringResource(R.string.total_label), money(history.filter { it.kind != Kind.IGNORE }.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }), Modifier.weight(1f))
-                    FactCard(stringResource(R.string.last_paid), prettyDate(history.maxOfOrNull { it.date } ?: Dates.today()).replace(Regex(""" (\d{2})(\d{2})$"""), " '$2"), Modifier.weight(1f))
+                    FactCard(stringResource(R.string.last_paid), prettyDate(history.maxOfOrNull { it.date } ?: Dates.today()), Modifier.weight(1f))
                 }
                 if (renaming) {
                     Spacer(Modifier.height(12.dp))

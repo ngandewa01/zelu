@@ -280,7 +280,7 @@ private fun showNum(v: Double): String = when {
                                     opacity = SEE_LEVELS[(level + 1) % SEE_LEVELS.size]
                                 }
                                 Box(Modifier.size(36.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.buttonLabel(stringResource(R.string.close)),
-                                    contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Unspoken) }
+                                    contentAlignment = Alignment.Center) { ZGlyph("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Unspoken) }
                             }
                         }
                         Column(Modifier.weight(1f)) {

@@ -234,7 +234,7 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String, remi
             .filter { g -> g.map { it.date.take(7) }.distinct().size >= 2 }.forEach { g ->
                 val amt = Math.round(median(g.map { it.amount })).toDouble()
                 if (inPlan(card, amt)) return@forEach
-                out.add(NyFound(FixedItem("", "Card EMI ··$last4", amt, 1, emptySet(), median(g.map { it.date.substring(8, 10).toDouble() }).toInt(), card),
+                out.add(NyFound(FixedItem("", "Card EMI •• $last4", amt, 1, emptySet(), median(g.map { it.date.substring(8, 10).toDouble() }).toInt(), card),
                     NyStep.EMI, seen = g.map { it.date.take(7) }.distinct().size))
             }
         // No "EMI" in the messages: compare each month's bill with what was spent on the card the month before. A bill
@@ -244,7 +244,7 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String, remi
         if (emiRows.isEmpty() && last4.isNotEmpty()) cardEmiFromBills(card, last4, rs, rows, reminders, month)?.let { (e, buy, why) ->
             emiFound = true
             converted = buy?.first
-            if (!inPlan(card, e)) out.add(NyFound(FixedItem("", "Card EMI ··$last4", e, 1, emptySet(), 5, card, ends = buy?.second ?: ""),
+            if (!inPlan(card, e)) out.add(NyFound(FixedItem("", "Card EMI •• $last4", e, 1, emptySet(), 5, card, ends = buy?.second ?: ""),
                 NyStep.EMI, seen = why.size, from = buy?.first?.let { b -> niceName(b.counterparty ?: "") + " " + compactMoney(b.amount) + " · " + MONTH_ABBR[b.date.substring(5, 7).toInt() - 1] } ?: "",
                 why = why, guessed = buy != null))
         }
@@ -254,7 +254,7 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String, remi
         if (amt <= 0 || inPlan(card, amt)) return@forEach
         // The bill usually goes out the month after: use the day you usually pay it, else the 5th.
         val payDays = recent.filter { it.category == "Card bill" && (last4.isNotEmpty() && last4 in it.raw) }.map { it.date.substring(8, 10).toDouble() }
-        out.add(NyFound(FixedItem("", (if (bank.isNotBlank()) "$bank card" else "Card") + " ··$last4", amt, 1, emptySet(),
+        out.add(NyFound(FixedItem("", (if (bank.isNotBlank()) "$bank card" else "Card") + " •• $last4", amt, 1, emptySet(),
             if (payDays.isEmpty()) 5 else median(payDays).toInt(), card), NyStep.EMI, card = true,
             low = perMonth.values.min(), high = perMonth.values.max(), seen = perMonth.size, withoutEmi = emiFound || emiRows.isNotEmpty()))
     }
@@ -270,12 +270,8 @@ internal fun nyFound(rows: List<Row>, plan: List<FixedItem>, month: String, remi
     return out
 }
 
-/** ₹1,20,000 → "₹1.2L", ₹45,000 → "₹45k". */
-private fun compactMoney(v: Double): String = when {
-    v >= 100000 -> "₹" + String.format(java.util.Locale.US, "%.1f", v / 100000).removeSuffix(".0") + "L"
-    v >= 1000 -> "₹" + String.format(java.util.Locale.US, "%.0f", v / 1000) + "k"
-    else -> money(v)
-}
+/** ₹1,20,000 → "₹1.2L", ₹45,000 → "₹45K": the app's one short style. */
+private fun compactMoney(v: Double): String = if (v >= 1000) shortMoney(v) else money(v)
 
 /**
  * A card EMI read from the bills: each month's bill (the card's "payment received", else its statement) less what was spent
@@ -360,7 +356,7 @@ private fun cardEmiFromBills(card: String, last4: String, spends: List<Row>, row
         }
         Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(40.dp).clip(zRound(20.dp)).clickable { NewYear.hideYear(ctx, today); shown = false },
             contentAlignment = Alignment.Center) {
-            Text("✕", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp, modifier = Modifier.spoken(stringResource(R.string.ny_close)))
+            ZGlyph("✕", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp, modifier = Modifier.spoken(stringResource(R.string.ny_close)))
         }
     }
 }
@@ -406,7 +402,7 @@ private fun cardEmiFromBills(card: String, last4: String, spends: List<Row>, row
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 180.dp)) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TopIcon(stringResource(R.string.back), onClick = { if (step > 0) go(step - 1) else leaving = true }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                    TopIcon(stringResource(R.string.back), onClick = { if (step > 0) go(step - 1) else leaving = true }) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.ny_card_title, year), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -463,7 +459,7 @@ private fun cardEmiFromBills(card: String, last4: String, spends: List<Row>, row
                         Row(Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.ny_group_cards), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Box(Modifier.size(32.dp).clip(zRound(16.dp)).clickable { info = !info }, contentAlignment = Alignment.Center) {
-                                Text("ⓘ", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.spoken(stringResource(R.string.ny_cards_info)))
+                                ZGlyph("ⓘ", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.spoken(stringResource(R.string.ny_cards_info)))
                             }
                         }
                         if (info) Box(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)) { MutedText(stringResource(R.string.ny_cards_note), 12) }
@@ -559,9 +555,9 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
         Spacer(Modifier.width(12.dp))
         when {
             inPlan -> Box(Modifier.size(24.dp).background(ZColor.IncomeSoft, zRound(12.dp)), contentAlignment = Alignment.Center) {
-                Text("✓", color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
+                ZGlyph("✓", color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
             on == true -> Box(Modifier.size(24.dp).background(ZColor.Accent, zRound(12.dp)), contentAlignment = Alignment.Center) {
-                Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
+                ZGlyph("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Unspoken) }
             else -> Box(Modifier.size(24.dp).border(2.dp, ZColor.Line, zRound(12.dp)))
         }
     }

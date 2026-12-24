@@ -228,7 +228,7 @@ internal fun PrivacyDialog(s: AppState) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PrivacyText.facts.forEach { (t, d) ->
                             Column(Modifier.weight(1f).clip(zRound(14.dp)).background(ZColor.IncomeSoft).padding(10.dp)) {
-                                Text("✓", color = ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                                ZGlyph("✓", color = ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                                 Text(t, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(d, color = ZColor.InkSoft, fontSize = 11.sp)
                             }
@@ -309,7 +309,7 @@ internal fun ReportDialog(s: AppState) {
                         Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).checkRow(on) { flip() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(22.dp).clip(zRound(6.dp)).background(if (on) ZColor.Accent else ZColor.Paper)
                                 .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                                if (on) Text("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                                if (on) ZGlyph("✓", color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                             }
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
@@ -470,7 +470,7 @@ internal fun ThemeDialog(s: AppState) {
                             Text(p.name, color = ZColor.Ink, fontSize = 15.sp,
                                 fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
                         }
-                        if (sel) Text("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                        if (sel) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
                 }
                 Text(stringResource(R.string.use_the_sun_moon_button), color = ZColor.Muted, fontSize = 12.sp,

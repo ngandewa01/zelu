@@ -92,7 +92,7 @@ internal object LoanExtras {
     LazyColumn(Modifier.fillMaxSize().zPage().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 40.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(stringResource(R.string.loans), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
@@ -140,9 +140,9 @@ internal object LoanExtras {
                         Column(Modifier.weight(1f)) {
                             Text(loanName(name), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             MutedText(stringResource(R.string.loan_line, privateMoney(emi), prettyDay(nextOf(rs))) +
-                                (name.filter { it.isDigit() }.takeLast(4).takeIf { it.length == 4 }?.let { " · ··$it" } ?: ""), 12, oneLine = true)
+                                (name.filter { it.isDigit() }.takeLast(4).takeIf { it.length == 4 }?.let { " · •• $it" } ?: ""), 12, oneLine = true)
                         }
-                        Text("›", color = ZColor.Muted, fontSize = 18.sp)
+                        ZGlyph("›", color = ZColor.Muted, fontSize = 18.sp)
                     }
                     if (terms != null) {
                         // Prepayments you confirmed come off what is left.
@@ -163,7 +163,7 @@ internal object LoanExtras {
                         Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(zRound(14.dp)).background(ZColor.Tile).clickable { formFor = name to rs }
                             .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.add_terms_hint), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text("›", color = ZColor.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            ZGlyph("›", color = ZColor.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     // The last three months, then the next EMI. A month after the first EMI with no debit shows as missed.
@@ -254,7 +254,7 @@ private fun loanName(n: String): String {
             Text(title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             MutedText(sub, 12)
         }
-        Text("›", color = ZColor.Muted, fontSize = 18.sp)
+        ZGlyph("›", color = ZColor.Muted, fontSize = 18.sp)
     }
 }
 

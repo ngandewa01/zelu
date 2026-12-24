@@ -137,13 +137,13 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
         LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 40.dp)) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TopIcon(stringResource(R.string.back), onClick = onBack) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                    TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.fixed_plan), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         MutedText(Dates.monthLong(month), 12)
                     }
-                    TopIcon(stringResource(R.string.fixed_add), onClick = { adding = true }) { Text("＋", color = ZColor.Ink, fontSize = 18.sp, modifier = Unspoken) }
+                    TopIcon(stringResource(R.string.fixed_add), onClick = { adding = true }) { ZGlyph("＋", color = ZColor.Ink, fontSize = 18.sp, modifier = Unspoken) }
                 }
                 // Just back from the New Year steps: one line saying the plan is ready.
                 if (NewYear.justPlanned) {
@@ -367,7 +367,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                         if (onDelete != null) Text(stringResource(R.string.delete_word), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { onDelete() }.padding(horizontal = 20.dp, vertical = 14.dp))
                         Box(Modifier.size(40.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.spoken(stringResource(R.string.close)),
-                            contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 15.sp) }
+                            contentAlignment = Alignment.Center) { ZGlyph("✕", color = ZColor.Muted, fontSize = 15.sp) }
                     }
                     // The amount, large and centred: the number that matters most.
                     Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -431,7 +431,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                                     MerchantTile(p, "", 48.dp)
                                     if (on) Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(20.dp).clip(CircleShape).background(ZColor.Card).padding(2.dp)
                                         .clip(CircleShape).background(ZColor.Income), contentAlignment = Alignment.Center) {
-                                        Text("✓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        ZGlyph("✓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
@@ -515,6 +515,6 @@ internal fun fixedPayees(rows: List<Row>): List<String> = rows.filter { it.direc
             Text(stringResource(R.string.ny_plan_year), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             MutedText(stringResource(R.string.ny_card_sub), 13)
         }
-        Text("›", color = ZColor.Accent, fontSize = 22.sp, modifier = Unspoken)
+        ZGlyph("›", color = ZColor.Accent, fontSize = 22.sp, modifier = Unspoken)
     }
 }

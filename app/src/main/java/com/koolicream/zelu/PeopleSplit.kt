@@ -102,7 +102,7 @@ object SplitMarks {
                         Spacer(Modifier.height(4.dp))
                         Text(sub, color = ZColor.Muted, fontSize = 13.sp, lineHeight = 18.sp)
                     }
-                    Text("›", color = ZColor.Muted, fontSize = 20.sp, modifier = Unspoken)
+                    ZGlyph("›", color = ZColor.Muted, fontSize = 20.sp, modifier = Unspoken)
                 }
             }
             option(androidx.compose.material.icons.Icons.Rounded.Group, stringResource(R.string.split_with_people), stringResource(R.string.split_with_people_sub)) { s.splitChoice = null; s.peopleSplitFor = t }
@@ -164,7 +164,7 @@ private const val YOU = "\u0000you"
         Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TopIcon(stringResource(R.string.back), onClick = { s.peopleSplitFor = null }) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                TopIcon(stringResource(R.string.back), onClick = { s.peopleSplitFor = null }) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.split_amount_title, money(total)), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)

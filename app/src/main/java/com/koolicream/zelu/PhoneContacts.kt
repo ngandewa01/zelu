@@ -99,7 +99,7 @@ internal object PhoneContacts {
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (multi) Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
                         .then(if (on) Modifier.background(ZColor.Income) else Modifier.border(2.dp, ZColor.Line, androidx.compose.foundation.shape.CircleShape)),
-                        contentAlignment = Alignment.Center) { if (on) Text("✓", color = androidx.compose.ui.graphics.Color.White, fontSize = 13.sp, modifier = Unspoken) }
+                        contentAlignment = Alignment.Center) { if (on) ZGlyph("✓", color = androidx.compose.ui.graphics.Color.White, fontSize = 13.sp, modifier = Unspoken) }
                 }
             }
             @Composable fun head(t: String) = Text(t, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,

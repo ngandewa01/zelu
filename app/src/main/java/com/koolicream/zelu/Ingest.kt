@@ -211,11 +211,11 @@ object Ingest {
                 val acct = txn?.account ?: Parser.parseBalance(m.body, m.date, m.address)?.first ?: continue
                 val hasBal = Parser.balanceFromTxn(m.body) != null || txn == null
                 if (acct == account && hasBal) out.add(Ref(m.address, fmt.format(java.util.Date(m.date)), m.body,
-                    if (txn == null) "Balance alert" else "Balance in a transaction alert"))
+                    if (txn == null) "Balance alert" else "Balance in a payment alert"))
             }
         } catch (e: Exception) { CrashLog.warn("Ingest.referencesFor", e) }
         rows.filter { it.account == account }.sortedByDescending { it.date }.take(2).forEach {
-            out.add(Ref(it.source, it.date, it.raw, "Transaction on this account"))
+            out.add(Ref(it.source, it.date, it.raw, "Payment on this account"))
         }
         return out
     }

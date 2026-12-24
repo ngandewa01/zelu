@@ -121,7 +121,7 @@ import androidx.compose.ui.window.Dialog
                 start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                        TopIcon(stringResource(R.string.back), onClick = onDismiss) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(title, color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -599,7 +599,7 @@ import androidx.compose.ui.window.Dialog
         }
         Text(money(bal), fontFamily = ZStyle.num, color = if (bal <= 0.0) ZColor.Muted else color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(6.dp))
-        Text("›", color = ZColor.Muted, fontSize = 16.sp)
+        ZGlyph("›", color = ZColor.Muted, fontSize = 16.sp)
     }
 }
 
@@ -695,7 +695,7 @@ import androidx.compose.ui.window.Dialog
         Box(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = if (Picking.active) 150.dp else 32.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TopIcon(stringResource(R.string.back), onClick = onDismiss) { Text("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+                    TopIcon(stringResource(R.string.back), onClick = onDismiss) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                     Spacer(Modifier.weight(1f))
                     val ctx = LocalContext.current
                     // Report: send us this message when Zelu read it wrong. The email is filled in for you; you press Send.
@@ -712,7 +712,7 @@ import androidx.compose.ui.window.Dialog
                     // Everything rarely needed sits in ⋮: rename, merge, link, report, delete (red, last).
                     Box {
                         var more by remember { mutableStateOf(false) }
-                        TopIcon(stringResource(R.string.more_options), onClick = { more = true }) { Text("⋮", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken) }
+                        TopIcon(stringResource(R.string.more_options), onClick = { more = true }) { ZGlyph("⋮", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken) }
                         ZMenu(expanded = more, onDismissRequest = { more = false }) {
                             androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.edit_title)) }, onClick = { more = false; retitling = true })
                             if (onRemoveSplit != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_split)) },

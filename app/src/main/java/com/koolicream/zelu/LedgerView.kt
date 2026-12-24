@@ -167,7 +167,10 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
 @Composable internal fun AmountText(t: Row, highlight: Boolean) {
     when (t.kind) {
         // Money between your own accounts: its amount in grey with ⇄, so every row has an amount to scan.
-        Kind.TRANSFER -> Text("⇄ " + money(t.amount), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Kind.TRANSFER -> Row(verticalAlignment = Alignment.CenterVertically) {
+            ZGlyph("⇄", color = ZColor.Muted, fontSize = 12.sp); Spacer(Modifier.width(4.dp))
+            Text(money(t.amount), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
         Kind.INVEST -> Text(money(t.amount), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         // Switched off on its page: the amount, struck through. Other ignored rows (duplicates and such) show a dash.
         Kind.IGNORE -> if (t.id in Analytics.notCounted) Text(money(t.amount), fontFamily = ZStyle.num, color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
@@ -814,7 +817,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     Spacer(Modifier.height(4.dp))
                     Text(stringResource(R.string.people_card_sub, money(get), money(pay)), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Text("›", color = ZColor.Accent, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                ZGlyph("›", color = ZColor.Accent, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

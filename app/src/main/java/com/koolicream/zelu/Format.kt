@@ -10,15 +10,15 @@ fun groupIndian(n: Long): String {
     return if (n < 0) "-$g" else g
 }
 
-fun money(n: Double): String = (if (n < 0) "-₹" else "₹") + groupIndian(Math.abs(Math.round(n)))
+fun money(n: Double): String = (if (n < 0) "−₹" else "₹") + groupIndian(Math.abs(Math.round(n)))
 
 /** Short money for tight labels: "₹1.2K". */
-internal fun shortMoney(v: Double): String = (if (v < 0) "-₹" else "₹") + shortAmt(kotlin.math.abs(v))
+internal fun shortMoney(v: Double): String = (if (v < 0) "−₹" else "₹") + shortAmt(kotlin.math.abs(v))
 
 /** With paise: "₹1,76,217.50". */
 fun moneyPaise(n: Double): String {
     val p = Math.round(kotlin.math.abs(n) * 100)
-    return (if (n < 0) "-₹" else "₹") + groupIndian(p / 100) + "." + String.format(Locale.US, "%02d", p % 100)
+    return (if (n < 0) "−₹" else "₹") + groupIndian(p / 100) + "." + String.format(Locale.US, "%02d", p % 100)
 }
 
 internal val RANGE_OPTS = listOf(
@@ -61,11 +61,8 @@ internal fun fmtPlain(n: Double): String =
 // "₹2.37 L", "₹1.20 Cr", "₹57,328": short Indian-style amounts for the plan screen.
 internal fun inr(v: Double): String {
     val a = kotlin.math.abs(v)
-    val t = when {
-        a >= 1e7 -> String.format(Locale.US, "%.2f Cr", a / 1e7)
-        a >= 1e5 -> String.format(Locale.US, "%.2f L", a / 1e5)
-        else -> groupIndian(Math.round(a))
-    }
+    // Lakhs and crores in the one short style ("₹2.4L"); smaller amounts in full.
+    val t = if (a >= 1e5) shortAmt(a) else groupIndian(Math.round(a))
     return (if (v < 0) "−₹" else "₹") + t
 }
 
@@ -163,7 +160,7 @@ internal fun shortAmt(v: Double): String {
         a >= 1000 -> one(a / 1000) + "K"
         else -> String.format(java.util.Locale.US, "%.0f", a)
     }
-    return if (v < 0) "-$t" else t
+    return if (v < 0) "−$t" else t
 }
 
 internal fun niceCeil(x: Double): Double {

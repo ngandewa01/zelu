@@ -157,7 +157,7 @@ import androidx.compose.ui.window.Dialog
                 Text(stringResource(R.string.dup_payee_title), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.dup_payee_body, niceName(from.name), niceName(into.name)), color = ZColor.Muted, fontSize = 12.sp, lineHeight = 15.sp)
             }
-            Text("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            ZGlyph("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { dismissedDup = dup.first.name + "|" + dup.second.name }.padding(10.dp))
             Text(stringResource(R.string.merge_word), color = ZColor.AccentInk, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.zFill(zRound(24.dp), ZColor.Accent).clickable { onMerge(from.name, into.name) }.padding(horizontal = 16.dp, vertical = 15.dp))

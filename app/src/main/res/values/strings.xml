@@ -818,7 +818,7 @@
     <string name="n_matching">%1$d matching · %2$s</string>
     <string name="acct_uncategorised">Uncategorised (%1$d)</string>
     <string name="search_payments_hint">Search payments</string>
-    <string name="search_merchant_hint">Search merchant or amount</string>
+    <string name="search_merchant_hint">Search payee or amount</string>
     <string name="chip_all">All (%1$d)</string>
     <string name="chip_lent">Lent (%1$s)</string>
     <string name="chip_over">Over %1$s</string>

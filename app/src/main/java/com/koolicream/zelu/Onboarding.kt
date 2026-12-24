@@ -100,7 +100,7 @@ import kotlinx.coroutines.launch
         if (step >= 0) Row(Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(zRound(18.dp)).clickable(enabled = step > 0) { onBack() }
                 .then(if (step > 0) Modifier.buttonLabel("Back") else Unspoken), contentAlignment = Alignment.Center) {
-                if (step > 0) Text("‹", color = ZColor.Ink, fontSize = 24.sp, modifier = Unspoken)
+                if (step > 0) ZGlyph("‹", color = ZColor.Ink, fontSize = 24.sp, modifier = Unspoken)
             }
             Spacer(Modifier.width(10.dp))
             (0..5).forEach { i ->
@@ -165,7 +165,7 @@ import kotlinx.coroutines.launch
                         listOf(R.string.sms_why_1, R.string.sms_why_2, R.string.sms_why_3).forEach { id ->
                             Row(Modifier.padding(vertical = 4.dp)) {
                                 Box(Modifier.size(20.dp).clip(zRound(10.dp)).background(ZColor.Line), contentAlignment = Alignment.Center) {
-                                    Text("✓", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    ZGlyph("✓", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Text(stringResource(id), color = ZColor.Ink, fontSize = 13.5.sp, lineHeight = 19.sp)

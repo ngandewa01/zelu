@@ -437,7 +437,7 @@ private fun reminderTag(r: Reminder): Int? = when (r.source) {
                 .border(1.5.dp, if (paid) ZColor.Income else ZColor.Line, zRound(16.dp))
                 .checkRow(paid) { if (!paid) Stamps.at[r.id] = System.currentTimeMillis(); onTick() }.spoken("Bill paid"),
             contentAlignment = Alignment.Center,
-        ) { Text("✓", color = if (paid) ZColor.Income else ZColor.Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Unspoken) }
+        ) { ZGlyph("✓", color = if (paid) ZColor.Income else ZColor.Muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Unspoken) }
     }
     PaidStamp(paid, r.id, Modifier.align(Alignment.CenterEnd).padding(end = 120.dp, top = 8.dp))
     }

@@ -2,6 +2,14 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.55 (internal) — 2026-12-24
+
+- One money style: full amounts with Indian commas, short amounts as ₹45K, ₹2.4L, ₹1.2Cr, and one minus sign.
+- Foreign spends read "US$25.00" instead of using a globe.
+- One date style: "5 Jan", or "5 Jan 2025" for other years.
+- Typed symbols (‹ ✕ ✓ › ▾ ⋯ ⋮ ＋ ⇄ ↙ ↗) are now real icons; "more" is the same icon everywhere.
+- Card numbers always show as "•• 1234". "Payee" and "payment" used everywhere.
+
 ## 1.5.54 (internal) — 2026-12-24
 
 - One set of buttons everywhere: the main button in your theme colour, a quiet button for Cancel, and a red-outline button for anything that deletes or replaces. Every button is at least 48dp tall.

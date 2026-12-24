@@ -290,7 +290,7 @@ import java.util.Locale
                         Row(Modifier.fillMaxWidth().zCard(zRound(20.dp)).clickable { showMsg = !showMsg }
                             .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.message_label), color = ZColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(if (showMsg) "▴" else "›", color = ZColor.Muted, fontSize = 16.sp, modifier = Unspoken)
+                            ZGlyph(if (showMsg) "▴" else "›", color = ZColor.Muted, fontSize = 16.sp, modifier = Unspoken)
                         }
                         if (showMsg) Text(a.own.lastRaw, color = ZColor.InkSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp))
                     }
@@ -339,7 +339,7 @@ import java.util.Locale
                                 }
                                 Box(Modifier.size(24.dp).clip(zRound(7.dp)).background(if (on) ZColor.Accent else Color.Transparent)
                                     .border(2.dp, if (on) ZColor.Accent else ZColor.Line, zRound(7.dp)), contentAlignment = Alignment.Center) {
-                                    if (on) Text("✓", color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Unspoken)
+                                    if (on) ZGlyph("✓", color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Unspoken)
                                 }
                             }
                         }

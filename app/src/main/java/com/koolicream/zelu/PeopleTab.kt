@@ -87,8 +87,8 @@ internal fun personBalances(allRows: List<Row>, repaid: Map<String, Double>): Li
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
                 when {
-                    net > 0.5 -> { Text(money(net) + " ↙", fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); MutedText(stringResource(R.string.owes_you), 11) }
-                    net < -0.5 -> { Text(money(-net) + " ↗", fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); MutedText(stringResource(R.string.you_owe), 11) }
+                    net > 0.5 -> { Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Text(money(net), fontFamily = ZStyle.num, color = ZColor.Income, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); ZGlyph("↙", color = ZColor.Income, fontSize = 13.sp) }; MutedText(stringResource(R.string.owes_you), 11) }
+                    net < -0.5 -> { Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Text(money(-net), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); ZGlyph("↗", color = ZColor.Ink, fontSize = 13.sp) }; MutedText(stringResource(R.string.you_owe), 11) }
                     else -> { Text(stringResource(R.string.settled_tick), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1); if (members.isNotEmpty()) MutedText(sub, 11) }
                 }
             }
