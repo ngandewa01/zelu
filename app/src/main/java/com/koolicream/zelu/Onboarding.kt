@@ -195,7 +195,9 @@ import kotlinx.coroutines.launch
                     Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(10.dp)).clickable { onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
                 }
-                else -> SplashBrand()
+                // Only a fresh install sees the animation; otherwise this shows for a moment while saved data loads.
+                else -> if (androidx.core.content.ContextCompat.checkSelfPermission(androidx.compose.ui.platform.LocalContext.current,
+                    android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) SplashBrand()
             }
             }
             }

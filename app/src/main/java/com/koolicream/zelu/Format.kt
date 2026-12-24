@@ -51,7 +51,7 @@ internal fun agoText(ms: Long): String {
         min < 1 -> "just now"
         min < 60 -> "$min min ago"
         min < 1440 -> "${min / 60} h ago"
-        else -> "${min / 1440} days ago"
+        else -> (min / 1440).let { d -> if (d == 1L) "1 day ago" else "$d days ago" }
     }
 }
 

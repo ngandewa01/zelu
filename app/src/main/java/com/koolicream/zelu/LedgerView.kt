@@ -667,13 +667,12 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             val tileW = if (manyCards) 256.dp else 290.dp
             Row(Modifier.fillMaxWidth().horizontalScroll(cardScroll),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val cardPaid = remember(reminders, allRows) { autoSettledReminders(reminders, allRows) }
                 cardsShown.sortedBy { it in closedLoans }.forEach { a ->
                     // Card totals follow only the date range, not the Show/Category filter.
                     val cardRows = Analytics.filter(allRows, f.copy(account = a, type = "all", category = "All"))
                     val spent = cardRows.filter { it.kind == Kind.EXPENSE }.rupees()
-                    val today = Dates.today()
-                    val due = reminders.filter { r -> !r.done && r.dueDate >= today && r.account.takeLast(4) == a.takeLast(4) }
-                        .minByOrNull { it.dueDate }
+                    val due = cardDue(a, reminders, reminderState, cardPaid)
                     ClosableFrame(a in closedLoans, 18.dp, onChangeType = { onChangeType(a) }, onRemove = { removeFor = a }, onHide = { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx) }, onToggle = {
                         Storage.setLoanClosed(acctCtx, a, a !in closedLoans); closedLoans = Storage.closedLoans(acctCtx)
                     }) { CardTile(a, spent, limits[a], limits["$a#total"], due, usedSince = Analytics.cardUsedSince(allRows, a, limits[a]), width = tileW) { onOpenCard(a) } }

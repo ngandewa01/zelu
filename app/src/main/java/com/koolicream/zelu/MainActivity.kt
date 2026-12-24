@@ -311,8 +311,12 @@ fun ZeluApp() {
                 if (smsOk && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
                 return@LaunchedEffect
             }
-            stage = Stage.SPLASH
-            delay(2300)                                      // the start animation takes about 1.5 s, then it is held to be read
+            // The animated start screen plays once, on a fresh install. After that Zelu opens straight to your money; the
+            // phone's own launch screen covers the load.
+            if (!hasPerm() && rows.isEmpty()) {
+                stage = Stage.SPLASH
+                delay(2300)                                  // the start animation takes about 1.5 s, then it is held to be read
+            }
             if (hasPerm()) { stage = Stage.APP; rescan() } else if (rows.isNotEmpty()) { stage = Stage.APP; smsOk = false } else { stage = Stage.PRIVACY }
         }
 

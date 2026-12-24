@@ -1034,3 +1034,10 @@ internal fun Modifier.padBarGap(): Modifier = composed {
     val gap = rememberBarGap()
     measureBarGap(gap).padding(bottom = gap.value)
 }
+
+/** What a money box keeps of what was typed: digits and one decimal point with at most two places. */
+internal fun moneyInput(v: String): String {
+    val d = v.filter { it.isDigit() || it == '.' }
+    val i = d.indexOf('.')
+    return if (i < 0) d else d.substring(0, i + 1) + d.substring(i + 1).replace(".", "").take(2)
+}

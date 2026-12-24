@@ -64,7 +64,9 @@ import java.util.Calendar
     // Quarterly, half-yearly and yearly items in your Fixed plan join the bills on their next due date.
     // Plus what leaves your account on a schedule with no bill SMS: Fixed plan items, loan EMIs, and other payments
     // Zelu sees repeat every month or quarter. Each shows once, on its next date, and ticks itself when the debit comes.
-    val reminders = remember(smsReminders, rows) { scheduledDues(ctxAdd, smsReminders, rows, Dates.today()) }
+    // Amounts as Home shows them (an EMI shows its usual monthly debit), so the same bill never has two numbers.
+    val reminders = remember(smsReminders, rows) { scheduledDues(ctxAdd, smsReminders, rows, Dates.today()).map { r ->
+        shownAmount(r, rows).let { a -> if (a != r.amount) r.copy(amount = a) else r } } }
     var mandates by remember { mutableStateOf<List<Mandate>>(emptyList()) }
     var mandateOpen by remember { mutableStateOf<Mandate?>(null) }
     LaunchedEffect(reminders) { mandates = withContext(Dispatchers.IO) { Storage.loadMandates(ctxAdd) } }
@@ -73,9 +75,10 @@ import java.util.Calendar
     // Auto-settle: a real debit to the SAME merchant for the SAME amount within ±5 days of
     // the due date. Each debit is used at most once, so one payment can't tick two reminders.
     val autoSet = remember(reminders, rows) { autoSettledReminders(reminders, rows) }
-    // An explicit paid/unpaid tap always wins; otherwise a previous-month due or a debit-matched
-    // one is assumed paid.
-    fun settled(r: Reminder) = state[r.id] ?: (r.dueDate.take(7) < curMonth || r.id in autoSet || r.done)
+    // An explicit paid/unpaid tap always wins; otherwise a debit-matched one is paid. An unpaid bill stays overdue for
+    // 30 days after its date (a bill missed last month must not quietly move to Paid); only older ones are let go.
+    val letGo = Dates.shiftDays(today, -30)
+    fun settled(r: Reminder) = state[r.id] ?: (r.dueDate < letGo || r.id in autoSet || r.done)
 
     val pending = reminders.filter { !settled(it) }.sortedBy { it.dueDate }
     // A live autopay that is also a bill in the list: the bill shows once, with an Autopay tag, and opens the autopay.
@@ -121,7 +124,7 @@ import java.util.Calendar
     }
 
     if (duesTab == 0) {
-        val week = pending.filter { it.dueDate <= weekEnd }.sumOf { it.amount }
+        val week = upcoming.filter { it.dueDate <= weekEnd }.sumOf { it.amount }
         DuesHero(stringResource(R.string.next_7_days_due), week,
             sub = if (overdueList.isNotEmpty()) stringResource(R.string.overdue_amount, money(overdueList.sumOf { it.amount })) else null,
             subColor = ZColor.Warn, action = planPill)
@@ -318,7 +321,7 @@ import java.util.Calendar
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, placeholder = { Text(stringResource(R.string.what_is_it_rent)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = amt, onValueChange = { v -> amt = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
+                OutlinedTextField(value = amt, onValueChange = { v -> amt = moneyInput(v) }, singleLine = true,
                     placeholder = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -442,6 +445,14 @@ private fun reminderTag(r: Reminder): Int? = when (r.source) {
 
 // Bills that look paid from the payments themselves: a debit to the same payee for the same amount within ±5 days of
 // the due date, or a card bill payment landing on that card up to 25 days before. Each payment is used at most once.
+// A card's bill to show: the oldest unpaid one, overdue included (up to 45 days late), settled the same way as on Dues.
+internal fun cardDue(account: String, reminders: List<Reminder>, state: Map<String, Boolean>, paid: Set<String>): Reminder? {
+    val last4 = account.takeLast(4)
+    val from = Dates.shiftDays(Dates.today(), -45)
+    return reminders.filter { r -> r.account.takeLast(4) == last4 && r.dueDate >= from && !(state[r.id] ?: (r.done || r.id in paid)) }
+        .minByOrNull { it.dueDate }
+}
+
 internal fun autoSettledReminders(reminders: List<Reminder>, rows: List<Row>): Set<String> {
     val used = HashSet<String>()
     val matched = HashSet<String>()

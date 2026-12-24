@@ -599,7 +599,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
         }
 
             // A switch just changed: Undo instead of "Are you sure?".
-            undo?.let { (title, nowOn) ->
+            // Only when the switch really changed: a switch that needed a password or a screen lock first stays as it was.
+            undo?.takeIf { (t, v) -> all.firstOrNull { it.title == t }?.on == v }?.let { (title, nowOn) ->
                 LaunchedEffect(undo) { kotlinx.coroutines.delay(4000); undo = null }
                 Row(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().clip(zRound(14.dp))
                     .background(ZColor.Ink).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

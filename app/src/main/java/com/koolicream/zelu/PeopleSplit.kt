@@ -145,9 +145,14 @@ private const val YOU = "\u0000you"
     if (showContacts) ContactsDialog(onPick = { addPerson(it); showContacts = false }, onDismiss = { showContacts = false },
         multi = true, recent = recent, onPickMany = { names -> names.forEach { addPerson(it) }; showContacts = false })
     val n = people.size
+    // People you haven't typed a figure for share what is left equally, so the split always adds up.
+    val setBy = people.filter { typed[it]?.toDoubleOrNull() != null }
+    val whole = if (mode == "pct") 100.0 else total
+    val restEach = if (people.size > setBy.size) ((whole - setBy.sumOf { typed[it]!!.toDouble() }) / (people.size - setBy.size)).coerceAtLeast(0.0) else 0.0
+    fun part(p: String): Double = typed[p]?.toDoubleOrNull() ?: Math.round(restEach * 100) / 100.0
     fun share(p: String): Double = when (mode) {
-        "amt" -> typed[p]?.toDoubleOrNull() ?: Math.round(total / n * 100) / 100.0
-        "pct" -> total * ((typed[p]?.toDoubleOrNull() ?: (100.0 / n)) / 100.0)
+        "amt" -> part(p)
+        "pct" -> total * part(p) / 100.0
         else -> total / n
     }
     val shares = people.associateWith { share(it) }
@@ -219,8 +224,8 @@ private const val YOU = "\u0000you"
                         }
                         if (mode == "eq") Text(money(shares[p] ?: 0.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         else {
-                            val shown = typed[p] ?: if (mode == "amt") fmtPlain(Math.round(total / n * 100) / 100.0) else fmtPlain(Math.round(1000.0 / n) / 10.0)
-                            OutlinedTextField(value = shown, onValueChange = { v -> typed[p] = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
+                            val shown = typed[p] ?: fmtPlain(part(p))
+                            OutlinedTextField(value = shown, onValueChange = { v -> typed[p] = moneyInput(v) }, singleLine = true,
                                 modifier = Modifier.width(96.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 suffix = { Text(if (mode == "pct") "%" else "") })
                         }

@@ -58,7 +58,7 @@ internal fun MonthlyBudgetDialog(s: AppState) {
                     MutedText(stringResource(R.string.your_monthly_limit_0_for), 12)
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
-                        value = text, onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' } },
+                        value = text, onValueChange = { v -> text = moneyInput(v) },
                         singleLine = true, placeholder = { Text(stringResource(R.string.per_month_0_none)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                     )
@@ -91,7 +91,7 @@ internal fun CardLimitDialog(s: AppState) {
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.your_bank_s_messages_for) + acct + " don't state the available limit. Enter what your bank app shows now. If a later message states it, Zelu uses that instead.", 12)
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = txt, onValueChange = { v -> txt = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
+                    OutlinedTextField(value = txt, onValueChange = { v -> txt = moneyInput(v) }, singleLine = true,
                         placeholder = { Text(stringResource(R.string.available_limit)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -176,7 +176,7 @@ internal fun SplitDialog(s: AppState) {
                     Spacer(Modifier.height(10.dp))
                     for (i in amts.indices) {
                         DropdownField("Part ${i + 1}", cats[i], CAT_OPTS.drop(1), catIcons = true, valueKey = cats[i]) { cats[i] = it }
-                        OutlinedTextField(value = amts[i], onValueChange = { v -> amts[i] = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
+                        OutlinedTextField(value = amts[i], onValueChange = { v -> amts[i] = moneyInput(v) }, singleLine = true,
                             placeholder = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(10.dp))
                     }

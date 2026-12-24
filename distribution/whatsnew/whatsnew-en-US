@@ -1,1 +1,1 @@
-Buttons at the bottom of export, calendar, plan, menu and other windows now stay above your phone's bottom bar on every phone, with gestures or the 3-button bar. Plus the new date-range calendar for export and Recent cards in every theme.
+Fixes: a missed bill stays Overdue instead of moving to Paid. Overdue card bills now show. Dues and Home show the same EMI amount. Spend follows your payday month. Split by amount now adds up. Zelu opens straight to your money; the start animation plays only on first install. Plus a crash fix and wording fixes.

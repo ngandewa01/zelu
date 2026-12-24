@@ -190,7 +190,7 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
                         verticalAlignment = Alignment.CenterVertically) {
                         QuietButton(androidx.compose.ui.res.stringResource(R.string.cancel)) { close() }
                         Spacer(Modifier.width(8.dp))
-                        PrimaryButton(if (bad || n == 0) "Export" else "Export ${inr(n)} payments", enabled = !bad && n > 0 && !busy,
+                        PrimaryButton(if (bad || n == 0) "Export" else "Export ${inr(n)} payment${if (n == 1) "" else "s"}", enabled = !bad && n > 0 && !busy,
                             modifier = Modifier.weight(1f)) {
                             exportNow(a, b, picked)
                         }

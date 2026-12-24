@@ -163,9 +163,7 @@ import java.util.Locale
     val bank = parts.firstOrNull() ?: account
     val logo = bankLogoRes(account)
     val today = Dates.today()
-    val due = reminders.filter { r ->
-        r.account.takeLast(4) == account.takeLast(4) && !(reminderState[r.id] ?: r.done)
-    }.sortedBy { it.dueDate }.firstOrNull { it.dueDate >= today }
+    val due = remember(reminders, allRows, reminderState) { cardDue(account, reminders, reminderState, autoSettledReminders(reminders, allRows)) }
 
     Box(Modifier.fillMaxSize().zPage()) {
         // A lazy list, so a long cycle draws only the payments on screen.
@@ -273,7 +271,7 @@ import java.util.Locale
             Row(Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f).clickable { budgetDialog = true }) {
                     MutedText(stringResource(R.string.monthly_budget), 12)
-                    Text(if (budget > 0) money(budget) else "Set budget ›", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (budget > 0) privateMoney(budget) else "Set budget ›", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     MutedText(stringResource(R.string.available_credit), 12)
@@ -342,9 +340,11 @@ import java.util.Locale
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text(stringResource(R.string.pending_bill_due) + prettyDay(due.dueDate), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(money(due.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                    due.minAmount?.let { MutedText(stringResource(R.string.min_payable) + money(it), 12) }
+                    val late = due.dueDate < today
+                    Text(if (late) stringResource(R.string.overdue) + " · " + prettyDay(due.dueDate) else stringResource(R.string.pending_bill_due) + prettyDay(due.dueDate),
+                        color = if (late) ZColor.Warn else ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(privateMoney(due.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    due.minAmount?.let { MutedText(stringResource(R.string.min_payable) + privateMoney(it), 12) }
                 }
                 Box(
                     Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
@@ -385,7 +385,7 @@ import java.util.Locale
                 Text(stringResource(R.string.monthly_card_budget), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
-                    value = text, onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' } },
+                    value = text, onValueChange = { v -> text = moneyInput(v) },
                     singleLine = true, placeholder = { Text(stringResource(R.string.per_cycle)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )

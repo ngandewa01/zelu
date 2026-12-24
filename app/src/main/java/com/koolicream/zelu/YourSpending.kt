@@ -98,7 +98,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
     val months = Analytics.monthsUpTo(today, 6)
     val data = remember(rows) {
         months.map { m ->
-            val from = "$m-01"; val to = "$m-31"
+            val (from, to) = MonthCycle.range(m)
             rows.filter { it.kind == Kind.INCOME && it.date in from..to }.sumOf { it.amount } to spentIn(rows, from, to)
         }
     }
@@ -160,17 +160,20 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
 
 @Composable internal fun UsualView(rows: List<Row>) {
     val month = Dates.todayMonth()
-    val dim = Dates.daysInMonth(month)
-    val day = Dates.dayOfMonth()
-    // Running totals: this month by day, and the average of the last three months by day.
-    val (mine, usual) = remember(rows) {
+    val dim = MonthCycle.length(month)
+    val day = MonthCycle.dayIndex(month, Dates.today())
+    // Running totals: this month by day, and the average of the last three months by day. Days count from the start of
+    // your month (payday or the 1st), the same as Home.
+    val (mine, usual) = remember(rows, MonthCycle.rule) {
         fun running(m: String): DoubleArray {
-            val d = Analytics.dailyTotals(rows, m, "All"); val out = DoubleArray(32)
-            for (i in 1..31) out[i] = out[i - 1] + (if (i < d.size) d[i] else 0.0)
+            val (a, b) = MonthCycle.range(m); val d = DoubleArray(33)
+            rows.forEach { r -> if (r.kind == Kind.EXPENSE && r.date in a..b) MonthCycle.dayIndex(m, r.date).let { i -> if (i in 1..32) d[i] += r.amount } }
+            val out = DoubleArray(33)
+            for (i in 1..32) out[i] = out[i - 1] + d[i]
             return out
         }
         val past = (1..3).map { running(Dates.shiftMonth(month, -it)) }
-        running(month) to DoubleArray(32) { i -> past.sumOf { it[i] } / 3 }
+        running(month) to DoubleArray(33) { i -> past.sumOf { it[i] } / 3 }
     }
     val now = mine[day]; val usualNow = usual[day]
     val ahead = now - usualNow
@@ -205,7 +208,8 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
         }
     }
     Row(Modifier.fillMaxWidth().padding(start = 44.dp, top = 4.dp)) {
-        listOf(1, 8, 15, 22, dim).forEach { d -> Text(if (d == 1 || d == dim) "$d " + Dates.monthLong(month).take(3) else "$d", color = ZColor.Muted, fontSize = 11.sp,
+        listOf(1, 8, 15, 22, dim).forEach { d -> val dt = MonthCycle.dateAt(month, d); val dn = dt.substring(8).toInt()
+            Text(if (d == 1 || d == dim) "$dn " + Dates.monthLong(dt.take(7)).take(3) else "$dn", color = ZColor.Muted, fontSize = 11.sp,
             textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
     }
     Spacer(Modifier.height(8.dp))

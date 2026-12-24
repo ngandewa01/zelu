@@ -2,6 +2,16 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.53 (internal) — 2026-12-24
+
+- Dues: a bill you missed last month stays Overdue instead of moving to Paid. "Next 7 days" no longer counts overdue bills twice. EMIs show the same amount as on Home.
+- Cards: an overdue card bill shows, marked Overdue, on the card and on Home. A bill already paid no longer shows as due on Home.
+- Spend: "This month so far" and "Credits vs spent" follow your payday month.
+- Split by amount: people you haven't typed a figure for share what's left, so the split adds up.
+- Amount boxes take one decimal point and two places.
+- Zelu opens straight to your money; the start animation plays only on a fresh install.
+- Fixed a crash on a payee page, "Export 1 payment", "1 day ago", and the menu's Undo bar showing when a switch didn't change.
+
 ## 1.5.52 (internal) — 2026-12-20
 
 - Sheets and full-screen windows (export, calendar, add payment, plan, menu, payments list, split, calculator) now measure where they really end on screen, so their buttons stay above the phone's bottom bar on every phone, with gesture or 3-button navigation.

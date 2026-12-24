@@ -221,7 +221,7 @@ import androidx.compose.ui.window.Dialog
             }
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(
-                value = text, onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' } },
+                value = text, onValueChange = { v -> text = moneyInput(v) },
                 singleLine = true, placeholder = { Text(stringResource(R.string.per_month)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
             )
@@ -276,7 +276,7 @@ import androidx.compose.ui.window.Dialog
                         Spacer(Modifier.width(6.dp))
                         OutlinedTextField(
                             value = drafts[c] ?: "",
-                            onValueChange = { v -> drafts[c] = v.filter { it.isDigit() || it == '.' } },
+                            onValueChange = { v -> drafts[c] = moneyInput(v) },
                             singleLine = true, placeholder = { Text("—") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.width(100.dp),
@@ -344,7 +344,7 @@ import androidx.compose.ui.window.Dialog
     val sliderMax = (Math.ceil(maxOf(left, sipN, 10000.0) / 1000.0) * 1000.0).toFloat()
     @Composable fun field(label: String, v: String, set: (String) -> Unit) {
         OutlinedTextField(
-            value = v, onValueChange = { x -> set(x.filter { it.isDigit() || it == '.' }) }, singleLine = true,
+            value = v, onValueChange = { x -> set(moneyInput(x)) }, singleLine = true,
             label = { Text(label) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -630,7 +630,7 @@ import androidx.compose.ui.window.Dialog
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = text,
-                onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' } },
+                onValueChange = { v -> text = moneyInput(v) },
                 singleLine = true,
                 placeholder = { Text("0") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

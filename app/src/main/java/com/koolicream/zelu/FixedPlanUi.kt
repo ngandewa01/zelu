@@ -373,7 +373,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         Text("₹", color = ZColor.Muted, fontSize = 28.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.width(4.dp))
-                        BasicTextField(value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' }.take(10) }, singleLine = true,
+                        BasicTextField(value = amount, onValueChange = { v -> amount = moneyInput(v).take(10) }, singleLine = true,
                             textStyle = TextStyle(color = ZColor.Ink, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num),
                             cursorBrush = SolidColor(ZColor.Accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Min),

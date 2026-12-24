@@ -274,7 +274,7 @@ internal fun AddPaymentDialog(s: AppState) {
                         KindTab("income", stringResource(R.string.received), isIn) { isIn = true }
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = amtText, onValueChange = { v -> amtText = v.filter { it.isDigit() || it == '.' } }, singleLine = true,
+                    OutlinedTextField(value = amtText, onValueChange = { v -> amtText = moneyInput(v) }, singleLine = true,
                         placeholder = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(value = payee, onValueChange = { payee = it }, singleLine = true,
@@ -484,7 +484,7 @@ internal fun AddTransactionDialog(s: AppState) {
                 LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); runCatching { focus.requestFocus() } }
                 Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
                     Text("₹", color = ZColor.Muted, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp, end = 4.dp))
-                    androidx.compose.foundation.text.BasicTextField(amtText, { v -> amtText = v.filter { it.isDigit() || it == '.' }.take(10) }, singleLine = true,
+                    androidx.compose.foundation.text.BasicTextField(amtText, { v -> amtText = moneyInput(v).take(10) }, singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 52.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

@@ -92,7 +92,7 @@ internal fun usualEmi(name: String, rows: List<Row>): Double? {
 }
 
 // The amount to show for a due: for an EMI, the usual monthly debit when the reminder's amount is far off it.
-private fun shownAmount(r: Reminder, rows: List<Row>): Double {
+internal fun shownAmount(r: Reminder, rows: List<Row>): Double {
     if (dueType(r) != DueType.EMI) return r.amount
     val u = usualEmi(r.counterparty ?: "", rows) ?: return r.amount
     return if (r.amount > u * 2.5) u else r.amount
