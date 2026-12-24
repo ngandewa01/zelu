@@ -39,6 +39,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.SyncAlt
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
+import androidx.compose.material.icons.automirrored.rounded.CallMade
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
@@ -1037,8 +1048,8 @@ internal fun moneyInput(v: String): String {
         "▾" -> androidx.compose.material.icons.Icons.Rounded.ExpandMore
         "▴" -> androidx.compose.material.icons.Icons.Rounded.ExpandLess
         "⇄" -> androidx.compose.material.icons.Icons.Rounded.SyncAlt
-        "↙" -> androidx.compose.material.icons.Icons.Rounded.CallReceived
-        "↗" -> androidx.compose.material.icons.Icons.Rounded.CallMade
+        "↙" -> androidx.compose.material.icons.Icons.AutoMirrored.Rounded.CallReceived
+        "↗" -> androidx.compose.material.icons.Icons.AutoMirrored.Rounded.CallMade
         "⋯", "⋮" -> androidx.compose.material.icons.Icons.Rounded.MoreVert
         "＋" -> androidx.compose.material.icons.Icons.Rounded.Add
         else -> androidx.compose.material.icons.Icons.Rounded.Info
