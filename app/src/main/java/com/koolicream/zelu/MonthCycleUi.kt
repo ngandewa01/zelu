@@ -50,7 +50,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
 
 // Fixed date or a working day: two tabs in one rounded track, each with a short example so the choice is plain.
 @Composable private fun Tabs(fixed: Boolean, onPick: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().zCard(zRound(16.dp)).padding(4.dp),
+    Row(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf(Triple(true, "Fixed date", "like the 1st or 25th"), Triple(false, "Working day", "like last working day")).forEach { (value, label, hint) ->
             val on = fixed == value
@@ -156,7 +156,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // What the salary messages say, and the rule that fits them.
         if (salary.size >= 2) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(16.dp)).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(16.dp)) {
                 Text("From your messages, salary arrived on " + salary.joinToString(", ") { dayLabel(it) } + ".",
                     color = ZColor.Ink, fontSize = 13.sp)
                 if (suggestion != null) {
@@ -185,10 +185,7 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Saturday is a working day", color = ZColor.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(checked = draft.sat, onCheckedChange = { onChange(draft.copy(sat = it)) },
-                    colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent,
-                        checkedThumbColor = ZColor.AccentInk, uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted,
-                        uncheckedBorderColor = ZColor.Line))
+                ZSwitch(draft.sat, { onChange(draft.copy(sat = it)) })
             }
         }
     }

@@ -57,6 +57,50 @@ import androidx.compose.ui.unit.sp
     }
 }
 
+/** An action that deletes or replaces something: red text in a red outline, 48dp tall. Ask before it acts. */
+@Composable internal fun DangerButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn.copy(alpha = if (enabled) 1f else 0.4f), zRound(24.dp))
+        .clickable(enabled = enabled) { onClick() }.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = ZColor.Warn.copy(alpha = if (enabled) 1f else 0.4f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** The one chip: a small pill inside a 48dp tap area. Picked = the theme colour; otherwise the page colour with a thin line. */
+@Composable internal fun ZChip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.heightIn(min = 48.dp).clip(zRound(20.dp)).clickable { onClick() }, contentAlignment = Alignment.Center) {
+        Text(text, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.clip(zRound(20.dp)).background(if (on) ZColor.Accent else ZColor.Paper)
+                .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp))
+    }
+}
+
+/** The one switch: full size, theme colours. */
+@Composable internal fun ZSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange, modifier = modifier,
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = ZColor.AccentInk, checkedTrackColor = ZColor.Accent, checkedBorderColor = ZColor.Accent,
+            uncheckedThumbColor = ZColor.Muted, uncheckedTrackColor = ZColor.Paper, uncheckedBorderColor = ZColor.Line))
+}
+
+/** The one question dialog: title, a line, then a quiet button and the main (or delete) button. */
+@Composable internal fun ZDialog(title: String, text: String?, confirm: String, onConfirm: () -> Unit, dismiss: String?, onDismiss: () -> Unit,
+                                 danger: Boolean = false, onOutside: (() -> Unit)? = null, body: (@Composable () -> Unit)? = null) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onOutside ?: onDismiss) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
+            Text(title, color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            if (text != null) { Spacer(Modifier.height(6.dp)); Text(text, color = ZColor.Muted, fontSize = 14.sp, lineHeight = 20.sp) }
+            body?.let { Spacer(Modifier.height(12.dp)); it() }
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if (dismiss != null) { QuietButton(dismiss) { onDismiss() }; Spacer(Modifier.width(8.dp)) }
+                if (danger) DangerButton(confirm) { onConfirm() }
+                else Box(Modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).background(ZColor.Accent).clickable { onConfirm() }.padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center) { Text(confirm, color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            }
+        }
+    }
+}
+
 /** "Shital Purushottam" → "SP"; one word → its first letter. */
 internal fun initials(name: String): String =
     name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }

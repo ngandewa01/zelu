@@ -95,9 +95,9 @@ internal fun CardLimitDialog(s: AppState) {
                         placeholder = { Text(stringResource(R.string.available_limit)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { limitAskFor = null }.padding(12.dp))
+                        Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { limitAskFor = null }.padding(horizontal = 16.dp, vertical = 14.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable {
                             val v = txt.toDoubleOrNull() ?: 0.0
                             if (v > 0) scope.launch {
                                 withContext(Dispatchers.IO) { Storage.setManualLimit(context, acct, v) }
@@ -105,7 +105,7 @@ internal fun CardLimitDialog(s: AppState) {
                                 manualLimits = withContext(Dispatchers.IO) { Storage.manualLimitKeys(context) }
                                 limitAskFor = null
                             }
-                        }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                        }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
@@ -188,7 +188,7 @@ internal fun SplitDialog(s: AppState) {
                             modifier = Modifier.clickable { amts.add(if (left > 0) fmtPlain(left) else ""); cats.add(t.category) }.padding(vertical = 8.dp))
                         else Spacer(Modifier.width(1.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { splitFor = null }.padding(12.dp))
+                            Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { splitFor = null }.padding(horizontal = 16.dp, vertical = 14.dp))
                             Spacer(Modifier.width(6.dp))
                             Box(Modifier.clip(zRound(20.dp)).background(if (ok) ZColor.Ink else ZColor.Line).clickable {
                                 if (ok) {

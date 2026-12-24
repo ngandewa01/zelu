@@ -2,6 +2,14 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.54 (internal) — 2026-12-24
+
+- One set of buttons everywhere: the main button in your theme colour, a quiet button for Cancel, and a red-outline button for anything that deletes or replaces. Every button is at least 48dp tall.
+- One chip style for filters, ranges, split and categories, easy to tap.
+- All cards have the same rounded corners; questions use one dialog style; switches are full size.
+- Every bottom sheet keeps its buttons above the phone's bottom bar.
+- Restore can't be tapped twice while it runs.
+
 ## 1.5.53 (internal) — 2026-12-24
 
 - Dues: a bill you missed last month stays Overdue instead of moving to Paid. "Next 7 days" no longer counts overdue bills twice. EMIs show the same amount as on Home.

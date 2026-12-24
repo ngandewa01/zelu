@@ -67,16 +67,16 @@ internal fun EraseDialog(s: AppState) {
                 MutedText(stringResource(R.string.deletes_all_zelu_data_on), 13)
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { eraseOpen = false }.padding(12.dp))
+                    Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { eraseOpen = false }.padding(horizontal = 16.dp, vertical = 14.dp))
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Warn).clickable {
+                    Box(Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable {
                         eraseOpen = false
                         scope.launch {
                             withContext(Dispatchers.IO) { Storage.eraseAll(context); ZeluWidget.refresh(context) }
                             Toast.makeText(context, context.getString(R.string.erased_open_zelu_again_to), Toast.LENGTH_LONG).show()
                             (context as? android.app.Activity)?.finishAffinity()
                         }
-                    }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.erase), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                    }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.erase), color = ZColor.Warn, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -176,8 +176,8 @@ internal fun HelpDialog(s: AppState) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.still_stuck_report_a_problem), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { helpOpen = false; reportOpen = true }.padding(vertical = 8.dp))
-                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { helpOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                        Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { helpOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                        Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -200,12 +200,12 @@ internal fun ReportAddressDialog(s: AppState) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { emailOpen = false }.padding(12.dp))
+                        Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { emailOpen = false }.padding(horizontal = 16.dp, vertical = 14.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable {
                             if (addr.contains("@") && addr.contains(".")) { Storage.setReportEmail(context, addr); emailOpen = false }
                             else Toast.makeText(context, context.getString(R.string.enter_a_valid_email_address), Toast.LENGTH_SHORT).show()
-                        }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                        }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
@@ -323,9 +323,9 @@ internal fun ReportDialog(s: AppState) {
                     if (crash != null) tick(withCrash, "Details of the last crash", "Technical error text only. No payments.") { withCrash = !withCrash }
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { reportOpen = false }.padding(12.dp))
+                        Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { reportOpen = false }.padding(horizontal = 16.dp, vertical = 14.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable {
                             scope.launch {
                                 val sb = StringBuilder(what.trim()).append("\n\n")
                                 if (withInfo) {
@@ -347,7 +347,7 @@ internal fun ReportDialog(s: AppState) {
                                 try { context.startScreen(android.content.Intent.createChooser(mail, "Send report")); reportOpen = false }
                                 catch (_: Exception) { Toast.makeText(context, context.getString(R.string.no_email_app_found_on), Toast.LENGTH_LONG).show() }
                             }
-                        }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.write_email), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                        }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.write_email), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
@@ -387,6 +387,7 @@ internal fun RestoreDialog(s: AppState) {
             var needPw by remember(uri) { mutableStateOf(false) }
             var pw by remember(uri) { mutableStateOf("") }
             var wrong by remember(uri) { mutableStateOf(false) }
+            var restoring by remember(uri) { mutableStateOf(false) }
             Dialog(onDismissRequest = { restoreUri = null }) {
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
                     Text(stringResource(R.string.restore_this_backup), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -402,9 +403,10 @@ internal fun RestoreDialog(s: AppState) {
                     Spacer(Modifier.height(16.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { restoreUri = null }.padding(12.dp))
+                            modifier = Modifier.clip(zRound(24.dp)).clickable { restoreUri = null }.padding(horizontal = 16.dp, vertical = 14.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
+                        Box(Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable(enabled = !restoring) {
+                            restoring = true
                             scope.launch {
                                 val r = withContext(Dispatchers.IO) {
                                     try {
@@ -412,6 +414,7 @@ internal fun RestoreDialog(s: AppState) {
                                         if (text == null) Backup.Result.NOT_A_BACKUP else Backup.restoreFrom(context, text, pw)
                                     } catch (_: Exception) { Backup.Result.NOT_A_BACKUP }
                                 }
+                                restoring = false
                                 when (r) {
                                     Backup.Result.NEEDS_PASSWORD -> needPw = true
                                     Backup.Result.WRONG_PASSWORD -> { needPw = true; wrong = true }
@@ -431,7 +434,7 @@ internal fun RestoreDialog(s: AppState) {
                                     }
                                 }
                             }
-                        }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.restore), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                        }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(if (restoring) "Restoring…" else stringResource(R.string.restore), color = ZColor.Warn, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }

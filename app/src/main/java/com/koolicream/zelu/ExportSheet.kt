@@ -30,8 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -174,9 +172,7 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(12.dp)).clickable { ignored = !ignored },
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("Payments you ignored", color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                            Switch(checked = ignored, onCheckedChange = null, colors = SwitchDefaults.colors(
-                                checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.AccentInk,
-                                uncheckedTrackColor = ZColor.Line, uncheckedThumbColor = ZColor.Card, uncheckedBorderColor = ZColor.Line))
+                            ZSwitch(ignored, null)
                         }
                         Spacer(Modifier.height(16.dp))
                         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(ZColor.Tile, zRound(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp),

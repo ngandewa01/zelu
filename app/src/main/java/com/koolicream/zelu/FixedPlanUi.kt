@@ -97,8 +97,8 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
         1 -> stringResource(R.string.fixed_seen_monthly, money(i.amount), i.day, first.times)
         else -> stringResource(R.string.fixed_seen_every, money(i.amount), i.every, first.times)
     }
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(18.dp))
-        .border(1.5.dp, ZColor.Accent, zRound(18.dp)).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
+        .border(1.5.dp, ZColor.Accent, zRound(20.dp)).padding(14.dp)) {
         Text(stringResource(R.string.fixed_add_q, i.name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         MutedText(how, 12)
         Spacer(Modifier.height(10.dp))
@@ -107,9 +107,9 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                 .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.fixed_not_fixed), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
-            Box(Modifier.weight(1f).clip(zRound(14.dp)).background(ZColor.Ink).clickable { filling = true }
-                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.fixed_add_word), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Box(Modifier.weight(1f).clip(zRound(24.dp)).background(ZColor.Accent).clickable { filling = true }
+                .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.fixed_add_word), color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         val more = all.drop(1).take(2)
@@ -365,7 +365,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                         Text(stringResource(if (editing) R.string.fixed_edit else R.string.fixed_add), color = ZColor.Ink, fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         if (onDelete != null) Text(stringResource(R.string.delete_word), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(zRound(10.dp)).clickable { onDelete() }.padding(horizontal = 12.dp, vertical = 8.dp))
+                            modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { onDelete() }.padding(horizontal = 20.dp, vertical = 14.dp))
                         Box(Modifier.size(40.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.spoken(stringResource(R.string.close)),
                             contentAlignment = Alignment.Center) { Text("✕", color = ZColor.Muted, fontSize = 15.sp) }
                     }
@@ -461,11 +461,11 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     }
                     val ok = name.isNotBlank() && amt > 0 && (every <= 1 || months.isNotEmpty())
                     Spacer(Modifier.height(16.dp))
-                    Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ok) 1f else 0.45f }.lift(zRound(28.dp), if (ok) 2 else 0)
-                        .zFill(zRound(28.dp), ZColor.Accent).clickable(enabled = ok) {
+                    Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ok) 1f else 0.45f }.lift(zRound(26.dp), if (ok) 2 else 0)
+                        .zFill(zRound(26.dp), ZColor.Accent).clickable(enabled = ok) {
                             onSave(FixedItem(initial?.id?.takeIf { it.isNotBlank() } ?: ("f" + System.currentTimeMillis()), name.trim(), amt, every,
                                 if (every <= 1) emptySet() else months, day, payee.trim(), initial?.save ?: false, initial?.ends ?: ""))
-                        }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        }.padding(vertical = 15.dp), contentAlignment = Alignment.Center) {
                         Text(stringResource(if (editing) R.string.save else R.string.fixed_add_to_plan), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     }
                 }

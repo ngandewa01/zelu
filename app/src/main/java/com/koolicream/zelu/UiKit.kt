@@ -6,7 +6,6 @@ import androidx.compose.ui.platform.testTag
 
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.MoveToInbox
@@ -206,7 +205,7 @@ import androidx.compose.ui.semantics.semantics
         Text("ⓘ", color = tint, fontSize = 15.sp, modifier = Unspoken)
     }
     if (open) androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
-        Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
             if (title.isNotEmpty()) { Text(title, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold); Spacer(Modifier.height(8.dp)) }
             Text(text, color = ZColor.InkSoft, fontSize = 14.sp, lineHeight = 20.sp)
             Spacer(Modifier.height(14.dp))
@@ -321,14 +320,14 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 }
 
 @Composable internal fun PickChip(label: String, selected: Boolean, lead: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(zRound(20.dp)).background(if (selected) ZColor.Ink else ZColor.Card)
-            .border(1.dp, if (selected) ZColor.Ink else ZColor.Line, zRound(20.dp))
-            .clickable { onClick() }.padding(start = if (lead != null) 6.dp else 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (lead != null) { lead(); Spacer(Modifier.width(7.dp)) }
-        Text(label, color = if (selected) ZColor.Paper else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    // The one chip look (see ZChip), with room for a small picture before the label.
+    Box(Modifier.heightIn(min = 48.dp).clip(zRound(20.dp)).clickable { onClick() }, contentAlignment = Alignment.Center) {
+        Row(Modifier.clip(zRound(20.dp)).background(if (selected) ZColor.Accent else ZColor.Paper)
+            .border(1.dp, if (selected) ZColor.Accent else ZColor.Line, zRound(20.dp))
+            .padding(start = if (lead != null) 8.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (lead != null) { lead(); Spacer(Modifier.width(8.dp)) }
+            Text(label, color = if (selected) ZColor.AccentInk else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
@@ -404,8 +403,8 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
             modifier = Modifier.width(92.dp))
         Box(Modifier.weight(1f)) {
             Row(
-                Modifier.fillMaxWidth().zCard(zRound(12.dp))
-                    .border(1.dp, ZColor.Line, zRound(12.dp))
+                Modifier.fillMaxWidth().zCard(zRound(20.dp))
+                    .border(1.dp, ZColor.Line, zRound(20.dp))
                     .clickable { expanded = true }.padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -459,32 +458,16 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     ) { content() }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable internal fun Chip(label: String, selected: Boolean, filled: Boolean = false, onClick: () -> Unit) {
-    val bg = if (selected && filled) ZColor.Accent else ZColor.Card
-    val border = if (selected) (if (filled) ZColor.Accent else ZColor.Ink) else ZColor.Line
-    val fg = if (selected && filled) ZColor.AccentInk else if (selected) ZColor.Ink else ZColor.Muted
-    if (ZStyle.apple) {
-        Box(Modifier.then(if (selected) Modifier.shadow(1.dp, zRound(8.dp)) else Modifier).clip(zRound(8.dp))
-            .background(if (selected) (if (ZTheme.dark) Color(0xFF3A3A3C) else ZColor.Card) else Color.Transparent)
-            .zPress().clickable { onClick() }.padding(horizontal = 14.dp, vertical = 6.dp)) {
-            Text(label, color = if (selected) ZColor.Ink else ZColor.Ink.copy(alpha = 0.75f), fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-        }
-        return
-    }
-    Box(
-        Modifier.clip(zRound(20.dp)).background(bg)
-            .border(1.dp, border, zRound(20.dp))
-            .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 7.dp),
-    ) {
-        Text(label, color = fg, fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-    }
+    // Every theme uses the one chip; [filled] is kept for callers and no longer changes the look.
+    ZChip(label, selected) { onClick() }
 }
 
 // soft: a fainter outline, for the big Home cards (Recent, Accounts) that hold cards of their own.
 @Composable internal fun Panel(soft: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(top = 14.dp).zCard(zRound(18.dp)).border(1.dp, if (soft) ZColor.Line.copy(alpha = 0.45f) else ZColor.Line, zRound(18.dp)).padding(18.dp),
+        Modifier.fillMaxWidth().padding(top = 14.dp).zCard(zRound(20.dp)).border(1.dp, if (soft) ZColor.Line.copy(alpha = 0.45f) else ZColor.Line, zRound(18.dp)).padding(18.dp),
         content = content,
     )
 }
@@ -915,7 +898,7 @@ internal object TimePick {
     )
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { TimePick.request = null },
-        containerColor = ZColor.Card,
+        containerColor = ZColor.Card, shape = zRound(20.dp), tonalElevation = 0.dp,
         confirmButton = { androidx.compose.material3.TextButton(onClick = {
             val onPick = req.second; TimePick.request = null; onPick(state.hour * 60 + state.minute)
         }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.SemiBold) } },

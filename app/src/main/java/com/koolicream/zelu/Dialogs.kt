@@ -198,9 +198,9 @@ import androidx.compose.ui.window.Dialog
                         Text(stringResource(R.string.clear_all), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(zRound(10.dp)).clickable { clearChips(); accF = null; highFirst = false }.padding(12.dp))
                         Spacer(Modifier.width(6.dp))
-                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { filtering = false }
-                            .padding(horizontal = 22.dp, vertical = 10.dp)) {
-                            Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                        Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { filtering = false }
+                            .padding(horizontal = 22.dp, vertical = 14.dp)) {
+                            Text(stringResource(R.string.done), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -228,11 +228,11 @@ import androidx.compose.ui.window.Dialog
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (current > 0) Text(stringResource(R.string.remove_budget), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(10.dp)).clickable { onSave(0.0) }.padding(horizontal = 10.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { onSave(0.0) }.padding(horizontal = 20.dp, vertical = 14.dp))
                 Spacer(Modifier.weight(1f))
-                Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                    .clickable { onSave(text.toDoubleOrNull() ?: 0.0) }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent)
+                    .clickable { onSave(text.toDoubleOrNull() ?: 0.0) }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -360,9 +360,9 @@ import androidx.compose.ui.window.Dialog
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.savings_plan), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f))
-                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { save() }
-                        .padding(horizontal = 22.dp, vertical = 10.dp)) {
-                        Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { save() }
+                        .padding(horizontal = 22.dp, vertical = 14.dp)) {
+                        Text(stringResource(R.string.done), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -834,9 +834,9 @@ import androidx.compose.ui.window.Dialog
                                             .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                                             Text(stringResource(R.string.only_this_payment), color = ZColor.Ink, fontWeight = FontWeight.SemiBold)
                                         }
-                                        Box(Modifier.weight(1f).clip(zRound(14.dp)).background(ZColor.Ink).clickable { apply(k, c, true) }
-                                            .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                            Text(stringResource(R.string.all_of_them), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                                        Box(Modifier.weight(1f).clip(zRound(24.dp)).background(ZColor.Accent).clickable { apply(k, c, true) }
+                                            .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                                            Text(stringResource(R.string.all_of_them), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
@@ -905,8 +905,8 @@ import androidx.compose.ui.window.Dialog
                                 Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.clip(zRound(10.dp)).clickable { writing = false; draft = note ?: "" }.padding(10.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Box(Modifier.clip(zRound(16.dp)).background(ZColor.Ink).clickable { writing = false; onNote(draft) }
-                                    .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { writing = false; onNote(draft) }
+                                    .padding(horizontal = 18.dp, vertical = 14.dp)) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                             }
                         }
                         !note.isNullOrBlank() -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp))
@@ -932,8 +932,8 @@ import androidx.compose.ui.window.Dialog
                 // A payee name very close to another one: asked once whether they are the same place.
                 if (onSame != null && sameSuggest != null) {
                     var hidden by remember(sameSuggest) { mutableStateOf(false) }
-                    if (!hidden) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(18.dp))
-                        .border(1.5.dp, ZColor.Accent, zRound(18.dp)).padding(14.dp)) {
+                    if (!hidden) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
+                        .border(1.5.dp, ZColor.Accent, zRound(20.dp)).padding(14.dp)) {
                         Text(stringResource(R.string.same_as_q, niceName(sameSuggest)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         if (sameAlso.isNotEmpty()) MutedText(stringResource(R.string.also_seen, sameAlso.joinToString(", ") { niceName(it) }), 12)
                         Spacer(Modifier.height(10.dp))
@@ -942,16 +942,16 @@ import androidx.compose.ui.window.Dialog
                                 .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                                 Text(stringResource(R.string.no_different), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            Box(Modifier.weight(1f).clip(zRound(14.dp)).background(ZColor.Ink).clickable { onSame(sameSuggest) }
-                                .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                                Text(stringResource(R.string.yes_same), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Box(Modifier.weight(1f).clip(zRound(24.dp)).background(ZColor.Accent).clickable { onSame(sameSuggest) }
+                                .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.yes_same), color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                 }
                 // The account is named at the top of the page, so it needs no row of its own here.
                 // The split, on the payment itself: who owes what (or which categories), and a way to take it apart.
-                if (splitParts.size > 1) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(18.dp))
+                if (splitParts.size > 1) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp)) {
                     val withPeople = splitParts.any { it.kind == Kind.LENT }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -975,7 +975,7 @@ import androidx.compose.ui.window.Dialog
                     }
                 }
                 // A refund that may belong to a purchase: the purchase, and a yes or a no.
-                if (refundOf != null) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(18.dp)).padding(12.dp)) {
+                if (refundOf != null) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp)).padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MerchantTile(refundOf.counterparty ?: refundOf.category, refundOf.category, 34.dp, kind = refundOf.kind)
                         Spacer(Modifier.width(10.dp))
@@ -994,7 +994,7 @@ import androidx.compose.ui.window.Dialog
                 // The same message twice: the other one, and which it is.
                 // Tap it to read the other message, so you can tell whether it is a copy.
                 var showCopy by remember(copyOf?.id) { mutableStateOf(false) }
-                if (copyOf != null) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(18.dp)).padding(12.dp)) {
+                if (copyOf != null) Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp)).padding(12.dp)) {
                     Row(Modifier.clip(zRound(12.dp)).clickable { showCopy = !showCopy }, verticalAlignment = Alignment.CenterVertically) {
                         MerchantTile(copyOf.counterparty ?: copyOf.category, copyOf.category, 34.dp, kind = copyOf.kind)
                         Spacer(Modifier.width(10.dp))
@@ -1020,16 +1020,14 @@ import androidx.compose.ui.window.Dialog
                 // Details: where it was paid from, whether it counts, and the bank's own message.
                 Spacer(Modifier.height(24.dp))
                 Text(stringResource(R.string.details_label), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-                Column(Modifier.fillMaxWidth().staggerIn().zCard(zRound(16.dp))) {
+                Column(Modifier.fillMaxWidth().staggerIn().zCard(zRound(20.dp))) {
                     if (t.account.isNotBlank()) {
                         DetailLine(stringResource(if (moneyIn) R.string.into_label else R.string.paid_from_label)) { Text(t.account, color = ZColor.Muted, fontSize = 15.sp, maxLines = 1) }
                         DetailDivider()
                     }
                     // One switch, "Counted in totals": off leaves it out of every total and keeps its type and category.
                     DetailLine(stringResource(R.string.counted_in_totals)) {
-                        androidx.compose.material3.Switch(checked = t.kind != Kind.IGNORE, onCheckedChange = { next -> onCount(next) },
-                            colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
-                                uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line))
+                        ZSwitch(t.kind != Kind.IGNORE, { next -> onCount(next) })
                     }
                 }
             }
@@ -1069,7 +1067,7 @@ private fun fullDate(iso: String): String = try {
 
 // One action on the payment page: an icon over a short word, on a tile.
 @Composable private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.zCard(zRound(16.dp)).clickable { onClick() }.padding(vertical = 12.dp),
+    Column(modifier.zCard(zRound(20.dp)).clickable { onClick() }.padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         androidx.compose.material3.Icon(icon, null, tint = ZColor.Accent, modifier = Modifier.size(20.dp))
         Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp))

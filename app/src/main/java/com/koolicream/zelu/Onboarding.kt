@@ -160,8 +160,8 @@ import kotlinx.coroutines.launch
                     Text(stringResource(R.string.welcome_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center)
                     // The written disclosure Google asks for: what is read, where it stays, what is ignored.
-                    Column(Modifier.fillMaxWidth().zCard(zRound(16.dp))
-                        .border(1.dp, ZColor.Line, zRound(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp))
+                        .border(1.dp, ZColor.Line, zRound(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                         listOf(R.string.sms_why_1, R.string.sms_why_2, R.string.sms_why_3).forEach { id ->
                             Row(Modifier.padding(vertical = 4.dp)) {
                                 Box(Modifier.size(20.dp).clip(zRound(10.dp)).background(ZColor.Line), contentAlignment = Alignment.Center) {
@@ -500,8 +500,8 @@ private val NUDGES = listOf(
         enter = androidx.compose.animation.expandVertically(tween(300, easing = ZEaseOut)) +
             androidx.compose.animation.slideInVertically(tween(300, easing = ZEaseOut)) { -it / 2 } + fadeIn(tween(260)),
     ) {
-        Row(Modifier.fillMaxWidth().height(58.dp).zCard(zRound(16.dp))
-            .border(1.dp, ZColor.Line, zRound(16.dp))
+        Row(Modifier.fillMaxWidth().height(58.dp).zCard(zRound(20.dp))
+            .border(1.dp, ZColor.Line, zRound(20.dp))
             .padding(horizontal = 12.dp).then(Unspoken), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp).clip(zRound(9.dp)), contentAlignment = Alignment.Center) { LogoMark(32f) }
             Spacer(Modifier.width(10.dp))
@@ -689,14 +689,14 @@ private val NUDGES = listOf(
     }
     // Save stays dimmed until both fields are valid; a tap while dimmed says what is missing.
     val ready = matches
-    Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.45f }.lift(zRound(28.dp), if (ready) 2 else 0)
-        .zFill(zRound(28.dp), ZColor.Accent).clickable {
+    Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.45f }.lift(zRound(26.dp), if (ready) 2 else 0)
+        .zFill(zRound(26.dp), ZColor.Accent).clickable {
             when {
                 !longEnough -> problem = R.string.use_at_least_characters
                 pw != again -> problem = R.string.the_two_passwords_don_t
                 else -> onSave(pw)
             }
-        }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+        }.padding(vertical = 15.dp), contentAlignment = Alignment.Center) {
         Text(stringResource(R.string.save_password), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
     Text(secondary, color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,

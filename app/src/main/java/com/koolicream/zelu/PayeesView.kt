@@ -160,7 +160,7 @@ import androidx.compose.ui.window.Dialog
             Text("✕", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { dismissedDup = dup.first.name + "|" + dup.second.name }.padding(10.dp))
             Text(stringResource(R.string.merge_word), color = ZColor.AccentInk, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.zFill(zRound(12.dp), ZColor.Accent).clickable { onMerge(from.name, into.name) }.padding(horizontal = 14.dp, vertical = 8.dp))
+                modifier = Modifier.zFill(zRound(24.dp), ZColor.Accent).clickable { onMerge(from.name, into.name) }.padding(horizontal = 16.dp, vertical = 15.dp))
             Spacer(Modifier.width(4.dp))
         }
     }

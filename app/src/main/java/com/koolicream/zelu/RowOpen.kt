@@ -119,9 +119,7 @@ internal object RowOpen {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.counted_in_totals), color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.Switch(checked = t.kind != Kind.IGNORE, onCheckedChange = { s.setCounted(t, it) }, modifier = Modifier.scale(0.8f),
-                        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = ZColor.Accent, checkedThumbColor = ZColor.Paper,
-                            uncheckedTrackColor = ZColor.Tile, uncheckedThumbColor = ZColor.Muted, uncheckedBorderColor = ZColor.Line))
+                    ZSwitch(t.kind != Kind.IGNORE, { s.setCounted(t, it) })
                 }
             }
             if (eventPicking && s != null) EventChooser(stringResource(R.string.add_to_event), Events.of(t), onDismiss = { eventPicking = false }) {
@@ -197,11 +195,13 @@ private val SMS_AMT = Regex("""(?i)(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})
 }
 
 // A fact you can change (category, visits): soft tint. An action (Message, Split, Event): outlined, one step quieter.
+@Suppress("UNUSED_PARAMETER")
 @Composable private fun Chip2(text: String, color: androidx.compose.ui.graphics.Color, action: Boolean = false, onClick: () -> Unit) {
-    Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-        modifier = Modifier.zPress().heightIn(min = 32.dp).clip(zRound(16.dp))
-            .then(if (action) Modifier.border(1.dp, ZColor.Line, zRound(16.dp)) else Modifier.background(ZColor.Tile))
-            .clickable { onClick() }.padding(horizontal = 12.dp, vertical = 6.dp))
+    Box(Modifier.heightIn(min = 48.dp).clip(zRound(20.dp)).clickable { onClick() }, contentAlignment = Alignment.Center) {
+        Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.clip(zRound(20.dp)).background(ZColor.Paper).border(1.dp, ZColor.Line, zRound(20.dp))
+                .padding(horizontal = 16.dp, vertical = 8.dp))
+    }
 }
 
 @Composable private fun Fact(label: String, value: String) {

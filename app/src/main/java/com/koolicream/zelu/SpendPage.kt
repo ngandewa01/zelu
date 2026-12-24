@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
     fixedPayees: List<String> = emptyList(), onSetBudget: (Double) -> Unit = {}, tabRows: List<Row>? = null) {
     val (mFrom, mTo) = MonthCycle.range(month)
     val inMonth = spendRows.filter { it.date in mFrom..mTo }
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(20.dp))
         .padding(16.dp)) {
         // Just the weeks of the month: the total, its comparison and the other charts were taken off this card at your request.
         WeekBars(inMonth, month, budget)
@@ -88,7 +88,7 @@ import androidx.compose.ui.unit.sp
     val names = listOf(R.string.d_mon, R.string.d_tue, R.string.d_wed, R.string.d_thu, R.string.d_fri, R.string.d_sat, R.string.d_sun)
     val plot = 110.dp
     val max = maxOf(amounts.maxOrNull() ?: 0.0, 1.0)
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(20.dp))
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Eyebrow(stringResource(R.string.last_7_days_by_day))
         Spacer(Modifier.height(10.dp))
@@ -142,7 +142,7 @@ import androidx.compose.ui.unit.sp
         "year" -> nowY
         else -> stringResource(R.string.all_time_label)
     }
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(22.dp))
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).zCard(zRound(20.dp))
         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp)) {
         Eyebrow(stringResource(R.string.spent_range, head))
         Text(money(total), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 34.sp, fontWeight = FontWeight.SemiBold)

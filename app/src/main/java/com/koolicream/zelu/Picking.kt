@@ -202,9 +202,9 @@ object Picking {
                     modifier = Modifier.clip(zRound(10.dp)).clickable { onDismiss() }.padding(12.dp))
                 Spacer(Modifier.width(6.dp))
                 val n = ticked.count { it.value }
-                Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { onApply(ticked.filterValues { it }.keys, future) }
-                    .padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.apply_to_n, n), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { onApply(ticked.filterValues { it }.keys, future) }
+                    .padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.apply_to_n, n), color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -234,8 +234,8 @@ object Picking {
                 Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(10.dp)).clickable { onDismiss() }.padding(10.dp))
                 Spacer(Modifier.width(6.dp))
-                Box(Modifier.clip(zRound(16.dp)).background(ZColor.Ink).clickable(enabled = draft.isNotBlank()) { onSave(draft) }
-                    .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable(enabled = draft.isNotBlank()) { onSave(draft) }
+                    .padding(horizontal = 18.dp, vertical = 14.dp)) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
     }

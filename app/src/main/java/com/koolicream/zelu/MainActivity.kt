@@ -488,7 +488,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     else accountBook.orEmpty().filter { !it.declined && it.key !in registry && it.count > 0 && (it.count >= 2 || it.balance != null || it.limit != null || it.type == "loan") }
                 }
                 pendingAccts.firstOrNull()?.let { c ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(16.dp)).border(1.dp, ZColor.Accent, zRound(16.dp))
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp)).border(1.dp, ZColor.Accent, zRound(20.dp))
                         .clickable { stage = Stage.ACCOUNTS }.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (pendingAccts.size == 1) "New account found" else "${pendingAccts.size} new accounts found", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -498,7 +498,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                 }
                 if (!smsOk) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(16.dp)).border(1.dp, ZColor.Warn, zRound(16.dp))
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp)).border(1.dp, ZColor.Warn, zRound(20.dp))
                         .clickable {
                             try {
                                 context.startScreen(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -654,8 +654,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     val trip = remember(rows, Events.byId, tripNo) { TripGuess.find(rows, Dates.today(), tripNo) { Events.of(it) != null } }
                     trip?.let { t ->
                         val span = if (t.from == t.to) prettyDate(t.from) else prettyDate(t.from) + " – " + prettyDate(t.to)
-                        Row(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(16.dp))
-                            .border(1.dp, ZColor.Line, zRound(16.dp)).padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
+                            .border(1.dp, ZColor.Line, zRound(20.dp)).padding(14.dp)) {
                             Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
                                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Flight, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
                             }
@@ -665,10 +665,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 MutedText(stringResource(R.string.trip_guess_sub, t.rows.size, money(t.rows.sumOf { it.amount })), 12)
                                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(R.string.trip_guess_make), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable {
+                                        modifier = Modifier.zFill(zRound(24.dp), ZColor.Accent).clickable {
                                             newEventPreset = (context.getString(R.string.trip_guess_name, MONTH_ABBR[t.from.substring(5, 7).toInt() - 1])) to t.rows
                                             newEventOpen = true
-                                        }.padding(horizontal = 14.dp, vertical = 8.dp))
+                                        }.padding(horizontal = 16.dp, vertical = 15.dp))
                                     Text(stringResource(R.string.no_label), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.clip(zRound(10.dp)).clickable {
                                             tripNo = tripNo + t.key; hints.edit().putStringSet("trip_no", tripNo).apply()
@@ -698,18 +698,18 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             }.firstOrNull()
                     }
                     ask?.let { (r, p) ->
-                        Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(16.dp))
-                            .border(1.dp, ZColor.Line, zRound(16.dp)).padding(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
+                            .border(1.dp, ZColor.Line, zRound(20.dp)).padding(14.dp)) {
                             Text(stringResource(R.string.payback_title, niceName(p.name)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             MutedText(stringResource(R.string.payback_sub, money(r.amount), niceName(r.counterparty ?: p.name), prettyDate(r.date), money(p.borrowedLeft)), 12)
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.payback_yes), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.zFill(zRound(16.dp), ZColor.Accent).clickable {
+                                    modifier = Modifier.zFill(zRound(24.dp), ZColor.Accent).clickable {
                                         val key = "b:" + p.name.lowercase().trim()
                                         setRepayment(key, (repaid[key] ?: 0.0) + r.amount)
                                         decide(r.id, Kind.TRANSFER, "Repayment", r.counterparty, false)
                                         payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
-                                    }.padding(horizontal = 14.dp, vertical = 8.dp))
+                                    }.padding(horizontal = 16.dp, vertical = 15.dp))
                                 Text(stringResource(R.string.payback_no), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.clip(zRound(10.dp)).clickable {
                                         payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
@@ -720,7 +720,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 // The first read stopped before the oldest messages: say from when, and offer the rest.
                 if (pageView == Tab.LEDGER && olderSkippedFrom > 0L && !loading) Row(Modifier.fillMaxWidth().padding(top = 10.dp)
-                    .zCard(zRound(12.dp), outline = true)
+                    .zCard(zRound(20.dp), outline = true)
                     .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.payments_from, prettyDate(Dates.fmtMs(olderSkippedFrom))), color = ZColor.InkSoft, fontSize = 13.sp,
                         modifier = Modifier.weight(1f))

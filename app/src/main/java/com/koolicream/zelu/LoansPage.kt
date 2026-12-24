@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -195,7 +194,7 @@ internal object LoanExtras {
         partAsk?.let { (name, emi, r) ->
             item {
                 Spacer(Modifier.height(12.dp))
-                Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).border(1.5.dp, ZColor.AmberInk, zRound(22.dp)).padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).border(1.5.dp, ZColor.AmberInk, zRound(20.dp)).padding(16.dp)) {
                     Eyebrow(stringResource(R.string.part_payment_q), ZColor.AmberInk)
                     Text(stringResource(R.string.part_payment_line, money(r.amount), loanName(name), prettyDay(r.date)), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.part_payment_sub, money(emi)), 13)
@@ -203,7 +202,7 @@ internal object LoanExtras {
                         Text(stringResource(R.string.not_loan_payment), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, fontSize = 13.sp,
                             modifier = Modifier.weight(1f).clip(zRound(12.dp)).background(ZColor.Tile).clickable { LoanExtras.add(ctx, "prepay_no", r.id); version++ }.padding(11.dp))
                         Text(stringResource(R.string.yes_part_payment), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, fontSize = 13.sp,
-                            modifier = Modifier.weight(1.3f).zFill(zRound(12.dp), ZColor.Accent).clickable { LoanExtras.add(ctx, "prepaid", r.id); version++ }.padding(11.dp))
+                            modifier = Modifier.weight(1.3f).zFill(zRound(24.dp), ZColor.Accent).clickable { LoanExtras.add(ctx, "prepaid", r.id); version++ }.padding(15.dp))
                     }
                 }
             }
@@ -264,7 +263,7 @@ private fun loanName(n: String): String {
     var amount by remember { mutableStateOf("500000") }
     var rate by remember { mutableStateOf("14") }
     var months by remember { mutableStateOf("48") }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
+    ZSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.emi_calculator), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             CalcField(stringResource(R.string.loan_amount), amount) { amount = it.filter { c -> c.isDigit() } }
@@ -289,7 +288,7 @@ private fun loanName(n: String): String {
 @Composable private fun PrepayCalculator(t: LoanBook.Terms, name: String, onDismiss: () -> Unit) {
     val left = LoanBook.left(t)
     var pay by remember { mutableFloatStateOf((25000.0.coerceAtMost(left)).toFloat()) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
+    ZSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.prepay_on, name), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             MutedText(stringResource(R.string.left_to_repay) + " " + money(left), 13)

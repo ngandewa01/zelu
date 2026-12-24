@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
                                        spentDays: Int, month: String, onDismiss: () -> Unit, onBudget: () -> Unit, onHow: () -> Unit) {
     val low = Forecast.round(r.low, step); val high = Forecast.round(r.high, step)
     val (from, to) = MonthCycle.range(month)
-    AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card,
+    AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card, shape = zRound(20.dp), tonalElevation = 0.dp,
         title = { Column {
             Text(stringResource(R.string.est_head, prettyDate(from), prettyDate(to)), color = ZColor.Muted, fontSize = 13.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -209,7 +209,7 @@ private fun abs(v: Double) = kotlin.math.abs(v)
 // How the estimate is worked out: the steps in plain words, the normal day and one weekday's nudge, and how far off
 // the estimate was on each past month it was replayed on.
 @Composable internal fun EstimateHowSheet(r: Forecast.Result, onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card,
+    AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card, shape = zRound(20.dp), tonalElevation = 0.dp,
         title = { Text(stringResource(R.string.estimate_how_title), color = ZColor.Ink, fontWeight = FontWeight.SemiBold) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             listOf(R.string.est_how_1, R.string.est_how_2, R.string.est_how_3, R.string.est_how_4, R.string.est_how_5, R.string.est_how_6).forEachIndexed { i, res ->

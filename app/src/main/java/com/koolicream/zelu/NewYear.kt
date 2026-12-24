@@ -429,7 +429,7 @@ private fun cardEmiFromBills(card: String, last4: String, spends: List<Row>, row
                     textStyle = TextStyle(color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num), cursorBrush = SolidColor(ZColor.Accent),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     decorationBox = { inner -> Row(verticalAlignment = Alignment.CenterVertically) { Text("₹ ", color = ZColor.Muted, fontSize = 22.sp); inner() } },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).lift(zRound(16.dp), 1).zCard(zRound(16.dp)).padding(horizontal = 16.dp, vertical = 14.dp))
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).lift(zRound(20.dp), 1).zCard(zRound(20.dp)).padding(horizontal = 16.dp, vertical = 14.dp))
                 Spacer(Modifier.height(12.dp))
                 val newItems = found.filter { on(it) }.map { it.item } + added.map { it.second }
                 MutedText(stringResource(R.string.ny_budget_note, money(FixedPlan.setAside(plan + newItems))), 13)
@@ -517,11 +517,8 @@ private fun cardEmiFromBills(card: String, last4: String, spends: List<Row>, row
         }
     }
     if (adding) NyAddSheet(s, (plan.map { it.name } + found.filter { on(it) }.map { it.item.name } + added.map { it.second.name }).map { it.lowercase() }, onDismiss = { adding = false }) { added.add(s to it); adding = false }
-    if (leaving) androidx.compose.material3.AlertDialog(onDismissRequest = { leaving = false }, containerColor = ZColor.Card,
-        title = { Text(stringResource(R.string.ny_leave_t), color = ZColor.Ink) },
-        text = { Text(stringResource(R.string.ny_leave_s), color = ZColor.InkSoft) },
-        confirmButton = { QuietButton(stringResource(R.string.ny_stay), color = ZColor.Accent) { leaving = false } },
-        dismissButton = { QuietButton(stringResource(R.string.ny_leave)) { leaving = false; onBack() } })
+    if (leaving) ZDialog(stringResource(R.string.ny_leave_t), stringResource(R.string.ny_leave_s), stringResource(R.string.ny_stay), { leaving = false },
+        stringResource(R.string.ny_leave), { leaving = false; onBack() }, onOutside = { leaving = false })
 }
 
 @Composable private fun everyText(every: Int): String = stringResource(when (every) { 1 -> R.string.fixed_every_month; 3 -> R.string.ny_every3; 6 -> R.string.fixed_half_yearly; else -> R.string.ny_yearly })

@@ -229,9 +229,9 @@ import java.util.Calendar
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.autopay_yes_ended), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.weight(1f).zFill(zRound(20.dp), ZColor.Ink)
+                            modifier = Modifier.weight(1f).zFill(zRound(24.dp), ZColor.Accent)
                                 .clickable { setEnded(md, true); DuesUndo.show(ctxAdd.getString(R.string.autopay_moved_ended, md.merchant)) { setEnded(md, false) } }
-                                .padding(vertical = 12.dp))
+                                .padding(vertical = 14.dp))
                         Text(stringResource(R.string.autopay_still_on), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             modifier = Modifier.weight(1f).clip(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp))
@@ -334,12 +334,12 @@ import java.util.Calendar
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { setAdding(false) }.padding(12.dp))
+                    Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { setAdding(false) }.padding(horizontal = 16.dp, vertical = 14.dp))
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable {
+                    Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable {
                         val a = amt.toDoubleOrNull() ?: 0.0
                         if (name.isNotBlank() && a > 0) { onAdd(name.trim(), a, due, monthly); setAdding(false) }
-                    }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                    }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -388,7 +388,7 @@ private fun reminderTag(r: Reminder): Int? = when (r.source) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (onRemove != null) {
                     Text(stringResource(R.string.remove_bill), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { onRemove() }.padding(12.dp))
+                        modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { onRemove() }.padding(horizontal = 20.dp, vertical = 14.dp))
                     Spacer(Modifier.width(8.dp))
                 }
                 Box(
@@ -405,7 +405,7 @@ private fun reminderTag(r: Reminder): Int? = when (r.source) {
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: r.account.ifBlank { "Bill" })
     Box(Modifier.fillMaxWidth()) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).zCard(zRound(14.dp), outline = true)
+        Modifier.fillMaxWidth().padding(top = 8.dp).zCard(zRound(20.dp), outline = true)
             .clickable { onOpen() }.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

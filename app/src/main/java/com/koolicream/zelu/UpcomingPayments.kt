@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyRow
@@ -244,7 +243,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
     var pay by remember { mutableStateOf(false) }
     var loan by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
+    ZSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(zRound(14.dp)).background(typeColor(t)), contentAlignment = Alignment.Center) {
@@ -287,7 +286,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
                     Text("⚡ " + stringResource(R.string.save_on_this), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.save_on_this_sub, money(amt), money((amt - r.minAmount) * 0.035)), color = ZColor.Ink, fontSize = 13.sp)
                     Text(stringResource(R.string.pay), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)
-                        .zFill(zRound(12.dp), ZColor.Accent).clickable { pay = true }.padding(horizontal = 18.dp, vertical = 8.dp))
+                        .zFill(zRound(24.dp), ZColor.Accent).clickable { pay = true }.padding(horizontal = 20.dp, vertical = 14.dp))
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -337,7 +336,7 @@ private val PAY_APPS = listOf(
             Triple(label, launch, icon)
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
+    ZSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.pay_with, money(amount)), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             MutedText(name, 13)
@@ -420,7 +419,7 @@ internal object LoanBook {
     val types = listOf("Personal loan", "Home loan", "Car loan", "Education loan", "Gold loan", "Consumer loan", "Business loan")
     val fromSms = saved?.emi == null && (usualEmi(lenderName, rows) != null)
     val closeLabel = stringResource(R.string.close)
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ZColor.Card) {
+    ZSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = 680.dp).verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             // The lender's tile and name, with a close button, like the other sheets.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -511,11 +510,11 @@ internal object LoanBook {
                     modifier = Modifier.fillMaxWidth().clip(zRound(20.dp)).background(ZColor.Paper).padding(16.dp))
             }
             Spacer(Modifier.height(16.dp))
-            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.45f }.lift(zRound(28.dp), if (ready) 2 else 0).zFill(zRound(28.dp), ZColor.Accent)
+            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.45f }.lift(zRound(26.dp), if (ready) 2 else 0).zFill(zRound(26.dp), ZColor.Accent)
                 .clickable(enabled = ready) {
                     LoanBook.put(ctx, lenderName.ifBlank { lender.trim() }, LoanBook.Terms(lender.trim(), acct, type, e!!, start, a!!, rt!!, n!!))
                     Toast.makeText(ctx, ctx.getString(R.string.loan_saved), Toast.LENGTH_SHORT).show(); onDismiss()
-                }.testTag("loan-save").padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                }.testTag("loan-save").padding(vertical = 15.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.save), color = ZColor.AccentInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             // Rarely needed, and usually filled from SMS: the account's last 4 and the lender's name.
@@ -545,8 +544,7 @@ internal object LoanBook {
 }
 
 @Composable private fun SheetChip(t: String, on: Boolean, onClick: () -> Unit) {
-    Text(t, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        modifier = Modifier.clip(zRound(18.dp)).background(if (on) ZColor.Accent else ZColor.Paper).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 9.dp))
+    ZChip(t, on) { onClick() }
 }
 
 @Composable private fun FilledField(value: String, onChange: (String) -> Unit, hint: String, kb: KeyboardType, modifier: Modifier,

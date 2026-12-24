@@ -93,7 +93,7 @@ import java.util.Locale
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onDismiss() }.padding(12.dp))
+                Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { onDismiss() }.padding(horizontal = 16.dp, vertical = 14.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
                     .clickable { if (from <= to) onRun(from, to) else onRun(to, from) }.padding(horizontal = 22.dp, vertical = 10.dp)) {
@@ -119,7 +119,7 @@ import java.util.Locale
                 Spacer(Modifier.width(12.dp))
                 Text(c, color = ZColor.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 if (c in IncomeCats.custom) Text(stringResource(R.string.delete), color = ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { IncomeCats.remove(context, c) }.padding(8.dp))
+                    modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { IncomeCats.remove(context, c) }.padding(horizontal = 16.dp, vertical = 12.dp))
             }
         }
     }
@@ -159,10 +159,10 @@ import java.util.Locale
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.remove_all), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { onRemove() }.padding(12.dp))
+                    modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { onRemove() }.padding(horizontal = 20.dp, vertical = 14.dp))
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { onKeep() }
-                    .padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.keep_it), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { onKeep() }
+                    .padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.keep_it), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -189,7 +189,7 @@ import java.util.Locale
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 @Composable fun card(a: AccountBook.Acct, faded: Boolean = false) {
-                    Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(16.dp))
+                    Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
                         .clickable { open = a.key }.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AcctLogo(a.key)
@@ -287,7 +287,7 @@ import java.util.Locale
                     // People know an account by what its bank writes, not its number: the newest message is one tap away.
                     if (a.own.lastRaw.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))
-                        Row(Modifier.fillMaxWidth().zCard(zRound(12.dp)).clickable { showMsg = !showMsg }
+                        Row(Modifier.fillMaxWidth().zCard(zRound(20.dp)).clickable { showMsg = !showMsg }
                             .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.message_label), color = ZColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(if (showMsg) "▴" else "›", color = ZColor.Muted, fontSize = 16.sp, modifier = Unspoken)

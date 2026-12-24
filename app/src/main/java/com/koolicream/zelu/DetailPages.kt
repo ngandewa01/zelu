@@ -268,7 +268,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                 }
                 if (renaming) {
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(16.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(14.dp)) {
                         MutedText(stringResource(R.string.rename_it_or_type_another), 12)
                         Spacer(Modifier.height(6.dp))
                         OutlinedTextField(value = newName, onValueChange = { newName = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -292,7 +292,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                 if (editing && withPayee != null) {
                     fun pick(kind: Kind, cat: String) { editing = false; onRecategorize(withPayee.counterparty, withPayee.id, kind, cat) }
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(16.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(14.dp)) {
                         MutedText(stringResource(R.string.applies_to_every_payment_to, name), 12)
                         Spacer(Modifier.height(6.dp))
                         ChipScroll {
@@ -310,7 +310,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)) {
                     MonthHeadline(values, sel)
                     MonthChart(months, values, catColor(primary), sel, { sel = it })
                 }
@@ -363,7 +363,7 @@ internal fun usualDays(rows: List<Row>): String {
                             .clickable { onSetBudget() }.padding(horizontal = 13.dp, vertical = 7.dp))
                 }
                 Spacer(Modifier.height(14.dp))
-                Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)) {
                     MonthHeadline(values, sel)
                     MonthChart(months, values, catColor(category), sel, { sel = it }, budget)
                 }
@@ -392,7 +392,7 @@ internal fun usualDays(rows: List<Row>): String {
     var open by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf<String?>(null) }
     Spacer(Modifier.height(18.dp))
-    Box(Modifier.fillMaxWidth().clip(zRound(16.dp)).border(1.5.dp, ZColor.Line, zRound(16.dp))
+    Box(Modifier.fillMaxWidth().clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp))
         .clickable { target = null; open = true }.padding(14.dp), contentAlignment = Alignment.Center) {
         Text(stringResource(R.string.delete_category), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
@@ -417,10 +417,10 @@ internal fun usualDays(rows: List<Row>): String {
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.change_word), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(zRound(10.dp)).clickable { target = null }.padding(10.dp))
+                        modifier = Modifier.clip(zRound(24.dp)).clickable { target = null }.padding(horizontal = 16.dp, vertical = 14.dp))
                     Spacer(Modifier.width(6.dp))
-                    Box(Modifier.clip(zRound(16.dp)).background(ZColor.Warn).clickable { open = false; onDelete(chosen) }
-                        .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.delete_word), color = Color.White, fontWeight = FontWeight.SemiBold) }
+                    Box(Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { open = false; onDelete(chosen) }
+                        .padding(horizontal = 20.dp, vertical = 14.dp)) { Text(stringResource(R.string.delete_word), color = ZColor.Warn, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -454,7 +454,7 @@ internal fun usualDays(rows: List<Row>): String {
                             .clickable { settingBudget = true }.padding(horizontal = 13.dp, vertical = 7.dp))
                 }
                 Spacer(Modifier.height(14.dp))
-                Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(16.dp)) {
                     // The whole name (the bar above may cut it), and the pencil to change it.
                     Row(Modifier.clip(zRound(10.dp)).clickable { renaming = true }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
@@ -477,7 +477,7 @@ internal fun usualDays(rows: List<Row>): String {
                 }
                 if (byCat.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(22.dp)).padding(16.dp)) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(16.dp)) {
                         Eyebrow(stringResource(R.string.by_category))
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth().height(12.dp).clip(zRound(6.dp))) {
@@ -501,7 +501,7 @@ internal fun usualDays(rows: List<Row>): String {
             items(list, key = { it.id }) { r -> TxnRow(r, false, onRowClick) }
             item {
                 Spacer(Modifier.height(18.dp))
-                Box(Modifier.fillMaxWidth().clip(zRound(16.dp)).border(1.5.dp, ZColor.Line, zRound(16.dp))
+                Box(Modifier.fillMaxWidth().clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp))
                     .clickable { deleting = true }.padding(14.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.delete_event), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -511,11 +511,8 @@ internal fun usualDays(rows: List<Row>): String {
     if (settingBudget) BudgetBox(budget) { settingBudget = false; if (it != null) onSetBudget(it) }
     if (renaming) TextForAll(stringResource(R.string.rename_event), stringResource(R.string.new_event_hint), emptyList(),
         onDismiss = { renaming = false }, initial = name) { renaming = false; onRename(it) }
-    if (deleting) androidx.compose.material3.AlertDialog(onDismissRequest = { deleting = false },
-        title = { Text(stringResource(R.string.delete_event_q, name)) },
-        text = { Text(stringResource(R.string.delete_event_sub)) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { deleting = false; onDelete() }) { Text(stringResource(R.string.delete_word), color = ZColor.Warn) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } })
+    if (deleting) ZDialog(stringResource(R.string.delete_event_q, name), stringResource(R.string.delete_event_sub),
+        stringResource(R.string.delete_word), { deleting = false; onDelete() }, stringResource(R.string.cancel), { deleting = false }, danger = true)
 }
 
 /** Your events on Spend, each with what it cost: one tap opens it. Nothing shows until you make one. */
@@ -569,15 +566,15 @@ internal fun usualDays(rows: List<Row>): String {
                 Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(10.dp)).clickable { onDone(null) }.padding(10.dp))
                 Spacer(Modifier.width(6.dp))
-                Box(Modifier.clip(zRound(16.dp)).background(ZColor.Ink).clickable { onDone(draft.toDoubleOrNull() ?: 0.0) }
-                    .padding(horizontal = 18.dp, vertical = 8.dp)) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { onDone(draft.toDoubleOrNull() ?: 0.0) }
+                    .padding(horizontal = 18.dp, vertical = 14.dp)) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
 }
 
 @Composable private fun FactCard(label: String, value: String, modifier: Modifier) {
-    Column(modifier.zCard(zRound(14.dp)).padding(horizontal = 11.dp, vertical = 9.dp)) {
+    Column(modifier.zCard(zRound(20.dp)).padding(horizontal = 11.dp, vertical = 9.dp)) {
         Text(label, color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
         // Long values ("₹10,00,000") step down a size so the three cards show them whole.
         Text(value, color = ZColor.Ink, fontSize = when { value.length > 11 -> 12.sp; value.length > 9 -> 13.sp; else -> 15.sp },
@@ -588,7 +585,7 @@ internal fun usualDays(rows: List<Row>): String {
 /** The one-tap category choice for a payment nothing could sort: the same choices as on a payee's page. */
 @Composable internal fun QuickCategoryDialog(r: Row, onRecategorize: (String?, String, Kind, String) -> Unit, onNewCat: (((String) -> Unit)) -> Unit, onDismiss: () -> Unit) {
     fun pick(kind: Kind, cat: String) { onDismiss(); onRecategorize(r.counterparty, r.id, kind, cat) }
-    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card,
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card, shape = zRound(20.dp), tonalElevation = 0.dp,
         title = { Text(rowTitle(r) + " · " + money(r.amount), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             ChipScroll {
@@ -695,7 +692,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                 }
                 if (allPoints.size >= 2) {
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(14.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { Eyebrow(stringResource(listOf(R.string.balance_3_months, R.string.balance_6_months, R.string.balance_1_year)[span])) }
                             listOf("3M", "6M", "1Y").forEachIndexed { i, l ->
@@ -760,7 +757,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(Triple(R.string.money_in, "+" + money(moneyIn), ZColor.Income), Triple(R.string.money_out, money(moneyOut), ZColor.Ink)).forEachIndexed { i, (l, v, c) ->
                         val target = if (i == 0) 2 else 1
-                        Column(Modifier.weight(1f).zCard(zRound(14.dp))
+                        Column(Modifier.weight(1f).zCard(zRound(20.dp))
                             .clickable { filter = if (f == target) 0 else target }.padding(12.dp)) {
                             MutedText(stringResource(l) + " · " + Dates.monthLong(month), 11)
                             Text(v, color = c, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -808,10 +805,8 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
         }
     }
     sorting?.let { r -> QuickCategoryDialog(r, onRecategorize, onNewCat) { sorting = null } }
-    if (staleInfo && balance != null) androidx.compose.material3.AlertDialog(onDismissRequest = { staleInfo = false }, containerColor = ZColor.Card,
-        title = { Text(stringResource(R.string.stale_balance_title), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) },
-        text = { Text(stringResource(R.string.stale_balance_body, prettyDate(Dates.fmtMs(balance.second))), color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { staleInfo = false }) { Text(stringResource(R.string.ok_word), color = ZColor.Accent, fontWeight = FontWeight.SemiBold) } })
+    if (staleInfo && balance != null) ZDialog(stringResource(R.string.stale_balance_title), stringResource(R.string.stale_balance_body, prettyDate(Dates.fmtMs(balance.second))),
+        stringResource(R.string.ok_word), { staleInfo = false }, null, { staleInfo = false })
 }
 
 /** On Spend before any event exists: what an event is, and a way to make one. "Not now" hides it for good. */
@@ -823,7 +818,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
     Spacer(Modifier.height(18.dp))
     Eyebrow(stringResource(R.string.events_title))
     Spacer(Modifier.height(6.dp))
-    Row(Modifier.fillMaxWidth().zCard(zRound(16.dp)).padding(14.dp)) {
+    Row(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(14.dp)) {
         Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Celebration, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
         }
@@ -834,7 +829,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("+ " + stringResource(R.string.new_event), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).zFill(zRound(16.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 14.dp, vertical = 8.dp))
+                    modifier = Modifier.weight(1f, fill = false).zFill(zRound(24.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 16.dp, vertical = 15.dp))
                 // "Not now" keeps its one line; with large text the button gives way instead.
                 Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
                     modifier = Modifier.clip(zRound(10.dp)).clickable { sp.edit().putBoolean("events_intro_off", true).apply(); off = true }
@@ -870,7 +865,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                     modifier = Modifier.clip(zRound(10.dp)).clickable { onDismiss() }.padding(10.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("+ " + stringResource(R.string.new_event), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.zFill(zRound(20.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 18.dp, vertical = 10.dp))
+                    modifier = Modifier.zFill(zRound(24.dp), ZColor.Accent).clickable { onNew() }.padding(horizontal = 20.dp, vertical = 14.dp))
             }
         }
     }

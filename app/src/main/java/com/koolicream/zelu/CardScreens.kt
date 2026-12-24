@@ -110,13 +110,9 @@ import java.util.Locale
             }
             Text(if (bal != null) privateMoney(bal.first) else "—", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         }
-        if (why && est != null && bal != null) androidx.compose.material3.AlertDialog(
-            onDismissRequest = { why = false },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { why = false }) { Text(stringResource(R.string.got_it_balance), color = ZColor.Accent) } },
-            title = { Text(stringResource(R.string.balance_how), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) },
-            text = { Text(stringResource(R.string.balance_how_body, privateMoney(bal.first), fmt.format(java.util.Date(bal.second)),
-                privateMoney(est.out), privateMoney(est.into)), color = ZColor.Ink, fontSize = 14.sp, lineHeight = 20.sp) },
-            containerColor = ZColor.Card)
+        if (why && est != null && bal != null) ZDialog(stringResource(R.string.balance_how), stringResource(R.string.balance_how_body, privateMoney(bal.first),
+            fmt.format(java.util.Date(bal.second)), privateMoney(est.out), privateMoney(est.into)),
+            stringResource(R.string.got_it_balance), { why = false }, null, { why = false })
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.NorthEast, null,
@@ -195,8 +191,8 @@ import java.util.Locale
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (period == "month") NavButton("‹", "Previous cycle") { offset -= 1 }
                 Row(
-                    Modifier.weight(1f).zCard(zRound(22.dp))
-                        .border(1.dp, ZColor.Line, zRound(22.dp)).clickable { rangeOpen = true }
+                    Modifier.weight(1f).zCard(zRound(20.dp))
+                        .border(1.dp, ZColor.Line, zRound(20.dp)).clickable { rangeOpen = true }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {

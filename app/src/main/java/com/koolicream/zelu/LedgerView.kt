@@ -645,12 +645,12 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     // Hide: off Home, its payments stay. Remove: gone with its payments (warned first).
                     Text(stringResource(R.string.remove_account), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { sourceFor = null; removeFor = a }.padding(10.dp))
+                        modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { sourceFor = null; removeFor = a }.padding(horizontal = 20.dp, vertical = 14.dp))
                     Text(stringResource(R.string.hide_account), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx); sourceFor = null }.padding(10.dp))
+                        modifier = Modifier.clickable { Storage.setAccountHidden(acctCtx, a, true); hiddenAccts = Storage.hiddenAccounts(acctCtx); sourceFor = null }.padding(horizontal = 16.dp, vertical = 14.dp))
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink).clickable { sourceFor = null }
-                        .padding(horizontal = 22.dp, vertical = 10.dp)) { Text(stringResource(R.string.keep), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                    Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { sourceFor = null }
+                        .padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.keep), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }

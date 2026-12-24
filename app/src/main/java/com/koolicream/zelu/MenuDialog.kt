@@ -89,8 +89,6 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -422,14 +420,14 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     }
                     all.firstOrNull { it.section == page && it.title == DANGER }?.let { e ->
                         Text(e.title, color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp).zCard(zRound(18.dp), outline = true).clip(zRound(18.dp))
+                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp).zCard(zRound(20.dp), outline = true).clip(zRound(18.dp))
                                 .clickable { runEntry(e) }.padding(vertical = 14.dp))
                     }
                 } else {
                     Spacer(Modifier.height(6.dp))
                     // What needs fixing, each with its own button; or one calm line saying all is well.
                     if (fixes.isNotEmpty()) {
-                        Column(Modifier.fillMaxWidth().zCard(zRound(18.dp))
+                        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp))
                             .border(1.dp, ZColor.Warn.copy(alpha = 0.45f), zRound(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(stringResource(R.string.fix_in_one_tap, fixes.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             fixes.forEach { e ->
@@ -460,7 +458,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         // Shown under the status while EMI is left out of spending.
                         if (s.excludeEmi) {
                             Spacer(Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth().zCard(zRound(14.dp), outline = true)
+                            Row(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)
                                 .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Savings, null, tint = ZColor.Accent, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(10.dp))
@@ -537,7 +535,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             val tint = menuTint(e)
                             Column(Modifier.weight(1f).height(88.dp).zPress()
                                 .then(if (lit) Modifier.clip(zRound(16.dp)).background(tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f)).border(1.5.dp, tint, zRound(16.dp))
-                                      else Modifier.zCard(zRound(16.dp), outline = true))
+                                      else Modifier.zCard(zRound(20.dp), outline = true))
                                 .clickable { runEntry(e) }.padding(vertical = 10.dp, horizontal = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Box(Modifier.size(38.dp).clip(zIconShape()).background(if (ZStyle.apple) tint else ZColor.Tile), contentAlignment = Alignment.Center) {
@@ -574,7 +572,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         stringResource(R.string.menu_group_support) to topics.subList(6, 7)).forEach { (head, part) ->
                     Text(head.uppercase(), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp,
                         modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
+                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)) {
                         part.forEachIndexed { i, (name, icon, status) ->
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -669,7 +667,7 @@ private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean =
                       onRun: (Entry) -> Unit) {
     if (title != null) Text(title.uppercase(), color = if (title == ATTENTION) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp, modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp))
-    Column(Modifier.fillMaxWidth().zCard(zRound(18.dp), outline = true)) {
+    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)) {
         items.forEachIndexed { i, e ->
             if (i > 0) RowDivider()
             EntryRow(e, showSection, onRun)
@@ -713,10 +711,7 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
                 fontWeight = if (e.warn) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.width(6.dp))
         }
-        if (on != null) Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(
-            checkedThumbColor = ZColor.AccentInk, checkedTrackColor = ZColor.Accent, checkedBorderColor = ZColor.Accent,
-            uncheckedThumbColor = ZColor.Muted, uncheckedTrackColor = ZColor.Paper, uncheckedBorderColor = ZColor.Line,
-        ))
+        if (on != null) ZSwitch(on, null)
         else if (e.title !in ACTS_NOW && e.title != DANGER) Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
     }
 }

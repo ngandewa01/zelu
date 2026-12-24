@@ -211,7 +211,7 @@ private const val YOU = "\u0000you"
             }
             Spacer(Modifier.height(16.dp))
             // Everyone's share: you first, then each person picked.
-            Column(Modifier.fillMaxWidth().zCard(zRound(16.dp))) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp))) {
                 people.forEachIndexed { i, p ->
                     if (i > 0) SheetDivider(64.dp)
                     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -255,8 +255,5 @@ private const val YOU = "\u0000you"
 }
 
 @Composable private fun SplitChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Box(Modifier.clip(zRound(18.dp)).background(if (on) ZColor.Accent.copy(alpha = 0.16f) else ZColor.Tile)
-        .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(18.dp)).clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
+    ZChip(label, on) { onClick() }
 }

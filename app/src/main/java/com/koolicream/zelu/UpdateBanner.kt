@@ -78,8 +78,8 @@ import com.google.android.play.core.install.model.UpdateAvailability
     if (stage == 0 && hiddenFor == i.availableVersionCode()) return
     val ready = stage == 2
     val tone = if (ready) ZColor.Income else ZColor.Accent
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(18.dp))
-        .border(1.5.dp, tone, zRound(18.dp)).testTag("update-banner").padding(horizontal = 14.dp, vertical = 12.dp),
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp))
+        .border(1.5.dp, tone, zRound(20.dp)).testTag("update-banner").padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).clip(zRound(12.dp)).background(tone.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
             Text(when (stage) { 1 -> "⬇"; 2 -> "✓"; else -> "⬆" }, color = tone, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
