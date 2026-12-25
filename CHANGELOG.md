@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.62 (internal) — 2026-12-25
+
+- Spend: with a year (or 3 or 6 months) picked, a category shows only payments from that period.
+
 ## 1.5.61 (internal) — 2026-12-25
 
 - Fixed plan, Next 12 months: a month grid instead of 12 near-equal bars. The monthly part is shown once; months with a quarterly or yearly payment are tinted; tap a month to see what is due.

@@ -959,7 +959,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 is Page.Category -> {
                     val c = p.name
                     CategoryPage(
-                        category = c, history = remember(rows, c) { rows.filter { (it.kind == Kind.EXPENSE || it.id in Analytics.notCounted) && it.category == c } },
+                        // Only the period picked at the top: a year shows that year, a month keeps all months so the chart can compare.
+                        category = c, history = remember(rows, c, f) { val (from, to) = Analytics.range(f)
+                            rows.filter { (it.kind == Kind.EXPENSE || it.id in Analytics.notCounted) && it.category == c && (period == "month" || it.date in from..to) } },
                         budget = budgets[c] ?: 0.0, onSetBudget = { budgetFor = c },
                         onBack = { back() }, onRowClick = { detailRow = it },
                         onDelete = { to -> back(); deleteCategory(c, to) }, allOpen = period != "month", startMonth = if (period == "month") month else null,
