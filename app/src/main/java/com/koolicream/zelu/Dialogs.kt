@@ -753,7 +753,7 @@ import androidx.compose.ui.window.Dialog
                         Text(rowTitle(t), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
                         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Edit, stringResource(R.string.edit_title), tint = ZColor.Accent, modifier = Modifier.size(20.dp))
+                            androidx.compose.material3.Icon(Icons.Rounded.Edit, stringResource(R.string.edit_title), tint = ZColor.Accent, modifier = Modifier.size(20.dp))
                         }
                     }
                     // A split with people shows the whole payment; your share is in the split card below.
