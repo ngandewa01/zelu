@@ -2,6 +2,14 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.58 (internal) — 2026-12-25
+
+- Home card: label reads "Spent in December"; over budget says "₹X over" in red; the month-end estimate no longer sits on its own dot; snow removed (looked like specks); "See all" capitalised; every Recent card shows an icon.
+- Menu: long values (like "Payday, 2nd last working day") go under the title so titles never break letter by letter; clearer subtitles; Exclude EMI has its own icon; footer says "works without internet".
+- After allowing SMS in Android settings, Zelu moves on by itself. Shorter splash.
+- Asks before deleting an income category, a fixed-plan item or a loan. Picked-payment and search totals no longer add money in to money out.
+- Name page stays above the keyboard; small icons get full-size tap areas.
+
 ## 1.5.57 (internal) — 2026-12-25
 
 - Home: the big number says what it covers ("Spent in December", or your payday month's dates). Over budget shows "−₹ left" in red. "See all" is easy to tap.
