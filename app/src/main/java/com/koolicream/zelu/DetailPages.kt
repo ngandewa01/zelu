@@ -343,13 +343,14 @@ internal fun usualDays(rows: List<Row>): String {
 /** One spending category: the chart of every month with its budget, and the chosen month's payments below. */
 @Composable internal fun CategoryPage(
     category: String, history: List<Row>, budget: Double, onSetBudget: () -> Unit,
-    onBack: () -> Unit, onRowClick: (Row) -> Unit, onDelete: ((String) -> Unit)? = null, allOpen: Boolean = false,
+    onBack: () -> Unit, onRowClick: (Row) -> Unit, onDelete: ((String) -> Unit)? = null, allOpen: Boolean = false, startMonth: String? = null,
 ) {
     OfferForPicking(history)
     val months = remember(history) { Analytics.monthsUpTo(lastMonthOf(history), CHART_MONTHS) }
     // The chart counts what counts: a payment switched off is in the list below but not in the bars.
     val values = remember(history) { Analytics.monthlyTotals(history.filter { it.kind != Kind.IGNORE }, months) }
-    var sel by remember(category) { mutableStateOf(openMonth(values)) }
+    // Opens on the month picked on Spend, not always the latest one.
+    var sel by remember(category, startMonth) { mutableStateOf(startMonth?.let { m -> months.indexOf(m.take(7)).takeIf { it >= 0 } } ?: openMonth(values)) }
     val inMonth = remember(history, sel) { SplitMarks.forDisplay(history.filter { it.date.startsWith(months[sel]) }).newestFirst() }
     val rest = remember(history, sel) { SplitMarks.forDisplay(history.filter { !it.date.startsWith(months[sel]) }).newestFirst() }
     var showRest by remember(category, allOpen) { mutableStateOf(allOpen) }
