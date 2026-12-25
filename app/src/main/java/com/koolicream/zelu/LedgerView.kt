@@ -57,6 +57,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -343,8 +344,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             // Otherwise what the number covers: "Spent in December", or the dates of a payday month.
             val scrubbed = scrubDay
             if (scrubbed != null) Eyebrow(stringResource(R.string.spent_by, dayText(scrubbed)), soft)
-            else if (isMonth) Eyebrow(if (MonthCycle.rule.payday) MonthCycle.range(f.month).let { (a, b) -> stringResource(R.string.spent_range, dayMonth(a) + " – " + dayMonth(b)) }
-                else stringResource(R.string.spent_in, Dates.monthLong(f.month).substringBefore(' ')), soft)
+            else if (isMonth) Eyebrow(stringResource(R.string.spent_in, Dates.monthLong(f.month).substringBefore(' ')), soft)
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
                 RollingText(money(shownSpent), color = ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Medium)
@@ -451,7 +451,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                     val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         val mark = attention[t.id]
-                        MerchantTile(t.counterparty ?: "", if (mark == Attention.UNKNOWN) "" else t.category, 36.dp, t.kind)
+                        MerchantTile(t.counterparty ?: "", t.category, 36.dp, t.kind)
                         Spacer(Modifier.weight(1f))
                         if (mark != null) {
                             Box(Modifier.size(22.dp).clip(CircleShape).background(if (mark == Attention.UNKNOWN) ZColor.WarnSoft else ZColor.AmberSoft)
@@ -555,7 +555,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             androidx.compose.material3.Icon(
                 if (Privacy.hideBalance) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, null,
                 tint = if (Privacy.hideBalance) ZColor.Accent else ZColor.Muted,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable { Privacy.setBalance(acctCtx, !Privacy.hideBalance) }
+                modifier = Modifier.minimumInteractiveComponentSize().size(30.dp).clip(CircleShape).clickable { Privacy.setBalance(acctCtx, !Privacy.hideBalance) }
                     .buttonLabel(if (Privacy.hideBalance) "Show balances" else "Hide balances").padding(5.dp))
         }
     }

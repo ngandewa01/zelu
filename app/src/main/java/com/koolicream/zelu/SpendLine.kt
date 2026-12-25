@@ -236,8 +236,8 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
                 val fl = measurer.measure("≈ " + money(shownExpected), TextStyle(color = dot.copy(alpha = p), fontSize = 12.sp, fontWeight = FontWeight.SemiBold), softWrap = false)
                 val fw = fl.size.width.toFloat(); val fh = fl.size.height.toFloat()
                 val fo = placeLabel(fw, fh, listOf(
+                    Offset(x(days) - fw - 6.dp.toPx(), ye - fh - 6.dp.toPx()),
                     Offset(x(days) + 8.dp.toPx(), ye - fh / 2),
-                    Offset(x(days) - fw - 6.dp.toPx(), ye - fh - 4.dp.toPx()),
                     Offset(x(days) + 8.dp.toPx(), ye - fh - 8.dp.toPx()),
                     Offset(x(days) - fw - 6.dp.toPx(), ye + 4.dp.toPx())))
                 drawText(fl, topLeft = fo)

@@ -230,7 +230,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
 
             add(Entry(ACCOUNTS, "Linked accounts", "Join, split or fix an account",
                 Icons.Rounded.AccountBalance, ZColor.Accent, "bank card loan merge join duplicate remove") { shut(); stage = Stage.ACCOUNTS })
-            if (removed > 0) add(Entry(ACCOUNTS, "Bring back removed accounts", "removed hidden", Icons.Rounded.Restore,
+            if (removed > 0) add(Entry(ACCOUNTS, "Bring back removed accounts", "Accounts you removed or hid", Icons.Rounded.Restore,
                 ZColor.Muted, "hidden restore declined", value = "$removed") {
                 shut()
                 scope.launch {
@@ -274,14 +274,14 @@ private fun MenuPage(s: AppState, v: Filtered) {
             })
             add(Entry(ALERTS, "Weekly summary", "Sundays: the week against the one before", Icons.Rounded.ViewWeek, ZColor.Accent,
                 "notification", on = weeklyOn) { NotifyPrefs.setWeeklyOn(context, !weeklyOn); tick++ })
-            if (weeklyOn) add(Entry(ALERTS, "Weekly summary time", "Sundays",
+            if (weeklyOn) add(Entry(ALERTS, "Weekly summary time", "",
                 Icons.Rounded.AccessTime, ZColor.Muted, "notification", value = "Sun " + NotifyPrefs.timeText(NotifyPrefs.weeklyAt(context))) {
                 val at = NotifyPrefs.weeklyAt(context)
                 pickTime(at) { NotifyPrefs.setWeeklyAt(context, it); tick++ }
             })
             add(Entry(ALERTS, "Bill reminders", "Before a bill or card is due, around 9 AM", Icons.Rounded.Alarm, ZColor.Accent,
                 "dues notification", on = duesOn) { NotifyPrefs.setDuesOn(context, !duesOn); tick++ })
-            if (duesOn) add(Entry(ALERTS, "Remind me", "bill reminder days before", Icons.Rounded.Timer, ZColor.Muted, "dues days before",
+            if (duesOn) add(Entry(ALERTS, "Remind me", "How early before a bill", Icons.Rounded.Timer, ZColor.Muted, "dues days before",
                 value = NotifyPrefs.LEAD_PRESETS[NotifyPrefs.leadIndex(context)].first) { leadPick = true })
             add(Entry(ALERTS, "Monthly recap", "A note in the first days of a new month", Icons.Rounded.Assessment, ZColor.Accent,
                 "notification", on = recapOn) { NotifyPrefs.setRecapOn(context, !recapOn); tick++ })
@@ -710,9 +710,11 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
             }
             // What the row does, under its title.
             if (e.sub.isNotBlank()) Text(e.sub.replaceFirstChar { it.uppercase() }, color = ZColor.Muted, fontSize = 13.sp, lineHeight = 17.sp)
+            // A long value ("3 days, 1 day and on the day") sits under the title so the title never gets squeezed.
+            if (e.value != null && e.value.length > 12) Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(8.dp))
-        if (e.value != null) {
+        if (e.value != null && e.value.length <= 12) {
             Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Muted, fontSize = 13.sp,
                 fontWeight = if (e.warn) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.width(6.dp))

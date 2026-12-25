@@ -96,7 +96,7 @@ object Picking {
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(money(rows.sumOf { it.amount }), fontFamily = ZStyle.num, color = ZColor.Paper.copy(alpha = 0.8f), fontSize = 13.sp,
+                Text(rows.sumOf { if (it.kind == Kind.INCOME || it.kind == Kind.REFUND || it.kind == Kind.BORROWED) -it.amount else it.amount }.let { if (it < 0) "+" + money(-it) else money(it) }, fontFamily = ZStyle.num, color = ZColor.Paper.copy(alpha = 0.8f), fontSize = 13.sp,
                     maxLines = 1, softWrap = false)
             }
             Spacer(Modifier.height(6.dp))

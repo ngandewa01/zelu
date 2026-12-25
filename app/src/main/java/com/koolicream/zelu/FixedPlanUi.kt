@@ -364,8 +364,10 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(if (editing) R.string.fixed_edit else R.string.fixed_add), color = ZColor.Ink, fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        var askDel by remember { mutableStateOf(false) }
                         if (onDelete != null) Text(stringResource(R.string.delete_word), color = ZColor.Warn, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { onDelete() }.padding(horizontal = 20.dp, vertical = 14.dp))
+                            modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { askDel = true }.padding(horizontal = 20.dp, vertical = 14.dp))
+                        if (askDel && onDelete != null) ZDialog("Delete this?", null, stringResource(R.string.delete_word), { askDel = false; onDelete() }, stringResource(R.string.cancel), { askDel = false }, danger = true)
                         Box(Modifier.size(40.dp).clip(CircleShape).background(ZColor.Paper).clickable { onDismiss() }.spoken(stringResource(R.string.close)),
                             contentAlignment = Alignment.Center) { ZGlyph("✕", color = ZColor.Muted, fontSize = 15.sp) }
                     }

@@ -37,7 +37,7 @@ object PrivacyText {
         )),
         Section("Notifications", listOf(
             "Payment alerts, daily and weekly summaries, bill reminders.",
-            "Made on your phone. Switch off in Menu, then Notifications.",
+            "Made on your phone. Switch off in Menu, then Alerts.",
         )),
         Section("Deleting your data", listOf(
             "Menu, then Backup and privacy, then Erase everything clears all Zelu data.",

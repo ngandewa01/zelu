@@ -679,9 +679,9 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
         LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
                 PageBar(account, if (f == 0 && q.isBlank()) plural(mine.size, "payment", "payments")
-                    else stringResource(R.string.n_matching, shown.size, money(shown.sumOf { it.amount })), onBack)
+                    else stringResource(R.string.n_matching, shown.size, money(shown.filter { it.kind == Kind.EXPENSE }.sumOf { it.amount })), onBack)
                 Spacer(Modifier.height(14.dp))
-                AccountCard(account, balance, moneyOut, Modifier.fillMaxWidth())
+                AccountCard(account, balance, moneyOut, Modifier.fillMaxWidth(), mine)
                 // The bank's last balance message is a while back: say so, and what that means for the figure above.
                 val ageDays = balance?.takeIf { it.second > 0 }?.let { ((System.currentTimeMillis() - it.second) / 86_400_000L).toInt() }
                 if (balance != null && ageDays != null && ageDays >= 14) {

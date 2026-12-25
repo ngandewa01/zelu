@@ -69,6 +69,8 @@ internal object LoanExtras {
 @Composable internal fun LoansPage(rows: List<Row>, onBack: () -> Unit, onOpenRows: (String, List<Row>) -> Unit) {
     val ctx = LocalContext.current
     var version by remember { mutableIntStateOf(0) }   // bumps after a save, so cards re-read loan details
+    var notLoan by remember { mutableStateOf<String?>(null) }
+    notLoan?.let { n -> ZDialog("Not a loan?", "$n will leave this page. You can bring it back from Menu.", "Remove", { LoanExtras.add(ctx, "not_loans", n); version++; notLoan = null }, stringResource(R.string.cancel), { notLoan = null }, danger = true) }
     val closed = remember { Storage.closedLoans(ctx) }
     val notLoans = remember(version) { LoanExtras.notLoans(ctx) }
     val loans = remember(rows, version) { findLoans(ctx, rows).filterKeys { it !in closed && it !in notLoans }.entries.sortedByDescending { e -> e.value.maxOf { it.date } } }
@@ -149,7 +151,7 @@ internal object LoanExtras {
                         val extra = rows.filter { it.id in prepaid && (it.counterparty ?: "").lowercase().startsWith(name.lowercase().substringBefore(" loan").take(8)) }.sumOf { it.amount }
                         val left = (LoanBook.left(terms) - extra).coerceAtLeast(0.0)
                         val repaid = (terms.amount - left).coerceAtLeast(0.0)
-                        val frac = (repaid / terms.amount).toFloat().coerceIn(0f, 1f)
+                        val frac = (if (terms.amount > 0) repaid / terms.amount else 0.0).toFloat().coerceIn(0f, 1f)
                         Spacer(Modifier.height(12.dp))
                         Box(Modifier.fillMaxWidth().height(8.dp).clip(zRound(4.dp)).background(ZColor.Tile)) {
                             Box(Modifier.fillMaxWidth(frac).height(8.dp).clip(zRound(4.dp)).background(ZColor.Income))
@@ -186,7 +188,7 @@ internal object LoanExtras {
                         MutedText(stringResource(R.string.found_emi_sms), 12)
                         Spacer(Modifier.weight(1f))
                         Text(stringResource(R.string.not_a_loan_q), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(zRound(8.dp)).clickable { LoanExtras.add(ctx, "not_loans", name); version++ }.padding(4.dp))
+                            modifier = Modifier.clip(zRound(8.dp)).clickable { notLoan = name }.padding(horizontal = 8.dp, vertical = 14.dp))
                     }
                 }
             }

@@ -3,6 +3,7 @@ package com.koolicream.zelu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ import androidx.compose.ui.window.DialogProperties
     var name by remember { mutableStateOf("") }
     fun finish() { Profile.markAsked(context); SetupAsk.open = null }
     Dialog(onDismissRequest = { finish() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().padding(horizontal = 28.dp, vertical = 20.dp)) {
+        Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding().padding(horizontal = 28.dp, vertical = 20.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(stringResource(R.string.skip_label), color = ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(24.dp)).clickable { finish() }.padding(horizontal = 16.dp, vertical = 14.dp))

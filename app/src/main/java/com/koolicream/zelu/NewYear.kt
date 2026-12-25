@@ -124,7 +124,8 @@ internal object NewYear {
 internal fun Modifier.festive(): Modifier = composed {
     val today = Dates.today()
     val mode = NewYear.festive(today)
-    if (mode == 0 || noMotion()) return@composed this
+    // Snow looked like specks of dirt over the numbers, so only the New Year burst is kept.
+    if (mode != 2 || noMotion()) return@composed this
     if (mode == 1) {
         val flakes = remember { List(14) { floatArrayOf(Math.random().toFloat(), Math.random().toFloat(), 0.6f + Math.random().toFloat() * 0.8f, 0.5f + Math.random().toFloat() * 0.5f) } }
         val t by rememberInfiniteTransition(label = "snow").animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart), label = "fall")

@@ -43,8 +43,7 @@ internal object HeroStyle {
     if (budget <= 0) return
     val over = spent > budget
     Row {
-        // Over budget reads as a negative amount left, in red: "−₹3,450 left".
-        Text(money(budget - spent) + " " + stringResource(R.string.left_word),
+        Text(money(Math.abs(spent - budget)) + " " + stringResource(if (over) R.string.over_word else R.string.left_word),
             color = if (over) ZColor.Warn else ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Text(" " + stringResource(R.string.of_your_budget, money(budget)), color = ZColor.InkSoft, fontSize = 14.sp)
     }

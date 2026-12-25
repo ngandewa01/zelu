@@ -252,7 +252,7 @@ import kotlinx.coroutines.launch
     Column(Modifier.fillMaxSize().padding(top = 26.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.setup_reading), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.setup_count, "%,d".format(done), "%,d".format(total)), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.setup_count, groupIndian(done.toLong()), groupIndian(total.toLong())), color = ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(12.dp))
         ReadingBar(frac)

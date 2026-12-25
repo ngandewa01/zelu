@@ -77,6 +77,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.composed
@@ -212,7 +213,7 @@ import androidx.compose.ui.semantics.semantics
 // A small ⓘ: tap it to read what a number means. Explanations live here instead of under every card.
 @Composable internal fun InfoDot(text: String, title: String = "", tint: Color = ZColor.Muted) {
     var open by remember { mutableStateOf(false) }
-    Box(Modifier.size(28.dp).clip(CircleShape).clickable { open = true }.buttonLabel("What this means"), contentAlignment = Alignment.Center) {
+    Box(Modifier.minimumInteractiveComponentSize().size(28.dp).clip(CircleShape).clickable { open = true }.buttonLabel("What this means"), contentAlignment = Alignment.Center) {
         ZGlyph("ⓘ", color = tint, fontSize = 15.sp, modifier = Unspoken)
     }
     if (open) androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {

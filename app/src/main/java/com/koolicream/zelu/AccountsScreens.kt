@@ -108,6 +108,8 @@ import java.util.Locale
 @Composable internal fun ColumnScope.IncomeCategoriesBody() {
     val context = LocalContext.current
     var name by remember { mutableStateOf("") }
+    var delCat by remember { mutableStateOf<String?>(null) }
+    delCat?.let { c -> ZDialog("Delete $c?", null, stringResource(R.string.delete), { IncomeCats.remove(context, c); delCat = null }, stringResource(R.string.cancel), { delCat = null }, danger = true) }
     MutedText(stringResource(R.string.yours_can_be_deleted_built), 12)
     Spacer(Modifier.height(10.dp))
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -119,7 +121,7 @@ import java.util.Locale
                 Spacer(Modifier.width(12.dp))
                 Text(c, color = ZColor.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 if (c in IncomeCats.custom) Text(stringResource(R.string.delete), color = ZColor.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { IncomeCats.remove(context, c) }.padding(horizontal = 16.dp, vertical = 12.dp))
+                    modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { delCat = c }.padding(horizontal = 16.dp, vertical = 12.dp))
             }
         }
     }

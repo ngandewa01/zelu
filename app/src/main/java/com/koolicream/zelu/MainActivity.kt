@@ -285,6 +285,8 @@ fun ZeluApp() {
                 if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                     checkNotif()
                     smsOk = hasPerm()
+                    // Allowed in Android settings: carry on instead of leaving them on "Open settings".
+                    if (stage == Stage.PERM && smsOk) { onbSms = true; stage = Stage.SCAN }
                     // Catch up on anything the phone held back while Zelu was closed.
                     if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
                 }
@@ -316,7 +318,7 @@ fun ZeluApp() {
             // phone's own launch screen covers the load.
             if (!hasPerm() && rows.isEmpty()) {
                 stage = Stage.SPLASH
-                delay(2300)                                  // the start animation takes about 1.5 s, then it is held to be read
+                delay(1500)                                  // the start animation takes about 1.5 s, then it is held to be read
             }
             if (hasPerm()) { stage = Stage.APP; rescan() } else if (rows.isNotEmpty()) { stage = Stage.APP; smsOk = false } else { stage = Stage.PERM }
         }
