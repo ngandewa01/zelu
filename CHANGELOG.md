@@ -5,6 +5,7 @@ Each release lists what users see. Newest first.
 ## 1.5.62 (internal) — 2026-12-25
 
 - Spend: with a year (or 3 or 6 months) picked, a category shows only payments from that period.
+- Category and payee charts open scrolled to the month you picked (not Jan), so its bar is in view. "1 payment", not "1 payments".
 
 ## 1.5.61 (internal) — 2026-12-25
 

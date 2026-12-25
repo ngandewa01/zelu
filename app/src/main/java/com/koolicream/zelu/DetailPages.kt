@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
@@ -80,7 +81,6 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
 ) {
     val fullMax = (values.maxOrNull() ?: 0.0).coerceAtLeast(budget).coerceAtLeast(1.0)
     val scroll = rememberScrollState()
-    LaunchedEffect(months.size) { scroll.scrollTo(scroll.maxValue) }
     val plot = 112.dp
     val labelH = 24.dp
     // In the strip that fits the width there is no room for the amount over a bar; the card shows it big above.
@@ -100,6 +100,12 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
     // below 1.35 × a usual month (quiet stretches stay modest) or the budget (so that line stays on the chart).
     val density = androidx.compose.ui.platform.LocalDensity.current
     var viewW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Bring the chosen month into view once the strip is laid out (before that the scroll range is still 0).
+    LaunchedEffect(months.size, selected) {
+        val maxV = androidx.compose.runtime.snapshotFlow { scroll.maxValue }.first { it > 0 }
+        val pitch = with(density) { 44.dp.toPx() }
+        scroll.animateScrollTo((selected * pitch - (viewW - pitch) / 2).toInt().coerceIn(0, maxV))
+    }
     val ceilTarget = if (fit) (if (capped) maxOf(normalMax * 1.1, budget * 1.05, 1.0) else fullMax) else if (viewW <= 0) fullMax else {
         val itemW = with(density) { 38.dp.toPx() }; val pitch = with(density) { 44.dp.toPx() }
         val s = scroll.value.toFloat(); val e = s + viewW
@@ -369,7 +375,7 @@ internal fun usualDays(rows: List<Row>): String {
                     MonthChart(months, values, catColor(category), sel, { sel = it }, budget)
                 }
                 Spacer(Modifier.height(14.dp))
-                Eyebrow(if (inMonth.isEmpty()) monthName(months[sel]) else stringResource(R.string.n_payments, inMonth.size))
+                Eyebrow(if (inMonth.isEmpty()) monthName(months[sel]) else if (inMonth.size == 1) "1 payment" else stringResource(R.string.n_payments, inMonth.size))
                 Spacer(Modifier.height(4.dp))
                 if (inMonth.isEmpty()) MutedText(stringResource(R.string.nothing_in_month, monthName(months[sel])))
             }
