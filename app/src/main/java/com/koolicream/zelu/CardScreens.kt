@@ -235,9 +235,9 @@ import java.util.Locale
                             DateChip(customTo) { pickDate(screen, customTo) { customTo = it } }
                         }
                         Box(
-                            Modifier.align(Alignment.End).padding(end = 20.dp, top = 4.dp).clip(zRound(20.dp)).background(ZColor.Ink)
-                                .clickable { rangeOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp),
-                        ) { Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                            Modifier.align(Alignment.End).padding(end = 20.dp, top = 4.dp).zFill(zRound(24.dp), ZColor.Accent)
+                                .clickable { rangeOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp),
+                        ) { Text(stringResource(R.string.done), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
@@ -342,9 +342,9 @@ import java.util.Locale
                     due.minAmount?.let { MutedText(stringResource(R.string.min_payable) + privateMoney(it), 12) }
                 }
                 Box(
-                    Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                        .clickable { onMarkPaid(due.id) }.padding(horizontal = 18.dp, vertical = 12.dp),
-                ) { Text(stringResource(R.string.mark_as_paid), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                    Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                        .clickable { onMarkPaid(due.id) }.padding(horizontal = 18.dp, vertical = 14.dp),
+                ) { Text(stringResource(R.string.mark_as_paid), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -386,10 +386,10 @@ import java.util.Locale
                 )
                 Spacer(Modifier.height(14.dp))
                 Box(
-                    Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
+                    Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
                         .clickable { onSavePref(day, text.toDoubleOrNull() ?: 0.0); budgetDialog = false }
-                        .padding(horizontal = 22.dp, vertical = 10.dp),
-                ) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                        .padding(horizontal = 22.dp, vertical = 14.dp),
+                ) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
     }

@@ -299,9 +299,9 @@ import java.util.Calendar
                             mandates = Storage.loadMandates(ctxAdd); mandateOpen = null; onMandatesChanged()
                         }.padding(12.dp))
                     Spacer(Modifier.width(6.dp))
-                    Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                        .clickable { mandateOpen = null }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                        Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                        .clickable { mandateOpen = null }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                        Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -392,9 +392,9 @@ private fun reminderTag(r: Reminder): Int? = when (r.source) {
                     Spacer(Modifier.width(8.dp))
                 }
                 Box(
-                    Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                        .clickable { onDismiss() }.padding(horizontal = 22.dp, vertical = 10.dp),
-                ) { Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                    Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                        .clickable { onDismiss() }.padding(horizontal = 22.dp, vertical = 14.dp),
+                ) { Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
     }

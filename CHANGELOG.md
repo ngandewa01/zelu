@@ -2,6 +2,12 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.59 (internal) — 2026-12-25
+
+- One button style: main actions are filled purple everywhere (the black Save/Close/Done buttons are gone), at least 48dp tall.
+- Soft shadows by height, lit from above in the app's ink colour: cards (no more grey border line), main buttons, menus, and pop-ups. Dark mode keeps lighter surfaces instead.
+- People: one person per name however it was typed, so balances aren't split across two cards. Equal splits add up to the paisa.
+
 ## 1.5.58 (internal) — 2026-12-25
 
 - Home card: label reads "Spent in December"; over budget says "₹X over" in red; the month-end estimate no longer sits on its own dot; snow removed (looked like specks); "See all" capitalised; every Recent card shows an icon.

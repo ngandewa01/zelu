@@ -249,9 +249,9 @@ internal fun PrivacyDialog(s: AppState) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Box(Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
-                    .clickable { privacyOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
+                    .clickable { privacyOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -274,9 +274,9 @@ internal fun CrashDialog(s: AppState) {
                         Box(Modifier.clip(zRound(20.dp)).clickable { seen() }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                             Text(stringResource(R.string.not_now), color = ZColor.Muted, fontWeight = FontWeight.SemiBold)
                         }
-                        Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                            .clickable { seen(); reportOpen = true }.padding(horizontal = 18.dp, vertical = 10.dp)) {
-                            Text(stringResource(R.string.send_report), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                        Box(Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                            .clickable { seen(); reportOpen = true }.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                            Text(stringResource(R.string.send_report), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

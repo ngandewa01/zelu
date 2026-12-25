@@ -114,7 +114,7 @@ object ZStyle {
 
 /** A card surface in the theme's style: a plain fill, raised soft shadows (Soft) or frosted glass (Glass). Replaces clip+background. */
 fun Modifier.zCard(shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape, outline: Boolean = false): Modifier =
-    zCardFill(shape).then(if (outline && !ZStyle.puffy && !ZStyle.soft && !ZStyle.apple) Modifier.border(1.dp, ZColor.Line, shape) else Modifier)
+    zCardFill(shape).then(if (outline && (ZTheme.dark || ZStyle.passbook || ZStyle.apple) && !ZStyle.puffy && !ZStyle.soft && !ZStyle.apple) Modifier.border(1.dp, ZColor.Line, shape) else Modifier)
 
 private fun Modifier.zCardFill(shape: androidx.compose.ui.graphics.Shape): Modifier = when {
     ZStyle.soft -> this.softRaise(shape).clip(shape).background(ZColor.Card)
@@ -131,12 +131,17 @@ private fun Modifier.zCardFill(shape: androidx.compose.ui.graphics.Shape): Modif
         this.clip(shape).background(if (win != null) ZColor.Card else ZColor.Card.copy(alpha = if (ZTheme.dark) 0.55f else 0.62f))
             .border(1.dp, Color.White.copy(alpha = if (ZTheme.dark) 0.10f else 0.75f), shape)
     }
-    else -> this.lift(shape, 1).clip(shape).background(ZColor.Card)
+    // Cards float at level 1; the same card used as a pop-up window floats at level 4.
+    else -> this.composed {
+        val inDialog = androidx.compose.ui.platform.LocalView.current.parent is androidx.compose.ui.window.DialogWindowProvider
+        this.lift(shape, if (inDialog) 4 else 1).clip(shape).background(ZColor.Card)
+    }
 }
 
 /** A filled surface (buttons, chips): plain, or puffy with shine and shadow in Ocean Breeze. */
 fun Modifier.zFill(shape: androidx.compose.ui.graphics.Shape, color: Color): Modifier =
-    if (!ZStyle.puffy) this.zPress().clip(shape).background(color)
+    // Filled main buttons sit at level 2: a tight edge shadow and a soft drop.
+    if (!ZStyle.puffy) this.zPress().then(if (color == ZColor.Accent) Modifier.lift(shape, 2) else Modifier).clip(shape).background(color)
     else this.zPress().lift(shape, 2).clip(shape).background(color).puffShine(shape, if (ZTheme.dark) 0.18f else 0.30f)
 
 /** Ocean Breeze's puffy edge: a flat bright hairline along the top. No gradients. No-op outside Ocean Breeze. */
@@ -150,7 +155,7 @@ fun Modifier.puffShine(shape: androidx.compose.ui.graphics.Shape, shine: Float):
 fun Modifier.lift(shape: androidx.compose.ui.graphics.Shape, level: Int): Modifier {
     if (ZTheme.dark || ZStyle.passbook || ZStyle.apple) return this
     val ink = ZColor.Ink
-    val layers = if (level == 2) listOf(Triple(2f, 4f, 0.10f), Triple(8f, 18f, 0.14f)) else if (level >= 3) listOf(Triple(2f, 4f, 0.10f), Triple(12f, 32f, 0.08f)) else listOf(Triple(3f, 8f, 0.08f))
+    val layers = if (level == 2) listOf(Triple(1f, 2f, 0.10f), Triple(6f, 16f, 0.08f)) else if (level >= 4) listOf(Triple(4f, 8f, 0.10f), Triple(24f, 48f, 0.10f)) else if (level == 3) listOf(Triple(2f, 4f, 0.10f), Triple(12f, 32f, 0.08f)) else listOf(Triple(3f, 8f, 0.08f))
     return this.drawBehind {
         val path = androidx.compose.ui.graphics.Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
         drawIntoCanvas { c ->

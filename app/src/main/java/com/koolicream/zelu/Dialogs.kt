@@ -297,7 +297,7 @@ import androidx.compose.ui.window.Dialog
             }
             Spacer(Modifier.height(14.dp))
             Box(
-                Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
+                Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
                     .clickable {
                         names.forEach { c ->
                             val a = drafts[c]?.replace(",", "")?.toDoubleOrNull() ?: 0.0
@@ -572,10 +572,10 @@ import androidx.compose.ui.window.Dialog
             }
             Spacer(Modifier.height(16.dp))
             Box(
-                Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
+                Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
                     .clickable { if (name.trim().isNotEmpty()) onCreate(name.trim(), "i:$icon", color) }
-                    .padding(horizontal = 22.dp, vertical = 10.dp),
-            ) { Text(stringResource(R.string.create), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+            ) { Text(stringResource(R.string.create), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -659,9 +659,9 @@ import androidx.compose.ui.window.Dialog
                 ) { Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold) }
                 Spacer(Modifier.width(8.dp))
                 Box(
-                    Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                        .clickable { onSave(entered); onDismiss() }.padding(horizontal = 22.dp, vertical = 10.dp),
-                ) { Text(stringResource(R.string.save), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                    Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                        .clickable { onSave(entered); onDismiss() }.padding(horizontal = 22.dp, vertical = 14.dp),
+                ) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -773,11 +773,11 @@ import androidx.compose.ui.window.Dialog
                             ChipScroll { titleIdeas.forEach { n -> Chip(n, newTitle.equals(n, ignoreCase = true)) { newTitle = n } } }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Box(Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
+                        Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
                             .clickable {
                                 if (newTitle.isNotBlank()) { onRetitle(newTitle.trim()); retitling = false; saved = "Title saved: ${newTitle.trim()}" }
-                            }.padding(horizontal = 20.dp, vertical = 9.dp)) {
-                            Text(stringResource(R.string.save_title), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                            Text(stringResource(R.string.save_title), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     Spacer(Modifier.height(16.dp))

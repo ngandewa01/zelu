@@ -580,9 +580,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 DateChip(customTo) { pickDate(screen, customTo) { customTo = it } }
                             }
                             Box(
-                                Modifier.align(Alignment.End).padding(end = 20.dp, top = 4.dp).clip(zRound(20.dp)).background(ZColor.Ink)
-                                    .clickable { rangeOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp),
-                            ) { Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                                Modifier.align(Alignment.End).padding(end = 20.dp, top = 4.dp).zFill(zRound(24.dp), ZColor.Accent)
+                                    .clickable { rangeOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp),
+                            ) { Text(stringResource(R.string.done), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }
@@ -632,9 +632,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                                 }.padding(horizontal = 14.dp, vertical = 10.dp))
                             Spacer(Modifier.width(8.dp))
                             Box(
-                                Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                                    .clickable { controlsOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp),
-                            ) { Text(stringResource(R.string.done), color = ZColor.Paper, fontWeight = FontWeight.SemiBold) }
+                                Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                                    .clickable { controlsOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp),
+                            ) { Text(stringResource(R.string.done), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }

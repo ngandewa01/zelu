@@ -115,9 +115,9 @@ object DuesUndo {
 /** The dark pill on the hero card ("Plan ₹21,248"), with a small dot when something waits behind it. */
 @Composable internal fun HeroPill(text: String, dot: Boolean, onClick: () -> Unit) {
     Box {
-        Box(Modifier.heightIn(min = 40.dp).lift(zRound(20.dp), 2).clip(zRound(20.dp)).background(ZColor.Ink).clickable { onClick() }
+        Box(Modifier.heightIn(min = 40.dp).lift(zRound(20.dp), 2).zFill(zRound(24.dp), ZColor.Accent).clickable { onClick() }
             .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-            Text(text, color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(text, color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         if (dot) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(8.dp).clip(CircleShape)
             .background(lerp(ZColor.Card, ZColor.Accent, 0.55f)))

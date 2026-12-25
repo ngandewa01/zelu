@@ -282,9 +282,9 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.clickable { renaming = false }.padding(10.dp))
-                            Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                                .clickable { if (newName.isNotBlank()) { renaming = false; onRename(newName) } }.padding(horizontal = 20.dp, vertical = 9.dp)) {
-                                Text(stringResource(R.string.save_name), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Box(Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                                .clickable { if (newName.isNotBlank()) { renaming = false; onRename(newName) } }.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                                Text(stringResource(R.string.save_name), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

@@ -95,9 +95,9 @@ import java.util.Locale
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { onDismiss() }.padding(horizontal = 16.dp, vertical = 14.dp))
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.clip(zRound(20.dp)).background(ZColor.Ink)
-                    .clickable { if (from <= to) onRun(from, to) else onRun(to, from) }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.rescan), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.zFill(zRound(24.dp), ZColor.Accent)
+                    .clickable { if (from <= to) onRun(from, to) else onRun(to, from) }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.rescan), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -64,7 +64,7 @@ internal fun MonthlyBudgetDialog(s: AppState) {
                     )
                     Spacer(Modifier.height(14.dp))
                     Box(
-                        Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
+                        Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
                             .clickable {
                                 val v = text.toDoubleOrNull() ?: 0.0
                                 scope.launch {
@@ -149,9 +149,9 @@ internal fun CategoriesDialog(s: AppState) {
                 }
                 }
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
-                    .clickable { catsOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
+                    .clickable { catsOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

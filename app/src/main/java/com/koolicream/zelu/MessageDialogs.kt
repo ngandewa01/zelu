@@ -117,9 +117,9 @@ internal fun SendersDialog(s: AppState) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
-                    .clickable { sendersOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
+                    .clickable { sendersOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -188,9 +188,9 @@ internal fun DataCheckDialog(s: AppState) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Box(Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
-                    .clickable { checkOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
+                    .clickable { checkOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -240,9 +240,9 @@ internal fun MissedDialog(s: AppState) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Box(Modifier.align(Alignment.End).clip(zRound(20.dp)).background(ZColor.Ink)
-                    .clickable { unreadOpen = false }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.close), color = ZColor.Paper, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
+                    .clickable { unreadOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
