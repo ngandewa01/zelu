@@ -579,6 +579,7 @@ internal fun usualDays(rows: List<Row>): String {
 }
 
 /** The one-tap category choice for a payment nothing could sort: the same choices as on a payee's page. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable internal fun QuickCategoryDialog(r: Row, onRecategorize: (String?, String, Kind, String) -> Unit, onNewCat: (((String) -> Unit)) -> Unit, onDismiss: () -> Unit) {
     ZSheet(onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
