@@ -61,7 +61,7 @@ internal object CatUse {
     val others = listOf(
         kindPick("income", stringResource(R.string.money_in), current == "Income") { choose(Kind.INCOME, "Income") },
         kindPick("transfer", "Transfer", current == "Transfer") { choose(Kind.TRANSFER, "Transfer") },
-        kindPick("transfer", "Card bill", current == "Card bill") { choose(Kind.TRANSFER, "Card bill") },
+        kindPick("cardbill", "Card bill", current == "Card bill") { choose(Kind.TRANSFER, "Card bill") },
         kindPick("lent", stringResource(R.string.lent), current == "Lent") { choose(Kind.LENT, "Lent") },
         kindPick("borrowed", stringResource(R.string.borrowed), current == "Borrowed") { choose(Kind.BORROWED, "Borrowed") },
         kindPick("ignore", stringResource(R.string.ignore), current == "Ignore") { choose(Kind.IGNORE, "Ignore") },
@@ -109,6 +109,8 @@ internal object CatUse {
                     Spacer(Modifier.height(4.dp))
                     Text(p.label, color = if (p.selected) ZColor.Accent else ZColor.Ink, fontSize = 12.sp, lineHeight = 15.sp,
                         fontWeight = if (p.selected) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center,
+                        // A long single word ("Entertainment") is drawn a touch tighter so it never breaks mid-word.
+                        letterSpacing = if (p.label.length > 11 && !p.label.contains(' ')) (-0.4).sp else 0.sp,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }

@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.65 (internal) — 2026-12-25
+
+- Category picker: Card bill has its own card icon (it shared the transfer arrows); long names like Entertainment no longer break mid-word.
+
 ## 1.5.64 (internal) — 2026-12-25
 
 - New category picker: a bottom sheet with a search box, your most used first, every category in a 4-column icon grid, and Money in, Transfer, Card bill, Lent, Borrowed and Ignore. The current one is filled. Same grid on a payee's page.

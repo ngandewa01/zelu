@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.automirrored.rounded.Label
@@ -754,6 +755,7 @@ internal fun kindStyle(kind: String): Triple<androidx.compose.ui.graphics.vector
         "spending" -> Triple(Icons.Rounded.NorthEast, 0xFFFF6B1A, 0xFFFF8A3D)
         "income" -> Triple(Icons.Rounded.SouthWest, 0xFF22B455, 0xFF3DD171)
         "transfer" -> Triple(Icons.Rounded.SwapHoriz, 0xFF0D9488, 0xFF2DD4BF)
+        "cardbill" -> Triple(Icons.Rounded.CreditCard, 0xFF2563EB, 0xFF60A5FA)
         "lent" -> Triple(Icons.AutoMirrored.Rounded.Send, 0xFF3B82F6, 0xFF60A5FA)
         "borrowed" -> Triple(Icons.Rounded.MoveToInbox, 0xFF8B5CF6, 0xFFA78BFA)
         "split" -> Triple(Icons.AutoMirrored.Rounded.CallSplit, 0xFFC026D3, 0xFFE879F9)
