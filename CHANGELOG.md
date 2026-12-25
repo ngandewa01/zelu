@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.56 (internal) — 2026-12-25
+
+- First launch is 3 steps: allow messages, watch Zelu read them, then Home. The privacy promise sits on the messages screen.
+- Reminders are asked on the reading screen, with Not now.
+- If messages access is denied, the button opens Settings.
+- Month start, backup password and your name are small cards on Home; each goes once set or closed.
+
 ## 1.5.55 (internal) — 2026-12-24
 
 - One money style: full amounts with Indian commas, short amounts as ₹45K, ₹2.4L, ₹1.2Cr, and one minus sign.

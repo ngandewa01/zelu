@@ -261,9 +261,10 @@ fun ZeluApp() {
             onbNotif = Notifier.enabled(context)
             // Long enough to watch the preview fill in before Zelu starts reading.
             // Messages granted moves on to the nudges; answering the nudges (either way) starts the reading.
-            if (askedSms && smsOk) scope.launch { delay(700); stage = Stage.NOTIF }
+            // Messages granted: start reading at once; reminders are asked on the reading screen. A reminders answer
+            // (either way) just updates that screen.
+            if (askedSms && smsOk) scope.launch { delay(400); stage = Stage.SCAN }
             else if (askedSms) permDenied = true
-            else scope.launch { delay(500); stage = Stage.BACKUP }
         }
 
         storageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -317,7 +318,7 @@ fun ZeluApp() {
                 stage = Stage.SPLASH
                 delay(2300)                                  // the start animation takes about 1.5 s, then it is held to be read
             }
-            if (hasPerm()) { stage = Stage.APP; rescan() } else if (rows.isNotEmpty()) { stage = Stage.APP; smsOk = false } else { stage = Stage.PRIVACY }
+            if (hasPerm()) { stage = Stage.APP; rescan() } else if (rows.isNotEmpty()) { stage = Stage.APP; smsOk = false } else { stage = Stage.PERM }
         }
 
         val accounts = remember(rows) {
@@ -348,7 +349,7 @@ fun ZeluApp() {
             if (stage == Stage.DONE) stage = if (acctConfirmed) Stage.APP else Stage.ACCOUNTS
         }
         // An older install saved on the screen that has gone: carry on from the privacy picture.
-        LaunchedEffect(Unit) { if (stage == Stage.WELCOME) stage = Stage.PRIVACY }
+        LaunchedEffect(Unit) { if (stage == Stage.WELCOME || stage == Stage.PRIVACY || stage == Stage.NAME || stage == Stage.MONTH) stage = Stage.PERM }
         // The first read starts when Setting up opens, and starts again if Android closed the app while it ran.
         LaunchedEffect(stage) { if (stage == Stage.SCAN && !loading && hasPerm()) rescan() }
         // Working out the accounts reads every payment, so it is done off the main thread.
@@ -371,17 +372,22 @@ fun ZeluApp() {
             stage != Stage.APP -> {
                 OnboardFlow(stage, permDenied, scanDone, scanTotal,
                     smsGiven = onbSms, notifGiven = onbNotif,
-                    onBack = { stage = when (stage) { Stage.BACKUP -> Stage.NOTIF; Stage.NOTIF -> Stage.PERM; Stage.PERM -> Stage.MONTH; Stage.MONTH -> Stage.NAME; else -> Stage.PRIVACY } },
+                    onBack = { },
                     onRestore = { restoreLauncher?.launch(arrayOf("*/*")) },
                     onDemo = { Demo.set(context, true) },
-                    onNext = { stage = when (stage) { Stage.WELCOME -> Stage.PRIVACY; Stage.PRIVACY -> Stage.NAME; Stage.NAME -> Stage.MONTH; Stage.MONTH -> Stage.PERM; Stage.PERM -> Stage.NOTIF; Stage.NOTIF -> Stage.BACKUP; Stage.BACKUP -> Stage.SCAN; else -> stage } },
+                    onNext = { stage = when (stage) { Stage.PERM, Stage.NOTIF, Stage.BACKUP -> Stage.SCAN; else -> Stage.PERM } },
                     onSavePassword = { pw -> Backup.setPassword(context, pw); stage = Stage.SCAN },
+                    onSettings = {
+                        // After "don't ask again" only the app's settings page can give messages access.
+                        try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", context.packageName, null))) } catch (_: Exception) { }
+                    },
                     onAllow = { sms, notif ->
                         val perms = mutableListOf<String>()
                         if (sms) { perms.add(Manifest.permission.READ_SMS); perms.add(Manifest.permission.RECEIVE_SMS) }
                         if (notif && Build.VERSION.SDK_INT >= 33) perms.add("android.permission.POST_NOTIFICATIONS")
                         // Before Android 13 notifications are on already, so there is nothing to ask.
-                        if (perms.isNotEmpty()) permLauncher.launch(perms.toTypedArray()) else stage = Stage.BACKUP
+                        if (perms.isNotEmpty()) permLauncher.launch(perms.toTypedArray())
                     })
                 // The restore dialog also opens here, for a new install that has a backup.
                 RestoreDialog(s)
@@ -400,7 +406,10 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         HomeScreen(s, v, accountBook)
         MonthlyBudgetDialog(s)
         MenuDialog(s, v)
-        NamePromptDialog(stage == Stage.APP)
+        NamePromptDialog(SetupAsk.open == "name")
+        androidx.compose.runtime.LaunchedEffect(SetupAsk.open) {
+            when (SetupAsk.open) { "month" -> { monthCycleOpen = true; SetupAsk.open = null }; "backup" -> { backupPwOpen = true; SetupAsk.open = null } }
+        }
         if (monthCycleOpen) MonthCycleSheet(rows, onClose = { monthCycleOpen = false },
             onSaved = { monthCycleOpen = false; month = Dates.todayMonth(); daySel = 0 })
         CardLimitDialog(s)

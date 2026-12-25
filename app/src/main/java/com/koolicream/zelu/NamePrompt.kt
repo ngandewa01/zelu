@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,18 +35,16 @@ import androidx.compose.ui.window.DialogProperties
 
 // Once, for people who installed before the name step existed. A full-screen page, like the first-launch name step:
 // saving or skipping both count as answered, so it never comes back.
-@Composable internal fun NamePromptDialog(onHome: Boolean) {
+@Composable internal fun NamePromptDialog(open: Boolean) {
     val context = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    LaunchedEffect(onHome) { if (onHome && !Demo.on && Profile.needsAsk(context)) open = true }
     if (!open) return
     var name by remember { mutableStateOf("") }
-    fun finish() { Profile.markAsked(context); open = false }
+    fun finish() { Profile.markAsked(context); SetupAsk.open = null }
     Dialog(onDismissRequest = { finish() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().padding(horizontal = 28.dp, vertical = 20.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Text(stringResource(R.string.skip_label), color = ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(10.dp)).clickable { finish() }.padding(horizontal = 8.dp, vertical = 8.dp))
+                    modifier = Modifier.clip(zRound(24.dp)).clickable { finish() }.padding(horizontal = 16.dp, vertical = 14.dp))
             }
             Spacer(Modifier.height(64.dp))
             Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, lineHeight = 38.sp)

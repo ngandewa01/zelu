@@ -90,27 +90,16 @@ import kotlinx.coroutines.launch
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable internal fun OnboardFlow(
     stage: Stage, denied: Boolean, scanDone: Int, scanTotal: Int,
     onBack: () -> Unit, onNext: () -> Unit, onAllow: (sms: Boolean, notif: Boolean) -> Unit, onRestore: () -> Unit = {}, onDemo: () -> Unit = {}, onSavePassword: (String) -> Unit = {},
-    smsGiven: Boolean = false, notifGiven: Boolean = false,
+    smsGiven: Boolean = false, notifGiven: Boolean = false, onSettings: () -> Unit = {},
 ) {
-    val step = when (stage) { Stage.PRIVACY -> 0; Stage.NAME -> 1; Stage.MONTH -> 2; Stage.PERM -> 3; Stage.NOTIF -> 4; Stage.BACKUP -> 5; else -> -1 }
+    // First launch is one screen (messages), then reading, then Home: no step bar or back arrow is needed.
     Column(Modifier.fillMaxSize().zPage().systemBarsPadding().imePadding().padding(horizontal = 24.dp)) {
-        if (step >= 0) Row(Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(zRound(18.dp)).clickable(enabled = step > 0) { onBack() }
-                .then(if (step > 0) Modifier.buttonLabel("Back") else Unspoken), contentAlignment = Alignment.Center) {
-                if (step > 0) ZGlyph("‹", color = ZColor.Ink, fontSize = 24.sp, modifier = Unspoken)
-            }
-            Spacer(Modifier.width(10.dp))
-            (0..5).forEach { i ->
-                Box(Modifier.weight(1f).padding(horizontal = 3.dp).height(4.dp).clip(zRound(2.dp))
-                    .background(if (i <= step) ZColor.Ink else ZColor.Line))
-            }
-            Spacer(Modifier.width(46.dp))
-        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-        if (stage == Stage.SCAN) SettingUp(scanDone, scanTotal)
+        if (stage == Stage.SCAN) SettingUp(scanDone, scanTotal, notifGiven) { onAllow(false, true) }
         // One screen glides out as the next glides in, so the first run reads as one movement.
         else AnimatedContent(
             targetState = stage,
@@ -159,6 +148,8 @@ import kotlinx.coroutines.launch
                     WelcomeScene()
                     Text(stringResource(R.string.welcome_headline), color = ZColor.Ink, fontSize = 27.sp, fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center)
+                    // The privacy promise, which had its own screen, now sits under the headline.
+                    Text(stringResource(R.string.perm_sub), color = ZColor.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
                     // The written disclosure Google asks for: what is read, where it stays, what is ignored.
                     Column(Modifier.fillMaxWidth().zCard(zRound(20.dp))
                         .border(1.dp, ZColor.Line, zRound(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -172,13 +163,15 @@ import kotlinx.coroutines.launch
                             }
                         }
                     }
-                    Cta(stringResource(if (smsGiven) R.string.continue_label else R.string.allow_sms_access)) {
-                        if (smsGiven) onNext() else onAllow(true, false)
-                    }
-                    if (!smsGiven) Text(stringResource(R.string.try_sample_data), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(zRound(10.dp)).clickable { onDemo() }.padding(horizontal = 18.dp, vertical = 8.dp))
                     if (denied) Text(stringResource(R.string.sms_is_needed_to_read),
                         color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center)
+                    // Denied once: ask again. Denied twice, Android won't show the question, so the button opens Settings.
+                    Cta(stringResource(when { smsGiven -> R.string.continue_label; denied -> R.string.open_settings; else -> R.string.allow_sms_access })) {
+                        when { smsGiven -> onNext(); denied -> onSettings(); else -> onAllow(true, false) }
+                    }
+                    if (denied) QuietButton(stringResource(R.string.allow_sms_access)) { onAllow(true, false) }
+                    if (!smsGiven) QuietButton(stringResource(R.string.try_sample_data)) { onDemo() }
+                    if (!smsGiven) QuietButton(stringResource(R.string.restore_from_backup)) { onRestore() }
                 }
                 Stage.NAME -> NameAsk(onNext)
                 Stage.MONTH -> MonthAsk(onNext)
@@ -251,7 +244,10 @@ import kotlinx.coroutines.launch
 }
 
 // The first read: an honest count with a bar at the top, and the rest of the screen says what the app does while you wait.
-@Composable private fun SettingUp(done: Int, total: Int) {
+@Composable private fun SettingUp(done: Int, total: Int, notifGiven: Boolean, onNotif: () -> Unit) {
+    val notifCtx = androidx.compose.ui.platform.LocalContext.current
+    var notifAsked by remember { mutableStateOf(false) }
+    val askNotif = !notifGiven && !notifAsked && android.os.Build.VERSION.SDK_INT >= 33 && !Notifier.enabled(notifCtx)
     val frac by animateFloatAsState(if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f, tween(300), label = "read")
     Column(Modifier.fillMaxSize().padding(top = 26.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -261,6 +257,18 @@ import kotlinx.coroutines.launch
         Spacer(Modifier.height(12.dp))
         ReadingBar(frac)
         SetupTips(Modifier.weight(1f).padding(top = 20.dp, bottom = 10.dp))
+        // Asked while Zelu reads, so it costs no extra screen. The buttons sit at the bottom, above the phone's bar.
+        if (askNotif) Column(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true).padding(16.dp)) {
+            Text(stringResource(R.string.setup_nudge_t), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.setup_nudge_s), color = ZColor.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                QuietButton(stringResource(R.string.not_now)) { notifAsked = true }
+                Spacer(Modifier.width(8.dp))
+                PrimaryButton(stringResource(R.string.setup_nudge_on), true, Modifier.weight(1f)) { notifAsked = true; onNotif() }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
 

@@ -1222,4 +1222,16 @@
     <string name="ny_plan_year">Plan my year</string>
     <string name="ny_next">Next</string>
     <string name="ny_finish">Make my plan</string>
+    <string name="setup_month_t">When does your month start?</string>
+    <string name="setup_month_s">Payday or the 1st</string>
+    <string name="setup_backup_t">Protect your data</string>
+    <string name="setup_backup_s">Backup password, for a new phone</string>
+    <string name="setup_name_t">What should Zelu call you?</string>
+    <string name="setup_name_s">Optional</string>
+    <string name="setup_set">Set</string>
+    <string name="setup_nudge_t">Want a nudge when a bill is due?</string>
+    <string name="setup_nudge_s">One short note a day at most.</string>
+    <string name="setup_nudge_on">Turn on reminders</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="perm_sub">Zelu reads your bank messages and turns them into payments. Nothing leaves this phone.</string>
 </resources>
