@@ -163,6 +163,7 @@ class BrandsTest {
             "Bowling Alley" to "Entertainment",
             "Claude" to "Subscriptions",
             "Apple" to "Subscriptions",
+            "Apple Childrens Clinic" to "Health",
             "Hostinger" to "Subscriptions",
             "Cloudflare" to "Subscriptions",
             "BESCOM" to "Bills",

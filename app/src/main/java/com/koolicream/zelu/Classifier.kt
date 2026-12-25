@@ -412,6 +412,8 @@ object Classifier {
         if (BILL_PAY.containsMatchIn(cp)) return Result(Kind.EXPENSE, "Bills")
         // 1) Exact brand dictionary (most specific). Swiggy Instamart is groceries, though "swiggy" alone is food.
         if (has(hay, "instamart")) return Result(Kind.EXPENSE, "Groceries")
+        // Apple itself is a subscription; a shop or clinic that has "Apple" in its name is not.
+        if (cp.trim().lowercase() == "apple") return Result(Kind.EXPENSE, "Subscriptions")
         for ((category, words) in CATEGORIES) {
             if (words.any { has(hay, it) }) return Result(Kind.EXPENSE, category)
         }
