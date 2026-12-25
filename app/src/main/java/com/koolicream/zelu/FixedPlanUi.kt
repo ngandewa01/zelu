@@ -1,6 +1,5 @@
 package com.koolicream.zelu
 
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,6 +33,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -253,69 +252,53 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
     }
 }
 
-/** Twelve bars of what falls due each month, against the set-aside line: the quarter months are covered by the quiet ones. */
+/** The next 12 months as a grid: the monthly part once, months with a quarterly or yearly payment tinted; tap one to see what is due. */
 @Composable private fun YearAhead(items: List<FixedItem>, month: String) {
     val year = remember(items, month) { FixedPlan.yearAhead(items, month) }
     // What falls every month, month by month: a loan that ends drops out after its last EMI.
     fun baseOf(m: String) = items.filter { it.every <= 1 && FixedPlan.dueIn(it, m) }.sumOf { it.amount }
     val base = baseOf(month)
     val aside = FixedPlan.setAside(items)
-    val top = maxOf(year.maxOf { it.second }, aside, 1.0) * 1.12
     val bigMonths = year.filter { it.second > baseOf(it.first) + 0.5 }
     // The first loan in the plan that ends within these 12 months.
     val ending = items.filter { it.ends.isNotBlank() && it.ends >= month && it.ends < Dates.shiftMonth(month, 11) }.minByOrNull { it.ends }
-    val soft = ZColor.Accent.copy(alpha = 0.25f); val acc = ZColor.Accent; val dash = ZColor.Muted.copy(alpha = 0.7f)
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).lift(zRound(20.dp), 1).zCard(zRound(20.dp)).padding(20.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.fixed_next_12), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             MutedText(stringResource(R.string.fixed_year_total, money(year.sumOf { it.second })), 13)
         }
-        Spacer(Modifier.height(24.dp))
-        // Each month: what you pay every month (light) with the quarterly or yearly payments on top (dark); big months show their total.
-        Box(Modifier.fillMaxWidth().height(150.dp)) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                year.forEach { (m, v) ->
-                    val b = baseOf(m)
-                    val extra = (v - b).coerceAtLeast(0.0)
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (extra > 0.5) Text("+" + shortMoney(extra), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1, softWrap = false,
-                            modifier = Modifier.wrapContentWidth(unbounded = true))
-                        Spacer(Modifier.height(4.dp))
-                        Column(Modifier.fillMaxWidth().height((130 * (v / top)).coerceAtLeast(3.0).dp).clip(zRound(6.dp))) {
-                            if (extra > 0.5) Box(Modifier.fillMaxWidth().weight(extra.toFloat()).background(acc))
-                            if (b > 0) Box(Modifier.fillMaxWidth().weight(b.toFloat()).background(soft))
-                        }
+        // The monthly part said once; then a grid of 12 months where only the months with an extra payment stand out.
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp).background(ZColor.Paper, zRound(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(stringResource(R.string.fixed_every_month), color = ZColor.Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(money(base), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+        }
+        Spacer(Modifier.height(12.dp))
+        var pick by remember(month) { mutableIntStateOf(year.indexOfFirst { it.second > baseOf(it.first) + 0.5 }.coerceAtLeast(0)) }
+        year.chunked(4).forEachIndexed { r, four ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                four.forEachIndexed { c, (m, v) ->
+                    val k = r * 4 + c
+                    val big = v > baseOf(m) + 0.5
+                    Column(Modifier.weight(1f).heightIn(min = 64.dp).clip(zRound(14.dp))
+                        .background(if (big) ZColor.Accent.copy(alpha = 0.14f) else ZColor.Paper)
+                        .then(if (k == pick) Modifier.border(2.dp, ZColor.Accent, zRound(14.dp)) else Modifier)
+                        .clickable { pick = k }.padding(vertical = 10.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1], color = if (k == 0) ZColor.Ink else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(shortMoney(v), color = if (big) ZColor.Accent else ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            fontFamily = ZStyle.num, maxLines = 1, softWrap = false)
                     }
                 }
             }
-            // The set-aside line, at the same scale as the bars.
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val y = size.height - 130.dp.toPx() * (aside / top).toFloat()
-                drawLine(dash, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y),
-                    strokeWidth = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
-            }
         }
-        // Month letters on their own line, so they all sit level; this month in bold.
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            year.forEachIndexed { k, (m, _) ->
-                Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].take(1), color = if (k == 0) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
-                    fontWeight = if (k == 0) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            ChartKey(soft, stringResource(R.string.fixed_every_month))
-            if (bigMonths.isNotEmpty()) ChartKey(acc, stringResource(R.string.fixed_legend_big))
-        }
-        // The set-aside key on its own line, so no label wraps on a narrow phone.
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.Canvas(Modifier.width(14.dp).height(2.dp)) {
-                    drawLine(dash, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2), 1.5.dp.toPx(),
-                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
-                }
-                Spacer(Modifier.width(6.dp)); MutedText(stringResource(R.string.fixed_set_aside_short), 12)
+        // What the picked month holds.
+        year.getOrNull(pick)?.let { (m, v) ->
+            val extras = items.filter { it.every > 1 && FixedPlan.dueIn(it, m) }
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp).background(ZColor.Paper, zRound(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1] + ": " + money(v), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num)
+                Text(if (extras.isEmpty()) stringResource(R.string.fixed_only_monthly)
+                    else money(baseOf(m)) + " " + stringResource(R.string.fixed_every_month).lowercase() + " + " + extras.joinToString(" + ") { it.name + " " + money(it.amount) },
+                    color = ZColor.Muted, fontSize = 13.sp)
             }
         }
         if (ending != null) {
@@ -331,11 +314,6 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
     }
 }
 
-@Composable private fun ChartKey(c: androidx.compose.ui.graphics.Color, t: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).background(c, zRound(3.dp))); Spacer(Modifier.width(6.dp)); MutedText(t, 12)
-    }
-}
 
 
 /** Add or change an item, as a sheet from the bottom: the amount large first, then the name, how often, the due months,
