@@ -153,7 +153,8 @@ private const val YOU = "\u0000you"
     fun share(p: String): Double = when (mode) {
         "amt" -> part(p)
         "pct" -> total * part(p) / 100.0
-        else -> total / n
+        // Equal split in whole paise; the odd paisa goes to the first person so it adds up exactly.
+        else -> (Math.floor(total * 100 / n) / 100).let { b -> if (p == people.firstOrNull()) b + (Math.round((total - b * n) * 100) / 100.0) else b }
     }
     val shares = people.associateWith { share(it) }
     val left = total - shares.values.sum()
