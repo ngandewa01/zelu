@@ -246,7 +246,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     Box(Modifier.size(10.dp).border(1.5.dp, fg, CircleShape))
                     Spacer(Modifier.width(4.dp))
                 }
-                Text(state, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(state, color = fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -277,7 +277,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     val b = baseOf(m)
                     val extra = (v - b).coerceAtLeast(0.0)
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (extra > 0.5) Text(shortMoney(v), color = ZColor.Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1, softWrap = false)
+                        if (extra > 0.5) Text(shortMoney(v), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1, softWrap = false)
                         Spacer(Modifier.height(4.dp))
                         Column(Modifier.fillMaxWidth().height((130 * (v / top)).coerceAtLeast(3.0).dp).clip(zRound(6.dp))) {
                             if (extra > 0.5) Box(Modifier.fillMaxWidth().weight(extra.toFloat()).background(acc))
@@ -296,7 +296,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
         // Month letters on their own line, so they all sit level; this month in bold.
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             year.forEachIndexed { k, (m, _) ->
-                Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].take(1), color = if (k == 0) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
+                Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].take(1), color = if (k == 0) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
                     fontWeight = if (k == 0) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             }
         }
@@ -431,11 +431,11 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                                     MerchantTile(p, "", 48.dp)
                                     if (on) Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(20.dp).clip(CircleShape).background(ZColor.Card).padding(2.dp)
                                         .clip(CircleShape).background(ZColor.Income), contentAlignment = Alignment.Center) {
-                                        ZGlyph("✓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        ZGlyph("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Text(niceName(p), color = ZColor.Ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(niceName(p), color = ZColor.Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         item {
@@ -445,7 +445,7 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = ZColor.Muted)
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Text(stringResource(R.string.search_or_ask_remind_me), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
+                                Text(stringResource(R.string.search_or_ask_remind_me), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
                             }
                         }
                     }

@@ -2,6 +2,13 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.57 (internal) — 2026-12-25
+
+- Home: the big number says what it covers ("Spent in December", or your payday month's dates). Over budget shows "−₹ left" in red. "See all" is easy to tap.
+- Payments: days read Today, Yesterday, then "Mon, 22 Dec".
+- Menu: every row shows what it does under its title; rows that need you have a red dot.
+- Overdue and warning colours are darker on light themes, dividers a little stronger, and no text is smaller than 12sp.
+
 ## 1.5.56 (internal) — 2026-12-25
 
 - First launch is 3 steps: allow messages, watch Zelu read them, then Home. The privacy promise sits on the messages screen.

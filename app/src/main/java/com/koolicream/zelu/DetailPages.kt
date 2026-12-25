@@ -144,7 +144,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
                     if (v > 0 && !fit) Text((if (cut) "▲" else "") + shortAmt(v), color = if (on) color else ZColor.Muted, fontSize = if (on) 12.sp else 10.sp,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                     // In the year strip every month shows its amount (small), and a month above the cap its real amount in bold.
-                    else if (v > 0) Text(shortAmt(v), color = if (cut) color else if (on) color else ZColor.Muted, fontSize = 11.sp,
+                    else if (v > 0) Text(shortAmt(v), color = if (cut) color else if (on) color else ZColor.Muted, fontSize = 12.sp,
                         fontWeight = if (cut || on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
                 // The amount eases to a new value (another month's data); the scale above eases on its own as you scroll.
@@ -162,7 +162,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
                     } else Modifier))
                 Spacer(Modifier.height(4.dp))
                 Box(Modifier.height(labelH), contentAlignment = Alignment.Center) {
-                    Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].let { if (fit && !on) it.take(1) else it }, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
+                    Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1].let { if (fit && !on) it.take(1) else it }, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
@@ -175,11 +175,11 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
         if (budget > 0) LegendLine(floatArrayOf(8f, 6f), lineColor, stringResource(R.string.legend_budget, shortAmt(budget)))
         if (zoomed) {
             Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.chart_scale, shortAmt(ceilTarget)), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
+            Text(stringResource(R.string.chart_scale, shortAmt(ceilTarget)), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
         }
     }
     // The twelve-month strip says when it is capped.
-    if (fit && capped) Text(stringResource(R.string.capped_at, shortAmt(ceilTarget)), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1,
+    if (fit && capped) Text(stringResource(R.string.capped_at, shortAmt(ceilTarget)), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1,
         textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
     }
 }
@@ -575,7 +575,7 @@ internal fun usualDays(rows: List<Row>): String {
 
 @Composable private fun FactCard(label: String, value: String, modifier: Modifier) {
     Column(modifier.zCard(zRound(20.dp)).padding(horizontal = 11.dp, vertical = 9.dp)) {
-        Text(label, color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
+        Text(label, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
         // Long values ("₹10,00,000") step down a size so the three cards show them whole.
         Text(value, color = ZColor.Ink, fontSize = when { value.length > 11 -> 12.sp; value.length > 9 -> 13.sp; else -> 15.sp },
             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -697,7 +697,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                             Box(Modifier.weight(1f)) { Eyebrow(stringResource(listOf(R.string.balance_3_months, R.string.balance_6_months, R.string.balance_1_year)[span])) }
                             listOf("3M", "6M", "1Y").forEachIndexed { i, l ->
                                 val on = span == i
-                                Text(l, color = if (on) ZColor.AccentInk else ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                                Text(l, color = if (on) ZColor.AccentInk else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(start = 4.dp).clip(zRound(12.dp)).background(if (on) ZColor.Accent else ZColor.Tile)
                                         .clickable { span = i }.padding(horizontal = 9.dp, vertical = 4.dp))
                             }

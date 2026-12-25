@@ -156,7 +156,7 @@ import kotlinx.coroutines.launch
                         listOf(R.string.sms_why_1, R.string.sms_why_2, R.string.sms_why_3).forEach { id ->
                             Row(Modifier.padding(vertical = 4.dp)) {
                                 Box(Modifier.size(20.dp).clip(zRound(10.dp)).background(ZColor.Line), contentAlignment = Alignment.Center) {
-                                    ZGlyph("✓", color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    ZGlyph("✓", color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Text(stringResource(id), color = ZColor.Ink, fontSize = 13.5.sp, lineHeight = 19.sp)
@@ -228,8 +228,8 @@ import kotlinx.coroutines.launch
                     .fillMaxWidth().clip(zRound(11.dp)).background(ZColor.Tile)
                     .border(1.dp, if (bank) ZColor.Accent else ZColor.Line, zRound(11.dp))
                     .padding(horizontal = 9.dp, vertical = 7.dp).then(Unspoken)) {
-                    Text(sender, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(text), color = ZColor.Ink, fontSize = 11.sp, maxLines = 1,
+                    Text(sender, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(text), color = ZColor.Ink, fontSize = 12.sp, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
@@ -399,7 +399,7 @@ private val WELCOME_SAMPLES = listOf(
             .zCard(zRound(13.dp))
             .border(1.dp, if (m.bank) ZColor.Accent else ZColor.Line, zRound(13.dp)).padding(horizontal = 12.dp, vertical = 7.dp)
             .then(Unspoken)) {
-            Text(m.sender, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(m.sender, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(stringResource(m.text), color = ZColor.Ink, fontSize = 12.5.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
@@ -437,7 +437,7 @@ private fun Modifier.fadeEdge(top: Boolean): Modifier = this
     Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
         when (which) {
             0 -> Column(Modifier.fillMaxWidth(0.82f).clip(zRound(16.dp)).background(ZColor.Tile).padding(14.dp).then(Unspoken)) {
-                Text(stringResource(R.string.setup_art_safe), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.setup_art_safe), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(money(1240.0), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.a_day), color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
@@ -476,7 +476,7 @@ private fun Modifier.fadeEdge(top: Boolean): Modifier = this
                             if (filled < 0.999f) Box(Modifier.weight(1f - filled).fillMaxHeight())
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text("${(share * 100).toInt()}%", color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${(share * 100).toInt()}%", color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -520,7 +520,7 @@ private val NUDGES = listOf(
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.nudge_now), color = ZColor.Muted, fontSize = 11.sp)
+            Text(stringResource(R.string.nudge_now), color = ZColor.Muted, fontSize = 12.sp)
         }
     }
 }

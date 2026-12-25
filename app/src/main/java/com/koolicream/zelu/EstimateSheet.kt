@@ -164,8 +164,8 @@ private fun abs(v: Double) = kotlin.math.abs(v)
         drawRect(warn, Offset(x(budget) - 1.dp.toPx(), mid - 10.dp.toPx()), Size(2.dp.toPx(), 20.dp.toPx()))
     }
     Row(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.est_band_budget, money(budget)), color = ZColor.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
-        if (high - shown > (shown - low) * 1.2) Text(stringResource(R.string.est_band_lean), color = ZColor.Muted, fontSize = 11.sp)
+        Text(stringResource(R.string.est_band_budget, money(budget)), color = ZColor.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        if (high - shown > (shown - low) * 1.2) Text(stringResource(R.string.est_band_lean), color = ZColor.Muted, fontSize = 12.sp)
     }
 }
 
@@ -184,7 +184,7 @@ private fun abs(v: Double) = kotlin.math.abs(v)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, color = ZColor.Ink, fontSize = 14.sp, maxLines = 1)
-                if (open != null) { Spacer(Modifier.width(4.dp)); Text(if (open) "▴" else "▾", color = ZColor.Muted, fontSize = 11.sp, modifier = Unspoken) }
+                if (open != null) { Spacer(Modifier.width(4.dp)); Text(if (open) "▴" else "▾", color = ZColor.Muted, fontSize = 12.sp, modifier = Unspoken) }
             }
             if (sub != null) Text(sub, color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
         }
@@ -243,7 +243,7 @@ private fun abs(v: Double) = kotlin.math.abs(v)
                                 Box(Modifier.fillMaxWidth().fillMaxHeight((c.miss / top).toFloat().coerceIn(0.04f, 1f)).clip(zRound(4.dp))
                                     .background(ZColor.Income.copy(alpha = if (on) 1f else 0.5f)))
                             }
-                            Text(label + "\n" + Math.round(c.miss * 100) + "%", color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp, lineHeight = 14.sp,
+                            Text(label + "\n" + Math.round(c.miss * 100) + "%", color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 12.sp, lineHeight = 14.sp,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                         }

@@ -624,7 +624,7 @@ internal fun AddTransactionDialog(s: AppState) {
                                     val ready = total > 0 && share > 0 && friend.isNotBlank()
                                     Row(Modifier.padding(top = 16.dp)) {
                                         Box(Modifier.size(20.dp).clip(CircleShape).background(ZColor.Accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                                            Text(if (ready) "✓" else "i", color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+                                            Text(if (ready) "✓" else "i", color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Text(

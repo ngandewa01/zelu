@@ -165,7 +165,7 @@ import androidx.compose.ui.window.Dialog
                     stickyHeader(key = "day$day") {
                         val spent = rs.filter { it.kind == Kind.EXPENSE }.rupees()
                         Row(Modifier.fillMaxWidth().background(ZColor.Paper).padding(top = 8.dp, bottom = 4.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f)) { Eyebrow(prettyDate(day)) }
+                            Box(Modifier.weight(1f)) { Eyebrow(dayHeading(day)) }
                             if (spent > 0) MutedText(money(spent), 12)
                         }
                     }
@@ -795,7 +795,7 @@ import androidx.compose.ui.window.Dialog
                             Text(if (unsorted) stringResource(R.string.unknown_label) else catLabel, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(vertical = 5.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (editing) "▴" else "▾", color = ZColor.Muted, fontSize = 11.sp, modifier = Unspoken)
+                            Text(if (editing) "▴" else "▾", color = ZColor.Muted, fontSize = 12.sp, modifier = Unspoken)
                         }
                         if (onOpenPayee != null && visits >= 1) Row(Modifier.clip(zRound(26.dp)).background(ZColor.Tile)
                             .clickable { onOpenPayee() }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -912,7 +912,7 @@ import androidx.compose.ui.window.Dialog
                         !note.isNullOrBlank() -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp))
                             .background(noteBg).clickable { writing = true }.padding(horizontal = 14.dp, vertical = 12.dp)) {
                             Text(note, color = noteInk, fontSize = 15.sp, lineHeight = 21.sp)
-                            Text(stringResource(R.string.note_tap_to_change), color = noteInk.copy(alpha = 0.7f), fontSize = 11.sp)
+                            Text(stringResource(R.string.note_tap_to_change), color = noteInk.copy(alpha = 0.7f), fontSize = 12.sp)
                         }
                         else -> {}
                     }

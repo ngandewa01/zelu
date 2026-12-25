@@ -188,7 +188,7 @@ import androidx.compose.ui.semantics.semantics
         content()
         if (closed) {
             Box(Modifier.matchParentSize().clip(RoundedCornerShape(radius)).background(ice.copy(alpha = 0.34f)))
-            Text(stringResource(R.string.closed_reopen), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+            Text(stringResource(R.string.closed_reopen), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(zRound(8.dp)).background(ice)
                     .clickable { onToggle() }.padding(horizontal = 8.dp, vertical = 3.dp))
         } else Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
@@ -380,7 +380,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
                     NavGlyph(t.key, on, tint)
                 }
                 Spacer(Modifier.height(2.dp))
-                Text(t.label, color = tint, fontSize = 11.sp,
+                Text(t.label, color = tint, fontSize = 12.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
             }
         }
@@ -531,8 +531,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 // oneLine: ends in "…" instead of wrapping, for the detail line under a name.
 @Composable internal fun MutedText(text: String, size: Int = 13, oneLine: Boolean = false) {
-    if (oneLine) Text(text, color = ZColor.Muted, fontSize = size.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-    else Text(text, color = ZColor.Muted, fontSize = size.sp)
+    val px = size.coerceAtLeast(12)   // nothing in the app is smaller than 12sp
+    if (oneLine) Text(text, color = ZColor.Muted, fontSize = px.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    else Text(text, color = ZColor.Muted, fontSize = px.sp)
 }
 
 @Composable internal fun Meter(fraction: Float, color: Color = ZColor.Ink) {
@@ -556,7 +557,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun TonePill(text: String, fg: Color, bg: Color) {
     Box(Modifier.clip(zRound(10.dp)).background(bg).padding(horizontal = 8.dp, vertical = 3.dp)) {
-        Text(text, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text, color = fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -636,7 +637,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
     Box(
         Modifier.clip(zRound(8.dp)).background(ZColor.Paper)
             .border(1.dp, ZColor.Line, zRound(8.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
-    ) { Text(text, color = ZColor.InkSoft, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(text, color = ZColor.InkSoft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 // ---------- Pace ----------
@@ -657,7 +658,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
                     when {
                         a == "All" -> androidx.compose.material3.Icon(Icons.Rounded.AccountBalance, null, tint = ZColor.Ink, modifier = Modifier.size(14.dp))
                         logo != null -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(logo), null, modifier = Modifier.size(16.dp))
-                        else -> Text(a.take(1).uppercase(), color = bankColor(a), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        else -> Text(a.take(1).uppercase(), color = bankColor(a), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Spacer(Modifier.width(7.dp))
@@ -801,7 +802,7 @@ internal class Pick(val icon: androidx.compose.ui.graphics.vector.ImageVector, v
                 val shown = items.filter { f.isEmpty() || it.label.lowercase().contains(f) }
                 if (shown.isNotEmpty()) {
                     any = true
-                    Text(title.uppercase(), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    Text(title.uppercase(), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 4.dp))
                     shown.forEach { p ->
                         Row(
@@ -978,7 +979,7 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Income))
         Spacer(Modifier.width(5.dp))
-        Text(stringResource(R.string.checking_short), color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Unspoken)
+        Text(stringResource(R.string.checking_short), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Unspoken)
     }
 }
 

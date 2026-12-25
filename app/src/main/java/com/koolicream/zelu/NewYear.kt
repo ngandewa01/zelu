@@ -550,7 +550,7 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text((if (approx) "≈ " else "") + money(amount), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1)
-            if (range != null) Text(range, color = ZColor.Muted, fontSize = 11.sp, fontFamily = ZStyle.num, maxLines = 1)
+            if (range != null) Text(range, color = ZColor.Muted, fontSize = 12.sp, fontFamily = ZStyle.num, maxLines = 1)
         }
         Spacer(Modifier.width(12.dp))
         when {
@@ -605,7 +605,7 @@ private fun nyAddTitle(s: NyStep) = when (s) { NyStep.EMI -> R.string.ny_add_emi
                                         Box(Modifier.size(40.dp).background(ZColor.Card, zRound(20.dp)), contentAlignment = Alignment.Center) { Text(icon, fontSize = 20.sp, modifier = Unspoken) }
                                         Spacer(Modifier.height(6.dp))
                                         Text(n, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                        Text(everyText(e).lowercase(), color = ZColor.Muted, fontSize = 11.sp, maxLines = 1)
+                                        Text(everyText(e).lowercase(), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
                                     }
                                 }
                                 repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }

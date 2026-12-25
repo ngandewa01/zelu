@@ -123,7 +123,7 @@ private fun dayLabel(d: String): String = WEEKDAY[Dates.parse(d).get(java.util.C
                         }, contentAlignment = Alignment.BottomCenter) {
                         Box(Modifier.padding(bottom = 22.dp).width(2.dp).height(if (major) 26.dp else 14.dp).clip(RoundedCornerShape(1.dp))
                             .background(if (major) ZColor.Muted else ZColor.Line))
-                        if (major && labels[i].length <= 3) Text(labels[i], color = ZColor.Muted, fontSize = 11.sp, maxLines = 1, softWrap = false,
+                        if (major && labels[i].length <= 3) Text(labels[i], color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, softWrap = false,
                             modifier = Modifier.wrapContentWidth(unbounded = true))
                     }
                 }

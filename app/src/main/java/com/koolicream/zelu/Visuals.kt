@@ -219,17 +219,19 @@ object ZColor {
     val Ink get() = Color(s.ink)
     val InkSoft get() = mix(Color(s.ink), Color(s.paper), 0.22f)
     val Muted get() = Color(s.muted)
-    val Line get() = Color(s.line)
+    // Dividers a little stronger on light themes, so rows and cards separate clearly.
+    val Line get() = if (ZTheme.dark) Color(s.line) else mix(Color(s.line), Color(s.ink), 0.10f)
     val Accent get() = Color(s.accent)
     val AccentInk get() = Color(s.accentInk)
     val Income get() = Color(s.income)
-    val Warn get() = Color(s.warn)
+    // Overdue and warning text darkened on light themes so it reads at 4.5:1 or more, on the card and on its soft pill.
+    val Warn get() = if (ZTheme.dark) Color(s.warn) else mix(Color(s.warn), Color.Black, 0.22f)
     // Soft tints for pills and highlight tiles, blended from the card colour.
-    val WarnSoft get() = mix(Color(s.card), Color(s.warn), 0.14f)
+    val WarnSoft get() = mix(Color(s.card), Color(s.warn), 0.10f)
     val IncomeSoft get() = mix(Color(s.card), Color(s.income), 0.14f)
     val OrangeSoft get() = mix(Color(s.card), Color(s.accent), 0.16f)
     val AmberSoft get() = mix(Color(s.card), AmberInk, 0.16f)
-    val AmberInk get() = if (ZTheme.dark) Color(0xFFE3B35A) else Color(0xFFB7791F)
+    val AmberInk get() = if (ZTheme.dark) Color(0xFFE3B35A) else Color(0xFF8A5A00)
     // Neutral round tile behind category icons: white on tinted cards, a soft grey on white ones, lifted in dark mode.
     val Tile get() = when {
         ZStyle.puffy -> mix(Color(s.card), Color(s.accent), if (ZTheme.dark) 0.16f else 0.09f)

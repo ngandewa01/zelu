@@ -1234,4 +1234,5 @@
     <string name="setup_nudge_on">Turn on reminders</string>
     <string name="open_settings">Open Settings</string>
     <string name="perm_sub">Zelu reads your bank messages and turns them into payments. Nothing leaves this phone.</string>
+    <string name="spent_in">Spent in %1$s</string>
 </resources>

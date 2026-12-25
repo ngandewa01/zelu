@@ -107,7 +107,7 @@ import androidx.compose.ui.window.Dialog
                     // "Regular" for someone paid month after month, "First time" for someone first paid this month. Same size for both.
                     val regular = p.name in regularNames
                     if (tags && (regular || p.name in freshNames)) Text(stringResource(if (regular) R.string.tag_regular else R.string.tag_first_time),
-                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, lineHeight = 14.sp,
+                        color = if (regular) ZColor.Accent else ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, lineHeight = 14.sp,
                         modifier = Modifier.padding(end = 6.dp).clip(zRound(5.dp)).background(if (regular) ZColor.Tile else ZColor.IncomeSoft)
                             .padding(horizontal = 6.dp, vertical = 1.dp))
                     MutedText(plural(p.count, "visit", "visits") + " · " + p.cats.joinToString(", ") { customLabel(it) }, 11, oneLine = true)

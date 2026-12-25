@@ -160,10 +160,10 @@ internal fun shadeIndex(amount: Double) = when { amount < 1_000 -> 0; amount < 1
                 .clip(shape).clickable { onSelect(d) }.padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 val fg = sh?.fg ?: ZColor.Ink
-                Text(top, color = if (sh != null) fg.copy(alpha = 0.8f) else ZColor.Muted, fontSize = 11.sp,
+                Text(top, color = if (sh != null) fg.copy(alpha = 0.8f) else ZColor.Muted, fontSize = 12.sp,
                     fontWeight = if (dayN == 1) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
                 Text(dayN.toString(), color = fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(if (due.isNotEmpty()) shortMoney(sum) else " ", color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (due.isNotEmpty()) shortMoney(sum) else " ", color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }

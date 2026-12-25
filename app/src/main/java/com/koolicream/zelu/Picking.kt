@@ -180,7 +180,7 @@ object Picking {
                         PickBox(on)
                         Column(Modifier.weight(1f)) {
                             Text(prettyDate(r.date) + " · " + (if (r.category.isNotBlank()) r.category else ""), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text(r.raw, color = ZColor.Muted, fontSize = 11.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(r.raw, color = ZColor.Muted, fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                         Spacer(Modifier.width(8.dp))
                         Text(money(r.amount), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

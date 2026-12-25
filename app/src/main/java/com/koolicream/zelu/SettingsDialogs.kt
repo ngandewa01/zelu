@@ -230,7 +230,7 @@ internal fun PrivacyDialog(s: AppState) {
                             Column(Modifier.weight(1f).clip(zRound(14.dp)).background(ZColor.IncomeSoft).padding(10.dp)) {
                                 ZGlyph("✓", color = ZColor.Income, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                                 Text(t, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text(d, color = ZColor.InkSoft, fontSize = 11.sp)
+                                Text(d, color = ZColor.InkSoft, fontSize = 12.sp)
                             }
                         }
                     }

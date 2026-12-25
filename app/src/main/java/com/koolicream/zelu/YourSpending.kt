@@ -127,7 +127,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
                 s > c -> stringResource(R.string.over_pct, if (c > 0) Math.round((s - c) / c * 100).toInt() else 100) to ZColor.Warn
                 else -> stringResource(R.string.kept_pct, Math.round((c - s) / c * 100)) to ZColor.Income
             }
-            Text(t, color = col, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(t, color = col, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f))
         }
     }
     val max = data.maxOfOrNull { maxOf(it.first, it.second) }?.coerceAtLeast(1.0) ?: 1.0
@@ -146,7 +146,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        months.forEach { m -> Text(Dates.monthLong(m).take(3) + if (m == today) "*" else "", color = ZColor.Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+        months.forEach { m -> Text(Dates.monthLong(m).take(3) + if (m == today) "*" else "", color = ZColor.Muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -209,7 +209,7 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
     }
     Row(Modifier.fillMaxWidth().padding(start = 44.dp, top = 4.dp)) {
         listOf(1, 8, 15, 22, dim).forEach { d -> val dt = MonthCycle.dateAt(month, d); val dn = dt.substring(8).toInt()
-            Text(if (d == 1 || d == dim) "$dn " + Dates.monthLong(dt.take(7)).take(3) else "$dn", color = ZColor.Muted, fontSize = 11.sp,
+            Text(if (d == 1 || d == dim) "$dn " + Dates.monthLong(dt.take(7)).take(3) else "$dn", color = ZColor.Muted, fontSize = 12.sp,
             textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
     }
     Spacer(Modifier.height(8.dp))

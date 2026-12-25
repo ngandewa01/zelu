@@ -168,3 +168,12 @@ internal fun niceCeil(x: Double): Double {
     val mag = Math.pow(10.0, Math.floor(Math.log10(x)))
     return Math.ceil(x / mag * 2) / 2 * mag
 }
+
+/** A day heading in lists: "Today", "Yesterday", then "Mon, 22 Dec" (with the year for other years). */
+internal fun dayHeading(iso: String): String {
+    val today = Dates.today()
+    if (iso == today) return "Today"
+    if (iso == Dates.shiftDays(today, -1)) return "Yesterday"
+    val dow = try { listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[Dates.parse(iso).get(java.util.Calendar.DAY_OF_WEEK) - 1] } catch (_: Exception) { "" }
+    return (if (dow.isEmpty()) "" else "$dow, ") + prettyDate(iso)
+}

@@ -158,7 +158,7 @@ import androidx.compose.ui.unit.sp
                         Text(if (c in CustomCats.names) customLabel(c) else catName(c), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         // A category with nothing in the same days last month gets one small grey tag, on the name's line.
-                        if (dayLabel == null && (prev0 == null || prev0 <= 0)) Text(stringResource(R.string.new_label), color = ZColor.Muted, fontSize = 11.sp,
+                        if (dayLabel == null && (prev0 == null || prev0 <= 0)) Text(stringResource(R.string.new_label), color = ZColor.Muted, fontSize = 12.sp,
                             fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 8.dp).clip(zRound(4.dp)).background(ZColor.Tile).padding(horizontal = 6.dp, vertical = 2.dp))
                     }
                     Spacer(Modifier.width(8.dp))

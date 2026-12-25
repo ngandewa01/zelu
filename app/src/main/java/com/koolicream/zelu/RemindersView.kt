@@ -415,7 +415,7 @@ private fun reminderTag(r: Reminder): Int? = when (r.source) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(niceName(name), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     lineHeight = 19.sp, modifier = Modifier.weight(1f, fill = false))
-                if (autopay) Text(stringResource(R.string.autopay_tag), color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                if (autopay) Text(stringResource(R.string.autopay_tag), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp).clip(zRound(8.dp)).background(ZColor.IncomeSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             }
             // The account is left out when the name already says it ("HDFC" under HDFC, "ICICI CC 8003" under ICICI CC 8003).
@@ -423,7 +423,7 @@ private fun reminderTag(r: Reminder): Int? = when (r.source) {
                 n.isNotBlank() && (n.contains(a.trim(), ignoreCase = true) || a.contains(n.trim(), ignoreCase = true)) } }
             val tagRes = reminderTag(r)
             if (tagRes != null) Text(stringResource(tagRes),
-                color = ZColor.AmberInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 14.sp,
+                color = ZColor.AmberInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 14.sp,
                 modifier = Modifier.padding(vertical = 2.dp).clip(zRound(8.dp)).background(ZColor.AmberSoft).padding(horizontal = 7.dp, vertical = 2.dp))
             MutedText(listOfNotNull("Due " + prettyDate(r.dueDate), if (r.recurring) "Monthly" else null, acct,
                 r.minAmount?.let { "min " + money(it) }).joinToString(" · "), 12, oneLine = true)

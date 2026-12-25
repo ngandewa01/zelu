@@ -149,7 +149,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
         else run {
             val biggest = soon.maxByOrNull { shownAmount(it, rows) }
             Spacer(Modifier.height(10.dp))
-            if (biggest != null) Text(shortMoney(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            if (biggest != null) Text(shortMoney(shownAmount(biggest, rows)) + " " + typeWord(dueType(biggest)), color = typeColor(dueType(biggest)), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             else MutedText(stringResource(R.string.nothing_next_15), 11)
             val cols = soon.map { typeColor(dueType(it)) }; val line = ZColor.Line; val ring = ZColor.Card
             androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(26.dp)) {
@@ -166,7 +166,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
             }
             Row(Modifier.fillMaxWidth()) {
                 listOf(stringResource(R.string.today), "+5d", "+10d", "+15d").forEachIndexed { i, t ->
-                    Text(t, color = ZColor.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f),
+                    Text(t, color = ZColor.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f),
                         textAlign = if (i == 3) androidx.compose.ui.text.style.TextAlign.End else if (i == 0) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
@@ -205,7 +205,7 @@ private fun last4(a: String) = a.filter { it.isDigit() }.takeLast(4)
     DueType.EMI -> R.string.type_emi; DueType.AUTOPAY -> R.string.type_autopay; DueType.CARD -> R.string.type_card_bill; DueType.BILL -> R.string.type_bill })
 
 @Composable private fun GroupHead(t: String, c: Color) {
-    Text(t, color = c, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 62.dp, top = 14.dp, bottom = 2.dp))
+    Text(t, color = c, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 62.dp, top = 14.dp, bottom = 2.dp))
 }
 
 @Composable private fun DueRow(r: Reminder, rows: List<Row>, today: String, onClick: () -> Unit) {
@@ -357,7 +357,7 @@ private val PAY_APPS = listOf(
                                 Text(label.take(1), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.height(4.dp))
-                            Text(label, color = ZColor.Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(label, color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                     }
                     repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }

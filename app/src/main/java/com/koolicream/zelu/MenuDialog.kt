@@ -506,7 +506,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     suggestions.firstOrNull { !MenuUse.dismissed(context, it.id) }?.let { sg ->
                         Spacer(Modifier.height(10.dp))
                         Column(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.OrangeSoft).padding(14.dp)) {
-                            Text(stringResource(R.string.suggested_for_you), color = ZColor.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.suggested_for_you), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
                             Text(sg.title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(10.dp))
@@ -702,12 +702,18 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            if (showSection) Text(e.section, color = ZColor.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            Text(e.title, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (showSection) Text(e.section, color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // A row that needs you gets a red dot, not only bold text.
+                if (e.warn) { Box(Modifier.size(8.dp).clip(zRound(4.dp)).background(ZColor.Warn)); Spacer(Modifier.width(6.dp)) }
+                Text(e.title, color = if (e.title == DANGER) ZColor.Warn else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            // What the row does, under its title.
+            if (e.sub.isNotBlank()) Text(e.sub.replaceFirstChar { it.uppercase() }, color = ZColor.Muted, fontSize = 13.sp, lineHeight = 17.sp)
         }
         Spacer(Modifier.width(8.dp))
         if (e.value != null) {
-            Text(e.value, color = if (e.warn) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
+            Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Muted, fontSize = 13.sp,
                 fontWeight = if (e.warn) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.width(6.dp))
         }

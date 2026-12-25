@@ -121,7 +121,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
             Text(rowTitle(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Money you are to get back says so.
-            if (lentTag && t.kind == Kind.LENT) Text(stringResource(R.string.to_get_tag), color = ZColor.Income, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+            if (lentTag && t.kind == Kind.LENT) Text(stringResource(R.string.to_get_tag), color = ZColor.Income, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 6.dp).clip(zRound(6.dp)).background(ZColor.IncomeSoft).padding(horizontal = 6.dp, vertical = 1.dp))
             }
             val at = TxnTime.label(t)
@@ -146,7 +146,7 @@ internal fun rowTitle(t: Row): String = t.counterparty?.takeIf { it.isNotBlank()
                 val sortable = onPickCategory != null && !picking && t.kind == Kind.EXPENSE && t.category == "Unknown"
                 if (sortable) {
                     MutedText(whenText + lead, 12)
-                    Text(stringResource(R.string.categorise_pill), color = ZColor.Warn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                    Text(stringResource(R.string.categorise_pill), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
                         modifier = Modifier.clip(zRound(10.dp)).background(ZColor.WarnSoft).clickable { onPickCategory?.invoke(t) }
                             .padding(horizontal = 8.dp, vertical = 2.dp))
                 } else
@@ -340,7 +340,11 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
         val shownSpent = scrubDay?.let { running.getOrNull(it - 1) } ?: heroSpent
         Column(Modifier.pageTurn(f.month + f.period).fillMaxWidth().festive().then(if (ZStyle.passbook) Modifier.ledgerRule() else Modifier)) {
             // While a finger is on the chart, the day it is on; otherwise no label: the total speaks for itself.
-            scrubDay?.let { Eyebrow(stringResource(R.string.spent_by, dayText(it)), soft) }
+            // Otherwise what the number covers: "Spent in December", or the dates of a payday month.
+            val scrubbed = scrubDay
+            if (scrubbed != null) Eyebrow(stringResource(R.string.spent_by, dayText(scrubbed)), soft)
+            else if (isMonth) Eyebrow(if (MonthCycle.rule.payday) MonthCycle.range(f.month).let { (a, b) -> stringResource(R.string.spent_range, dayMonth(a) + " – " + dayMonth(b)) }
+                else stringResource(R.string.spent_in, Dates.monthLong(f.month).substringBefore(' ')), soft)
             // The number itself says how much of the budget is gone: 20 steps from green to red. With no budget it stays plain.
             Row(verticalAlignment = Alignment.Bottom) {
                 RollingText(money(shownSpent), color = ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.Medium)
@@ -412,8 +416,8 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             Eyebrow(stringResource(R.string.recent))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Adding a payment is the round + button at the bottom right.
-                Text(stringResource(R.string.see_all), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { onDrill("All payments", recent) })
+                Text(stringResource(R.string.see_all), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(zRound(24.dp)).clickable { onDrill("All payments", recent) }.padding(horizontal = 14.dp, vertical = 14.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -786,7 +790,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
             }
             if (openLoans.size > 1) SwipeDots(loanScroll, openLoans.size, loanW + 12.dp)
             Text(stringResource(R.string.see_all_loans) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 10.dp).clip(zRound(10.dp)).clickable { onOpenLoans() }.testTag("see-all-loans").padding(4.dp))
+                modifier = Modifier.padding(top = 4.dp).clip(zRound(24.dp)).clickable { onOpenLoans() }.testTag("see-all-loans").padding(horizontal = 8.dp, vertical = 14.dp))
             byLatest.filter { it.key in closedLoans }.forEach { (name, rs) ->
                 val ice = Color(0xFF6FA8D6)
                 val (title, sub) = loanTitle(name)
@@ -974,9 +978,9 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
                         // The day and what it cost; on a dark (heavy) day the text turns light so it stays readable.
                         val ink = if (alpha > 0.5f) ZColor.Paper else ZColor.InkSoft
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$d", color = ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.SemiBold else FontWeight.Normal)
-                            if (v > 0) Text(shortMoney(v), color = ink, fontSize = 11.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
-                            else if (noSpend) Text("₹0", color = ZColor.Income, fontSize = 11.sp, lineHeight = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                            Text("$d", color = ink, fontSize = 12.sp, lineHeight = 13.sp, fontWeight = if (daySel == d) FontWeight.SemiBold else FontWeight.Normal)
+                            if (v > 0) Text(shortMoney(v), color = ink, fontSize = 12.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false)
+                            else if (noSpend) Text("₹0", color = ZColor.Income, fontSize = 12.sp, lineHeight = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                         }
                     }
                 }

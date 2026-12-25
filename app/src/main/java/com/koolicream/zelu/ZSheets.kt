@@ -114,7 +114,7 @@ internal fun initials(name: String): String =
         }
         if (tick > 0f) Box(Modifier.align(Alignment.BottomEnd).offset(2.dp, 2.dp).size(20.dp).scale(tick).clip(CircleShape).background(ZColor.Card).padding(2.dp)
             .clip(CircleShape).background(ZColor.Income), contentAlignment = Alignment.Center) {
-            ZGlyph("✓", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
+            ZGlyph("✓", color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
         }
     }
 }
