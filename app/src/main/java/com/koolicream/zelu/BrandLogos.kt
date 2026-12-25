@@ -106,7 +106,8 @@ internal object BrandLogos {
             Regex("""\bairbnb\b""", RegexOption.IGNORE_CASE) to "airbnb",
             Regex("""\boyo\b""", RegexOption.IGNORE_CASE) to "oyo",
             Regex("""\byou ?tube\b""", RegexOption.IGNORE_CASE) to "youtube",
-            Regex("""\bapple\b""", RegexOption.IGNORE_CASE) to "apple",
+            // Apple itself only ("Apple", "Apple Services", "Apple India"), not a shop that has the word in its name.
+            Regex("""^\s*apple(\s+(services|india|media|music|tv|com|inc)\b.*)?\s*$|apple\.com""", RegexOption.IGNORE_CASE) to "apple",
             Regex("""\badobe\b""", RegexOption.IGNORE_CASE) to "adobe",
             Regex("""\bzoom (?:video|communications|us)\b|^zoom$""", RegexOption.IGNORE_CASE) to "zoom",
             Regex("""\budemy\b""", RegexOption.IGNORE_CASE) to "udemy",

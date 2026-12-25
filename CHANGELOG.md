@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.63 (internal) — 2026-12-25
+
+- Only Apple itself (iTunes, iCloud, Apple Services) counts as a subscription and gets the Apple logo; a shop or clinic with "Apple" in its name no longer does.
+
 ## 1.5.62 (internal) — 2026-12-25
 
 - Spend: with a year (or 3 or 6 months) picked, a category shows only payments from that period.

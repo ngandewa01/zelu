@@ -91,7 +91,7 @@ object Classifier {
             "multiplex", "netflix", "spotify", "bookmyshow", "hotstar", "prime video", "jiocinema", "google play",
             "youtube", "sony liv", "zee5", "pvr", "inox", "cinepolis", "audible", "gaana", "wynk", "jiohotstar",
             "hungama", "eros now", "voot", "mx player", "alt balaji", "altbalaji"),
-        "Subscriptions" to listOf("apple", "claude", "newspaper", "google workspace", "gsuite", "g suite", "copilot", "cloudflare", "hostinger", "bluehost", "hosting", "mailchimp", "substack", "patreon", "tradingview", "duolingo", "evernote", "1password", "lastpass", "nordvpn", "expressvpn", "proton",
+        "Subscriptions" to listOf("itunes", "icloud", "claude", "newspaper", "google workspace", "gsuite", "g suite", "copilot", "cloudflare", "hostinger", "bluehost", "hosting", "mailchimp", "substack", "patreon", "tradingview", "duolingo", "evernote", "1password", "lastpass", "nordvpn", "expressvpn", "proton",
             "apple.com/bill", "apple services", "apple media", "google cloud", "amazon web",
             "aws", "digitalocean", "namecheap", "godaddy", "zoho", "slack", "zoom", "midjourney", "perplexity",
             "cursor", "jetbrains", "replit", "vercel", "heroku", "adobe", "microsoft", "office 365", "microsoft 365",
