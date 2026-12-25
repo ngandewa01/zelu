@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.66 (internal) — 2026-12-25
+
+- Edit a name: a purple pencil after the name on a payment and on a payee page. Tap it to rename every payment to that payee (joins with a name you already have) or only this one.
+
 ## 1.5.65 (internal) — 2026-12-25
 
 - Category picker: Card bill has its own card icon (it shared the transfer arrows); long names like Entertainment no longer break mid-word.

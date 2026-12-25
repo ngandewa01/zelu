@@ -208,11 +208,18 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
     }
 }
 
-@Composable private fun PageBar(title: String, subtitle: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
+@Composable private fun PageBar(title: String, subtitle: String, onBack: () -> Unit, onEditTitle: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
+            // An editable title carries a pencil after it; tapping the name or the pencil edits it.
+            if (onEditTitle != null) Row(Modifier.clip(zRound(12.dp)).clickable { onEditTitle() }, verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Edit, stringResource(R.string.rename_word), tint = ZColor.Accent, modifier = Modifier.size(20.dp))
+                }
+            } else
             Text(title, color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             MutedText(subtitle, 12)
         }
@@ -254,7 +261,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
     Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
-                PageBar(niceName(name), primary + " · " + (if (income) stringResource(R.string.usually_on_day) + " " + usualDays(history) else history.size.toString() + " " + stringResource(if (history.size == 1) R.string.visit else R.string.visits)), onBack) {
+                PageBar(niceName(name), primary + " · " + (if (income) stringResource(R.string.usually_on_day) + " " + usualDays(history) else history.size.toString() + " " + stringResource(if (history.size == 1) R.string.visit else R.string.visits)), onBack, onEditTitle = { renaming = true; editing = false }) {
                     Box {
                         TopIcon(stringResource(R.string.more), onClick = { menu = true }) { ZGlyph("⋯", color = ZColor.Ink, fontSize = 20.sp, modifier = Unspoken) }
                         ZMenu(expanded = menu, onDismissRequest = { menu = false }) {

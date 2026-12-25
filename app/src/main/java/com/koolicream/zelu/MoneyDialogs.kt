@@ -311,6 +311,7 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                 onReclassifyOnly = { kind, cat -> decide(r.id, kind, cat, r.counterparty, false) },
                 onNewCat = { cb -> newCatCallback = cb },
                 onRetitle = { title -> retitle(r.id, title) },
+                onRenameAll = r.counterparty?.let { cp -> { to: String -> renamePayee(cp, to) } },
                 onSplit = if (r.kind == Kind.EXPENSE || r.id.contains('#')) ({
                     // The payment page stays open: it shows the split (or the whole payment again) once saved.
                     if (r.id.contains('#')) removeSplit(r) else splitChoice = r

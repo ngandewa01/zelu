@@ -669,7 +669,7 @@ import androidx.compose.ui.window.Dialog
 
 @Composable internal fun TxnDetailDialog(t: Row, onReclassify: (Kind, String) -> Unit, onNewCat: (((String) -> Unit)) -> Unit,
     onReclassifyOnly: ((Kind, String) -> Unit)? = null,
-    onRetitle: (String) -> Unit = {}, onSplit: (() -> Unit)? = null,
+    onRetitle: (String) -> Unit = {}, onSplit: (() -> Unit)? = null, onRenameAll: ((String) -> Unit)? = null,
     refundOf: Row? = null, onRefundAnswer: (Boolean) -> Unit = {},
     copyOf: Row? = null, onSameCopy: () -> Unit = {}, onTwoPayments: () -> Unit = {},
     visits: Int = 0, onOpenPayee: (() -> Unit)? = null, income: Boolean = false,
@@ -747,8 +747,15 @@ import androidx.compose.ui.window.Dialog
                     // One icon: the payee's logo (the category chip below carries no second icon). Tap the name to rename.
                     MerchantTile(t.counterparty ?: t.category, if (unsorted) "" else t.category, 64.dp, kind = t.kind)
                     Spacer(Modifier.height(12.dp))
-                    Text(rowTitle(t), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center, modifier = Modifier.clip(zRound(8.dp)).clickable { retitling = !retitling }.padding(horizontal = 8.dp))
+                    // The name with a pencil after it, so it is clear it can be changed; tapping either opens the rename sheet.
+                    Row(Modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).clickable { retitling = true }.padding(start = 12.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(rowTitle(t), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+                        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Edit, stringResource(R.string.edit_title), tint = ZColor.Accent, modifier = Modifier.size(20.dp))
+                        }
+                    }
                     // A split with people shows the whole payment; your share is in the split card below.
                     Text((if (moneyIn) "+" else "") + money(SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount),
                         color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
@@ -762,22 +769,12 @@ import androidx.compose.ui.window.Dialog
                             modifier = Modifier.clip(zRound(10.dp)).background(ZColor.Accent.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                     saved?.let { Spacer(Modifier.height(4.dp)); Text("✓ $it", color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
-                    if (retitling) {
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(value = newTitle, onValueChange = { newTitle = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text(stringResource(R.string.who_was_this)) })
-                        if (titleIdeas.isNotEmpty()) {
-                            Spacer(Modifier.height(6.dp))
-                            MutedText(stringResource(R.string.names_in_the_message), 11)
-                            Spacer(Modifier.height(4.dp))
-                            ChipScroll { titleIdeas.forEach { n -> Chip(n, newTitle.equals(n, ignoreCase = true)) { newTitle = n } } }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
-                            .clickable {
-                                if (newTitle.isNotBlank()) { onRetitle(newTitle.trim()); retitling = false; saved = "Title saved: ${newTitle.trim()}" }
-                            }.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                            Text(stringResource(R.string.save_title), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    if (retitling) RenameSheet(rowTitle(t), t.counterparty?.let { niceName(it) }, newTitle, { newTitle = it }, titleIdeas,
+                        onDismiss = { retitling = false }) { all ->
+                        val v = newTitle.trim()
+                        if (v.isNotBlank()) {
+                            if (all && onRenameAll != null) onRenameAll(v) else onRetitle(v)
+                            retitling = false; saved = (if (all && onRenameAll != null) "All payments renamed to " else "Renamed to ") + v
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -1083,3 +1080,44 @@ private fun fullDate(iso: String): String = try {
 }
 
 // ---------- shared pieces ----------
+
+/** Edit a name: every payment to this payee (joins with a name you already have) or only this one. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable private fun RenameSheet(current: String, payee: String?, value: String, onValue: (String) -> Unit, ideas: List<String>,
+                                    onDismiss: () -> Unit, onSave: (Boolean) -> Unit) {
+    var all by remember { mutableStateOf(payee != null) }
+    ZSheet(onDismiss) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Text(stringResource(R.string.edit_title), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value = value, onValueChange = onValue, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(current) })
+            if (ideas.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                ChipScroll { ideas.forEach { n -> Chip(n, value.equals(n, ignoreCase = true)) { onValue(n) } } }
+            }
+            if (payee != null) {
+                Spacer(Modifier.height(8.dp))
+                RenameChoice(all, "Every payment to $payee", "Typing a name you already have joins the two") { all = true }
+                RenameChoice(!all, "Only this payment", null) { all = false }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuietButton(stringResource(R.string.cancel), Modifier.weight(1f)) { onDismiss() }
+                PrimaryButton(stringResource(R.string.save), value.isNotBlank(), Modifier.weight(1f)) { onSave(all) }
+            }
+        }
+    }
+}
+
+@Composable private fun RenameChoice(on: Boolean, title: String, sub: String?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(14.dp)).clickable { onClick() }.padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.RadioButton(selected = on, onClick = onClick,
+            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = ZColor.Accent))
+        Column {
+            Text(title, color = ZColor.Ink, fontSize = 15.sp)
+            if (sub != null) Text(sub, color = ZColor.Muted, fontSize = 13.sp)
+        }
+    }
+}
