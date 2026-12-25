@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.64 (internal) — 2026-12-25
+
+- New category picker: a bottom sheet with a search box, your most used first, every category in a 4-column icon grid, and Money in, Transfer, Card bill, Lent, Borrowed and Ignore. The current one is filled. Same grid on a payee's page.
+
 ## 1.5.63 (internal) — 2026-12-25
 
 - Only Apple itself (iTunes, iCloud, Apple Services) counts as a subscription and gets the Apple logo; a shop or clinic with "Apple" in its name no longer does.

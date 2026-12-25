@@ -301,18 +301,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                     Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(14.dp)) {
                         MutedText(stringResource(R.string.applies_to_every_payment_to, name), 12)
                         Spacer(Modifier.height(6.dp))
-                        ChipScroll {
-                            Classifier.CATEGORIES.keys.forEach { c -> CatTab(c, false) { pick(if (c == "Investment") Kind.INVEST else Kind.EXPENSE, c) } }
-                            CustomCats.names.forEach { c -> CatTab(c, false) { pick(Kind.EXPENSE, c) } }
-                            KindTab("new", stringResource(R.string.new_label), false) { onNewCat { c -> pick(Kind.EXPENSE, c) } }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        ChipScroll {
-                            KindTab("income", stringResource(R.string.money_in), false) { pick(Kind.INCOME, "Income") }
-                            KindTab("lent", stringResource(R.string.lent), false) { pick(Kind.LENT, "Lent") }
-                            KindTab("borrowed", stringResource(R.string.borrowed), false) { pick(Kind.BORROWED, "Borrowed") }
-                            KindTab("ignore", stringResource(R.string.ignore), false) { pick(Kind.IGNORE, "Ignore") }
-                        }
+                        CategoryGrid(withPayee.category, { k, c -> pick(k, c) }, { onNewCat { c -> pick(Kind.EXPENSE, c) } }, scroll = false)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -591,17 +580,15 @@ internal fun usualDays(rows: List<Row>): String {
 
 /** The one-tap category choice for a payment nothing could sort: the same choices as on a payee's page. */
 @Composable internal fun QuickCategoryDialog(r: Row, onRecategorize: (String?, String, Kind, String) -> Unit, onNewCat: (((String) -> Unit)) -> Unit, onDismiss: () -> Unit) {
-    fun pick(kind: Kind, cat: String) { onDismiss(); onRecategorize(r.counterparty, r.id, kind, cat) }
-    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, containerColor = ZColor.Card, shape = zRound(20.dp), tonalElevation = 0.dp,
-        title = { Text(rowTitle(r) + " · " + money(r.amount), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            ChipScroll {
-                Classifier.CATEGORIES.keys.forEach { c -> CatTab(c, false) { pick(if (c == "Investment") Kind.INVEST else Kind.EXPENSE, c) } }
-                CustomCats.names.forEach { c -> CatTab(c, false) { pick(Kind.EXPENSE, c) } }
-                KindTab("new", stringResource(R.string.new_label), false) { onDismiss(); onNewCat { c -> onRecategorize(r.counterparty, r.id, Kind.EXPENSE, c) } }
-            }
-        } },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = ZColor.Muted) } })
+    ZSheet(onDismiss) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Text(rowTitle(r) + " · " + money(r.amount), color = ZColor.Ink, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("Now: " + catName(r.category), color = ZColor.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            CategoryGrid(r.category, { k, c -> onDismiss(); onRecategorize(r.counterparty, r.id, k, c) },
+                { onDismiss(); onNewCat { c -> onRecategorize(r.counterparty, r.id, Kind.EXPENSE, c) } })
+        }
+    }
 }
 
 // One balance reading on the account's line: when, how much, and the payment that moved it (blank for the latest known).
