@@ -2,6 +2,10 @@
 
 Each release lists what users see. Newest first.
 
+## 1.5.60 (internal) — 2026-12-25
+
+- Fixed plan, Next 12 months: big months show the extra ("+₹11.1K") in full instead of a cut-off "₹1.'"; the legend no longer wraps "Set aside" onto two lines.
+
 ## 1.5.59 (internal) — 2026-12-25
 
 - One button style: main actions are filled purple everywhere (the black Save/Close/Done buttons are gone), at least 48dp tall.

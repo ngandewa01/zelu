@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -277,7 +278,8 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
                     val b = baseOf(m)
                     val extra = (v - b).coerceAtLeast(0.0)
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (extra > 0.5) Text(shortMoney(v), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1, softWrap = false)
+                        if (extra > 0.5) Text("+" + shortMoney(extra), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, maxLines = 1, softWrap = false,
+                            modifier = Modifier.wrapContentWidth(unbounded = true))
                         Spacer(Modifier.height(4.dp))
                         Column(Modifier.fillMaxWidth().height((130 * (v / top)).coerceAtLeast(3.0).dp).clip(zRound(6.dp))) {
                             if (extra > 0.5) Box(Modifier.fillMaxWidth().weight(extra.toFloat()).background(acc))
@@ -304,6 +306,10 @@ internal fun monthProgress(items: List<FixedItem>, rows: List<Row>, month: Strin
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             ChartKey(soft, stringResource(R.string.fixed_every_month))
             if (bigMonths.isNotEmpty()) ChartKey(acc, stringResource(R.string.fixed_legend_big))
+        }
+        // The set-aside key on its own line, so no label wraps on a narrow phone.
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.Canvas(Modifier.width(14.dp).height(2.dp)) {
                     drawLine(dash, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2), 1.5.dp.toPx(),
