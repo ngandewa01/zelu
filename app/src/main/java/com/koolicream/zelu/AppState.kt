@@ -220,6 +220,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
         Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
         Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
+        Events.ready = true
         Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
         rows = r
         SplitMarks.update(r)

@@ -662,7 +662,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 if (pageView == Tab.LEDGER) {
                     val hints = remember { context.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
                     var tripNo by remember { mutableStateOf(hints.getStringSet("trip_no", emptySet()) ?: emptySet()) }
-                    val trip = remember(rows, Events.byId, tripNo) { TripGuess.find(rows, Dates.today(), tripNo) { Events.of(it) != null } }
+                    val trip = remember(rows, Events.byId, tripNo, Events.ready) { if (!Events.ready) null else TripGuess.find(rows, Dates.today(), tripNo) { Events.of(it) != null } }
                     trip?.let { t ->
                         val span = if (t.from == t.to) prettyDate(t.from) else prettyDate(t.from) + " – " + prettyDate(t.to)
                         Row(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))

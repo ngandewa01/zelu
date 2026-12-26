@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
  */
 object Events {
     var byId: Map<String, String> by mutableStateOf(emptyMap())
+    /** True once saved events are read, so nothing guesses a trip that is already an event. */
+    var ready by mutableStateOf(false)
     var budgets: Map<String, Double> by mutableStateOf(emptyMap())
     fun of(r: Row): String? = byId[r.id] ?: byId[r.id.substringBefore('#')]
     /** Every event, the most used first, with how many payments it has. */
