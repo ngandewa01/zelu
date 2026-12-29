@@ -72,6 +72,8 @@ jobs:
           - {"n": "hand", "run": "empty hand -e hand 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "nosmsd", "run": "empty nosmsd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "handd", "run": "empty handd -e hand 1 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "none", "run": "empty none", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "noned", "run": "empty noned -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
           - {"n": "live", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
           - {"n": "up", "run": "up", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
     concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }

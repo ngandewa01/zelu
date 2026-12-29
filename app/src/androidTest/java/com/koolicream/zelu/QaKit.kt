@@ -106,7 +106,7 @@ internal class QaKit(val tag: String) {
     fun waitFor(ms: Long, c: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { try { if (c()) return true } catch (_: Throwable) { }; Thread.sleep(120) }; return false }
     fun settle(ms: Long = 450) { Thread.sleep(ms + 150) }
     fun sh(c: String) { java.io.FileInputStream(inst.uiAutomation.executeShellCommand(c).fileDescriptor).use { it.readBytes() } }
-    fun onUi(f: () -> Unit) = inst.runOnMainSync(f)
+    fun onUi(f: () -> Unit) { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) f() else inst.runOnMainSync(f) }
 
     private fun windows(): List<android.view.View> = if (android.os.Build.VERSION.SDK_INT >= 29) android.view.inspector.WindowInspector.getGlobalWindowViews() else {
         val g = Class.forName("android.view.WindowManagerGlobal"); val i = g.getMethod("getInstance").invoke(null)
@@ -126,9 +126,10 @@ internal class QaKit(val tag: String) {
     }
 
     /** Every node on screen: words, place, size, whether it can be pressed, and how its text was laid out. */
-    fun dump(name: String) {
+    fun dump(name: String) { val r = roots(); var e: Throwable? = null; onUi { try { dumpNow(name, r) } catch (t: Throwable) { e = t } }; e?.let { throw it } }
+    private fun dumpNow(name: String, all: List<SemanticsNode>) {
         val dm = app.resources.displayMetrics; val out = JSONArray()
-        roots().forEachIndexed { ri, root ->
+        all.forEachIndexed { ri, root ->
             fun go(n: SemanticsNode, depth: Int, scroll: Boolean) {
                 val c = n.config; val o = JSONObject(); val p = n.positionOnScreen
                 val txt = c.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: c.getOrNull(SemanticsProperties.EditableText)?.text
