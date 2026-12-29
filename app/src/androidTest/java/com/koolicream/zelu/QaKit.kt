@@ -76,11 +76,11 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
     fun words(n: SemanticsNode): String { val o = ArrayList<String>(); fun go(x: SemanticsNode) { x.config.getOrNull(SemanticsProperties.ContentDescription)?.let { o.addAll(it) }; x.config.getOrNull(SemanticsProperties.Text)?.forEach { o.add(it.text) }; x.config.getOrNull(SemanticsProperties.EditableText)?.let { o.add(it.text) }; x.children.forEach { go(it) } }; go(n); return o.filter { it.isNotBlank() }.joinToString(" | ") }
     fun allText(): String = roots().joinToString(" || ") { words(it) }
 
-    fun picture(name: String, w: Int = 540) {
+    fun picture(name: String, w: Int = 0) {
         val b = inst.uiAutomation.takeScreenshot() ?: return
-        val k = w.toFloat() / b.width
-        val c = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), w, (b.height * k).toInt(), true)
-        File(dir, "$name.jpg").outputStream().use { c.compress(Bitmap.CompressFormat.JPEG, 78, it) }
+        val k = if (w == 0) 1f else w.toFloat() / b.width
+        val c = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), (b.width * k).toInt(), (b.height * k).toInt(), true)
+        File(dir, "$name.webp").outputStream().use { c.compress(Bitmap.CompressFormat.WEBP_LOSSY, 72, it) }
     }
 
     /** Every node on screen: words, place, size, whether it can be pressed, and how its text was laid out. */

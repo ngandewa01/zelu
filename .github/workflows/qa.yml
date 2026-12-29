@@ -11,17 +11,24 @@ jobs:
     if: contains(github.event.head_commit.message, '[mock]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    concurrency: { group: qa-mock, cancel-in-progress: true }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: audit, cmd: mock.mjs }
+          - { n: m360, cmd: measure.js ../design/revamp-mock.html out 360 }
+          - { n: m412, cmd: measure.js ../design/revamp-mock.html out 412 }
+    concurrency: { group: "qa-mock-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - name: Check the design page
         working-directory: qa
         run: |
           npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
-          timeout 1300 node mock.mjs
-      - uses: actions/upload-artifact@v4
+          timeout 1300 node ${{ matrix.cmd }}
+      - name: Results
         if: always()
-        with: { name: mock, retention-days: 1, path: qa/out }
+        run: bash qa/emit.sh qa/out
   build:
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
@@ -74,6 +81,6 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash qa/run.sh ${{ matrix.run }}
-      - uses: actions/upload-artifact@v4
+      - name: Results
         if: always()
-        with: { name: "out-${{ matrix.n }}", retention-days: 1, path: out }
+        run: bash qa/emit.sh out
