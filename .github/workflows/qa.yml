@@ -1,0 +1,24 @@
+name: QA checks
+# Test branch only. Opens the design page in Chrome, and the debug app on an emulator with made-up data.
+# Reads the code only: no secrets, no release, nothing published. The commit message says which part to run.
+on:
+  push:
+    branches: ['test/qa-revamp-dec30']
+permissions:
+  contents: read
+jobs:
+  mock:
+    if: contains(github.event.head_commit.message, '[mock]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency: { group: qa-mock, cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the design page
+        working-directory: qa
+        run: |
+          npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
+          timeout 1300 node mock.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mock, retention-days: 1, path: qa/out }

@@ -10,3 +10,7 @@ build/
 *.keystore
 !debug.keystore
 .kotlin/
+
+qa/node_modules/
+qa/out/
+qa/package*.json
