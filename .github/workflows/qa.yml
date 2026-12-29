@@ -22,3 +22,58 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mock, retention-days: 1, path: qa/out }
+  build:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: { group: qa-build, cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q
+      - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, retention-days: 1, path: apk }
+  screens:
+    needs: build
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        include:
+          - {"n": "light", "run": "tour light", "size": "1080x2340", "den": "440"}
+    concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/share/swift
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SIZE: ${{ matrix.size }}
+          DEN: ${{ matrix.den }}
+          FONT: ${{ matrix.font }}
+          NOSMS: ${{ matrix.nosms }}
+        with:
+          api-level: ${{ matrix.api || 34 }}
+          arch: x86_64
+          target: ${{ matrix.target || 'google_apis' }}
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash qa/run.sh ${{ matrix.run }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "out-${{ matrix.n }}", retention-days: 1, path: out }
