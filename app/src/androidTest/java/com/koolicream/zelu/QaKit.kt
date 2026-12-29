@@ -80,7 +80,7 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
         val b = inst.uiAutomation.takeScreenshot() ?: return
         val k = if (w == 0) 1f else w.toFloat() / b.width
         val c = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), (b.width * k).toInt(), (b.height * k).toInt(), true)
-        File(dir, "$name.webp").outputStream().use { c.compress(Bitmap.CompressFormat.WEBP_LOSSY, 72, it) }
+        File(dir, "$name.webp").outputStream().use { c.compress(if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP, 72, it) }
     }
 
     /** Every node on screen: words, place, size, whether it can be pressed, and how its text was laid out. */
@@ -146,4 +146,24 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
     }
     fun back() { try { inst.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) } catch (_: Throwable) { }; settle() }
     fun step(name: String, f: () -> Unit) { log("STEP $name"); try { f(); log("DONE $name") } catch (t: Throwable) { log("STEP FAILED $name: " + t.toString().take(400) + " @ " + t.stackTrace.take(6).joinToString(" < ") { it.fileName + ":" + it.lineNumber }) } }
+
+    private fun find(w: String): SemanticsNode? = nodes().filter { words(it).contains(w, true) && it.size.width > 0 }.let { l -> l.filter { it.config.contains(SemanticsActions.OnClick) }.ifEmpty { l } }.minByOrNull { it.size.width * it.size.height }
+    private fun send(action: Int, x: Float, y: Float, down: Long) { val e = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), action, x, y, 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }; inst.uiAutomation.injectInputEvent(e, true); e.recycle() }
+    /** A real touch in the middle of the smallest thing with these words, when it is on the screen. */
+    fun touch(w: String): Boolean { val n = find(w) ?: return false; val x = n.positionOnScreen.x + n.size.width / 2f; val y = n.positionOnScreen.y + n.size.height / 2f
+        if (y < 0 || y > app.resources.displayMetrics.heightPixels) return false
+        val d = android.os.SystemClock.uptimeMillis(); send(0, x, y, d); Thread.sleep(60); send(1, x, y, d); settle(); return true }
+    fun swipe(x1: Float, x2: Float, y: Float, hold: Boolean, whileHeld: () -> Unit = {}) { val d = android.os.SystemClock.uptimeMillis(); send(0, x1, y, d); for (i in 1..12) { Thread.sleep(16); send(2, x1 + (x2 - x1) * i / 12, y, d) }
+        if (hold) { Thread.sleep(300); whileHeld(); for (i in 11 downTo 0) { Thread.sleep(16); send(2, x1 + (x2 - x1) * i / 12, y, d) } }; send(1, if (hold) x1 else x2, y, d) }
+    fun swipeRow(w: String, part: Float, hold: Boolean, whileHeld: () -> Unit) { val n = find(w) ?: run { log("NO ROW '$w'"); return }; val W = app.resources.displayMetrics.widthPixels; swipe(W * 0.85f, W * (0.85f - part * 0.9f), n.positionOnScreen.y + n.size.height / 2f, hold, whileHeld) }
+    fun swipeOn(w: String): Boolean { val n = find(w) ?: return false; val W = app.resources.displayMetrics.widthPixels; swipe(W * 0.85f, W * 0.12f, n.positionOnScreen.y + n.size.height / 2f, false); return true }
+    private fun scrollers() = nodes().filter { n -> n.config.contains(SemanticsActions.ScrollBy) && (n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.maxValue() > 0f } ?: false) }
+    private fun scroll(by: Float) { scrollers().maxByOrNull { it.size.height * it.size.width }?.let { n -> compose.runOnUiThread { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, by) } } }
+    fun relaunchTop() { scroll(-200_000f); settle(350) }
+    /** Scrolls down until something with one of these words sits in the middle part of the screen. */
+    fun reveal(vararg w: String): Boolean { val H = app.resources.displayMetrics.heightPixels
+        for (i in 0..14) { val n = w.firstNotNullOfOrNull { find(it) }
+            if (n != null) { val y = n.positionOnScreen.y; if (y > H * 0.15f && y + n.size.height < H * 0.85f) return true; if (n.size.height > H * 0.6f && y > 0 && y < H * 0.4f) return true; scroll(y - H * 0.35f); settle(350); if (i > 5) return true } else { scroll(H * 0.5f); settle(300) } }
+        log("NOT FOUND ${w.toList()}"); return false }
+    fun burst(name: String, n: Int) { for (i in 0 until n) { picture("${name}_%02d".format(i), 540) } }
 }

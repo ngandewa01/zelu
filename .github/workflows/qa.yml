@@ -48,13 +48,27 @@ jobs:
     needs: build
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       max-parallel: 14
       matrix:
         include:
-          - {"n": "light", "run": "tour light", "size": "1080x2340", "den": "440"}
+          - {"n": "l360", "run": "look l360", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "d360", "run": "look d360 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "l412", "run": "look l412", "size": "1080x2400", "den": "420", "date": "122914052026.00"}
+          - {"n": "d412", "run": "look d412 -e dark 1 -e stress 0", "size": "1080x2400", "den": "420", "date": "122914052026.00"}
+          - {"n": "l320", "run": "look l320", "size": "640x1280", "den": "320", "date": "122914052026.00"}
+          - {"n": "f13", "run": "look f13", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.3"}
+          - {"n": "f20", "run": "look f20 -e stress 0", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "2.0"}
+          - {"n": "nosms", "run": "empty nosms", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "nosmsd", "run": "empty nosmsd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "hand", "run": "empty hand -e hand 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "handd", "run": "empty handd -e hand 1 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "none", "run": "empty none", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "noned", "run": "empty noned -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "first", "run": "first first", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "firstd", "run": "first firstd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
     concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
@@ -71,6 +85,7 @@ jobs:
           DEN: ${{ matrix.den }}
           FONT: ${{ matrix.font }}
           NOSMS: ${{ matrix.nosms }}
+          DATE: ${{ matrix.date }}
         with:
           api-level: ${{ matrix.api || 34 }}
           arch: x86_64
