@@ -29,7 +29,7 @@ class QaLookTest {
         k = QaKit(v)
         k.log("sdk ${android.os.Build.VERSION.SDK_INT} ${k.app.resources.displayMetrics} font ${k.app.resources.configuration.fontScale} dark $dark")
         st("seed main") { seed(QaDesign.main(now)) { QaDesign.extra(it) } }
-        st("payments tab as a person opens it") { k.ui { k.go(Tab.LEDGER) }; k.tap("Payments"); k.settle(1500); shot("payments_real") }
+        st("payments tab as a person opens it") { k.ui { k.go(Tab.LEDGER) }; k.nav(Tab.PAYEES); shot("payments_real") }
         if ("home" in only) home()
         if ("payments" in only) payments()
         if ("insights" in only) insights()
@@ -119,7 +119,7 @@ class QaLookTest {
         st("seed empty") { seed(emptyList()) { c -> if (hand) for ((i, p) in listOf("Food" to 161.0, "Groceries" to 375.0, "Travel" to 650.0, "Shopping" to 2499.0, "Food" to 410.0, "Bills" to 649.0).withIndex())
             Storage.addManualTxn(c, Row("man-$i", "2026-12-${29 - i}", paiseOf(p.second), Dir.DEBIT, listOf("Lunch", "Vegetables", "Auto", "Shoes", "Coffee", "Phone")[i], null, "Added by you", "manual", "Cash", Kind.EXPENSE, p.first, QaDesign.on(2026, 12, 29 - i)), null)
             if (hand) { Storage.addManualReminder(c, "Electricity", 1640.0, "2026-12-18", true); Thread.sleep(3); Storage.addManualReminder(c, "Jio", 399.0, "2026-12-31", true) } } }
-        st("payments tab as a person opens it") { k.ui { k.go(Tab.LEDGER) }; k.tap("Payments"); k.settle(1500); shot("payments_real") }
+        st("payments tab as a person opens it") { k.ui { k.go(Tab.LEDGER) }; k.nav(Tab.PAYEES); shot("payments_real") }
         for ((n, t) in tabs) st("empty $n") { tab(t); shot(n, 5) }
         if (hand) { st("not yet") { tab(Tab.DUES); k.tap("Not yet"); shot("bills_notyet") } } else {
             st("picker") { tab(Tab.DUES); if (k.tap("See all")) { k.settle(700); shot("picker_all", 3); k.type("", "qwer"); shot("picker_none"); k.back() }; k.tap("Rent"); k.settle(700); shot("picker_rent"); listOf("1", "8", "0", "0", "0").forEach { k.tap(it) }; shot("picker_rent_typed")

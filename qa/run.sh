@@ -22,5 +22,11 @@ case $what in
  empty) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaLookTest#empty -e v $n "$@" | tee out/empty-$n.txt ;;
  check|pages) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaCheckTest#$what -e v $n "$@" | tee out/$what-$n.txt ;;
  crawl) for i in $(seq 1 14); do T=1500 ins -e class com.koolicream.zelu.QaCrawlTest#crawl -e area $1 -e min 20 | tee -a out/crawl-$1.txt; adb shell ls $Q/crawl-$1/finished 2>/dev/null | grep -q finished && break; adb shell "cat $Q/crawl-$1/press.txt >> $Q/crawl-$1/crashed.txt; echo >> $Q/crawl-$1/crashed.txt"; done ;;
+ live) bash qa/live.sh 2>&1 | tail -80 ;;
+ up) adb uninstall $P.test; adb uninstall $P; adb install -g apk/old.apk | tail -1; adb install -r -g apk/old-test.apk | tail -1; adb shell dumpsys package $P | grep versionName
+  ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 8; adb exec-out screencap -p > out/up_old.png; adb shell input keyevent HOME; sleep 2; ins -e class com.koolicream.zelu.QaUpTest#write -e name before | tail -4
+  adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1; adb shell dumpsys package $P | grep versionName
+  ins -e class com.koolicream.zelu.QaUpTest#write -e name after | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 12; adb exec-out screencap -p > out/up_new.png; adb shell input keyevent HOME; sleep 2
+  ins -e class com.koolicream.zelu.QaUpTest#write -e name opened | tail -4; rep after 6 -e class com.koolicream.zelu.QaLiveTest#after ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0

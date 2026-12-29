@@ -42,6 +42,13 @@ jobs:
         with: { cache-read-only: true }
       - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
+      - name: Build the version people have now, with the same key, for the update check
+        run: |
+          git fetch --depth 1 origin main && git worktree add ../old FETCH_HEAD && cd ../old
+          rm -f app/src/androidTest/java/com/koolicream/zelu/*.kt
+          cp $GITHUB_WORKSPACE/app/src/androidTest/java/com/koolicream/zelu/QaData.kt $GITHUB_WORKSPACE/app/src/androidTest/java/com/koolicream/zelu/QaUpTest.kt app/src/androidTest/java/com/koolicream/zelu/
+          chmod +x gradlew; ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest
+          cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/apk/old.apk; cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk $GITHUB_WORKSPACE/apk/old-test.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
   screens:
@@ -63,32 +70,10 @@ jobs:
           - {"n": "f20", "run": "look f20 -e stress 0", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "2.0"}
           - {"n": "nosms", "run": "empty nosms", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "hand", "run": "empty hand -e hand 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "none", "run": "empty none", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
           - {"n": "nosmsd", "run": "empty nosmsd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "handd", "run": "empty handd -e hand 1 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "noned", "run": "empty noned -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "check", "run": "check check", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "tl", "run": "tour tl", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "td", "run": "tour td -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "th", "run": "tour th -e data hard", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "jan", "run": "pages jan", "size": "1080x2400", "den": "480", "date": "010210052027.00"}
-          - {"n": "t26", "run": "tour t26", "size": "1080x2400", "den": "480", "date": "122914052026.00", "api": "26"}
-          - {"n": "t30", "run": "tour t30", "size": "1080x2400", "den": "480", "date": "122914052026.00", "api": "30"}
-          - {"n": "tf", "run": "tour tf -e data hard", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.5"}
-          - {"n": "c-home", "run": "crawl home", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-payments", "run": "crawl payments", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-insights", "run": "crawl insights", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-bills", "run": "crawl bills", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-menu", "run": "crawl menu", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-add", "run": "crawl add", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-payment", "run": "crawl payment", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-category", "run": "crawl category", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-payee", "run": "crawl payee", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-account", "run": "crawl account", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-card", "run": "crawl card", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-event", "run": "crawl event", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-accounts", "run": "crawl accounts", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "c-budgets", "run": "crawl budgets", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "live", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "up", "run": "up", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
     concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

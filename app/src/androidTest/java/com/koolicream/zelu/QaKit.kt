@@ -94,7 +94,7 @@ internal class QaKit(val tag: String) {
         if (skipIntro && !has("nav-ledger")) {
             log("INTRO SHOWN AGAIN " + allText().take(120).replace("\n", " ")); picture("intro_again_" + (++introN))
             for (i in 1..12) { if (has("nav-ledger")) break
-                if (!tapQuiet("I'll add them myself")) if (!tapQuiet("Not now")) tapQuiet("Skip"); settle(1200) }
+                if (!tapQuiet("I'll add them myself")) if (!tapQuiet("Not now")) if (!tapQuiet("Skip")) tapQuiet("Continue"); settle(1500) }
             log("PAST INTRO " + has("nav-ledger"))
         }
     }
@@ -181,6 +181,10 @@ internal class QaKit(val tag: String) {
         val n = nodes().filter { it.config.contains(SemanticsActions.OnClick) && words(it).contains(w, true) }.sortedBy { it.size.width * it.size.height }.getOrNull(nth) ?: run { log("NO BUTTON '$w'"); return false }
         onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(); return true
     }
+    /** Presses one of the bottom tabs, as a person does. */
+    fun nav(t: Tab): Boolean { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-" + t.key && it.config.contains(SemanticsActions.OnClick) }
+        ?: nodes().filter { it.config.contains(SemanticsActions.OnClick) && (it.config.getOrNull(SemanticsProperties.TestTag) ?: "").startsWith("nav-") }.sortedBy { it.positionOnScreen.x }.getOrNull(listOf(Tab.LEDGER, Tab.PAYEES, Tab.SPEND, Tab.DUES).indexOf(t)) ?: run { log("NO TAB $t"); return false }
+        onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(1500); return true }
     fun type(w: String, value: String): Boolean {
         val n = nodes().filter { it.config.contains(SemanticsActions.SetText) && (w.isEmpty() || words(it).contains(w, true) || it.config.getOrNull(SemanticsProperties.TestTag) == w) }.firstOrNull() ?: run { log("NO FIELD '$w'"); return false }
         onUi { n.config[SemanticsActions.SetText].action?.invoke(androidx.compose.ui.text.AnnotatedString(value)) }; settle(250); return true
