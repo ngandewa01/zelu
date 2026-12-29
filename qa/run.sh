@@ -22,6 +22,8 @@ case $what in
  first) n=$1; shift; rep $n-first 10 -e class com.koolicream.zelu.QaTourTest#firstRun -e v $n "$@" | tee out/first-$n.txt; ;;
  look) n=$1; shift; TT=2700 rep $n 40 -e class com.koolicream.zelu.QaLookTest#look -e v $n "$@" | tee out/look-$n.txt ;;
  empty) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaLookTest#empty -e v $n "$@" | tee out/empty-$n.txt ;;
+ more) m=$1; n=$2; shift 2; [ $m = inside ] && adb install -r -g apk/bypass.apk | tail -1 && [ -n "$NOSMS" ] && adb shell pm revoke $P android.permission.READ_SMS && adb shell pm revoke $P android.permission.RECEIVE_SMS
+  TT=2700 rep $n 30 -e class com.koolicream.zelu.QaMoreTest#$m -e v $n "$@" | tee out/more-$n.txt ;;
  check|pages) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaCheckTest#$what -e v $n "$@" | tee out/$what-$n.txt ;;
  crawl) for i in $(seq 1 14); do T=1500 ins -e class com.koolicream.zelu.QaCrawlTest#crawl -e area $1 -e min 20 | tee -a out/crawl-$1.txt; adb shell ls $Q/crawl-$1/finished 2>/dev/null | grep -q finished && break; adb shell "cat $Q/crawl-$1/press.txt >> $Q/crawl-$1/crashed.txt; echo >> $Q/crawl-$1/crashed.txt"; done ;;
  live) bash qa/live.sh 2>&1 | tail -80 ;;

@@ -42,6 +42,13 @@ jobs:
         with: { cache-read-only: true }
       - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
+      - name: Build a copy that steps over the Payments crash, only to picture what is behind it
+        run: |
+          python3 - <<'P'
+          f='app/src/main/java/com/koolicream/zelu/MainActivity.kt'; s=open(f).read(); a='.verticalScroll(pageScroll)'
+          assert s.count(a)==1; open(f,'w').write(s.replace(a,'.then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))'))
+          P
+          ./gradlew assembleDebug --no-daemon -q && cp app/build/outputs/apk/debug/app-debug.apk apk/bypass.apk; git checkout app/src/main
       - name: Build the version people have now, with the same key, for the update check
         run: |
           git fetch --depth 1 origin main && git worktree add ../old FETCH_HEAD && cd ../old
@@ -61,14 +68,18 @@ jobs:
       max-parallel: 18
       matrix:
         include:
-          - {"n": "tl2", "run": "tour tl2", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "td2", "run": "tour td2 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "first2", "run": "first first2", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "nosms2", "run": "empty nosms2", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "nosmsd2", "run": "empty nosmsd2 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "c-account2", "run": "crawl account", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "live2", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "tfb", "run": "tour tfb", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.3"}
+          - {"n": "pick", "run": "more picker pick", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "pickd", "run": "more picker pickd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "pickf", "run": "more picker pickf", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1", "font": "1.3"}
+          - {"n": "more", "run": "more more more", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "mored", "run": "more more mored -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "day14", "run": "more day day14 -e day 2026-12-14", "size": "1080x2400", "den": "480", "date": "121414052026.00"}
+          - {"n": "day31", "run": "more day day31 -e day 2026-12-31", "size": "1080x2400", "den": "480", "date": "123114052026.00"}
+          - {"n": "day15jan", "run": "more day day15jan -e day 2027-01-15", "size": "1080x2400", "den": "480", "date": "011514052027.00"}
+          - {"n": "inside", "run": "more inside inside", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "insiden", "run": "more inside insiden -e nosms 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "live3", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "picks", "run": "more picker picks", "size": "640x1280", "den": "320", "date": "122914052026.00", "nosms": "1"}
     concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

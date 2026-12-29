@@ -68,7 +68,10 @@ internal class QaKit(val tag: String) {
 
     private var over: ComposeView? = null
     /** Opens a tab (on the main thread). Payments closes the app when it is opened the normal way, so its page is drawn on its own over Home. */
+    /** Only for the build in which the crash is stepped over, so the rest of the page can be pictured. */
+    val real = InstrumentationRegistry.getArguments().getString("real") == "1"
     fun go(t: Tab) {
+        if (real) { s.view = t; return }
         val a = act!!; val home = (a.findViewById<android.view.ViewGroup>(android.R.id.content)).getChildAt(0)
         if (t != Tab.PAYEES) { s.view = t; over?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }; over = null; home.visibility = android.view.View.VISIBLE; return }
         if (over != null) return

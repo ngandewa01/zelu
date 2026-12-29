@@ -2,16 +2,16 @@
 # Checks driven from outside the app: messages arriving while it is closed, a restart, clock alarms, the lock.
 P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; O=out/live; mkdir -p $O
 say() { echo "$*" | tee -a $O/live.txt; }
-t() { timeout 300 adb shell am instrument -w -e class com.koolicream.zelu.QaLiveTest#$1 -e from "$2" $R 2>&1 | grep -E "OK|FAIL|Error|crash" | head -5; adb shell cat /sdcard/Android/data/$P/files/qa/live/log.txt | tail -1 | tee -a $O/live.txt; }
+t() { timeout 300 adb shell am instrument -w -e class com.koolicream.zelu.QaLiveTest#$1 -e from "$(echo "${2:-x}" | tr ' ' '_')" $R 2>&1 | grep -E "OK|FAIL|Error|crash" | head -5; adb shell cat /sdcard/Android/data/$P/files/qa/live/log.txt | tail -1 | tee -a $O/live.txt; }
 shot() { adb exec-out screencap -p > $O/$1.png; }
 alerts() { say "ALERTS $1: $(adb shell dumpsys notification --noredact | tr -d '\r' | grep -A60 "pkg=$P " | grep -E 'android.title=|android.text=' | sed 's/^ *//' | tr '\n' ' ' | cut -c1-900)"; }
-sms() { S=$(python3 qa/pdu.py "$1" "$2" $(adb shell date +%Y%m%d%H%M%S | tr -d '\r')); r=$(adb emu sms pdu $S | tr -d '\r' | tr '\n' ' '); say "SENT $1: $(echo "$2" | cut -c1-70) -> $r"; sleep ${3:-7}; }
+sms() { S=$(python3 qa/pdu.py "$1" "$2" $(adb shell date +%Y%m%d%H%M%S | tr -d '\r')); r=$(adb emu sms pdu $S | tr -d '\r' | tr '\n' ' '); say "SENT $1: $(echo "$2" | cut -c1-70) -> $r"; sleep ${3:-7}; say "   phone inbox now: $(adb shell content query --uri content://sms/inbox --projection address | grep -c Row)"; }
 closed() { adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1; say "running after closing: $(adb shell pidof $P)"; }
 shade() { adb shell cmd statusbar expand-notifications; sleep 2; shot $1; adb shell cmd statusbar collapse; sleep 1; }
 openapp() { adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "TotalTime|Status" | tr '\n' ' '; sleep ${1:-6}; }
 
 t prep; openapp 8
-say "== opening Payments"; sz=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${sz%x*}; H=${sz#*x}; shot crash_1_before; adb shell input tap $((W*32/100)) $((H-160)); sleep 4; shot crash_2_after; say "running after the tap: $(adb shell pidof $P)"; openapp 7; shot crash_3_reopened; adb shell input keyevent 4; sleep 2 shot app_open; closed; adb shell cmd notification clear_all 2>/dev/null; adb shell service call notification 1 >/dev/null
+say "== opening Payments"; sz=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${sz%x*}; H=${sz#*x}; shot crash_1_before; adb shell input tap $((W*32/100)) $((H-160)); sleep 4; shot crash_2_after; say "running after the tap: $(adb shell pidof $P)"; openapp 7; shot crash_3_reopened; adb shell input keyevent 4; sleep 2; shot app_open; say "inbox: $(adb shell content query --uri content://sms/inbox --projection address:date | wc -l)"; closed; adb shell cmd notification clear_all 2>/dev/null; adb shell service call notification 1 >/dev/null
 sms AX-HDFCBK-S 'Sent Rs.349.00\nFrom HDFC Bank A/C *5997\nTo SWIGGY\nOn 29/12/26\nRef 636300000001\nNot You?\nCall 18002586161'; alerts "app closed, one payment"; shade shade_closed; t dump "app closed"
 closed; sms AX-HDFCBK-S 'Sent Rs.349.00\nFrom HDFC Bank A/C *5997\nTo SWIGGY\nOn 29/12/26\nRef 636300000001\nNot You?\nCall 18002586161'; t dump "same message again"
 closed; sms AD-HDFCBK-S 'Congratulations! Rs.3,50,000 credited to your HDFC Bank A/c in 10 seconds. Click to accept your loan at loans.example.com/pl'; alerts "app closed, loan advert"; shade shade_advert; t dump "loan advert"

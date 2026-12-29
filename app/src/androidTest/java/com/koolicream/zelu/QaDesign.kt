@@ -62,7 +62,7 @@ internal object QaDesign {
         fun ev(name: String, f: (Row) -> Boolean) = rows.filter { it.kind == Kind.EXPENSE && f(it) }.forEach { Storage.setEvent(c, it.id, name) }
         ev("Travel – Hyderabad") { it.raw.contains("HYDERABAD") || it.date == "2026-12-19" }
         ev("Home – Balcony renovation") { it.raw.contains("ASIAN PAINTS") }
-        ev("Travel – Shimla") { it.date in "2026-05-10".."2026-05-14" }; ev("Shiv marriage") { it.date in "2026-02-14".."2026-02-19" }; ev("Adhikmas") { it.date in "2026-06-01".."2026-06-04" }
+        ev("Travel – Shimla") { it.date in "2026-05-10".."2026-05-14" }; ev("Family wedding") { it.date in "2026-02-14".."2026-02-19" }; ev("Adhikmas") { it.date in "2026-06-01".."2026-06-04" }
         ev("Home – Interiors") { it.date in setOf("2026-02-05", "2026-04-08", "2026-07-11", "2026-10-15") || it.raw.contains("DMART") && it.date > "2026-08-01" }
     }
 
