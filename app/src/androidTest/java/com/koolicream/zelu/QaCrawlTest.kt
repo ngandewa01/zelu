@@ -4,10 +4,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -16,7 +14,6 @@ import java.io.File
 // If the app closes itself, the shell starts this again and it carries on with the next button.
 @RunWith(AndroidJUnit4::class)
 class QaCrawlTest {
-    @get:Rule val compose = createEmptyComposeRule()
     private val area = InstrumentationRegistry.getArguments().getString("area") ?: "home"
     private val minutes = InstrumentationRegistry.getArguments().getString("min")?.toLong() ?: 18L
 
@@ -40,11 +37,11 @@ class QaCrawlTest {
         }
         return out
     }
-    private fun press(k: QaKit, s: String): Boolean { val n = buttons(k).firstOrNull { sig(k, it) == s } ?: return false; compose.runOnUiThread { n.config[SemanticsActions.OnClick].action?.invoke() }; k.settle(650); return true }
+    private fun press(k: QaKit, s: String): Boolean { val n = buttons(k).firstOrNull { sig(k, it) == s } ?: return false; k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; k.settle(650); return true }
 
     private fun open(k: QaKit) {
         k.launch(); val s = k.s
-        k.ui { when (area) { "home" -> s.view = Tab.LEDGER; "payments" -> s.view = Tab.PAYEES; "insights" -> s.view = Tab.SPEND; "bills" -> s.view = Tab.DUES
+        k.ui { when (area) { "home" -> k.go(Tab.LEDGER); "payments" -> k.go(Tab.PAYEES); "insights" -> k.go(Tab.SPEND); "bills" -> k.go(Tab.DUES)
             "menu" -> s.menuOpen = true; "add" -> s.addNew = true; "payment" -> s.detailRow = s.rows.newestFirst().first { it.kind == Kind.EXPENSE && it.category == "Food" }
             "category" -> s.open(Page.Category("Food")); "payee" -> s.open(Page.Payee("SWIGGY")); "account" -> s.open(Page.Account(s.rows.first { it.account.startsWith("HDFC") && !it.account.contains("CC") }.account)); "card" -> s.open(Page.Card(s.rows.first { it.account.contains("CC") }.account))
             "event" -> s.open(Page.Event("Goa trip")); "accounts" -> s.stage = Stage.ACCOUNTS; "budgets" -> s.budgetsOpen = true } }
@@ -52,11 +49,11 @@ class QaCrawlTest {
     }
 
     @Test fun crawl() {
-        val k = QaKit(compose, "crawl-$area")
+        val k = QaKit("crawl-$area")
         val done = File(k.dir, "done.txt"); val res = File(k.dir, "result.txt"); val end = System.currentTimeMillis() + minutes * 60_000
         val tried = if (done.exists()) done.readLines().toHashSet() else HashSet()
         // The line of a press that never finished: the app closed itself there.
-        val open = File(k.dir, "open.txt"); if (open.exists() && open.readText().isNotBlank()) { res.appendText("CRASH\t${open.readText()}\n"); open.writeText("") }
+        val open = File(k.dir, "press.txt"); if (open.exists() && open.readText().isNotBlank()) { res.appendText("CRASH\t${open.readText()}\n"); open.writeText("") }
         if (!File(k.dir, "seeded").exists()) {
             k.seed(QaData.rich()) { c -> Storage.saveMonthlyBudget(c, 60000.0); Storage.setBudget(c, "Food", 6000.0)
                 Storage.loadRows(c).filter { it.kind == Kind.EXPENSE }.take(9).forEach { Storage.setEvent(c, it.id, "Goa trip") }; Storage.addManualReminder(c, "Gym", 1500.0, Dates.today(), true) }

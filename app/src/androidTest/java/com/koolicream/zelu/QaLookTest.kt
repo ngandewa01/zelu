@@ -1,24 +1,21 @@
 package com.koolicream.zelu
 
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 // Pictures of the four main screens and what opens from them, on data copied from the design page. The phone's date is 29 Dec 2026.
 @RunWith(AndroidJUnit4::class)
 class QaLookTest {
-    @get:Rule val compose = createEmptyComposeRule()
     private val args = InstrumentationRegistry.getArguments()
     private val v = args.getString("v") ?: "look"
     private val dark = args.getString("dark") == "1"
     private val only = (args.getString("areas") ?: "home,payments,insights,bills").split(",")
     private val now = QaDesign.on(2026, 12, 29, 14, 5)
     private lateinit var k: QaKit
-    private fun tab(t: Tab) { k.ui { k.s.view = t; k.s.period = "month"; k.s.month = "2026-12" }; k.settle(900) }
+    private fun tab(t: Tab) { k.ui { k.go(t); k.s.period = "month"; k.s.month = "2026-12" }; k.settle(900) }
     private fun row(f: (Row) -> Boolean) = k.s.rows.newestFirst().firstOrNull(f)
     private fun shot(n: String, p: Int = 1) = k.shot(n, p)
     private fun st(n: String, f: () -> Unit) = k.step(n, f)
@@ -29,9 +26,10 @@ class QaLookTest {
     private fun seed(msgs: List<RawSms>, extra: (android.content.Context) -> Unit = {}) { k.seed(msgs, dark, name = "Meera", extra = extra); k.launch(); k.log("today ${Dates.today()} words " + k.allText().take(300)) }
 
     @Test fun look() {
-        k = QaKit(compose, v)
+        k = QaKit(v)
         k.log("sdk ${android.os.Build.VERSION.SDK_INT} ${k.app.resources.displayMetrics} font ${k.app.resources.configuration.fontScale} dark $dark")
         st("seed main") { seed(QaDesign.main(now)) { QaDesign.extra(it) } }
+        st("payments tab as a person opens it") { k.ui { k.go(Tab.LEDGER) }; k.tap("Payments"); k.settle(1500); shot("payments_real") }
         if ("home" in only) home()
         if ("payments" in only) payments()
         if ("insights" in only) insights()
@@ -93,7 +91,7 @@ class QaLookTest {
         st("insights period") { tab(Tab.SPEND); k.tap("Change period"); shot("insights_period"); k.back() }
         for (d in listOf(13, 5, 18, 29, 30, 25, 1)) st("day $d") { tab(Tab.SPEND); k.relaunchTop(); k.reveal("$d December", "$d Dec"); if (k.touch("$d Dec")) { k.settle(700); shot("day_$d"); k.back(); k.settle(300) } else k.log("no day $d") }
         st("bills strip") { tab(Tab.SPEND); k.relaunchTop(); k.reveal("bill", "bill"); if (k.touch("bill")) { k.settle(700); shot("calendar_bills"); k.back() } }
-        st("flip") { tab(Tab.SPEND); k.relaunchTop(); k.reveal("Previous month", "Previous month"); k.log("flip " + k.tap("Previous month")); k.burst("flip", 14); k.settle(800); shot("calendar_nov"); k.tap("Next month"); k.settle(800) }
+        st("flip") { tab(Tab.SPEND); k.relaunchTop(); k.reveal("Previous month", "Previous month"); k.sh("settings put global animator_duration_scale 1"); k.settle(400); k.onUi { k.s.month = "2026-11" }; k.burst("flip", 14); k.sh("settings put global animator_duration_scale 0"); k.settle(800); shot("calendar_nov"); k.tap("Next month"); k.settle(800) }
         st("story") { tab(Tab.SPEND); k.relaunchTop(); k.reveal("1 of ", "1 of "); for (i in 1..6) { shot("story_$i"); if (!k.swipeOn("$i of ")) break; k.settle(700) } }
         st("story oct") { tab(Tab.SPEND); k.ui { k.s.month = "2026-10" }; k.settle(900); k.relaunchTop(); k.reveal("1 of ", "1 of "); for (i in 1..6) { shot("story_oct_$i"); if (!k.swipeOn("$i of ")) break; k.settle(700) } }
         for (c in listOf("Food", "Health", "Entertainment")) st("category $c") { tab(Tab.SPEND); k.ui { k.s.open(Page.Category(c)) }; k.settle(900); shot("category_$c", 3); k.ui { k.s.budgetFor = c }; k.settle(500); shot("limit_$c"); k.ui { k.s.budgetFor = null }; k.ui { while (k.s.back()) { } } }
@@ -116,11 +114,12 @@ class QaLookTest {
 
     /** No messages at all, then no permission, then a few typed payments. */
     @Test fun empty() {
-        k = QaKit(compose, v)
+        k = QaKit(v)
         val hand = args.getString("hand") == "1"; k.skipIntro = true
         st("seed empty") { seed(emptyList()) { c -> if (hand) for ((i, p) in listOf("Food" to 161.0, "Groceries" to 375.0, "Travel" to 650.0, "Shopping" to 2499.0, "Food" to 410.0, "Bills" to 649.0).withIndex())
             Storage.addManualTxn(c, Row("man-$i", "2026-12-${29 - i}", paiseOf(p.second), Dir.DEBIT, listOf("Lunch", "Vegetables", "Auto", "Shoes", "Coffee", "Phone")[i], null, "Added by you", "manual", "Cash", Kind.EXPENSE, p.first, QaDesign.on(2026, 12, 29 - i)), null)
             if (hand) { Storage.addManualReminder(c, "Electricity", 1640.0, "2026-12-18", true); Thread.sleep(3); Storage.addManualReminder(c, "Jio", 399.0, "2026-12-31", true) } } }
+        st("payments tab as a person opens it") { k.ui { k.go(Tab.LEDGER) }; k.tap("Payments"); k.settle(1500); shot("payments_real") }
         for ((n, t) in tabs) st("empty $n") { tab(t); shot(n, 5) }
         if (hand) { st("not yet") { tab(Tab.DUES); k.tap("Not yet"); shot("bills_notyet") } } else {
             st("picker") { tab(Tab.DUES); if (k.tap("See all")) { k.settle(700); shot("picker_all", 3); k.type("", "qwer"); shot("picker_none"); k.back() }; k.tap("Rent"); k.settle(700); shot("picker_rent"); listOf("1", "8", "0", "0", "0").forEach { k.tap(it) }; shot("picker_rent_typed")

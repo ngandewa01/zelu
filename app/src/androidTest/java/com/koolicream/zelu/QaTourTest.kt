@@ -1,16 +1,13 @@
 package com.koolicream.zelu
 
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 // A tour of every screen on made-up data. Arguments: v = a name for this set of pictures, dark, data (rich | hard | none | nosms).
 @RunWith(AndroidJUnit4::class)
 class QaTourTest {
-    @get:Rule val compose = createEmptyComposeRule()
     private val args = InstrumentationRegistry.getArguments()
     private val v = args.getString("v") ?: "base"
     private val dark = args.getString("dark") == "1"
@@ -19,7 +16,7 @@ class QaTourTest {
     private fun day(n: Int) = Dates.shiftDays(Dates.today(), n)
 
     @Test fun tour() {
-        val k = QaKit(compose, v)
+        val k = QaKit(v)
         k.log("today ${Dates.today()} sdk ${android.os.Build.VERSION.SDK_INT} ${k.app.resources.displayMetrics} font ${k.app.resources.configuration.fontScale}")
         k.step("seed") {
             val msgs = when (data) { "hard" -> QaData.hard(); "rich" -> QaData.rich(); else -> emptyList() }
@@ -40,8 +37,8 @@ class QaTourTest {
         k.step("launch") { k.launch() }
         k.log("first screen: " + k.allText().take(700))
         val tabs = listOf("home" to Tab.LEDGER, "payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)
-        for ((n, t) in tabs) k.step("tab $n") { k.ui { k.s.view = t }; k.settle(1200); k.shot(n, if (n == "payments") 3 else 7) }
-        fun tab(t: Tab) { k.ui { k.s.view = t }; k.settle(500) }
+        for ((n, t) in tabs) k.step("tab $n") { k.ui { k.go(t) }; k.settle(1200); k.shot(n, if (n == "payments") 3 else 7) }
+        fun tab(t: Tab) { k.ui { k.go(t) }; k.settle(500) }
         if (data == "none" || data == "nosms") {
             k.step("add empty") { tab(Tab.LEDGER); k.ui { k.s.addNew = true }; k.settle(900); k.shot("add") ; k.ui { k.s.addNew = false } }
             k.step("menu") { k.ui { k.s.menuOpen = true }; k.shot("menu", 3); k.ui { k.s.menuOpen = false } }
@@ -94,7 +91,7 @@ class QaTourTest {
 
     /** First launch, step by step, on a clean phone. */
     @Test fun firstRun() {
-        val k = QaKit(compose, "$v-first")
+        val k = QaKit("$v-first")
         k.step("wipe") { k.wipe(); k.prefs("zelu_theme").edit().putBoolean("dark", dark).commit() }
         k.step("launch") { k.launch { k.roots().isNotEmpty() } }
         for (st in listOf(Stage.SPLASH, Stage.NAME, Stage.MONTH, Stage.PERM, Stage.NOTIF, Stage.SCAN)) k.step("stage $st") { k.ui { RowOpen.app?.stage = st; if (RowOpen.app == null) k.log("no state yet") }; k.settle(2600); k.shot("first_$st", 2); k.log(k.allText().take(500)) }

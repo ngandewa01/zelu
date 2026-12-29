@@ -67,11 +67,11 @@ jobs:
           - {"n": "nosmsd", "run": "empty nosmsd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "handd", "run": "empty handd -e hand 1 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "noned", "run": "empty noned -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "check", "run": "only QaCheckTest#check -e v check", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "check", "run": "check check", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
           - {"n": "tl", "run": "tour tl", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
           - {"n": "td", "run": "tour td -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
           - {"n": "th", "run": "tour th -e data hard", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "jan", "run": "only QaCheckTest#pages -e v jan", "size": "1080x2400", "den": "480", "date": "010210052027.00"}
+          - {"n": "jan", "run": "pages jan", "size": "1080x2400", "den": "480", "date": "010210052027.00"}
           - {"n": "t26", "run": "tour t26", "size": "1080x2400", "den": "480", "date": "122914052026.00", "api": "26"}
           - {"n": "t30", "run": "tour t30", "size": "1080x2400", "den": "480", "date": "122914052026.00", "api": "30"}
           - {"n": "tf", "run": "tour tf -e data hard", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.5"}

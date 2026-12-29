@@ -7,10 +7,8 @@ import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.RemoteViews
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -18,7 +16,6 @@ import java.io.File
 // Checks that need a phone: alerts, the widget, backup, erase, a payday month, a long history and a new year.
 @RunWith(AndroidJUnit4::class)
 class QaCheckTest {
-    @get:Rule val compose = createEmptyComposeRule()
     private val args = InstrumentationRegistry.getArguments()
     private val v = args.getString("v") ?: "check"
     private lateinit var k: QaKit
@@ -46,7 +43,7 @@ class QaCheckTest {
     private fun shade(name: String) { k.inst.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS); Thread.sleep(1800); k.picture(name); k.inst.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(700) }
 
     @Test fun check() {
-        k = QaKit(compose, v)
+        k = QaKit(v)
         k.log("today ${Dates.today()} sdk ${android.os.Build.VERSION.SDK_INT}")
         val pay = MonthCycle.Rule(payday = true, fixed = true, day = 25)
         k.step("seed") { k.seed(QaData.rich()) { x -> Storage.saveMonthlyBudget(x, 60000.0); Storage.setBudget(x, "Food", 6000.0) } }
@@ -68,7 +65,7 @@ class QaCheckTest {
         }
         k.step("erase") { Profile.save(c, "Asha"); MonthCycle.save(c, pay); Storage.eraseAll(c)
             k.log("AFTER ERASE rows ${Storage.loadRows(c).size} left: " + (File(c.applicationInfo.dataDir, "shared_prefs").listFiles()?.map { it.name.removeSuffix(".xml") }?.map { n -> n + "=" + c.getSharedPreferences(n, 0).all.keys.take(8) })) }
-        k.step("payday month") { k.seed(QaData.rich()) { x -> Storage.saveMonthlyBudget(x, 60000.0); MonthCycle.save(x, pay) }; k.launch(); for ((n, t) in listOf("home" to Tab.LEDGER, "payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) { k.ui { k.s.view = t }; k.settle(1000); k.shot("payday_$n", if (n == "insights") 6 else 3) }
+        k.step("payday month") { k.seed(QaData.rich()) { x -> Storage.saveMonthlyBudget(x, 60000.0); MonthCycle.save(x, pay) }; k.launch(); for ((n, t) in listOf("home" to Tab.LEDGER, "payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) { k.ui { k.go(t) }; k.settle(1000); k.shot("payday_$n", if (n == "insights") 6 else 3) }
             k.ui { k.s.exportOpen = true }; k.shot("payday_export", 2); k.ui { k.s.exportOpen = false }; MonthCycle.save(c, MonthCycle.Rule()) }
         k.step("export") { k.ui { k.s.exportOpen = true }; k.settle(700); k.shot("export", 2); k.tap("Export "); k.settle(1500); k.shot("exported"); k.ui { k.s.exportOpen = false } }
         k.step("long history") {
@@ -76,17 +73,17 @@ class QaCheckTest {
             for (i in 0 until 6000) msgs.add(QaData.upi(names[i % names.size], 50.0 + (i * 37) % 900, now - i * 4L * 3600_000))
             val t0 = System.currentTimeMillis(); k.seed(msgs); val t1 = System.currentTimeMillis(); k.log("LONG seed of 6000 took ${t1 - t0} ms, rows ${Storage.loadRows(c).size}")
             val t2 = System.currentTimeMillis(); k.launch(); k.log("LONG launch took ${System.currentTimeMillis() - t2} ms")
-            for ((n, t) in listOf("home" to Tab.LEDGER, "payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) { val a = System.currentTimeMillis(); k.inst.runOnMainSync { k.s.view = t }; k.inst.runOnMainSync { }; k.log("LONG open $n ${System.currentTimeMillis() - a} ms"); k.settle(1000); k.shot("long_$n", 1) }
-            k.ui { k.s.period = "year"; k.s.view = Tab.PAYEES }; k.settle(1500); k.shot("long_year")
+            for ((n, t) in listOf("home" to Tab.LEDGER, "payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) { val a = System.currentTimeMillis(); k.inst.runOnMainSync { k.go(t) }; k.inst.runOnMainSync { }; k.log("LONG open $n ${System.currentTimeMillis() - a} ms"); k.settle(1000); k.shot("long_$n", 1) }
+            k.ui { k.s.period = "year"; k.go(Tab.PAYEES) }; k.settle(1500); k.shot("long_year")
         }
         k.log("END")
     }
 
     /** The four pages on whatever day the phone says it is. */
     @Test fun pages() {
-        k = QaKit(compose, v)
+        k = QaKit(v)
         k.step("seed") { k.seed(QaData.rich()) { x -> Storage.saveMonthlyBudget(x, 60000.0) }; k.launch(); k.log("today ${Dates.today()} " + k.allText().take(400)) }
-        for ((n, t) in listOf("home" to Tab.LEDGER, "payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) { k.step(n) { k.ui { k.s.view = t; k.s.period = "month"; k.s.month = Dates.todayMonth() }; k.settle(1100); k.shot(n, if (n == "insights") 6 else 4) }
+        for ((n, t) in listOf("home" to Tab.LEDGER, "payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) { k.step(n) { k.ui { k.go(t); k.s.period = "month"; k.s.month = Dates.todayMonth() }; k.settle(1100); k.shot(n, if (n == "insights") 6 else 4) }
             k.step("$n back") { k.ui { k.s.month = Dates.shiftMonth(Dates.todayMonth(), -1) }; k.settle(1000); k.shot("${n}_prev", 2); k.ui { k.s.month = Dates.todayMonth(); k.s.period = "3m" }; k.settle(900); k.shot("${n}_3m", 2); k.ui { k.s.period = "month" } } }
         k.step("widget") { widget("widget") }
         k.log("END")

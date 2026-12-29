@@ -6,8 +6,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ActivityScenario
@@ -15,16 +15,25 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 // Opens the app on made-up data, takes pictures, and writes down where every piece of text and every button sits.
-internal class QaKit(val compose: ComposeTestRule, val tag: String) {
+internal class QaKit(val tag: String) {
     val inst = InstrumentationRegistry.getInstrumentation()
     val app: Context = inst.targetContext.applicationContext
     val dir = File(app.getExternalFilesDir(null), "qa/$tag").apply { mkdirs() }
     var scenario: ActivityScenario<MainActivity>? = null
     val s: AppState get() = RowOpen.app!!
     private val log = File(dir, "log.txt")
-    fun log(t: String) { log.appendText(t + "\n"); android.util.Log.i("ZQA", t) }
+    fun log(t: String) { log.appendText(t + "\n"); android.util.Log.i("ZQA", t); if (t == "END") File(dir, "finished").writeText("1") }
+    // The app runs exactly as it does for a person. If it closes itself, the shell starts the test again and it goes on after that step.
+    private val doneF = File(dir, "steps.txt"); private val openF = File(dir, "open.txt")
+    private val done: HashSet<String> = (if (doneF.exists()) doneF.readLines() else emptyList()).toHashSet()
+    init { if (openF.exists() && openF.readText().isNotBlank()) { val n = openF.readText(); log("CRASHED $n"); val seed = n.startsWith("seed") || n.startsWith("launch")
+        if (!seed) { done.add(n); doneF.appendText(n + "\n") } else if (File(dir, "seedfail").exists()) log("END") else File(dir, "seedfail").writeText("1"); openF.writeText("") } }
+    var act: MainActivity? = null
     val external = ArrayList<String>()
 
     /** Anything that would leave the app (settings, a share sheet, a permission box) is noted and stopped. */
@@ -57,12 +66,28 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
         extra(app)
     }
 
+    private var over: ComposeView? = null
+    /** Opens a tab (on the main thread). Payments closes the app when it is opened the normal way, so its page is drawn on its own over Home. */
+    fun go(t: Tab) {
+        val a = act!!; val home = (a.findViewById<android.view.ViewGroup>(android.R.id.content)).getChildAt(0)
+        if (t != Tab.PAYEES) { s.view = t; over?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }; over = null; home.visibility = android.view.View.VISIBLE; return }
+        if (over != null) return
+        s.view = Tab.LEDGER; home.visibility = android.view.View.INVISIBLE
+        val st = s; val cv = ComposeView(a); over = cv
+        a.addContentView(cv, android.view.ViewGroup.LayoutParams(-1, -1))
+        cv.setContent {
+            androidx.compose.material3.MaterialTheme(if (ZTheme.dark) androidx.compose.material3.darkColorScheme(background = ZColor.Paper, surface = ZColor.Card, onSurface = ZColor.Ink) else androidx.compose.material3.lightColorScheme(background = ZColor.Paper, surface = ZColor.Card, onSurface = ZColor.Ink), typography = zTypography()) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalIndication provides PressScale) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().zPage().padding(start = 18.dp, end = 18.dp, top = 46.dp)) { PaymentsPage(st, onAdd = { st.addNew = true }) } } } }
+    }
+
     fun launch(ready: () -> Boolean = { has("nav-ledger") }) {
         scenario?.close()
         try { inst.removeMonitor(monitor) } catch (_: Exception) { }
         inst.addMonitor(monitor)
         RowOpen.id = null
-        scenario = ActivityScenario.launch(MainActivity::class.java)
+        over = null; if (CrashLog.isNew(app)) { log("LAST CRASH: " + (CrashLog.last(app) ?: "").take(600).replace("\n", " / ")); CrashLog.markSeen(app) }
+        scenario = ActivityScenario.launch(MainActivity::class.java); scenario!!.onActivity { act = it }
         waitFor(if (skipIntro) 6_000 else 25_000) { ready() }
         settle()
         // With no messages access and nothing saved, the first questions come back on every start: answer them as a person would.
@@ -75,16 +100,21 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
     }
     var skipIntro = false; private var introN = 0
     private fun tapQuiet(w: String): Boolean { val n = nodes().filter { it.config.contains(SemanticsActions.OnClick) && words(it).contains(w, true) }.minByOrNull { it.size.width * it.size.height } ?: return false
-        compose.runOnUiThread { n.config[SemanticsActions.OnClick].action?.invoke() }; return true }
+        onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; return true }
 
     fun has(tag: String) = nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == tag }
-    fun waitFor(ms: Long, c: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { try { if (c()) return true } catch (_: Throwable) { }; try { compose.mainClock.advanceTimeBy(200) } catch (_: Throwable) { }; Thread.sleep(120) }; return false }
-    // Some screens move for ever (the story, the theme switch), so the clock is moved by hand instead of waiting for stillness.
-    init { compose.mainClock.autoAdvance = false }
-    fun settle(ms: Long = 450) { repeat((ms / 250).toInt() + 2) { try { compose.mainClock.advanceTimeBy(250) } catch (_: Throwable) { }; Thread.sleep(130) } }
+    fun waitFor(ms: Long, c: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { try { if (c()) return true } catch (_: Throwable) { }; Thread.sleep(120) }; return false }
+    fun settle(ms: Long = 450) { Thread.sleep(ms + 150) }
+    fun sh(c: String) { java.io.FileInputStream(inst.uiAutomation.executeShellCommand(c).fileDescriptor).use { it.readBytes() } }
+    fun onUi(f: () -> Unit) = inst.runOnMainSync(f)
 
-    fun roots(): List<SemanticsNode> = try { compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes(false) } catch (_: Throwable) { emptyList() }
-    fun nodes(): List<SemanticsNode> { val o = ArrayList<SemanticsNode>(); fun go(n: SemanticsNode) { o.add(n); n.children.forEach { go(it) } }; roots().forEach { go(it) }; return o }
+    private fun windows(): List<android.view.View> = if (android.os.Build.VERSION.SDK_INT >= 29) android.view.inspector.WindowInspector.getGlobalWindowViews() else {
+        val g = Class.forName("android.view.WindowManagerGlobal"); val i = g.getMethod("getInstance").invoke(null)
+        @Suppress("UNCHECKED_CAST") (g.getDeclaredField("mViews").apply { isAccessible = true }.get(i) as List<android.view.View>).toList() }
+    fun roots(): List<SemanticsNode> { val o = ArrayList<SemanticsNode>()
+        fun walk(v: android.view.View) { if (v.visibility != android.view.View.VISIBLE) return; if (v is ViewRootForTest) o.add(v.semanticsOwner.unmergedRootSemanticsNode); if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
+        try { onUi { windows().forEach { walk(it) } } } catch (t: Throwable) { log("ROOTS $t") }; return o }
+    fun nodes(): List<SemanticsNode> { val r = roots(); val o = ArrayList<SemanticsNode>(); fun go(n: SemanticsNode) { o.add(n); n.children.forEach { go(it) } }; onUi { try { r.forEach { go(it) } } catch (_: Throwable) { } }; return o }
     fun words(n: SemanticsNode): String { val o = ArrayList<String>(); fun go(x: SemanticsNode) { x.config.getOrNull(SemanticsProperties.ContentDescription)?.let { o.addAll(it) }; x.config.getOrNull(SemanticsProperties.Text)?.forEach { o.add(it.text) }; x.config.getOrNull(SemanticsProperties.EditableText)?.let { o.add(it.text) }; x.children.forEach { go(it) } }; go(n); return o.filter { it.isNotBlank() }.joinToString(" | ") }
     fun allText(): String = roots().joinToString(" || ") { words(it) }
 
@@ -115,7 +145,7 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
                     if (click) o.put("w", words(n).take(120))
                     if (txt != null) c.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { act ->
                         val l = ArrayList<TextLayoutResult>()
-                        try { compose.runOnUiThread { act(l) } } catch (_: Throwable) { }
+                        try { onUi { act(l) } } catch (_: Throwable) { }
                         l.firstOrNull()?.let { t ->
                             val st = t.layoutInput.style
                             o.put("fs", st.fontSize.value.toDouble()).put("fw", st.fontWeight?.weight ?: 400).put("col", String.format("%08X", st.color.toArgb()))
@@ -136,11 +166,10 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
         try {
             picture(name); dump(name)
             for (i in 1 until pages) {
-                val list = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("scrolls") { n ->
-                    n.config.contains(SemanticsActions.ScrollBy) && (n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { r -> r.maxValue() > 0f && r.value() < r.maxValue() - 1f } ?: false) })
-                val k = list.fetchSemanticsNodes(false); if (k.isEmpty()) break
+                val k = nodes().filter { n ->
+                    n.config.contains(SemanticsActions.ScrollBy) && (n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { r -> r.maxValue() > 0f && r.value() < r.maxValue() - 1f } ?: false) }; if (k.isEmpty()) break
                 val n = k.maxBy { it.size.height * it.size.width }
-                compose.runOnUiThread { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, n.size.height.coerceAtMost(app.resources.displayMetrics.heightPixels) * 0.72f) }
+                onUi { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, n.size.height.coerceAtMost(app.resources.displayMetrics.heightPixels) * 0.72f) }
                 settle(500); picture("${name}_p$i"); dump("${name}_p$i")
             }
         } catch (t: Throwable) { log("SHOT FAILED $name: $t") }
@@ -150,14 +179,16 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
     /** Presses the first thing that can be pressed whose words contain [w]. */
     fun tap(w: String, nth: Int = 0): Boolean {
         val n = nodes().filter { it.config.contains(SemanticsActions.OnClick) && words(it).contains(w, true) }.sortedBy { it.size.width * it.size.height }.getOrNull(nth) ?: run { log("NO BUTTON '$w'"); return false }
-        compose.runOnUiThread { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(); return true
+        onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(); return true
     }
     fun type(w: String, value: String): Boolean {
         val n = nodes().filter { it.config.contains(SemanticsActions.SetText) && (w.isEmpty() || words(it).contains(w, true) || it.config.getOrNull(SemanticsProperties.TestTag) == w) }.firstOrNull() ?: run { log("NO FIELD '$w'"); return false }
-        compose.runOnUiThread { n.config[SemanticsActions.SetText].action?.invoke(androidx.compose.ui.text.AnnotatedString(value)) }; settle(250); return true
+        onUi { n.config[SemanticsActions.SetText].action?.invoke(androidx.compose.ui.text.AnnotatedString(value)) }; settle(250); return true
     }
     fun back() { try { inst.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) } catch (_: Throwable) { }; settle() }
-    fun step(name: String, f: () -> Unit) { log("STEP $name"); val t0 = System.currentTimeMillis(); try { f(); log("DONE $name ${System.currentTimeMillis() - t0} ms") } catch (t: Throwable) { log("STEP FAILED $name: " + t.toString().take(400) + " @ " + t.stackTrace.take(6).joinToString(" < ") { it.fileName + ":" + it.lineNumber }) } }
+    fun step(name: String, f: () -> Unit) { if (name in done) return; log("STEP $name"); openF.writeText(name); val t0 = System.currentTimeMillis()
+        try { f(); log("DONE $name ${System.currentTimeMillis() - t0} ms") } catch (t: Throwable) { log("STEP FAILED $name: " + t.toString().take(400) + " @ " + t.stackTrace.take(6).joinToString(" < ") { it.fileName + ":" + it.lineNumber }) }
+        openF.writeText(""); if (!name.startsWith("seed") && !name.startsWith("launch")) { done.add(name); doneF.appendText(name + "\n") } }
 
     private fun find(w: String): SemanticsNode? = nodes().filter { words(it).contains(w, true) && it.size.width > 0 }.let { l -> l.filter { it.config.contains(SemanticsActions.OnClick) }.ifEmpty { l } }.minByOrNull { it.size.width * it.size.height }
     private fun send(action: Int, x: Float, y: Float, down: Long) { val e = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), action, x, y, 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }; inst.uiAutomation.injectInputEvent(e, true); e.recycle() }
@@ -170,12 +201,12 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
     fun swipeRow(w: String, part: Float, hold: Boolean, whileHeld: () -> Unit) { val n = find(w) ?: run { log("NO ROW '$w'"); return }; val W = app.resources.displayMetrics.widthPixels; swipe(W * 0.85f, W * (0.85f - part * 0.9f), n.positionOnScreen.y + n.size.height / 2f, hold, whileHeld) }
     fun swipeOn(w: String): Boolean { val n = find(w) ?: return false; val W = app.resources.displayMetrics.widthPixels; swipe(W * 0.85f, W * 0.12f, n.positionOnScreen.y + n.size.height / 2f, false); return true }
     private fun scrollers() = nodes().filter { n -> n.config.contains(SemanticsActions.ScrollBy) && (n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.maxValue() > 0f } ?: false) }
-    private fun scroll(by: Float) { scrollers().maxByOrNull { it.size.height * it.size.width }?.let { n -> compose.runOnUiThread { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, by) } } }
+    private fun scroll(by: Float) { scrollers().maxByOrNull { it.size.height * it.size.width }?.let { n -> onUi { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, by) } } }
     fun relaunchTop() { scroll(-200_000f); settle(350) }
     /** Scrolls down until something with one of these words sits in the middle part of the screen. */
     fun reveal(vararg w: String): Boolean { val H = app.resources.displayMetrics.heightPixels
         for (i in 0..14) { val n = w.firstNotNullOfOrNull { find(it) }
             if (n != null) { val y = n.positionOnScreen.y; if (y > H * 0.15f && y + n.size.height < H * 0.85f) return true; if (n.size.height > H * 0.6f && y > 0 && y < H * 0.4f) return true; scroll(y - H * 0.35f); settle(350); if (i > 5) return true } else { scroll(H * 0.5f); settle(300) } }
         log("NOT FOUND ${w.toList()}"); return false }
-    fun burst(name: String, n: Int) { for (i in 0 until n) { try { compose.mainClock.advanceTimeBy(32) } catch (_: Throwable) { }; picture("${name}_%02d".format(i), 540) } }
+    fun burst(name: String, n: Int) { for (i in 0 until n) { picture("${name}_%02d".format(i), 540) } }
 }
