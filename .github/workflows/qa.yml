@@ -51,7 +51,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 14
+      max-parallel: 18
       matrix:
         include:
           - {"n": "l360", "run": "look l360", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
@@ -62,13 +62,33 @@ jobs:
           - {"n": "f13", "run": "look f13", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.3"}
           - {"n": "f20", "run": "look f20 -e stress 0", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "2.0"}
           - {"n": "nosms", "run": "empty nosms", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "nosmsd", "run": "empty nosmsd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "hand", "run": "empty hand -e hand 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "handd", "run": "empty handd -e hand 1 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "none", "run": "empty none", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "nosmsd", "run": "empty nosmsd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "handd", "run": "empty handd -e hand 1 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
           - {"n": "noned", "run": "empty noned -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "first", "run": "first first", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "firstd", "run": "first firstd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "check", "run": "only QaCheckTest#check -e v check", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "tl", "run": "tour tl", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "td", "run": "tour td -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "th", "run": "tour th -e data hard", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "jan", "run": "only QaCheckTest#pages -e v jan", "size": "1080x2400", "den": "480", "date": "010210052027.00"}
+          - {"n": "t26", "run": "tour t26", "size": "1080x2400", "den": "480", "date": "122914052026.00", "api": "26"}
+          - {"n": "t30", "run": "tour t30", "size": "1080x2400", "den": "480", "date": "122914052026.00", "api": "30"}
+          - {"n": "tf", "run": "tour tf -e data hard", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.5"}
+          - {"n": "c-home", "run": "crawl home", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-payments", "run": "crawl payments", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-insights", "run": "crawl insights", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-bills", "run": "crawl bills", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-menu", "run": "crawl menu", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-add", "run": "crawl add", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-payment", "run": "crawl payment", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-category", "run": "crawl category", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-payee", "run": "crawl payee", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-account", "run": "crawl account", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-card", "run": "crawl card", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-event", "run": "crawl event", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-accounts", "run": "crawl accounts", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "c-budgets", "run": "crawl budgets", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
     concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

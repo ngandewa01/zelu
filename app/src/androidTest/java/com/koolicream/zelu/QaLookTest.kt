@@ -117,7 +117,7 @@ class QaLookTest {
     /** No messages at all, then no permission, then a few typed payments. */
     @Test fun empty() {
         k = QaKit(compose, v)
-        val hand = args.getString("hand") == "1"
+        val hand = args.getString("hand") == "1"; k.skipIntro = true
         st("seed empty") { seed(emptyList()) { c -> if (hand) for ((i, p) in listOf("Food" to 161.0, "Groceries" to 375.0, "Travel" to 650.0, "Shopping" to 2499.0, "Food" to 410.0, "Bills" to 649.0).withIndex())
             Storage.addManualTxn(c, Row("man-$i", "2026-12-${29 - i}", paiseOf(p.second), Dir.DEBIT, listOf("Lunch", "Vegetables", "Auto", "Shoes", "Coffee", "Phone")[i], null, "Added by you", "manual", "Cash", Kind.EXPENSE, p.first, QaDesign.on(2026, 12, 29 - i)), null)
             if (hand) { Storage.addManualReminder(c, "Electricity", 1640.0, "2026-12-18", true); Thread.sleep(3); Storage.addManualReminder(c, "Jio", 399.0, "2026-12-31", true) } } }

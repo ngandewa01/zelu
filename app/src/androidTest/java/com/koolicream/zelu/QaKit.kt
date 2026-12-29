@@ -63,13 +63,25 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
         inst.addMonitor(monitor)
         RowOpen.id = null
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        waitFor(25_000) { ready() }
+        waitFor(if (skipIntro) 6_000 else 25_000) { ready() }
         settle()
+        // With no messages access and nothing saved, the first questions come back on every start: answer them as a person would.
+        if (skipIntro && !has("nav-ledger")) {
+            log("INTRO SHOWN AGAIN " + allText().take(120).replace("\n", " ")); picture("intro_again_" + (++introN))
+            for (i in 1..12) { if (has("nav-ledger")) break
+                if (!tapQuiet("I'll add them myself")) if (!tapQuiet("Not now")) tapQuiet("Skip"); settle(1200) }
+            log("PAST INTRO " + has("nav-ledger"))
+        }
     }
+    var skipIntro = false; private var introN = 0
+    private fun tapQuiet(w: String): Boolean { val n = nodes().filter { it.config.contains(SemanticsActions.OnClick) && words(it).contains(w, true) }.minByOrNull { it.size.width * it.size.height } ?: return false
+        compose.runOnUiThread { n.config[SemanticsActions.OnClick].action?.invoke() }; return true }
 
     fun has(tag: String) = nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == tag }
-    fun waitFor(ms: Long, c: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { try { if (c()) return true } catch (_: Throwable) { }; Thread.sleep(120) }; return false }
-    fun settle(ms: Long = 450) { try { compose.waitForIdle() } catch (_: Throwable) { }; Thread.sleep(ms); try { compose.waitForIdle() } catch (_: Throwable) { } }
+    fun waitFor(ms: Long, c: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { try { if (c()) return true } catch (_: Throwable) { }; try { compose.mainClock.advanceTimeBy(200) } catch (_: Throwable) { }; Thread.sleep(120) }; return false }
+    // Some screens move for ever (the story, the theme switch), so the clock is moved by hand instead of waiting for stillness.
+    init { compose.mainClock.autoAdvance = false }
+    fun settle(ms: Long = 450) { repeat((ms / 250).toInt() + 2) { try { compose.mainClock.advanceTimeBy(250) } catch (_: Throwable) { }; Thread.sleep(130) } }
 
     fun roots(): List<SemanticsNode> = try { compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes(false) } catch (_: Throwable) { emptyList() }
     fun nodes(): List<SemanticsNode> { val o = ArrayList<SemanticsNode>(); fun go(n: SemanticsNode) { o.add(n); n.children.forEach { go(it) } }; roots().forEach { go(it) }; return o }
@@ -145,7 +157,7 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
         compose.runOnUiThread { n.config[SemanticsActions.SetText].action?.invoke(androidx.compose.ui.text.AnnotatedString(value)) }; settle(250); return true
     }
     fun back() { try { inst.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) } catch (_: Throwable) { }; settle() }
-    fun step(name: String, f: () -> Unit) { log("STEP $name"); try { f(); log("DONE $name") } catch (t: Throwable) { log("STEP FAILED $name: " + t.toString().take(400) + " @ " + t.stackTrace.take(6).joinToString(" < ") { it.fileName + ":" + it.lineNumber }) } }
+    fun step(name: String, f: () -> Unit) { log("STEP $name"); val t0 = System.currentTimeMillis(); try { f(); log("DONE $name ${System.currentTimeMillis() - t0} ms") } catch (t: Throwable) { log("STEP FAILED $name: " + t.toString().take(400) + " @ " + t.stackTrace.take(6).joinToString(" < ") { it.fileName + ":" + it.lineNumber }) } }
 
     private fun find(w: String): SemanticsNode? = nodes().filter { words(it).contains(w, true) && it.size.width > 0 }.let { l -> l.filter { it.config.contains(SemanticsActions.OnClick) }.ifEmpty { l } }.minByOrNull { it.size.width * it.size.height }
     private fun send(action: Int, x: Float, y: Float, down: Long) { val e = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), action, x, y, 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }; inst.uiAutomation.injectInputEvent(e, true); e.recycle() }
@@ -165,5 +177,5 @@ internal class QaKit(val compose: ComposeTestRule, val tag: String) {
         for (i in 0..14) { val n = w.firstNotNullOfOrNull { find(it) }
             if (n != null) { val y = n.positionOnScreen.y; if (y > H * 0.15f && y + n.size.height < H * 0.85f) return true; if (n.size.height > H * 0.6f && y > 0 && y < H * 0.4f) return true; scroll(y - H * 0.35f); settle(350); if (i > 5) return true } else { scroll(H * 0.5f); settle(300) } }
         log("NOT FOUND ${w.toList()}"); return false }
-    fun burst(name: String, n: Int) { for (i in 0 until n) { picture("${name}_%02d".format(i), 540) } }
+    fun burst(name: String, n: Int) { for (i in 0 until n) { try { compose.mainClock.advanceTimeBy(32) } catch (_: Throwable) { }; picture("${name}_%02d".format(i), 540) } }
 }
