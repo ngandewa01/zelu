@@ -61,21 +61,14 @@ jobs:
       max-parallel: 18
       matrix:
         include:
-          - {"n": "l360", "run": "look l360", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "d360", "run": "look d360 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "l412", "run": "look l412", "size": "1080x2400", "den": "420", "date": "122914052026.00"}
-          - {"n": "d412", "run": "look d412 -e dark 1 -e stress 0", "size": "1080x2400", "den": "420", "date": "122914052026.00"}
-          - {"n": "l320", "run": "look l320", "size": "640x1280", "den": "320", "date": "122914052026.00"}
-          - {"n": "f13", "run": "look f13", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.3"}
-          - {"n": "f20", "run": "look f20 -e stress 0", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "2.0"}
-          - {"n": "nosms", "run": "empty nosms", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "hand", "run": "empty hand -e hand 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "nosmsd", "run": "empty nosmsd -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "handd", "run": "empty handd -e hand 1 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
-          - {"n": "none", "run": "empty none", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "noned", "run": "empty noned -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "live", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
-          - {"n": "up", "run": "up", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "tl2", "run": "tour tl2", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "td2", "run": "tour td2 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "first2", "run": "first first2", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "nosms2", "run": "empty nosms2", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "nosmsd2", "run": "empty nosmsd2 -e dark 1", "size": "1080x2400", "den": "480", "date": "122914052026.00", "nosms": "1"}
+          - {"n": "c-account2", "run": "crawl account", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "live2", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "tfb", "run": "tour tfb", "size": "1080x2400", "den": "480", "date": "122914052026.00", "font": "1.3"}
     concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

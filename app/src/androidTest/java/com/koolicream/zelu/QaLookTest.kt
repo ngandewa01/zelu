@@ -80,8 +80,8 @@ class QaLookTest {
             k.tap("Add people"); k.settle(500); shot("split_people"); k.tap("Add"); k.settle(300); k.tap("Add"); k.back(); k.settle(500); shot("split_equal"); k.tap("Amounts"); shot("split_amounts"); k.tap("Shares"); shot("split_shares"); k.ui { k.s.peopleSplitFor = null } }
         st("paid back") { val r = row { it.amount == 1240.0 }!!; k.ui { k.s.savePeopleSplit(r, 413.34, listOf("Meera" to 413.33, "Arjun" to 413.33), null) }; k.settle(1500); k.ui { k.s.paidBackFor = row { it.id.substringBefore('#') == r.id.substringBefore('#') } ?: r }; k.settle(700); shot("paid_back", 2); k.ui { k.s.paidBackFor = null } }
         st("add") { tab(Tab.PAYEES); k.ui { k.s.addNew = true }; k.settle(900); shot("add", 2); k.type("Amount", "1234.5"); shot("add_amount"); k.tap("Received"); shot("add_received"); k.ui { k.s.addNew = false } }
-        for ((n, p) in listOf("payee_bigbasket" to Page.Payee("BigBasket"), "payee_long" to Page.Payee("PARADISE BIRYANI HYDERABAD"))) st("page $n") { k.ui { k.s.open(p) }; k.settle(900); shot(n, 3); k.ui { while (k.s.back()) { } } }
-        st("income page") { k.ui { k.s.open(Page.Income(row { it.kind == Kind.INCOME }?.counterparty ?: "")) }; k.settle(900); shot("page_income", 2); k.ui { while (k.s.back()) { } } }
+        for ((n, p) in listOf("payee_bigbasket" to Page.Payee("BigBasket"), "payee_long" to Page.Payee("PARADISE BIRYANI HYDERABAD"))) st("page $n") { k.ui { k.go(Tab.LEDGER); k.s.open(p) }; k.settle(900); shot(n, 3); k.ui { while (k.s.back()) { } } }
+        st("income page") { k.ui { k.go(Tab.LEDGER); k.s.open(Page.Income(row { it.kind == Kind.INCOME }?.counterparty ?: "")) }; k.settle(900); shot("page_income", 2); k.ui { while (k.s.back()) { } } }
     }
 
     private fun insights() {

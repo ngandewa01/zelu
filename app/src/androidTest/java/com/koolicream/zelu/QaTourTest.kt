@@ -65,7 +65,7 @@ class QaTourTest {
         for ((n, p) in listOf("category" to Page.Category("Food"), "category_groceries" to Page.Category("Groceries"), "payee" to Page.Payee(row { it.kind == Kind.EXPENSE && it.counterparty != null }?.counterparty ?: ""),
             "account" to Page.Account(row { it.account.startsWith("HDFC") && !it.account.contains("CC") }?.account ?: ""), "card" to Page.Card(row { it.account.contains("CC") }?.account ?: ""),
             "income" to Page.Income(row { it.kind == Kind.INCOME }?.counterparty ?: ""), "event" to Page.Event("Goa trip"), "loans" to Page.Loans, "fixed" to Page.Fixed, "newyear" to Page.NewYear))
-            k.step("page $n") { k.ui { k.s.open(p) }; k.settle(900); k.shot("page_$n", 6); k.ui { while (k.s.back()) { } } }
+            k.step("page $n") { k.ui { k.go(Tab.LEDGER); k.s.open(p) }; k.settle(900); k.shot("page_$n", 6); k.ui { while (k.s.back()) { } } }
         k.step("all payments") { k.ui { k.s.drill = "All payments" to rows.newestFirst() }; k.settle(900); k.shot("all_payments", 2); k.ui { k.s.drill = null } }
         k.step("add") { k.ui { k.s.addNew = true }; k.settle(900); k.shot("add", 2); k.tap("Received"); k.shot("add_in"); k.ui { k.s.addNew = false } }
         k.step("split") { val r = row { it.kind == Kind.EXPENSE && it.amount > 300 && !it.id.contains('#') }!!; k.ui { k.s.splitChoice = r }; k.shot("split_choice"); k.ui { k.s.splitChoice = null; k.s.peopleSplitFor = r }; k.settle(700); k.shot("split_people", 2); k.ui { k.s.peopleSplitFor = null; k.s.splitFor = r }; k.shot("split_categories"); k.ui { k.s.splitFor = null } }
@@ -84,6 +84,7 @@ class QaTourTest {
         for (sec in listOf("Money", "Accounts", "Bank messages", "Alerts", "Backup and privacy", "Look", "Help")) k.step("menu $sec") { k.ui { k.s.menuSection = sec; k.s.menuOpen = true }; k.shot("menu_" + sec.replace(' ', '_'), 2); k.ui { k.s.menuOpen = false; k.s.menuSection = null } }
         k.step("other tabs") { tab(Tab.INVEST); k.shot("tab_invest", 2); tab(Tab.BUCKETS); k.shot("tab_buckets", 2); tab(Tab.LEDGER) }
         k.step("leave") { tab(Tab.LEDGER); k.back(); k.shot("leave_sheet"); k.back() }
+        k.step("payments for real") { tab(Tab.LEDGER); k.nav(Tab.PAYEES); k.shot("payments_real") }
         k.step("accounts") { k.ui { k.s.stage = Stage.ACCOUNTS }; k.settle(900); k.shot("accounts", 4) }
         k.log("left the app: " + k.external.joinToString(" ;; "))
         k.log("END")

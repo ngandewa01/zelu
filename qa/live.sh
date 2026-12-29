@@ -10,7 +10,8 @@ closed() { adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1
 shade() { adb shell cmd statusbar expand-notifications; sleep 2; shot $1; adb shell cmd statusbar collapse; sleep 1; }
 openapp() { adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "TotalTime|Status" | tr '\n' ' '; sleep ${1:-6}; }
 
-t prep; openapp 8; shot app_open; closed; adb shell cmd notification clear_all 2>/dev/null; adb shell service call notification 1 >/dev/null
+t prep; openapp 8
+say "== opening Payments"; sz=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${sz%x*}; H=${sz#*x}; shot crash_1_before; adb shell input tap $((W*32/100)) $((H-160)); sleep 4; shot crash_2_after; say "running after the tap: $(adb shell pidof $P)"; openapp 7; shot crash_3_reopened; adb shell input keyevent 4; sleep 2 shot app_open; closed; adb shell cmd notification clear_all 2>/dev/null; adb shell service call notification 1 >/dev/null
 sms AX-HDFCBK-S 'Sent Rs.349.00\nFrom HDFC Bank A/C *5997\nTo SWIGGY\nOn 29/12/26\nRef 636300000001\nNot You?\nCall 18002586161'; alerts "app closed, one payment"; shade shade_closed; t dump "app closed"
 closed; sms AX-HDFCBK-S 'Sent Rs.349.00\nFrom HDFC Bank A/C *5997\nTo SWIGGY\nOn 29/12/26\nRef 636300000001\nNot You?\nCall 18002586161'; t dump "same message again"
 closed; sms AD-HDFCBK-S 'Congratulations! Rs.3,50,000 credited to your HDFC Bank A/c in 10 seconds. Click to accept your loan at loans.example.com/pl'; alerts "app closed, loan advert"; shade shade_advert; t dump "loan advert"

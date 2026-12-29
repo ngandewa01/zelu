@@ -8,6 +8,8 @@ adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-a
 [ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
 [ -n "$FONT" ] && adb shell settings put system font_scale $FONT
 [ -n "$NOSMS" ] && adb shell pm revoke $P android.permission.READ_SMS && adb shell pm revoke $P android.permission.RECEIVE_SMS
+# With animations off the first screen can stay on the logo for ever, so they are on where the first questions show.
+[ -n "$NOSMS" ] && adb shell settings put global animator_duration_scale 1
 [ -n "$DATE" ] && adb shell settings put global auto_time 0 && adb shell date $DATE
 sleep 3; adb shell date
 adb logcat -c; adb logcat -v time ActivityManager:I AndroidRuntime:E ZQA:I ZeluCrash:W StrictMode:W '*:S' > out/logcat-$1.txt & L=$!

@@ -43,7 +43,7 @@ class QaCrawlTest {
         k.launch(); val s = k.s
         k.ui { when (area) { "home" -> k.go(Tab.LEDGER); "payments" -> k.go(Tab.PAYEES); "insights" -> k.go(Tab.SPEND); "bills" -> k.go(Tab.DUES)
             "menu" -> s.menuOpen = true; "add" -> s.addNew = true; "payment" -> s.detailRow = s.rows.newestFirst().first { it.kind == Kind.EXPENSE && it.category == "Food" }
-            "category" -> s.open(Page.Category("Food")); "payee" -> s.open(Page.Payee("SWIGGY")); "account" -> s.open(Page.Account(s.rows.first { it.account.startsWith("HDFC") && !it.account.contains("CC") }.account)); "card" -> s.open(Page.Card(s.rows.first { it.account.contains("CC") }.account))
+            "category" -> s.open(Page.Category("Food")); "payee" -> s.open(Page.Payee("SWIGGY")); "account" -> s.open(Page.Account((s.rows.firstOrNull { it.account.startsWith("HDFC") && !it.account.contains("CC") } ?: s.rows.first { it.account.isNotBlank() }).account)); "card" -> s.open(Page.Card(s.rows.first { it.account.contains("CC") }.account))
             "event" -> s.open(Page.Event("Goa trip")); "accounts" -> s.stage = Stage.ACCOUNTS; "budgets" -> s.budgetsOpen = true } }
         k.settle(700)
     }
