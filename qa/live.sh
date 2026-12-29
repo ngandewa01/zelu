@@ -5,7 +5,8 @@ say() { echo "$*" | tee -a $O/live.txt; }
 t() { timeout 300 adb shell am instrument -w -e class com.koolicream.zelu.QaLiveTest#$1 -e from "$(echo "${2:-x}" | tr ' ' '_')" $R 2>&1 | grep -E "OK|FAIL|Error|crash" | head -5; adb shell cat /sdcard/Android/data/$P/files/qa/live/log.txt | tail -1 | tee -a $O/live.txt; }
 shot() { adb exec-out screencap -p > $O/$1.png; }
 alerts() { say "ALERTS $1: $(adb shell dumpsys notification --noredact | tr -d '\r' | grep -A60 "pkg=$P " | grep -E 'android.title=|android.text=' | sed 's/^ *//' | tr '\n' ' ' | cut -c1-900)"; }
-sms() { S=$(python3 qa/pdu.py "$1" "$2" $(adb shell date +%Y%m%d%H%M%S | tr -d '\r')); r=$(adb emu sms pdu $S | tr -d '\r' | tr '\n' ' '); say "SENT $1: $(echo "$2" | cut -c1-70) -> $r"; sleep ${3:-7}; say "   phone inbox now: $(adb shell content query --uri content://sms/inbox --projection address | grep -c Row)"; }
+CP=; paths() { CP=$(adb shell pm path $P | tr -d '\r' | sed 's/package://' | tr '\n' ':')$(adb shell pm path $P.test | tr -d '\r' | sed 's/package://' | head -1); }
+sms() { [ -z "$CP" ] && paths; S=$(python3 qa/pdu.py "$1" "$2" $(adb shell date +%Y%m%d%H%M%S | tr -d '\r')); r=$(adb shell "CLASSPATH=$CP app_process / com.koolicream.zelu.QaInject $S" 2>&1 | tr -d '\r' | tail -2 | tr '\n' ' '); say "SENT $1: $(echo "$2" | cut -c1-70) -> $r"; sleep ${3:-7}; say "   phone inbox now: $(adb shell content query --uri content://sms/inbox --projection address | grep -c Row)  app running: $(adb shell pidof $P)"; }
 closed() { adb shell input keyevent HOME; sleep 2; adb shell am kill $P; sleep 1; say "running after closing: $(adb shell pidof $P)"; }
 shade() { adb shell cmd statusbar expand-notifications; sleep 2; shot $1; adb shell cmd statusbar collapse; sleep 1; }
 openapp() { adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "TotalTime|Status" | tr '\n' ' '; sleep ${1:-6}; }
@@ -21,9 +22,9 @@ say "== restart"; adb reboot; sleep 20; adb wait-for-device; for i in $(seq 1 60
 say "running after restart: $(adb shell pidof $P)"; sms AX-HDFCBK-S 'Sent Rs.555.00\nFrom HDFC Bank A/C *5997\nTo BLINKIT\nOn 29/12/26\nRef 636300000201' 12; alerts "after a restart, app never opened"; shade shade_restart; t dump "after a restart"
 
 say "== clock"; openapp 5; closed; adb shell cmd notification clear_all 2>/dev/null
-adb shell date 123008582026.30 >/dev/null; sleep 2; say "alarms: $(adb shell dumpsys alarm | grep -A3 "$P" | grep -E 'when=|origWhen' | head -4 | tr '\n' ' ' | cut -c1-300)"; sleep 230; alerts "9:00, bills"; shade shade_nine
-adb shell date 123021582026.30 >/dev/null; sleep 230; alerts "22:00, the day's summary"; shade shade_ten
-adb shell date 010310582027.30 >/dev/null; sleep 230; alerts "Sunday 11:00, the week's summary"; shade shade_sunday
+adb shell date 123008582026.30 >/dev/null; sleep 2; say "alarms: $(adb shell dumpsys alarm | grep -A3 "$P" | grep -E 'when=|origWhen' | head -4 | tr '\n' ' ' | cut -c1-300)"; sleep 20; adb shell date 123010052026.00 >/dev/null; sleep 60; alerts "9:00, bills"; shade shade_nine
+adb shell date 123021582026.30 >/dev/null; sleep 20; adb shell date 123023052026.00 >/dev/null; sleep 60; alerts "22:00, the day's summary"; shade shade_ten
+adb shell date 010310582027.30 >/dev/null; sleep 20; adb shell date 010312052027.00 >/dev/null; sleep 60; alerts "Sunday 11:00, the week's summary"; shade shade_sunday
 
 say "== lock"; adb shell date $DATE >/dev/null; adb shell locksettings set-pin 1234; t lockOn; openapp 5; shot lock_1; adb shell input text 1234; adb shell input keyevent 66; sleep 4; shot lock_2_after_pin
 adb shell input keyevent HOME; sleep 3; openapp 3; shot lock_3_back_soon; adb shell input keyevent HOME; sleep 36; openapp 4; shot lock_4_back_later; adb shell input keyevent 4; sleep 2; shot lock_5_cancelled
