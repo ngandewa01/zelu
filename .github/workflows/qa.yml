@@ -42,20 +42,6 @@ jobs:
         with: { cache-read-only: true }
       - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
-      - name: Build a copy that steps over the Payments crash, only to picture what is behind it
-        run: |
-          python3 - <<'P'
-          f='app/src/main/java/com/koolicream/zelu/MainActivity.kt'; s=open(f).read(); a='.verticalScroll(pageScroll)'
-          assert s.count(a)==1; open(f,'w').write(s.replace(a,'.then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))'))
-          P
-          ./gradlew assembleDebug --no-daemon -q && cp app/build/outputs/apk/debug/app-debug.apk apk/bypass.apk; git checkout app/src/main
-      - name: Build the version people have now, with the same key, for the update check
-        run: |
-          git fetch --depth 1 origin main && git worktree add ../old FETCH_HEAD && cd ../old
-          rm -f app/src/androidTest/java/com/koolicream/zelu/*.kt
-          cp $GITHUB_WORKSPACE/app/src/androidTest/java/com/koolicream/zelu/QaData.kt $GITHUB_WORKSPACE/app/src/androidTest/java/com/koolicream/zelu/QaUpTest.kt app/src/androidTest/java/com/koolicream/zelu/
-          chmod +x gradlew; ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest
-          cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/apk/old.apk; cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk $GITHUB_WORKSPACE/apk/old-test.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
   screens:
@@ -68,7 +54,7 @@ jobs:
       max-parallel: 18
       matrix:
         include:
-          - {"n": "live4", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
+          - {"n": "live5", "run": "live", "size": "1080x2400", "den": "480", "date": "122914052026.00"}
     concurrency: { group: "qa-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

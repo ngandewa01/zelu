@@ -12,7 +12,7 @@ class QaLiveTest {
     @Test fun prep() { k.seed(QaData.rich()) { c -> Storage.saveMonthlyBudget(c, 60000.0) }
         Storage.addManualReminder(k.app, "Netflix", 199.0, Dates.shiftDays(Dates.today(), 1), true); Thread.sleep(3); Storage.addManualReminder(k.app, "Society", 2750.0, Dates.today(), true); k.log("PREP rows " + Storage.loadRows(k.app).size) }
     @Test fun dump() { val since = InstrumentationRegistry.getArguments().getString("from") ?: ""
-        k.log("DUMP $since rows ${Storage.loadRows(k.app).size} newest " + Storage.loadRows(k.app).newestFirst().take(6).joinToString(" ; ") { "${it.date} ${it.direction} ${it.amount} ${it.counterparty} ${it.kind}/${it.category} ${it.account}" }) }
+        k.log("DUMP $since rows ${Storage.loadRows(k.app).size} newest " + Storage.loadRows(k.app).newestFirst().take(12).joinToString(" ; ") { "${it.date} ${it.direction} ${it.amount} ${it.counterparty} ${it.kind}/${it.category} ${it.account}" }) }
     @Test fun lockOn() { k.prefs("zelu_security").edit().putBoolean("lock", true).commit(); k.log("LOCK ON") }
     @Test fun lockOff() { k.prefs("zelu_security").edit().putBoolean("lock", false).commit(); k.log("LOCK OFF") }
     /** After an update: opens every tab the way a person does. */
