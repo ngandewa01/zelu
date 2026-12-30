@@ -42,8 +42,7 @@ class ZeluWidget : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             val theme = context.getSharedPreferences("zelu_theme", Context.MODE_PRIVATE)
-            val pal = PALETTES[paletteIndex(theme)]
-            val set = if (theme.getBoolean("dark", false)) pal.dark else pal.light
+            val set = if (theme.getBoolean("dark", false)) WidgetColors.DARK else WidgetColors.LIGHT
 
             // With the app lock on, the home screen shows no amounts, payees or bills: only that Zelu is locked.
             if (context.getSharedPreferences("zelu_security", Context.MODE_PRIVATE).getBoolean("lock", false)) {
@@ -147,7 +146,7 @@ class ZeluWidget : AppWidgetProvider() {
         } catch (_: Exception) { ymd }
 
         /** Running spend this month (solid, up to today) over last month (dashed), and the budget as a line. */
-        private fun chart(cur: DoubleArray, prev: DoubleArray, day: Int, budget: Double, set: PalSet): Bitmap {
+        private fun chart(cur: DoubleArray, prev: DoubleArray, day: Int, budget: Double, set: WidgetColors): Bitmap {
             val w = 720; val h = 150; val pad = 8f
             val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(b)
@@ -181,5 +180,13 @@ class ZeluWidget : AppWidgetProvider() {
             }
             return b
         }
+    }
+}
+
+/** The widget's colours: the Flickbook theme's page card, ink, muted text, line, marigold, money in and warning. */
+internal class WidgetColors(val card: Long, val ink: Long, val muted: Long, val line: Long, val accent: Long, val income: Long, val warn: Long) {
+    companion object {
+        val LIGHT = WidgetColors(0xFFFFFFFF, 0xFF1B1C19, 0xFF585B54, 0x1C1B1C19, 0xFFFFB01F, 0xFF1E7A46, 0xFFA8400D)
+        val DARK = WidgetColors(0xFF1C1D1A, 0xFFE9E9E1, 0xFFA6A99F, 0x1CE9E9E1, 0xFFF2B544, 0xFF6CC795, 0xFFEE9A6C)
     }
 }
