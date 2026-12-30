@@ -79,9 +79,9 @@ class QaInsightsTest {
                         val h = t("home numbers") { HomeNumbers(spendByDay(spend), 0.0, today, rows.minOf { it.date }, true) }
                         t("all numbers ${p.kind}${p.off}") { InsightsNumbers.of(InsightsInput(rows, spend, p, h, b, today, { Events.byId[it.id] }, true)) } } } }
             k.step("top") { open(Skin.FLICKBOOK, false); k.shot("phone", 3) }
-            k.step("event") { ready(); k.reveal("Birthday party"); k.tap("Birthday party"); k.settle(1500); k.shot("event", 2); k.tap("DMart"); k.settle(1500); k.picture("event_payment"); k.back(); k.settle(900); k.back(); k.settle(800); k.picture("event_back") }
+            k.step("event") { ready(); k.reveal("Birthday party"); k.tap("Birthday party, 18"); k.settle(1500); k.shot("event", 2); k.tap("DMart"); k.settle(1500); k.picture("event_payment"); k.back(); k.settle(900); k.back(); k.settle(800); k.picture("event_back") }
             k.step("events") { ready(); k.reveal("All 4", "All 3", "All 5"); k.tap("All 4") || k.tap("All 5") || k.tap("All 3"); k.settle(1500); k.shot("events"); k.tap("Diwali"); k.settle(1000); k.shot("events_diwali"); k.back(); k.settle(600); k.picture("events_back"); k.back(); k.settle(600) }
-            k.step("dark event") { open(Skin.CHIT_BOARD, true); k.reveal("Birthday party"); k.tap("Birthday party"); k.settle(1500); k.shot("event_chit_dark", 2); k.back() }
+            k.step("dark event") { open(Skin.CHIT_BOARD, true); k.reveal("Birthday party"); k.tap("Birthday party, 18"); k.settle(1500); k.shot("event_chit_dark", 2); k.back() }
             k.step("period sheet") { open(Skin.FLICKBOOK, false); k.tapTag("insights-period"); k.settle(900); k.shot("sheet"); k.back() }
             k.step("not named") { ready(); k.tap("Not named"); k.settle(1200); k.shot("not_named"); k.back(); k.settle(700); k.picture("not_named_back") }
             k.step("shop") { ready(); k.tap("Groceries"); k.settle(1500); k.tap("BigBasket"); k.settle(1500); k.shot("shop"); k.back(); k.settle(900); k.picture("shop_back"); k.back(); k.settle(900); k.picture("shop_back2") }
@@ -97,7 +97,7 @@ class QaInsightsTest {
             k.step("open tile") { k.onUi { press(k, "Groceries") }; k.burst("tile", 26); k.settle(6000); k.back(); k.settle(8000) }
             k.step("turn") { k.reveal("Calendar"); k.settle(1500); k.onUi { press(k, "Previous month", true) }; k.burst("turn", 24); k.settle(7000); k.onUi { press(k, "Next month", true) }; k.burst("turnback", 24); k.settle(7000) }
             k.step("eye") { k.relaunchTop(); k.settle(1000); k.onUi { Privacy.setBalance(k.app, true) }; k.burst("eye", 16); k.settle(3000); k.onUi { Privacy.setBalance(k.app, false) }; k.settle(4000) }
-            k.step("event grows") { k.reveal("Birthday party"); k.settle(1500); k.onUi { press(k, "Birthday party") }; k.burst("event", 16); k.settle(6000); k.onUi { press(k, "Back") }; k.burst("event_shut", 12) }
+            k.step("event grows") { k.reveal("Birthday party"); k.settle(1500); k.onUi { press(k, "Birthday party, 18") }; k.burst("event", 16); k.settle(6000); k.onUi { press(k, "Back") }; k.burst("event_shut", 12) }
         }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
