@@ -248,7 +248,7 @@ import androidx.compose.ui.window.Dialog
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile("", category, 36.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("Limit for " + catName(category), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+                Text(catName(category) + " limit", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                     maxLines = 2)
             }
             FitText("₹" + (amt.toLongOrNull()?.let { groupIndian(it) } ?: "0"), if (amt.isEmpty()) ZColor.Muted else ZColor.Ink, 44.sp,

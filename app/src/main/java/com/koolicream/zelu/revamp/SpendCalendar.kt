@@ -168,11 +168,20 @@ fun SpendCalendarScreen(
             overlay = null
         }
     }
-    LaunchedEffect(month) { if (month != null && month != ym && overlay == null) { ym = month; base = month; sel = CalDate(month.first, month.second, 1) } }
+    // A month picked above the calendar turns the page the same way as the calendar's own arrows.
+    LaunchedEffect(month) {
+        if (month == null || month == ym || overlay != null) return@LaunchedEffect
+        sel = CalDate(month.first, month.second, 1)
+        if (still) { ym = month; base = month; return@LaunchedEffect }
+        forward = month.first * 12 + month.second > ym.first * 12 + ym.second
+        if (forward) { overlay = ym; base = month; ym = month; flip.snapTo(0f); flip.animateTo(1f, tween(550, easing = CubicBezierEasing(0.45f, 0f, 0.75f, 1f))) }
+        else { overlay = month; ym = month; flip.snapTo(1f); flip.animateTo(0f, tween(560, easing = Out)); base = month }
+        overlay = null
+    }
     BackHandler(enabled = pop != null) { close() }
 
     Box(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize().background(ZColor.Paper)) {
-        Column(if (embedded) Modifier.fillMaxWidth().padding(top = 16.dp) else Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 120.dp)) {
+        Column(if (embedded) Modifier.fillMaxWidth().padding(top = 0.dp) else Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 120.dp)) {
             if (!embedded) Segmented(listOf("Week", "Month", "Year"), view) { view = it }
             if (view == 2) {
                 YearView(ym.first, today, spendOn) { m -> ym = ym.first to m; base = ym; sel = CalDate(ym.first, m, 1); view = 1 }
@@ -185,7 +194,7 @@ fun SpendCalendarScreen(
                             onDay = { d -> if (live) { sel = d; tileRects[d.d]?.let { open(Pop.Day(d), it) } } },
                             onBills = { if (live) open(Pop.Bills, footRect) },
                             clock = if (live) clock else ({ 2000f }), tileRects = if (live) tileRects else HashMap(), onFoot = { if (live) footRect = it },
-                            selected = (pop as? Pop.Day)?.date, blank = blank)
+                            selected = (pop as? Pop.Day)?.date, blank = blank, arrows = !embedded)
                     }
                     Box(Modifier.graphicsLayer {
                         val k = Out.transform((clock() / 550f).coerceIn(0f, 1f))
@@ -240,7 +249,7 @@ fun SpendCalendarScreen(
                         }
                     }
                     .shadow(12.dp, RoundedCornerShape(20.dp), ambientColor = Teal.shadow.copy(alpha = 0.10f), spotColor = Teal.shadow.copy(alpha = 0.10f))
-                    .background(lerp(tileBg, if (Teal.dark) Color(0xFF1F1F23) else ZColor.Card, t), RoundedCornerShape(androidx.compose.ui.util.lerp(12f, 20f, t).dp))
+                    .background(lerp(tileBg, ZColor.Card, t), RoundedCornerShape(androidx.compose.ui.util.lerp(12f, 20f, t).dp))
                     .clickable(MutableInteractionSource(), null) {}
                     .verticalScroll(rememberScrollState()).padding(14.dp)
                     .graphicsLayer { alpha = ((t - 0.6f) / 0.4f).coerceIn(0f, 1f) }
@@ -319,7 +328,7 @@ private fun MonthPage(
     y: Int, m: Int, today: CalDate, sel: CalDate, weekOnly: Boolean,
     spendOn: (CalDate) -> Double, billsIn: (Int, Int) -> List<CalBill>,
     onPrev: () -> Unit, onNext: () -> Unit, onDay: (CalDate) -> Unit, onBills: () -> Unit,
-    clock: () -> Float, tileRects: HashMap<Int, Rect>, onFoot: (Rect) -> Unit, selected: CalDate?, blank: Boolean = false,
+    clock: () -> Float, tileRects: HashMap<Int, Rect>, onFoot: (Rect) -> Unit, selected: CalDate?, blank: Boolean = false, arrows: Boolean = true,
 ) {
     val n = daysIn(y, m); val first = firstCol(y, m)
     val spend = (1..n).map { spendOn(CalDate(y, m, it)) }
@@ -327,7 +336,7 @@ private fun MonthPage(
     val bills = billsIn(y, m)
     val selRow = if (sel.y == y && sel.m == m) (first + sel.d - 1) / 7 else 0
     val shape = RoundedCornerShape(22.dp)
-    val surf = if (Teal.dark) Color(0xFF141416) else ZColor.Card
+    val surf = ZColor.Card
     Box(Modifier.padding(bottom = 4.dp)) {
         Box(Modifier.matchParentSize().padding(horizontal = 8.dp).offset(y = 4.dp)
             .background(lerp(surf, Color.Black, 0.12f), RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)))
@@ -336,19 +345,20 @@ private fun MonthPage(
             // Header: ‹ Nov   December   Jan ›
             Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val (_, pm) = shift(y, m, -1); val (_, nm) = shift(y, m, 1)
-                Row(Modifier.weight(1f)) { Row(Modifier.clickable(onClick = onPrev).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.weight(1f)) { if (arrows) Row(Modifier.clickable(onClick = onPrev).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Caret(PhMore.CaretLeft); Text(MONTHS[pm].take(3), fontSize = 13.sp, color = ZColor.Muted) } }
-                Text(MONTHS[m], fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
+                Text(MONTHS[m], fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink, letterSpacing = (-0.6).sp)
                 val canNext = shift(y, m, 1).let { it.first * 12 + it.second <= today.y * 12 + today.m }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { if (canNext) Row(Modifier.clickable(onClick = onNext).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { if (canNext && arrows) Row(Modifier.clickable(onClick = onNext).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(MONTHS[nm].take(3), fontSize = 13.sp, color = ZColor.Muted); Caret(PhMore.CaretRight) } }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
+                val big = LocalDensity.current.fontScale >= 1.5f
+                (if (big) listOf("M", "T", "W", "T", "F", "S", "S") else listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")).forEach {
                     Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ZColor.Muted)
                 }
             }
-            for (row in 0 until 6) {
+            for (row in 0 until (first + n + 6) / 7) {
                 if (weekOnly && row != selRow) continue
                 Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (col in 0 until 7) {
@@ -393,29 +403,31 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
     val due = future && bills.isNotEmpty()
     val lvl = if (future) 0 else heat(spent, max)
     // Today is a ring with a bold number; its fill shows its spending like any other day, so it can't pass for the biggest day.
-    val bg = when { due -> lerp(ZColor.Card, Color(0xFFE0A100), if (Teal.dark) 0.14f else 0.10f); else -> heatColor(lvl) }
-    val fg = when { due -> Teal.amber; lvl == 4 -> Teal.on; lvl == 3 -> Teal.deep; lvl == 2 -> Teal.text; future -> ZColor.Muted; else -> ZColor.Ink }
-    val outline = when { selected || isToday -> ZColor.Ink; late -> Teal.late; due -> Teal.amberLine; future -> ZColor.Line; else -> null }
+    // As in the design: a coming or late bill shows only its icon on the day; future days have no box, only a grey number.
+    val bg = heatColor(lvl)
+    val fg = when { lvl == 4 -> Teal.on; lvl == 3 -> Teal.deep; lvl == 2 -> Teal.text; future -> ZColor.Muted; spent <= 0 -> ZColor.Muted; else -> ZColor.Ink }
+    val outline = when { selected || isToday -> ZColor.Ink; else -> null }
     val label = "${date.d} ${MONTHS[date.m]}" + (if (future) "" else if (spent > 0) ", ${money(spent)} spent" else ", nothing spent") +
         if (bills.isNotEmpty()) ", ${bills.size} bill" + (if (bills.size > 1) "s" else "") else ""
     Box(mod.fillMaxSize()) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(bg)
-            .then(if (outline != null) Modifier.border(if (selected || isToday) 2.dp else if (future && !due) 1.dp else 1.5.dp, outline, RoundedCornerShape(12.dp)) else Modifier)
-            .graphicsLayer { alpha = if (future && !due) 0.7f else 1f }
+            .then(if (outline != null) Modifier.border(2.dp, outline, RoundedCornerShape(12.dp)) else Modifier)
             .clickable(onClick = onTap).semantics { contentDescription = label + if (isToday) ", today" else "" }, contentAlignment = Alignment.Center) {
-            Text("${date.d}", fontSize = 14.sp, fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold, color = fg)
+            Text("${date.d}", fontSize = 14.sp, fontWeight = if (isToday) FontWeight.Bold else if (lvl >= 3) FontWeight.SemiBold else FontWeight.Medium, color = fg)
         }
         if (bills.isNotEmpty()) {
-            Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-6).dp)) {
+            Box(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp)) {
                 BillMark(bills[0], 18.dp, 1.5.dp, 5.dp)
-                if (bills.size > 1) Box(Modifier.offset(x = (-12).dp, y = (-3).dp).height(13.dp).widthIn(min = 13.dp)
-                    .background(ZColor.Ink, RoundedCornerShape(7.dp)).border(1.dp, ZColor.Card, RoundedCornerShape(7.dp)).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
-                    Text("+${bills.size - 1}", fontSize = 8.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Paper, lineHeight = 8.sp)
+                if (bills.size > 1) Box(Modifier.offset(x = (-14).dp, y = (-4).dp).heightIn(min = 16.dp).widthIn(min = 16.dp)
+                    .background(ZColor.Ink, RoundedCornerShape(8.dp)).border(1.dp, ZColor.Card, RoundedCornerShape(8.dp)).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+                    Text("+${bills.size - 1}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Paper, lineHeight = 13.sp)
                 }
             }
         }
     }
 }
+
+private val BILL_TINTS = listOf(Color(0xFF2F7FD8), Color(0xFFD9822B), Color(0xFF2E9E6B), Color(0xFF8E5BD9), Color(0xFFD9488A), Color(0xFF3AA7B5))
 
 // Brand logo when Zelu has one for the payee; otherwise the category's Phosphor icon.
 @Composable private fun BillMark(b: CalBill, size: Dp, ring: Dp = 0.dp, radius: Dp = size * 0.3f) = PayeeMark(b.name, b.category, size, ring, radius)
@@ -423,16 +435,19 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
 @Composable private fun PayeeMark(name: String, category: String, size: Dp, ring: Dp = 0.dp, radius: Dp = size * 0.3f) {
     val shape = RoundedCornerShape(radius)
     val logo = payLogoFor(name)
+    if (logo == null) BrandLogos.forName(name)?.let { b ->
+        Box(Modifier.size(size).shadow(2.dp, shape, ambientColor = Teal.shadow.copy(alpha = 0.16f), spotColor = Teal.shadow.copy(alpha = 0.16f))
+            .then(if (ring > 0.dp) Modifier.border(ring, ZColor.Card, shape) else Modifier)) { BrandTile(b, size, shape) }
+        return
+    }
+    // A repeating bill with no logo and no real category: its own initial on a tint picked by name, so Gym and LIC differ.
+    val generic = category == "Bills" || category == "Other" || category.isBlank()
     Box(Modifier.size(size).shadow(2.dp, shape, ambientColor = Teal.shadow.copy(alpha = 0.16f), spotColor = Teal.shadow.copy(alpha = 0.16f))
-        .clip(shape).background(if (logo != null) Color.White else lerp(ZColor.Card, catColor(category), 0.15f))
-        .then(if (ring > 0.dp) Modifier.border(ring, if (Teal.dark) Color(0xFF141416) else ZColor.Card, shape) else Modifier), contentAlignment = Alignment.Center) {
+        .clip(shape).background(if (logo != null) Color.White else if (generic) lerp(ZColor.Card, BILL_TINTS[Math.floorMod(name.lowercase().hashCode(), BILL_TINTS.size)], 0.22f) else lerp(ZColor.Card, catColor(category), 0.15f))
+        .then(if (ring > 0.dp) Modifier.border(ring, ZColor.Card, shape) else Modifier), contentAlignment = Alignment.Center) {
         if (logo != null) Image(painterResource(logo), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else (PhMore.forCategory(category) ?: PhMore.Receipt).let { ic ->
-            Box(Modifier.size(size * 0.6f)) {
-                Icon(ic.tone, null, Modifier.fillMaxSize(), tint = catColor(category))
-                Icon(ic.line, null, Modifier.fillMaxSize(), tint = ZColor.Ink)
-            }
-        }
+        else if (generic && name.isNotBlank()) Text(name.trim().take(1).uppercase(), fontSize = (size.value * 0.46f).sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
+        else CatGlyph(category, size * 0.6f)
     }
 }
 
@@ -440,7 +455,7 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
     val left = bills.count { stateOf(it, today) != BillState.PAID }
     Column(mod.fillMaxWidth().padding(top = 2.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
-        Row(Modifier.fillMaxWidth().clickable(enabled = bills.isNotEmpty(), onClick = onTap).padding(start = 4.dp, end = 30.dp, top = 12.dp, bottom = 4.dp),
+        Row(Modifier.fillMaxWidth().clickable(enabled = bills.isNotEmpty(), onClick = onTap).padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (bills.isEmpty()) "No bills this month" else "${bills.size} bill${if (bills.size > 1) "s" else ""} this month",
@@ -448,10 +463,12 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
                 Text(if (bills.isEmpty()) "Tap a day to see its payments" else "${money(bills.sumOf { it.amount })} in total · " + (if (left == 0) "all paid" else "$left to pay"),
                     fontSize = 13.sp, color = ZColor.Muted)
             }
-            Row {
-                bills.take(3).forEachIndexed { i, b -> Box(Modifier.offset(x = (-6 * i).dp)) { BillMark(b, 28.dp, 2.dp, 8.dp) } }
-                if (bills.size > 3) Box(Modifier.offset(x = (-18).dp).size(28.dp).background(ZColor.Card, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    Text("+${bills.size - 3}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Muted)
+            // Overlapping marks in a box exactly as wide as they are, so the group ends at the card's edge.
+            val shownMarks = bills.take(3).size + if (bills.size > 3) 1 else 0
+            Box(Modifier.width(28.dp + 22.dp * (shownMarks - 1).coerceAtLeast(0)).height(28.dp)) {
+                bills.take(3).forEachIndexed { i, b -> Box(Modifier.offset(x = (22 * i).dp)) { BillMark(b, 28.dp, 2.dp, 8.dp) } }
+                if (bills.size > 3) Box(Modifier.offset(x = 66.dp).size(28.dp).background(ZColor.Card, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                    Text("+${bills.size - 3}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Muted)
                 }
             }
         }
@@ -483,7 +500,7 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
 }
 
 @Composable private fun PageCurl(mod: Modifier) {
-    val card = if (Teal.dark) Color(0xFF141416) else ZColor.Card
+    val card = ZColor.Card
     Canvas(mod.size(34.dp)) {
         drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(size.width, 0f); lineTo(0f, size.height); lineTo(size.width, size.height); close() },
             Brush.linearGradient(listOf(lerp(card, Color.Black, 0.2f), card), Offset(size.width / 2, size.height / 2), Offset(size.width, size.height)))
@@ -492,31 +509,55 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
 
 @Composable private fun PopHeader(title: String, right: String, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
-        Text(right, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
-        Box(Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).background(ZColor.Line).clickable(onClick = onClose)
-            .semantics { contentDescription = "Close" }, contentAlignment = Alignment.Center) { Text("✕", fontSize = 13.sp, color = ZColor.Muted) }
+        Text(title, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
+        Text(right, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
+        // 32 drawn, 48 to tap.
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose).semantics { contentDescription = "Close" }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(ZColor.Line), contentAlignment = Alignment.Center) { Text("✕", fontSize = 13.sp, color = ZColor.Muted) }
+        }
     }
 }
 
 @Composable private fun BillRow(b: CalBill, today: CalDate, showDate: Boolean, onMarkPaid: (CalBill) -> Unit) {
     var paidHere by remember(b.id) { mutableStateOf(b.paid) }
     val st = if (paidHere) BillState.PAID else stateOf(b, today)
+    val lateRed = if (Teal.dark) Color(0xFFF07070) else Teal.late
+    val big = LocalDensity.current.fontScale >= 1.5f
+    // At large text the amount and button go under the name, so words keep their room and never break mid-word.
+    val action: @Composable () -> Unit = {
+        if (st == BillState.PAID) Text("✓ Paid", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Teal.good)
+        else Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).clickable { paidHere = true; onMarkPaid(b) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.heightIn(min = 28.dp).clip(RoundedCornerShape(14.dp)).background(Teal.wash).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+                Text("Mark paid", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Teal.text)
+            }
+        }
+    }
+    if (big) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PayeeMark(b.name, b.category, 34.dp)
+                Text(b.name, fontSize = 14.sp, color = ZColor.Ink, modifier = Modifier.padding(start = 10.dp).weight(1f))
+            }
+            Text(when (st) { BillState.PAID -> "Paid"; BillState.LATE -> "Overdue"; BillState.DUE -> "Due" } + if (showDate) " ${b.date.d} ${MONTHS[b.date.m].take(3)}" else "",
+                fontSize = 12.sp, fontWeight = if (st == BillState.LATE) FontWeight.SemiBold else FontWeight.Normal,
+                color = when (st) { BillState.PAID -> ZColor.Muted; BillState.LATE -> lateRed; BillState.DUE -> Teal.amber }, modifier = Modifier.padding(top = 4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(money(b.amount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink, modifier = Modifier.weight(1f)); action()
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         PayeeMark(b.name, b.category, 34.dp)
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(b.name, fontSize = 14.sp, color = ZColor.Ink)
             Text(when (st) { BillState.PAID -> "Paid"; BillState.LATE -> "Overdue"; BillState.DUE -> "Due" } + if (showDate) " ${b.date.d} ${MONTHS[b.date.m].take(3)}" else "",
                 fontSize = 12.sp, fontWeight = if (st == BillState.LATE) FontWeight.SemiBold else FontWeight.Normal,
-                color = when (st) { BillState.PAID -> ZColor.Muted; BillState.LATE -> Teal.late; BillState.DUE -> Teal.amber })
+                color = when (st) { BillState.PAID -> ZColor.Muted; BillState.LATE -> lateRed; BillState.DUE -> Teal.amber })
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(money(b.amount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
-            if (st == BillState.PAID) Text("✓ Paid", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Teal.good)
-            else Box(Modifier.padding(top = 4.dp).height(28.dp).clip(RoundedCornerShape(14.dp)).background(Teal.wash)
-                .clickable { paidHere = true; onMarkPaid(b) }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-                Text("Mark paid", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Teal.text)
-            }
+            action()
         }
     }
 }
@@ -533,7 +574,7 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
             PayeeMark(t.name, t.category, 34.dp)
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(t.name, fontSize = 14.sp, color = ZColor.Ink)
-                Text(t.category, fontSize = 12.sp, color = ZColor.Muted)
+                Text(catName(t.category), fontSize = 12.sp, color = ZColor.Muted)
             }
             Text(money(-t.amount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
         }
@@ -564,7 +605,7 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
     val days = past.sumOf { m -> if (m == today.m && y == today.y) today.d else daysIn(y, m) }.coerceAtLeast(1)
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(money(year / past.size.coerceAtLeast(1)) to "a month", money(year / days) to "a day", MONTHS[totals.indices.maxByOrNull { totals[it] } ?: 0].take(3) to "busiest").forEach { (v, l) ->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (Teal.dark) Color(0xFF141416) else ZColor.Card).padding(10.dp)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(ZColor.Card).padding(10.dp)) {
                 Text(v, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink, maxLines = 1)
                 Text(l, fontSize = 11.sp, color = ZColor.Muted)
             }
@@ -579,7 +620,7 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
             val inA = remember { Animatable(if (still) 1f else 0f) }
             LaunchedEffect(Unit) { inA.animateTo(1f, tween(350, delayMillis = m * 30, easing = Out)) }
             Column(Modifier.weight(1f).graphicsLayer { alpha = inA.value; val k = 0.9f + 0.1f * inA.value; scaleX = k; scaleY = k }
-                .clip(RoundedCornerShape(16.dp)).background(if (Teal.dark) Color(0xFF141416) else ZColor.Card)
+                .clip(RoundedCornerShape(16.dp)).background(ZColor.Card)
                 .then(if (m == today.m && y == today.y) Modifier.border(2.dp, ZColor.Ink, RoundedCornerShape(16.dp)) else Modifier)
                 .clickable { openMonth(m) }.padding(10.dp)) {
                 Row { Text(MONTHS[m].take(3), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
@@ -588,9 +629,11 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
                 for (row in 0 until 6) Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (col in 0 until 7) {
                         val d = row * 7 + col - first + 1
-                        val l = if (d in 1..n && !before(today, CalDate(y, m, d))) heat(spend[d - 1], max) else 0
+                        val fut = d in 1..n && before(today, CalDate(y, m, d))
+                        val l = if (d in 1..n && !fut) heat(spend[d - 1], max) else 0
                         Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(2.dp))
-                            .background(if (d !in 1..n) Color.Transparent else when (l) { 0 -> ZColor.Line; 1 -> Teal.wash; 2 -> lerp(ZColor.Line, Teal.primary, 0.5f); 3 -> lerp(ZColor.Line, Teal.primary, 0.75f); else -> Teal.primary }))
+                            .then(if (fut) Modifier.border(1.dp, ZColor.Line, RoundedCornerShape(2.dp)) else Modifier)
+                            .background(if (d !in 1..n || fut) Color.Transparent else when (l) { 0 -> ZColor.Line; 1 -> lerp(ZColor.Line, Teal.primary, 0.14f); 2 -> lerp(ZColor.Line, Teal.primary, 0.30f); 3 -> lerp(ZColor.Line, Teal.primary, 0.55f); else -> Teal.primary }))
                     }
                 }
             }

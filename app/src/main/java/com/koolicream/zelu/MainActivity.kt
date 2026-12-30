@@ -520,7 +520,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER) 16.dp else 18.dp, end = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER) 16.dp else 18.dp, top = 46.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
+                    .padding(start = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER || view == Tab.SPEND) 16.dp else 18.dp, end = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER || view == Tab.SPEND) 16.dp else 18.dp, top = 46.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 var calcOpen by remember { mutableStateOf(false) }
@@ -571,7 +571,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 // Bills and Payments ask for SMS in their own card, so the old warning would ask a second time there.
                 // Home asks in its own card too ("Add payments automatically"), in the design's look.
-                if (!smsOk && !ownHeader && view != Tab.LEDGER) {
+                // Insights asks inside its own start card, so it gets no second request (INS-52).
+                if (!smsOk && !ownHeader && view != Tab.LEDGER && view != Tab.SPEND) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp)).border(1.dp, ZColor.Warn, zRound(20.dp))
                         .clickable {
                             try {
@@ -928,7 +929,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         onBack = { back() }, onRowClick = { detailRow = it },
                         onRename = { to -> back(); renameEvent(e, to) },
                         onDelete = { back(); deleteEvent(e) },
-                        onRemove = { r -> setEvent(listOf(r.id), "") })
+                        onRemove = { r -> setEvent(listOf(r.id), "") },
+                        // Add payments: the New event list, named already, with this event's own payments left out.
+                        onAdd = { newEventPreset = e to rows.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE && Events.of(it) != e }
+                            .sortedByDescending { it.date }.take(150); newEventOpen = true })
                 }
                 null -> {}
             }

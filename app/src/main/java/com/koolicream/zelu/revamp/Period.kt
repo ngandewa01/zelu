@@ -73,7 +73,9 @@ internal fun spendRowsOf(s: AppState) = s.rows.filter { (it.kind == Kind.EXPENSE
 
 /** ₹45.6K, ₹2.99L: the short form the charts use. */
 internal fun kMoney(v: Double) = when {
-    v >= 1e5 -> "₹" + String.format(java.util.Locale.US, "%.2f", v / 1e5) + "L"
+    // Crores as Cr, never "₹123.46L"; anything that would round to "₹100.0K" is already ₹1.00L.
+    v >= 1e7 -> "₹" + String.format(java.util.Locale.US, "%.2f", v / 1e7) + "Cr"
+    v >= 99_950 -> "₹" + String.format(java.util.Locale.US, "%.2f", v / 1e5) + "L"
     v >= 1e3 -> "₹" + String.format(java.util.Locale.US, "%.1f", v / 1e3) + "K"
     else -> money(v)
 }

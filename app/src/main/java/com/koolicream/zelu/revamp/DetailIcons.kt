@@ -185,3 +185,16 @@ internal fun Modifier.rvCard(r: Dp = 20.dp): Modifier = this
 @Composable internal fun RvCardColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().rvCard().padding(vertical = 4.dp), content = content)
 }
+
+/** A category's icon at any size: the drawn two-tone icon where there is one, the icon you picked for a category you made,
+ *  or else the category's first letter. Never a question mark for a category that has a name. */
+@Composable internal fun CatGlyph(cat: String, size: Dp, tint: Color = catColor(cat), ink: Color = ZColor.Ink) {
+    val ph = PhMore.forCategory(cat)
+    if (ph != null) { InkDuo(ph, size, tint); return }
+    val mat = CatIcons.forCategory(cat)
+    if (mat != null) { androidx.compose.material3.Icon(mat, null, tint = ink, modifier = Modifier.size(size)); return }
+    if (cat.isBlank() || cat == "Unknown" || cat == "Uncategorised") { InkDuo(PhMore.Question, size, tint); return }
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Text(cat.take(1).uppercase(), color = ink, fontSize = (size.value * 0.7f).sp, fontWeight = FontWeight.SemiBold)
+    }
+}
