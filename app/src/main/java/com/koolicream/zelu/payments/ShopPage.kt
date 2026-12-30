@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.sp
             LazyColumn(Modifier.fillMaxSize(), scroller, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = PageTop + 8.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                 item("head") {
                     Row(Modifier.fillMaxWidth().rise(0).height(56.dp).wrapContentHeight(unbounded = true), verticalAlignment = Alignment.CenterVertically) {
-                        PayTile(i, name, 56.dp, 18.dp, 19f, 24.dp); Spacer(Modifier.width(20.dp))
+                        PayTile(i, name, 56.dp, 18.dp, 19f, 24.dp); Spacer(Modifier.width(16.dp))
                         Box(Modifier.weight(1f)) { NameButton(name, if (shop.into) "Money in" else if (i.unnamed) "Not named yet" else payMeta(i, accounts)) { rename = true } }
                     }
                     Facts(listOf(unit.replaceFirstChar { it.uppercase() } + "s" to "${real.size}", (if (shop.into) "Received" else "Spent") to paidTotal(real.sumOf(::shopPart), shop.into), "Last" to payLast(real.first().date, today)), Modifier.rise(1))
@@ -119,8 +119,9 @@ import androidx.compose.ui.unit.sp
             val step = size.width / months.size; val w = minOf(28.dp.toPx(), step * 0.62f); val floor = 120.dp.toPx(); val every = if (months.size > 7) 2 else 1
             months.forEachIndexed { n, m ->
                 val x = n * step + (step - w) / 2; val cur = m.month == now; val k = Look.easeOut.transform(((grow.value * 850 - 30 * n) / 520f).coerceIn(0f, 1f))
-                val quiet = if (picked != null && picked != m.month) 1f - 0.73f * fade else 1f
-                if (m.paise > 0) payBar(x, w, maxOf(4.dp.toPx(), 96.dp.toPx() * m.paise / top), floor, minOf(6.dp.toPx(), w / 2), if (cur) c.accent.copy(alpha = quiet) else c.ink.copy(alpha = 0.82f * quiet), if (cur && c.barRing.alpha > 0f) c.barRing.copy(alpha = c.barRing.alpha * quiet) else null, k)
+                // A month picked stands in full ink and the others at 22%, the bar and its ring as one.
+                fun to(rest: Float) = rest + ((if (picked == m.month) 1f else 0.22f) - rest) * fade
+                if (m.paise > 0) payBar(x, w, maxOf(4.dp.toPx(), 96.dp.toPx() * m.paise / top), floor, minOf(6.dp.toPx(), w / 2), if (cur) c.accent else c.ink, if (cur) c.barRing else null, k, alpha = to(if (cur) 1f else 0.82f))
                 else payBar(x, w, 2.dp.toPx(), floor, 1.dp.toPx(), c.ink.copy(alpha = 0.18f))
                 if ((months.size - 1 - n) % every == 0) { val t = measurer.measure(MONTH_ABBR[m.month.substring(5, 7).toInt() - 1], label); drawText(t, topLeft = Offset(x + w / 2 - t.size.width / 2f, 130.dp.toPx())) }
             }

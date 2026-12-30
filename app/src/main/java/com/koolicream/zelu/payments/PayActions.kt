@@ -7,16 +7,15 @@ import kotlinx.coroutines.withContext
 
 // Every change made from a payment's page. Each is one edit with the mock's own words in the message bar and one Undo.
 
-/** [atOnce]: what the list shows straight away, before everything is read again. */
-private fun AppState.payEdit(words: String?, atOnce: ((List<Row>) -> List<Row>)? = null, change: (Context) -> Unit) {
+/** [now]: what shows straight away; everything is read again after it, with every rule. */
+private fun AppState.payEdit(words: String?, now: (() -> Unit)? = null, change: (Context) -> Unit) {
     scope.launch {
         val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
         withContext(Dispatchers.IO) { change(context) }
-        if (atOnce != null) { rows = atOnce(rows); message = null; if (words != null) undo = words to snap }
+        fun said() { message = null; if (words != null) undo = words to snap }
+        if (now != null) { now(); said() }
         refreshRows()
-        if (atOnce != null) return@launch
-        message = null
-        if (words != null) undo = words to snap
+        if (now == null) said()
     }
 }
 
@@ -27,7 +26,7 @@ internal fun kindOfCategory(c: String): Kind = if (c == "Investment") Kind.INVES
 internal fun AppState.payCategory(i: PayItem, category: String, quiet: Boolean = false) {
     val r = i.row; val name = r.counterparty?.takeIf { it.isNotBlank() }; val kind = kindOfCategory(category)
     val words = if (quiet) null else if (i.unnamed) "Zelu will call " + payName(i) + " " + catName(category) + " from now on" else "Moved to " + catName(category) + (if (name != null) ". Other " + payName(i) + " payments follow" else "")
-    payEdit(words) { c ->
+    payEdit(words, now = { if (i.tag != PayTag.DUPLICATE) rows = nowCategory(rows, r, kind, category) }) { c ->
         // A duplicate stays one: its category follows its shop's.
         if (i.tag != PayTag.DUPLICATE || name == null) Storage.setOverride(c, r.id, kind, category)
         if (name != null) Storage.setPayeeRule(c, name, kind, category)
@@ -43,7 +42,10 @@ internal fun AppState.payCount(i: PayItem, on: Boolean) {
         fun set(counts: Boolean) { scope.launch { withContext(Dispatchers.IO) { Storage.setCategoryCounts(context, r.category, counts) }; catOff = withContext(Dispatchers.IO) { Storage.categoriesOff(context) }; refreshRows() } }
         set(true); message = LookMessage(catName(r.category) + " counts in totals again") { set(false) }; return
     }
-    payEdit(if (on) "Counted in totals again" else "Left out of totals") { c ->
+    payEdit(if (on) "Counted in totals again" else "Left out of totals", now = {
+        Analytics.notCounted = if (on) Analytics.notCounted - r.id else Analytics.notCounted + r.id
+        rows = nowKind(rows, r.id, if (!on) Kind.IGNORE else if (r.kind != Kind.IGNORE) r.kind else if (r.direction == Dir.DEBIT) Kind.EXPENSE else if (r.category == "Refund") Kind.REFUND else Kind.INCOME)
+    }) { c ->
         Storage.setNotCounted(c, r.id, !on)
         // Switched off before this mark existed (it was turned into "Ignore"): count it again as spending or income.
         if (on && r.kind == Kind.IGNORE && Storage.overrideOf(c, r.id)?.first == Kind.IGNORE.key)
@@ -51,15 +53,19 @@ internal fun AppState.payCount(i: PayItem, on: Boolean) {
     }
 }
 
-internal fun AppState.payDuplicate(i: PayItem) = payEdit("Marked as duplicate. It isn’t counted") { c -> Storage.setOverride(c, i.id, Kind.IGNORE, "Duplicate") }
-internal fun AppState.payNotDuplicate(i: PayItem) = payEdit("Counted again") { c -> Storage.clearOverride(c, i.id) }
+internal fun AppState.payDuplicate(i: PayItem) = payEdit("Marked as duplicate. It isn’t counted", now = { rows = nowKind(rows, i.id, Kind.IGNORE, DUPLICATE) }) { c -> Storage.setOverride(c, i.id, Kind.IGNORE, "Duplicate") }
+internal fun AppState.payNotDuplicate(i: PayItem) = payEdit("Counted again", now = { rows = nowKind(rows, i.id, Kind.EXPENSE, i.category.ifEmpty { "Unknown" }) }) { c -> Storage.clearOverride(c, i.id) }
 
 /** [refund] pays back [purchase]. [fromRefund]: chosen on the refund's own page. */
 internal fun AppState.payLink(purchase: PayItem, refund: Row, fromRefund: Boolean) =
-    payEdit(if (fromRefund) "Linked to " + payName(purchase) else "Refund linked. " + payMoney((purchase.paise - purchase.refunded - refund.paise).coerceAtLeast(0)) + " counts now") { c ->
+    payEdit(if (fromRefund) "Linked to " + payName(purchase) else "Refund linked. " + payMoney((purchase.paise - purchase.refunded - refund.paise).coerceAtLeast(0)) + " counts now", now = {
+        RefundFor.byId = RefundFor.byId + (refund.id to purchase.id); rows = nowKind(rows, refund.id, Kind.REFUND, purchase.row.category)
+    }) { c ->
         Storage.setOverride(c, refund.id, Kind.REFUND, purchase.row.category); Storage.setRefundFor(c, refund.id, purchase.id)
     }
-internal fun AppState.payUnlink(refunds: List<Row>, fromRefund: Boolean) = payEdit(if (fromRefund) "Unlinked" else "Refund unlinked") { c ->
+internal fun AppState.payUnlink(refunds: List<Row>, fromRefund: Boolean) = payEdit(if (fromRefund) "Unlinked" else "Refund unlinked", now = {
+    RefundFor.byId = RefundFor.byId - refunds.mapTo(HashSet()) { it.id }; rows = refunds.fold(rows) { l, r -> nowKind(l, r.id, Kind.REFUND, "Refund") }
+}) { c ->
     refunds.forEach { Storage.setRefundFor(c, it.id, null); Storage.clearOverride(c, it.id); Storage.setRefundLink(c, it.id, false) }
 }
 
@@ -67,24 +73,24 @@ internal fun AppState.payRename(i: PayItem, to: String, all: Boolean) {
     val from = i.row.counterparty?.takeIf { it.isNotBlank() }
     if (all && from != null) {
         PayNav.shop?.let { if (it.name.equals(from, ignoreCase = true)) PayNav.shop = ShopRef(to, it.into) }
-        payEdit("Renamed to $to everywhere") { c -> Storage.setAlias(c, from, to) }
-    } else payEdit("This payment is now $to") { c -> Storage.setTitle(c, i.baseId, to) }
+        payEdit("Renamed to $to everywhere", now = { rows = nowNamed(rows, i.row, to, all = true) }) { c -> Storage.setAlias(c, from, to) }
+    } else payEdit("This payment is now $to", now = { rows = nowNamed(rows, i.row, to, all = false) }) { c -> Storage.setTitle(c, i.baseId, to) }
 }
 
-internal fun AppState.payNote(i: PayItem, note: String, quiet: Boolean = false) = payEdit(if (quiet) null else "Note saved") { c -> Storage.setNote(c, i.baseId, note) }
+internal fun AppState.payNote(i: PayItem, note: String, quiet: Boolean = false) = payEdit(if (quiet) null else "Note saved", now = { Notes.byId = if (note.isBlank()) Notes.byId - i.baseId else Notes.byId + (i.baseId to note) }) { c -> Storage.setNote(c, i.baseId, note) }
 
 /** [shares]: what each of the others owes, in paise; the rest is yours. */
 internal fun AppState.paySplit(i: PayItem, shares: List<Pair<String, Long>>) {
     val mine = yourShare(i.paise, shares.map { it.second }) ?: return
     val category = i.row.category
-    payEdit("Split " + (shares.size + 1) + " ways. Your share is " + payMoney(mine)) { c ->
+    payEdit("Split " + (shares.size + 1) + " ways. Your share is " + payMoney(mine), now = { rows = nowSplit(rows, i, shares) }) { c ->
         Storage.setSplit(c, i.baseId, (listOf(mine to category) + shares.map { (n, a) -> a to Storage.PERSON_PART + n }).filter { it.first > 0 }.map { it.first / 100.0 to it.second })
         Storage.setGroupOfSplit(c, i.baseId, null)
     }
     loadGroups()
 }
-internal fun AppState.payUnsplit(i: PayItem) { payEdit("Split removed") { c -> Storage.setSplit(c, i.baseId, null); Storage.setGroupOfSplit(c, i.baseId, null) }; loadGroups() }
+internal fun AppState.payUnsplit(i: PayItem) { payEdit("Split removed", now = { rows = nowSplit(rows, i, emptyList()) }) { c -> Storage.setSplit(c, i.baseId, null); Storage.setGroupOfSplit(c, i.baseId, null) }; loadGroups() }
 
-internal fun AppState.payDelete(i: PayItem) = payEdit("Deleted " + payName(i), atOnce = { l -> l.filter { it.id.substringBefore('#') != i.baseId } }) { c ->
+internal fun AppState.payDelete(i: PayItem) = payEdit("Deleted " + payName(i), now = { rows = rows.filter { it.id.substringBefore('#') != i.baseId } }) { c ->
     Storage.setSplit(c, i.baseId, null); Storage.setGroupOfSplit(c, i.baseId, null); Storage.setOverride(c, i.baseId, Kind.IGNORE, Storage.DELETED)
 }

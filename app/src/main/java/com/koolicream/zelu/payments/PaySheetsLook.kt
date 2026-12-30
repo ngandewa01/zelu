@@ -197,13 +197,13 @@ import kotlinx.coroutines.delay
 /** The mock's plain text field: 48 high, a thin outline that turns to ink while typing. */
 @Composable internal fun InkField(v: TextFieldValue, onChange: (TextFieldValue) -> Unit, hint: String, fill: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, size: Float = 16f, onDone: () -> Unit) {
     val c = Look.colors; val src = remember { MutableInteractionSource() }; val on by src.collectIsFocusedAsState()
-    BasicTextField(v, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint.ifEmpty { "Name" } }, singleLine = true, interactionSource = src, textStyle = Look.text(size).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
+    Marked { BasicTextField(v, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint.ifEmpty { "Name" } }, singleLine = true, interactionSource = src, textStyle = Look.text(size).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }), decorationBox = { field ->
             Box(Modifier.fillMaxWidth().height(48.dp).background(fill, RoundedCornerShape(12.dp)).border(1.5.dp, if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                 if (v.text.isEmpty()) Text(hint, color = c.ink3, style = Look.text(size), maxLines = 1)
                 field()
             }
-        })
+        }) }
 }
 
 // ---- category ----
@@ -220,8 +220,8 @@ import kotlinx.coroutines.delay
         }
     }
 }
-/** The app's spending categories, the mock's own first and in its order. */
-internal fun payCategories(): List<String> = (listOf("Food", "Groceries", "Travel", "Shopping", "Bills", "Health") + Classifier.CATEGORIES.keys).distinct()
+/** The mock's eight first, in its order, then the app's other spending categories. Nothing is sorted into Family or Other by itself. */
+internal fun payCategories(): List<String> = (listOf("Food", "Groceries", "Travel", "Shopping", "Bills", "Health", "Family", "Other") + Classifier.CATEGORIES.keys).distinct()
 
 // ---- split ----
 

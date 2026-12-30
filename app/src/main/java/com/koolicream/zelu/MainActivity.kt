@@ -498,6 +498,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         // Each tab keeps its own scroll place, also after Android closes Zelu in the background.
         val tabScrolls = Tab.entries.associateWith { t -> androidx.compose.runtime.saveable.rememberSaveable(t.key, saver = androidx.compose.foundation.ScrollState.Saver) { androidx.compose.foundation.ScrollState(0) } }
         val pageScroll = tabScrolls.getValue(view)
+        // Moves the page. AppState's own `scope`, which the name `scope` means in here, has no frame clock: animating in it closes the app.
+        val frames = rememberCoroutineScope()
         var lastTab by remember { mutableStateOf(view) }
         // A new tab starts already faded and a little low in its very first frame (set here, not after it has drawn once),
         // so it never flashes in place before rising.
@@ -810,7 +812,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 }
             }
-            ZeluBottomBar(view, due, addNew, Modifier.align(Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) scope.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
+            ZeluBottomBar(view, due, addNew, Modifier.align(Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) frames.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
             if (view == Tab.DUES) DuesUndoBar(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 100.dp, start = 16.dp, end = 16.dp))
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
