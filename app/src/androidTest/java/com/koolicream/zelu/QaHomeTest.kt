@@ -65,7 +65,7 @@ class QaHomeTest {
         for (skin in Skin.entries) for (dark in listOf(false, true)) {
             val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
             if (only != null && only != t) continue
-            k.step("home $t") { theme(skin, dark); k.launch(); k.settle(2500); k.shot("home_${mode}_$t", 3); k.toEnd("home-banks"); k.shot("banks_${mode}_$t") }
+            k.step("home $t") { theme(skin, dark); k.launch(); k.settle(9000); k.shot("home_${mode}_$t", 3); k.toEnd("home-banks"); k.shot("banks_${mode}_$t") }
             fun fresh() { theme(skin, dark); k.ui { k.s.showOnHome(HomePeriod()) }; k.launch(); k.settle(1200) }
             if (mode == "new") { k.step("period $t") { k.tapTag("home-period"); k.settle(700); k.picture("per_new_$t"); k.back() }
                 k.step("first $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); for (x in "250") k.tap("$x"); k.tap("Save payment"); k.settle(1300); k.shot("saved_new_$t"); Storage.setOverride(k.app, k.s.rows.first().id, Kind.IGNORE, Storage.DELETED) } }
