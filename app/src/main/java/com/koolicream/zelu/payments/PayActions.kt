@@ -12,7 +12,7 @@ private fun AppState.payEdit(words: String?, change: (Context) -> Unit) {
         val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
         withContext(Dispatchers.IO) { change(context) }
         refreshRows()
-        PayNav.say = null
+        message = null
         if (words != null) undo = words to snap
     }
 }

@@ -119,7 +119,7 @@ import androidx.compose.ui.unit.sp
                 val quiet = if (picked != null && picked != m.month) 1f - 0.73f * fade else 1f
                 if (m.paise > 0) payBar(x, w, maxOf(4.dp.toPx(), 96.dp.toPx() * m.paise / top), floor, minOf(6.dp.toPx(), w / 2), if (cur) c.accent.copy(alpha = quiet) else c.ink.copy(alpha = 0.82f * quiet), if (cur && c.barRing.alpha > 0f) c.barRing.copy(alpha = c.barRing.alpha * quiet) else null, k)
                 else payBar(x, w, 2.dp.toPx(), floor, 1.dp.toPx(), c.ink.copy(alpha = 0.18f))
-                if ((months.size - 1 - n) % every == 0) { val t = measurer.measure(MONTH_ABBR[m.month.substring(5, 7).toInt() - 1], label); drawText(t, Offset(x + w / 2 - t.size.width / 2f, 130.dp.toPx())) }
+                if ((months.size - 1 - n) % every == 0) { val t = measurer.measure(MONTH_ABBR[m.month.substring(5, 7).toInt() - 1], label); drawText(t, topLeft = Offset(x + w / 2 - t.size.width / 2f, 130.dp.toPx())) }
             }
         }
     }

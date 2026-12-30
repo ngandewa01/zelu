@@ -282,7 +282,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
                 val x = n * step + (step - w) / 2; val k = Look.easeOut.transform(((grow.value * 720 - 40 * n) / 520f).coerceIn(0f, 1f)); val me = m.month == here
                 if (m.paise > 0) payBar(x, w, maxOf(3.dp.toPx(), floor * m.paise / top), floor, 5.dp.toPx(), if (me) c.accent else c.ink.copy(alpha = 0.75f), if (me) c.barRing else null, k)
                 else payBar(x, w, 2.dp.toPx(), floor, 1.dp.toPx(), if (me) c.accent else c.ink.copy(alpha = 0.15f), if (me) c.barRing else null, k)
-                val t = measurer.measure(MONTH_ABBR[m.month.substring(5, 7).toInt() - 1], label); drawText(t, Offset(x + w / 2 - t.size.width / 2f, 71.dp.toPx() - t.firstBaseline))
+                val t = measurer.measure(MONTH_ABBR[m.month.substring(5, 7).toInt() - 1], label); drawText(t, topLeft = Offset(x + w / 2 - t.size.width / 2f, 71.dp.toPx() - t.firstBaseline))
             }
         }
     }
