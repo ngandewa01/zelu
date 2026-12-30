@@ -530,8 +530,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = when (view) { Tab.LEDGER -> 0.dp; Tab.PAYEES, Tab.DUES, Tab.SPEND -> 16.dp; else -> 18.dp })
-                    .padding(top = TopBarHeight + if (view == Tab.LEDGER) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES -> 180.dp; Tab.LEDGER -> 136.dp; else -> 120.dp }),
+                    .padding(horizontal = when (view) { Tab.LEDGER, Tab.PAYEES -> 0.dp; Tab.DUES, Tab.SPEND -> 16.dp; else -> 18.dp })
+                    .padding(top = TopBarHeight + if (view == Tab.LEDGER || view == Tab.PAYEES) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES -> 180.dp; Tab.LEDGER -> 136.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 // Bills and Payments ask for messages access in their own cards.
@@ -803,7 +803,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             monthlyBudget = monthlyBudget, onEditMonthly = { budgetDlg = true }, onOpenCategory = { open(Page.Category(it)) },
                             prevLabel = sameDaysLabel(month)) { title, rows -> drill = title to rows }
                     }
-                    Tab.PAYEES -> PaymentsPage(s, onAdd = { addNew = true }, modifier = Modifier.weight(1f))
+                    Tab.PAYEES -> PaymentsTab(s, Modifier.weight(1f))
                     Tab.INVEST -> InvestView(rows) { title, r -> drill = title to r }
                     Tab.DUES -> BillsPage(s)
                 }
