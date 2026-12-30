@@ -38,6 +38,36 @@ private class Shown(val n: InsightsNumbers, val numbers: HomeNumbers, val spend:
 /** What was on the screen last, so coming back to the tab shows it at once, and at its scroll place. */
 private object InsightsLast { var shown: Shown? = null; var seen = false }
 
+/** What the page is worked out from: the same [from], the same page. */
+private class Source(val from: List<Any?>, val width: Float, val maker: () -> TileMaker) {
+    /** The sums and the map's measured tiles. Not for the main thread. */
+    fun work(book: BillBook?, rows: List<Row>, spend: List<Row>, p: HomePeriod, sms: Boolean, today: String, numbers: HomeNumbers, arrival: Arrival): Shown {
+        val eventOf = Events.byId
+        val n = InsightsNumbers.of(InsightsInput(rows, spend, p, numbers, book?.data, today, { eventOf[it.id] ?: eventOf[it.id.substringBefore('#')] }, sms, book?.now))
+        return Shown(n, numbers, spend, maker().make(MapEntries.all(n.spending), width), arrival, from)
+    }
+}
+
+@Composable private fun source(s: AppState, book: BillBook?, today: String): Source {
+    val width = LocalConfiguration.current.screenWidthDp - 32f
+    val fonts = LocalFontFamilyResolver.current; val density = LocalDensity.current; val direction = LocalLayoutDirection.current
+    // Measuring keeps notes of its own that two threads can't share, so each piece of work gets a new one.
+    return Source(listOf(s.rows, s.excludeEmi, s.smsOk, s.homePeriod, today, MonthCycle.rule, Events.byId, book?.data, width, density.density, density.fontScale, Look.skin), width) {
+        TileMaker(TextMeasurer(fonts, density, direction, 0), density, TileMaker::nameText, TileMaker::figureText) }
+}
+
+/** Works Insights out a moment after Home stands, while another tab is open, so the tab has its map at once. Draws nothing. */
+@Composable internal fun InsightsAhead(s: AppState, book: BillBook?) {
+    val today = Dates.today(); val src = source(s, book, today); val away = s.view != Tab.SPEND
+    LaunchedEffect(src.from, away) {
+        if (!away || book == null || InsightsLast.shown?.from == src.from) return@LaunchedEffect
+        delay(600)
+        val rows = s.rows; val sms = s.smsOk; val p = s.homePeriod; val spend = spendRowsOf(s)
+        InsightsLast.shown = withContext(Dispatchers.Default) {
+            src.work(book, rows, spend, p, sms, today, HomeNumbers(spendByDay(spend), 0.0, today, rows.minOfOrNull { it.date }, sms), Arrival.STAY) }
+    }
+}
+
 // ---- where the taps lead ----
 
 /** The payments of one category, in the shared period. */
@@ -52,15 +82,11 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable internal fun InsightsTab(s: AppState, book: BillBook?) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val still = rememberReduceMotion()
-    val today = Dates.today(); val rule = MonthCycle.rule; val p = s.homePeriod; val askSms = rememberSmsAsk(s)
-    val width = LocalConfiguration.current.screenWidthDp - 32f
-    val fonts = LocalFontFamilyResolver.current; val density = LocalDensity.current; val direction = LocalLayoutDirection.current; val skin = Look.skin
-    // Measuring keeps notes of its own that two threads can't share, so each piece of work gets a new one.
-    fun maker() = TileMaker(TextMeasurer(fonts, density, direction, 0), density, TileMaker::nameText, TileMaker::figureText)
-
-    val bills = book?.data
-    val from = listOf(s.rows, s.excludeEmi, s.smsOk, p, today, rule, Events.byId, bills, width, density.density, density.fontScale, skin)
-    var shown by remember { mutableStateOf(InsightsLast.shown?.takeIf { it.from == from }) }
+    val today = Dates.today(); val p = s.homePeriod; val askSms = rememberSmsAsk(s); val density = LocalDensity.current
+    val bills = book?.data; val src = source(s, book, today); val from = src.from
+    // Worked out ahead or shown before, it is there at once; the very first time it still makes its entrance.
+    var shown by remember { mutableStateOf(InsightsLast.shown?.takeIf { it.from == from }?.let { if (InsightsLast.seen) it else Shown(it.n, it.numbers, it.spend, it.map, Arrival.DROP, it.from) }) }
+    LaunchedEffect(Unit) { if (shown != null) InsightsLast.seen = true }
     var head by remember { mutableStateOf<HomeNumbers?>(null) }
     val zoom = remember { MapZoom(null) }
     var openCat by rememberSaveable { mutableStateOf<String?>(null) }
@@ -73,11 +99,11 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
     suspend fun shopsOf(n: InsightsNumbers, name: String): Pair<String, TileMap>? {
         val cat = n.spending.cats.firstOrNull { it.name == name } ?: return null
         val rows = s.rows; val groups = s.groups.values
-        return withContext(Dispatchers.Default) { name to maker().make(MapEntries.shops(cat, knownPeople(rows, groups)), width) }
+        return withContext(Dispatchers.Default) { name to src.maker().make(MapEntries.shops(cat, knownPeople(rows, groups)), src.width) }
     }
     LaunchedEffect(from) {
         if (shown?.from == from && (openCat == null || shops != null)) return@LaunchedEffect
-        val rows = s.rows; val sms = s.smsOk; val spend = spendRowsOf(s); val eventOf = Events.byId
+        val rows = s.rows; val sms = s.smsOk; val spend = spendRowsOf(s)
         val before = shown
         // The period stands there at once; the map and the rest join when they are worked out.
         val numbers = withContext(Dispatchers.Default) { HomeNumbers(spendByDay(spend), 0.0, today, rows.minOfOrNull { it.date }, sms) }
@@ -85,9 +111,8 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
         // The bills are nearly always there first. When they take long, the rest doesn't wait for them; they join a moment later.
         if (bills == null) delay(400)
         val made = withContext(Dispatchers.Default) {
-            val n = InsightsNumbers.of(InsightsInput(rows, spend, p, numbers, bills, today, { eventOf[it.id] ?: eventOf[it.id.substringBefore('#')] }, sms, book?.now))
             val arrival = if (!InsightsLast.seen) Arrival.DROP else if (before?.n?.period == p) before.arrival else if (turned[0]) Arrival.STAY else Arrival.FADE
-            Shown(n, numbers, spend, maker().make(MapEntries.all(n.spending), width), arrival, from)
+            src.work(book, rows, spend, p, sms, today, numbers, arrival)
         }
         val same = before == null || before.n.period == p
         val open = openCat.takeIf { same }?.let { shopsOf(made.n, it) }

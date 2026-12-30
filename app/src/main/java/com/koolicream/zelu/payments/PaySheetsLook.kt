@@ -2,6 +2,7 @@
 
 package com.koolicream.zelu
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -211,10 +212,13 @@ import kotlinx.coroutines.delay
 /** Every category payments can have: the app's own, then yours. Four to a row, the one in use in ink. */
 @Composable internal fun CategorySheet(i: PayItem, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val all = remember(CustomCats.map) { (payCategories() + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
+    // 76 high, less when all the rows would not fit under the clock.
+    val rows = (all.size + 3) / 4
+    val high = ((LocalConfiguration.current.screenHeightDp - 172 - 8 * (rows - 1)) / rows).coerceIn(58, 76).dp
     LookSheet("Category", payName(i), onDismiss = onDismiss) {
         Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             all.chunked(4).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.category, 76.dp, Modifier.weight(1f)) { onDismiss(); if (k != i.category) onPick(k) } }
+                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.category, high, Modifier.weight(1f)) { onDismiss(); if (k != i.category) onPick(k) } }
                 repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
             } }
         }
@@ -253,8 +257,10 @@ private class Share(val name: String, val text: String)
             } }
         }
         val rest = people.filter { p -> list.none { it.name.equals(p, ignoreCase = true) } }.take(12)
+        // While a new name is typed only its field stands here, so the sheet stays clear of the clock with the keyboard up.
+        val alone = typing && keyboardOpen()
         PayLabel("Add people")
-        FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!alone) FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             rest.forEach { p -> SheetChip(p, false, LineIcons.PLUS) { add(p) } }
             SheetChip("New name", typing, LineIcons.PLUS) { typing = !typing }
         }
@@ -262,6 +268,7 @@ private class Share(val name: String, val text: String)
             val here = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
             InkField(other, { if (it.text.length <= 40) other = it }, "New name", c.key, Modifier.padding(bottom = 16.dp).focusRequester(here).testTag("split-name")) { add(other.text); other = TextFieldValue(); typing = false }
         }
+        if (alone) return@LookSheet
         Text(when { bad -> "The shares add up to more than " + paid(i.paise) + "."; list.isEmpty() -> "Add the people you shared this with."
             else -> "Your " + paid(mine!!) + " counts in totals. The other " + paid(shares.sum()) + " is owed to you." }, color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

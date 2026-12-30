@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +85,9 @@ private const val ARRIVED = 700f
     Column(modifier.fillMaxWidth().testTag("insights")) {
         PeriodRow(n.name, n.view, a.period, a.step, if (headStood && first) Modifier else Modifier.arrives(1))
         if (n.empty) { Empty(Modifier.arrives(2), !n.young && n.view.canPrev, a); return@Column }
+        // The first time, the map comes one frame ahead of what stands under it, so it needn't wait for all of the page to be made.
+        var under by remember { mutableStateOf(arrival != Arrival.DROP || still) }
+        LaunchedEffect(Unit) { if (!under) { withFrameNanos { }; under = true } }
         val open = zoom.open?.let { k -> n.spending.cats.firstOrNull { it.name == k } }
         Box(Modifier.fillMaxWidth().arrives(2)) { if (open == null || shops == null) Spacer(Modifier.height(16.dp)) else Crumb(open.name, a.closeCategory) }
         val opened = open != null && shops != null
@@ -101,7 +105,7 @@ private const val ARRIVED = 700f
         LaunchedEffect(below) { if (below.value < 1f) below.animateTo(1f, tween(300, easing = Look.easeOut)) }
         Column(Modifier.arrives(3).graphicsLayer { alpha = below.value; translationY = 8.dp.toPx() * (1f - below.value) }) {
             if (open != null && shops != null) OpenCategory(open, n, trend, trendPick, onTrend, a)
-            else {
+            else if (under) {
                 CalendarPart(n, arrival == Arrival.DROP, pickedDay, a)
                 EventsPart(n, a)
                 MovedPart(n, a)

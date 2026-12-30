@@ -519,6 +519,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         }
         // Bills with their marks, read once for Home's safe line and the count on the Bills tab.
         val book = rememberBillBook(s)
+        InsightsAhead(s, book)
         val due = book?.now?.needYou ?: 0
         var menuSheet by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxSize().then(rememberThemeStage()).zPage()) {
