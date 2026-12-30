@@ -149,8 +149,9 @@ object Ingest {
      * (a declined or failed attempt, an OTP, a debit still to come...): worth listing when it can't be read.
      */
     internal fun looksLikeMoneyMoved(body: String, source: String): Boolean =
-        MONEYISH.containsMatchIn(body) && ACTIONISH.containsMatchIn(body) && !NOT_TXN.containsMatchIn(body) &&
-            !Parser.isNotAPayment(body, source)
+        MONEYISH.containsMatchIn(body) && ACTIONISH.containsMatchIn(body) &&
+            // What the spam rules set aside is left out, unless it still reads like a finished payment from your own account.
+            ((!NOT_TXN.containsMatchIn(body) && !Parser.isNotAPayment(body, source)) || Parser.mayBeDroppedPayment(body, source))
 
     // Bank-looking messages that mention money but that Zelu could not turn into a transaction, balance
     // or reminder. These are the ones worth reporting so the reader can be taught about them.

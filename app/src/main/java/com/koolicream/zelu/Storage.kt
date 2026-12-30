@@ -216,7 +216,7 @@ object Storage {
         val declined = reg.filter { it.value.first == "declined" }.keys
         val userSet = overrides.keys
         val paired = Reconcile.pairRefunds(
-            Reconcile.detectSelfTransfers(Reconcile.dedupBillers(Reconcile.inferEmiSeries(joined, userSet)), userSet),
+            Reconcile.detectSelfTransfers(Reconcile.dedupEchoes(Reconcile.dedupBillers(Reconcile.inferEmiSeries(joined, userSet))), userSet),
             loadRefundLinks(context))
         lastRefunds = paired.suggestions
         val processed = paired.rows

@@ -121,10 +121,21 @@ class ReconcileTest {
         val emi1 = row("n1", "2026-10-05", 15432.0, "debit", "expense", "EMI", account = "")
         val emi2 = row("n2", "2026-10-05", 15432.0, "debit", "expense", "EMI")
         assertEquals(listOf("n2"), Reconcile.dedupBillers(listOf(emi1, emi2)).map { it.id })
-        // A known brand's two confirmations of one payment.
-        val j1 = row("j1", "2026-10-03", 299.0, "debit", "expense", "Bills", payee = "Jio")
+        // A known brand's two confirmations of one payment (the brand's own note names no account).
+        val j1 = row("j1", "2026-10-03", 299.0, "debit", "expense", "Bills", payee = "Jio", account = "")
         val j2 = row("j2", "2026-10-03", 299.0, "debit", "expense", "Bills", payee = "Jio", account = "HDFC 1111")
         assertEquals(1, Reconcile.dedupBillers(listOf(j1, j2)).size)
+        // Two payments to one brand with their own references, or from two different cards, are two payments.
+        val r1 = row("r1", "2026-12-28", 20.0, "debit", "expense", "Travel", payee = "Rapido", ref = "636200000021")
+        val r2 = row("r2", "2026-12-28", 20.0, "debit", "expense", "Travel", payee = "Rapido", ref = "636200000022")
+        assertEquals(2, Reconcile.dedupBillers(listOf(r1, r2)).size)
+        val c1 = row("c1", "2026-12-28", 999.0, "debit", "expense", "Shopping", payee = "Amazon", account = "HDFC CC 1291")
+        val c2 = row("c2", "2026-12-28", 999.0, "debit", "expense", "Shopping", payee = "Amazon", account = "ICICI CC 9012")
+        assertEquals(2, Reconcile.dedupBillers(listOf(c1, c2)).size)
+        // Two loans with the same EMI from one account are two EMIs.
+        val l1 = row("l1", "2026-12-05", 10000.0, "debit", "expense", "EMI", payee = "HDFC Loan 4481")
+        val l2 = row("l2", "2026-12-07", 10000.0, "debit", "expense", "EMI", payee = "HDFC Loan 4482")
+        assertEquals(2, Reconcile.dedupBillers(listOf(l1, l2)).size)
     }
 
     @Test
@@ -209,5 +220,30 @@ class ReconcileTest {
         assertEquals(null, Reconcile.paidBy(due, listOf(row("d", "2026-10-01", 1999.0, "credit", "income", "Income"))))
         // No bank on the bill: never guessed.
         assertEquals(null, Reconcile.paidBy(bill("2026-10-02", 1999.0, ""), listOf(row("e", "2026-10-01", 1999.0, "debit", "expense", "Bills"))))
+    }
+
+    @Test
+    fun aPaymentAndAnUnrelatedIncomeOfTheSameAmountStayApart() {
+        val rent = row("rent", "2026-12-27", 15000.0, "debit", "expense", "Unknown", payee = "landlord.sample@okaxis")
+        val pay = row("pay", "2026-12-28", 15000.0, "credit", "income", "Income", account = "SBI 1234", payee = "Acme Designs Pvt Ltd")
+        assertEquals(listOf("expense", "income"), Reconcile.detectSelfTransfers(listOf(rent, pay)).map { it.kind.key })
+    }
+
+    @Test
+    fun twoAccountsOfOneBankWithThreeSameDigitsStayTwo() {
+        val a = row("a", "2026-12-28", 100.0, "debit", "expense", "Food", account = "HDFC 1997")
+        val b = row("b", "2026-12-28", 200.0, "debit", "expense", "Food", account = "HDFC 5997")
+        assertEquals(setOf("HDFC 1997", "HDFC 5997"), Reconcile.canonicalizeAccounts(listOf(a, b, b.copy(id = "b2"))).map { it.account }.toSet())
+    }
+
+    @Test
+    fun oneWithdrawalToldByTheAtmAndTheAccountCountsOnce() {
+        val atm = row("atm", "2026-12-28", 5000.0, "debit", "expense", "ATM / Cash", account = "SBI 1234", payee = "Cash withdrawal",
+            raw = "Rs.5000.0 withdrawn at SBI ATM S1NW000000 from A/cX1234 on 28Dec26", source = "VM-SBIATM-S")
+        val acct = row("acct", "2026-12-28", 5000.0, "debit", "expense", "ATM / Cash", account = "SBI 1234", payee = "Cash withdrawal",
+            raw = "Your A/C XXXXX1234 is debited by Rs.5,000.00 on 28/12/26 towards ATM WDL.", source = "VM-SBIINB-S")
+        assertEquals(listOf("acct"), Reconcile.dedupEchoes(listOf(atm, acct)).map { it.id })
+        // Two real withdrawals told by the same sender in the same words both stay.
+        assertEquals(2, Reconcile.dedupEchoes(listOf(acct, acct.copy(id = "acct2"))).size)
     }
 }

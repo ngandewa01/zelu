@@ -145,12 +145,51 @@ object Reconcile {
         val credits = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.INCOME && it.account.isNotBlank() && it.id !in userSet }
         for (d in rows) {
             if (d.direction != Dir.DEBIT || d.kind != Kind.EXPENSE || d.account.isBlank() || d.id in move || d.id in userSet) continue
+            // Without a shared reference, the same amount is only a move between your accounts when nothing says
+            // otherwise: rent paid to a landlord and a client's payment into another bank are two payments, not one move.
             val match = credits.firstOrNull { c ->
-                c.id !in used && c.amount == d.amount && c.account != d.account && nearDay(c.date, d.date)
+                c.id !in used && c.amount == d.amount && c.account != d.account && nearDay(c.date, d.date) && couldBeOwnMove(d, c)
             } ?: continue
             used.add(match.id); move.add(d.id); move.add(match.id)
         }
         return rows.map { if (it.id in move) it.copy(kind = Kind.TRANSFER, category = "Transfer") else it }
+    }
+
+    private val OWN_WORDS = Regex("""\b(?:self|own|transfer|trf|a/?c|acct|account)\b|[xX*#]{2,}\d{3,4}""", RegexOption.IGNORE_CASE)
+    private fun norm(s: String?) = (s ?: "").lowercase().filter { it.isLetterOrDigit() }
+    // A move between two of your own accounts names no third party: the payee and the sender are blank, say "self" or
+    // an account, or are the same name (your own name on both sides).
+    internal fun couldBeOwnMove(d: Row, c: Row): Boolean {
+        fun own(r: Row) = r.counterparty.isNullOrBlank() || OWN_WORDS.containsMatchIn(r.counterparty)
+        return (own(d) && own(c)) || (norm(d.counterparty).length >= 3 && norm(d.counterparty) == norm(c.counterparty))
+    }
+
+    // One payment told twice by your own bank: the ATM's message and the account's ("withdrawn at SBI ATM" from SBIATM and
+    // "debited ... towards ATM WDL" from SBIINB), or the debit card's ("Debit Card XX3308 was used for Rs.450 at APOLLO")
+    // and the account's ("Rs.450 debited from A/c XX5997 for POS txn at APOLLO"). Same account, day and amount, the
+    // same shop (or both cash), told by two different senders or in two different shapes (card and account), and never
+    // two different references. The account's own message stays. Two real payments of the same amount come from one
+    // sender in one shape, or carry their own references, so they both stay.
+    private val CARD_SHAPE = Regex("""\bdebit\s*card\b|\bcard\b[^.]{0,30}\b(?:was |is )?used\b|\batm\b[^.]{0,20}\bwithdrawn\b|\bwithdrawn\s+at\b""", RegexOption.IGNORE_CASE)
+    fun dedupEchoes(rows: List<Row>): List<Row> {
+        val drop = HashSet<String>()
+        val debits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains(" CC ") && it.kind == Kind.EXPENSE }
+        for ((_, g) in debits.groupBy { it.account + "|" + it.date + "|" + Math.round(it.amount * 100) }) {
+            if (g.size < 2) continue
+            for (i in g.indices) for (j in i + 1 until g.size) {
+                val a = g[i]; val b = g[j]
+                if (a.id in drop || b.id in drop) continue
+                if (!a.ref.isNullOrBlank() && !b.ref.isNullOrBlank() && a.ref != b.ref) continue
+                val sameShop = norm(a.counterparty).isNotEmpty() && norm(a.counterparty) == norm(b.counterparty)
+                if (!sameShop) continue
+                val otherSender = Parser.senderCore(a.source).uppercase() != Parser.senderCore(b.source).uppercase()
+                val otherShape = CARD_SHAPE.containsMatchIn(a.raw) != CARD_SHAPE.containsMatchIn(b.raw)
+                if (!otherSender && !otherShape) continue
+                // Keep the account's own message (not the card's or the ATM's).
+                drop.add(if (CARD_SHAPE.containsMatchIn(a.raw) && !CARD_SHAPE.containsMatchIn(b.raw)) a.id else b.id)
+            }
+        }
+        return if (drop.isEmpty()) rows else rows.filter { it.id !in drop }
     }
 
     // A card bill paid from your bank (directly, or through CRED) shows twice: as the bank's debit and as the card's
@@ -205,7 +244,10 @@ object Reconcile {
         }
         val count = HashMap<Triple<String, Boolean, String>, Int>()
         for (r in rows) split(r.account)?.let { count[it] = (count[it] ?: 0) + 1 }
-        fun same(a: String, b: String) = a == b || (minOf(a.length, b.length) >= 3 && a.takeLast(3) == b.takeLast(3))
+        // "898" and "4898" are one account written short. "1997" and "5997" are two accounts: when both tails have all
+        // four digits, three matching digits prove nothing.
+        fun same(a: String, b: String) = a == b ||
+            (minOf(a.length, b.length) >= 3 && minOf(a.length, b.length) < 4 && a.takeLast(minOf(a.length, b.length)) == b.takeLast(minOf(a.length, b.length)))
         val remap = HashMap<String, String>()
         for ((key, _) in count.entries.groupBy { it.key.first to it.key.second }) {
             val tails = count.filter { it.key.first == key.first && it.key.second == key.second }.map { it.key.third to it.value }
@@ -330,16 +372,19 @@ object Reconcile {
     }
 
     fun dedupBillers(rows: List<Row>): List<Row> {
-        val seenBrand = HashSet<String>()
-        // One EMI per (month, amount) — the real bank debit and the lender's "payment
-        // received" confirmation are the same installment. Prefer the row that has an account.
-        val emiBest = HashMap<String, Row>()
-        for (r in rows) if (r.category == "EMI") {
-            val k = "${r.date.take(7)}|${r.amount}"
-            val cur = emiBest[k]
-            if (cur == null || (cur.account.isBlank() && r.account.isNotBlank())) emiBest[k] = r
+        // A brand's repeat confirmation is the same payment only when nothing tells them apart: two different references,
+        // or two different accounts or cards, are two payments (three Rapido rides of Rs.20, two Amazon items on two cards).
+        val seenBrand = HashMap<String, MutableList<Row>>()
+        fun conflict(a: String?, b: String?) = !a.isNullOrBlank() && !b.isNullOrBlank() && a != b
+        // EMIs: the bank's debit and the lender's "payment received" note (no account) for one installment are one. Two
+        // loans with the same EMI are two: debits from an account are told apart by the loan they name.
+        val emis = rows.filter { it.category == "EMI" }
+        val emiKeep = HashSet<String>()
+        for ((_, g) in emis.groupBy { "${it.date.take(7)}|${it.amount}" }) {
+            val withAcct = g.filter { it.account.isNotBlank() }
+            if (withAcct.isEmpty()) { emiKeep.add(g.first().id); continue }
+            for ((_, same) in withAcct.groupBy { it.account + "|" + norm(it.counterparty) }) emiKeep.add(same.first().id)
         }
-        val emiKeep = emiBest.values.map { it.id }.toHashSet()
         // A biller's own "payment received" note (no account) is the same payment as your bank's debit of that
         // amount within three days. Keep the bank's row, which has the account.
         val bankDebits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() }
@@ -352,8 +397,12 @@ object Reconcile {
             when {
                 r.id in billerEcho -> false
                 r.category == "EMI" -> r.id in emiKeep
-                cp != null && Parser.CANON_NAMES.contains(cp) ->
-                    seenBrand.add("${r.date}|${r.amount}|$cp|${r.direction}")
+                cp != null && Parser.CANON_NAMES.contains(cp) -> {
+                    val list = seenBrand.getOrPut("${r.date}|${r.amount}|$cp|${r.direction}") { ArrayList() }
+                    val repeat = list.any { k -> !conflict(k.ref, r.ref) && !conflict(k.account, r.account) }
+                    if (!repeat) list.add(r)
+                    !repeat
+                }
                 else -> true
             }
         }

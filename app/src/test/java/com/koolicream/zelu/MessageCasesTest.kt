@@ -24,7 +24,7 @@ class MessageCasesTest {
             if (t.id !in rows) rows[t.id] = Row(t.id, t.date, t.paise, t.direction, t.counterparty, t.ref, t.raw, t.source, t.account, k.kind, k.category, t.ms)
         }
         val canon = Reconcile.dedupCrossBank(Reconcile.canonicalizeAccounts(rows.values.toList()))
-        val done = Reconcile.pairRefunds(Reconcile.detectSelfTransfers(Reconcile.dedupBillers(Reconcile.inferEmiSeries(canon, emptySet()))), emptyMap()).rows
+        val done = Reconcile.pairRefunds(Reconcile.detectSelfTransfers(Reconcile.dedupEchoes(Reconcile.dedupBillers(Reconcile.inferEmiSeries(canon, emptySet())))), emptyMap()).rows
         val s = Analytics.summarize(done)
         return s.spent to s.income
     }

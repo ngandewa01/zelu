@@ -52,7 +52,15 @@ object Parser {
     private val NOTHING_DUE = Regex("""\b(?:total\s*)?(?:amt|amount)\s*due\s*:?\s*(?:Rs\.?|INR|₹)\s*0(?:\.0+)?(?![\d.,]*[1-9])|\bno payment is required\b""", RegexOption.IGNORE_CASE)
     private val CHARGES_LATER = Regex("""\bcharges?\b(?:[^.]|\.(?=\d)|(?<=rs)\.){0,50}?\bwill be (?:debited|levied|charged|recovered) separately\b""", RegexOption.IGNORE_CASE)
     // A payment that did not happen or has not finished.
-    private val NOT_DONE = Regex("""\bnot\s+(?:been\s+)?(?:debited|deducted|charged)\b|\bunder process\b|\bis pending\b|\bstatus will be updated\b""", RegexOption.IGNORE_CASE)
+    // "was not paid", "did not go through", "timed out", "was abandoned", "No money was debited", Hindi "असफल" (failed) and
+    // "डेबिट नहीं" (not debited) are failures too: nothing left the account.
+    private val NOT_DONE = Regex(
+        """\bnot\s+(?:been\s+)?(?:debited|deducted|charged)\b|\bunder process\b|\bis pending\b|\bstatus will be updated\b|""" +
+            """\b(?:was|were|has|have|is|are)\s+not\s+(?:been\s+)?(?:paid|approved|processed|successful|completed|honou?red)\b|""" +
+            """\bdid\s+not\s+go\s+through\b|\btimed\s+out\b|\bwas\s+abandoned\b|\baborted\b|""" +
+            """\bno\s+(?:money|amount|funds?)\s+(?:was\s+|has\s+been\s+|is\s+)?(?:debited|deducted|spent|charged|taken)\b|असफल|डेबिट\s+नहीं""",
+        RegexOption.IGNORE_CASE,
+    )
     private val CARD_BLOCKED = Regex("""\b(?:card|a/?c|account)\b[^.]{0,40}\b(?:has been|is|was)\s+(?:blocked|hotlisted|deactivated|permanently blocked)\b""", RegexOption.IGNORE_CASE)
     // "...has been successfully converted into SmartEMI": the purchase was already counted when it was made.
     private val CONVERTED_EMI = Regex("""\bconverted\s+(?:in)?to\s+(?:a\s+)?(?:smart\s*|easy\s*|flexi\s*)?emis?\b""", RegexOption.IGNORE_CASE)
@@ -122,7 +130,8 @@ object Parser {
     private val PAYMENT_FOR_RECV = Regex("""\bpayment of\s*(?:rs\.?|inr|₹)\s*:?\s*[\d,]+(?:\.\d+)?\s+(?:for|towards)\b.{0,100}\breceived\b""", RegexOption.IGNORE_CASE)
     // Money landing on YOUR credit card ("received payment of Rs X towards your SBI Credit Card") settles the
     // card bill. It must stay money in, so the classifier files it as a card-bill transfer and not as a spend.
-    private val TO_YOUR_CARD = Regex("""\b(?:towards|to|on|in)\s+your\b[^.]{0,30}\bcredit\s*card\b""", RegexOption.IGNORE_CASE)
+    // "credited to your SBI Card ending 7788" names the card without the word "credit".
+    private val TO_YOUR_CARD = Regex("""\b(?:towards|to|on|in)\s+your\b[^.]{0,30}\b(?:credit\s*card\b|card\s+(?:ending|no\.?|number|[xX*#]+\s*\d))""", RegexOption.IGNORE_CASE)
 
     // A payment you MADE (biller confirms receipt), not income.
     private fun isOutgoingPayment(text: String): Boolean =
@@ -171,12 +180,59 @@ object Parser {
         RegexOption.IGNORE_CASE,
     )
 
+    // Words in the list above that are often just part of a shop's or person's name ("OFFER ZONE", "OTP CAFE", "LUCKY
+    // WINNER STORES"), the payment's note ("milk reminder", "overdue rent") or a normal footer ("T&C apply", "Do not
+    // share your UPI PIN", "Your limit is updated", "statement is generated on 5th"). In a finished payment from one
+    // of your own accounts (see DONE_FROM_YOURS) they no longer drop it.
+    private val SKIP_SOFT = Regex(
+        """^(?:otp|offer|loan offer|pre-?approved|do not share|t\s?&\s?cs?|terms (?:and|&) conditions|due on|due date|""" +
+            """payment is due|is due|overdue|statement (?:is )?generated|bill generated|scheduled|has expired|expiring|""" +
+            """payment reminder|reminder|limit.*|.*limit|up ?to rs|cashback up to|eligible for|smart emi|lucky winner|have won|""" +
+            """kyc (?:expired|update|suspend)|bodhi|get credit)$""",
+        RegexOption.IGNORE_CASE,
+    )
+    // A payment that has happened, from one of your own accounts or cards: a past-tense verb and a masked number
+    // ("A/c XX5997", "*5997", "Card x7781", "ending 7788"). "to be debited" is not past tense.
+    private val DONE_VERB = Regex("""(?<!\bbe\s)(?<!\bbeen\s)\b(?:debited|spent|withdrawn|deducted|credited|sent|paid)\b""", RegexOption.IGNORE_CASE)
+    private val YOUR_MASKED = Regex("""(?:a/?c|acct|account|card)[^.]{0,30}?(?:[xX*#]+\s*\d{3,4}\b|\bending\s+(?:with\s+|in\s+)?\d{4}\b)|(?<![A-Za-z0-9])[xX*#]{2,}\d{3,4}\b""", RegexOption.IGNORE_CASE)
+    // Codes for a payment, written other ways than "OTP": "O.T.P.", Hindi "ओटीपी", "Secure code 118822", "Passcode 449021".
+    private val PAY_CODE = Regex(
+        """\bo\.\s?t\.\s?p\b|ओटीपी|\b(?:secure|security|verification|authentication|3d\s?secure|one[- ]time)\s+(?:code|pin|passcode)\b|""" +
+            """\bpasscode\s*:?\s*\d{4,8}\b|\b(?:code|pin)\s*(?:is\s*)?:?\s*\d{4,8}\s+(?:for|to)\b|\bdo not disclose\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    // A card's or bank's summary of many payments ("You have spent Rs.42,300 ... this quarter", "Your spends in Nov",
+    // "2026 in review: you paid ... across 418 payments"): the payments were each counted already.
+    private val SPEND_SUMMARY = Regex(
+        """\byou(?:'ve| have)\s+(?:spent|paid)\b(?:[^.]|\.(?=\d)|(?<=rs)\.){0,80}\b(?:this|last|in the)\s+(?:week|month|quarter|year)\b|""" +
+            """\bspends?\s+(?:in|for)\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\bin review\b|""" +
+            """\bacross\s+\d+\s+(?:payments|transactions|txns|purchases)\b|\bspend\s+(?:rs\.?|inr|₹)\s?[\d,.]+\s+more\b|\bview (?:your )?summary\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    // Adverts and lures written as if money moved: a loan "credited in 10 seconds", "Rs.50,000 sent ... instantly",
+    // a credit line "ready to be transferred", "would have received Rs.24.6 lakh", a gold price "paid per gram", a car
+    // "paid the same day", a lottery "draw", a voucher "sent to your registered email", a parcel's "value Rs.2,399".
+    // Only read in messages that are not a finished payment from your own account (see DONE_FROM_YOURS).
+    private val PROMO_MONEY = Regex(
+        """\bin\s+\d+\s+(?:seconds?|secs?|minutes?|mins?)\b|\binstantly\b|\bno paperwork\b|\binstall\b|""" +
+            """\bready to be\s+(?:transferred|credited|disbursed|sent)\b|\bcredit line\b|\b(?:click|tap) to accept\b|\baccept in the app\b|""" +
+            """\bho sakta hai\b|\btak ka loan\b|\bwould have\s+(?:received|earned|got|made)\b|\bif you had invested\b|\bstart (?:a|your) sip\b|""" +
+            """\bper gram\b|\bsell your\b|\bbook an? (?:inspection|puja|demo)\b|\bour members\b|\bpaid proof\b|\bblessings\b|""" +
+            """\byour friend\s+(?:paid|sent|got)\b|\brecharge today\b|\bvoucher\b[^.]{0,60}\bsent to your\b|\bshipment\b|""" +
+            """\b(?:of )?value\s+(?:rs\.?|inr|₹)|\bdraw\b|\bto claim\b|\bcongratulations\b""",
+        RegexOption.IGNORE_CASE,
+    )
+
     // A debit that has NOT happened yet: a scheduled / future auto-debit, e.g.
     // "your EMI will be auto-debited on 5th". Money hasn't left the account.
     private val FUTURE_DEBIT = Regex(
         """\b(will|shall|would|to|going to) be[a-z '-]{0,18}(debit|debited|deduct|deducted|charged)\b|\b(will|shall) (be )?(debit|deduct|charge)\b|""" +
             // "INSTALLMENT of RS.9731 NACH scheduled for debit on 05-apr-26 … Please maintain sufficient funds": not yet taken.
-            """\bscheduled\s+(?:for\s+)?(?:debit|deduction|auto[- ]?debit|presentation|presentment)\b|\bmaintain\s+(?:sufficient|adequate|enough)\s+(?:funds|balance)\b""",
+            """\bscheduled\s+(?:for\s+)?(?:debit|deduction|auto[- ]?debit|presentation|presentment)\b|\bmaintain\s+(?:sufficient|adequate|enough)\s+(?:funds|balance)\b|""" +
+            // "Rs.649 gets debited ... on 31-12-26", "is set for debit on", "is set to be debited", "Keep A/c XX funded",
+            // and Hindi "डेबिट किया जाएगा" (will be debited): a debit still to come.
+            """\bgets?\s+(?:auto[- ]?)?(?:debited|deducted|charged)\b|\b(?:is|are)\s+set\s+(?:to\s+be\s+|for\s+)(?:auto[- ]?)?(?:debit|deduct)(?:ed|ion)?\b|""" +
+            """\bkeep\b[^.]{0,30}\bfunded\b|किया\s+जाएगा|काटा\s+जाएगा""",
         RegexOption.IGNORE_CASE,
     )
     // A dues / reminder notice (bill due, amount payable) — not a completed payment.
@@ -362,8 +418,14 @@ object Parser {
             val label = m.groupValues[1].uppercase().replace("-", "")
             if (label.length >= 4 && sender.contains(label)) " " else m.value
         }
-        return SHORTENER.containsMatchIn(rest) || SHORT_LINK.containsMatchIn(rest)
+        if (SHORTENER.containsMatchIn(rest) || SHORT_LINK.containsMatchIn(rest)) return true
+        // Any other web address, with a message that asks you to act on it ("Update PAN at ...", "Redeem to bank: ...",
+        // "Confirm your account at ...", "Pay at ..."): banks don't send you to an unknown site to undo a debit or
+        // claim money. Only short links were caught before, so "sbi-pan-update.example.com" passed.
+        return WEB_ADDRESS.containsMatchIn(rest) && LURE.containsMatchIn(body)
     }
+    private val WEB_ADDRESS = Regex("""(?:https?://|www\.)\S+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|in|co|io|info|xyz|app|online|site|link|top|me|live|club|cc)(?:/\S*)?(?![\w.])""", RegexOption.IGNORE_CASE)
+    private val LURE = Regex("""\b(?:update|verify|confirm|redeem|log ?in|claim|reverse|unblock|reactivate|kyc|pan|apk|expire[sd]?|pay at|click|blocked|penalty)\b""", RegexOption.IGNORE_CASE)
 
     // A real account/card tail: exactly 4 digits anchored to a mask (XX5997, ****9065)
     // or an explicit a/c|account|card keyword. Avoids grabbing stray 3-digit numbers.
@@ -592,7 +654,12 @@ object Parser {
         val isEmiDebit = (EMI_DEBIT.containsMatchIn(text) || loanCredit) && !future && !duesOnly
         val fee = if (future) null else FEE_LEVIED.find(text)
         val anyFee = feeDone || fee != null
-        if (text.isEmpty() || (SKIP.containsMatchIn(check) && !isEmiDebit && !anyFee)) return null
+        if (PAY_CODE.containsMatchIn(text) || SPEND_SUMMARY.containsMatchIn(text)) return null
+        // A finished payment from your own account or card: words that are only a name, a note or a footer don't drop it.
+        val doneFromYours = !future && DONE_VERB.containsMatchIn(check) && YOUR_MASKED.containsMatchIn(check)
+        if (!doneFromYours && PROMO_MONEY.containsMatchIn(check)) return null
+        val skipped = SKIP.findAll(check).any { !(doneFromYours && SKIP_SOFT.matches(it.value.trim())) }
+        if (text.isEmpty() || (skipped && !isEmiDebit && !anyFee)) return null
         if (future || (duesOnly && !anyFee)) return null
         return Screen(billerOnly, feeDone, loanCredit, isEmiDebit, fee)
     }
@@ -602,6 +669,19 @@ object Parser {
      * payment it could not read. Only the second kind belongs under Missed messages.
      */
     fun isNotAPayment(body: String, source: String): Boolean = screen(normalize(body), source) == null
+
+    /**
+     * A message Zelu's rules set aside that still reads like a finished payment from one of your own accounts or cards
+     * (a past-tense debit or credit, a masked account number, an amount) and is not a failure, a code, a summary or a
+     * debit still to come. Missed messages lists these, so a real payment dropped by a rule can be found and added.
+     */
+    fun mayBeDroppedPayment(body: String, source: String): Boolean {
+        val t = normalize(body)
+        if (!DONE_VERB.containsMatchIn(t) || !YOUR_MASKED.containsMatchIn(t) || AMOUNT.find(t) == null) return false
+        if (NOT_DONE.containsMatchIn(t) || FUTURE_DEBIT.containsMatchIn(t) || PAY_CODE.containsMatchIn(t) || SPEND_SUMMARY.containsMatchIn(t) ||
+            DEBIT_FAILED.containsMatchIn(t) || hasSuspiciousLink(body, source)) return false
+        return screen(t, source) == null
+    }
 
     // "Service charges for A/c no. XX7865 for May 24: … Total: INR 1103.54": the bank listing the charges it took.
     // One payment of the total, named for what it is (the separate figures inside are parts of it, never income).
@@ -646,6 +726,14 @@ object Parser {
         // (favouring); the number before it is only the reference.
         FAVOURING.find(normalize(body))?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { return txn.copy(counterparty = it) }
         return txn
+    }
+
+    // True when position [at] sits inside an open "(" ... ")" of [text].
+    private fun insideBrackets(text: String, at: Int): Boolean {
+        val open = text.lastIndexOf('(', at)
+        if (open < 0) return false
+        val close = text.indexOf(')', open)
+        return close > at
     }
 
     private fun parseSmsCore(body: String, receivedMs: Long?, source: String, fund: String?): Txn? {
@@ -710,7 +798,9 @@ object Parser {
         } ?: run {
             // "Partial refund of Rs.450 (original amt Rs.1,899)": the original amount is context, not this payment.
             val pool0 = if (notBalance.isNotEmpty()) notBalance else amounts
-            val pool = pool0.filter { !ORIGINAL_AMT.containsMatchIn(text.substring(0, it.range.first)) }.ifEmpty { pool0 }
+            // "Rs.560.00 (incl tip Rs.60.00) spent": a figure in brackets is a part or a note; the one outside is the payment.
+            val pool1 = pool0.filter { !ORIGINAL_AMT.containsMatchIn(text.substring(0, it.range.first)) }.ifEmpty { pool0 }
+            val pool = pool1.filter { !insideBrackets(text, it.range.first) }.ifEmpty { pool1 }
             val chosen = pool.minByOrNull { abs(it.range.first - keywordIndex) } ?: pool.first()
             valueOf(chosen, text)
         } ?: return null
@@ -882,7 +972,7 @@ object Parser {
         } ?: (if (loanNo != null) return null else amounts.first())
         val amount = valueOf(billAmt, text)?.takeIf { it > 0.0 } ?: return null
         val minAmount = MIN_AMT.find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-        val dueDate = parseDueDate(text) ?: parseDate(text, receivedMs)
+        val dueDate = parseDueDate(text, receivedMs) ?: parseDate(text, receivedMs)
         val recurring = RECURRING.containsMatchIn(text)
 
         var cp = canonicalMerchant(text)
@@ -904,10 +994,10 @@ object Parser {
     // The date following a "due on / due by / payable by / last date" keyword — numeric
     // (02/11/26) or named-month (02 Nov 26). Null if none found.
     // "Total Amt Due Rs 119; … Payable by 10/08/2024": the first "due" has no date after it, so every one is tried.
-    private fun parseDueDate(text: String): String? =
-        DUE_KW.findAll(text).firstNotNullOfOrNull { dueDateAfter(text, it) }
+    private fun parseDueDate(text: String, receivedMs: Long? = null): String? =
+        DUE_KW.findAll(text).firstNotNullOfOrNull { dueDateAfter(text, it, receivedMs) }
 
-    private fun dueDateAfter(text: String, kw: MatchResult): String? {
+    private fun dueDateAfter(text: String, kw: MatchResult, receivedMs: Long? = null): String? {
         val after = text.substring((kw.range.last + 1).coerceAtMost(text.length)).take(32)
         DATE.find(after)?.let { m ->
             return try {
@@ -920,7 +1010,11 @@ object Parser {
         DATE_NAMED.find(after)?.let { m ->
             val mm = MONTHS[m.groupValues[2].lowercase().take(3)] ?: return null
             val dd = m.groupValues[1].toInt()
-            var yy = m.groupValues[3].toIntOrNull() ?: fmt(System.currentTimeMillis()).substring(0, 4).toInt()
+            // No year ("payable by 05 Jan"): a due date is ahead of the message, so a December statement's "05 Jan" is next
+            // January, not the January already gone.
+            val sent = fmt(receivedMs ?: System.currentTimeMillis())
+            var yy = m.groupValues[3].toIntOrNull() ?: sent.take(4).toInt().let { y ->
+                if (Dates.daysBetween("%04d-%02d-%02d".format(y, mm, dd.coerceIn(1, 28)), sent) > 60) y + 1 else y }
             if (yy < 100) yy += 2000
             return try {
                 val cal = GregorianCalendar(IST); cal.isLenient = false; cal.clear(); cal.set(yy, mm - 1, dd)
@@ -1142,8 +1236,11 @@ object Parser {
         val useB = b != null && (a == null || b.range.first < a.range.first)
         if (useB) return Triple(b!!.groupValues[1].toInt(), MONTHS[b.groupValues[2].lowercase()]!!, b.groupValues[3].toInt())
         if (a != null) return Triple(a.groupValues[1].toInt(), a.groupValues[2].toInt(), a.groupValues[3].toInt())
+        // "on 31-Dec" with no year: year 0 means "the year it was sent" (see parseDate).
+        DATE_MON_NO_YEAR.find(text)?.let { m -> MONTHS[m.groupValues[2].lowercase()]?.let { return Triple(m.groupValues[1].toInt(), it, 0) } }
         return null
     }
+    private val DATE_MON_NO_YEAR = Regex("""\b(\d{1,2})[-/ ]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b(?![-/ ]?\d)""", RegexOption.IGNORE_CASE)
 
     // A payment can't happen in a later month than the message telling you about it: a bank that writes a wrong month
     // or year ("28-12-26" in October) gets the day the message arrived. Bills (due dates) are not checked here.
@@ -1158,6 +1255,10 @@ object Parser {
             val dd = m.first
             val mm = m.second
             var yy = m.third
+            // No year in the message: the year it arrived, or the year before when that would put the payment after the
+            // message ("on 31-Dec", received just after midnight on 1 January, is last year's 31 December).
+            val sent = fmt(receivedMs ?: System.currentTimeMillis())
+            if (yy == 0) yy = sent.take(4).toInt().let { y -> if ("%04d-%02d-%02d".format(y, mm, dd) > sent) y - 1 else y }
             if (yy < 100) yy += 2000
             try {
                 val cal = GregorianCalendar(IST)
