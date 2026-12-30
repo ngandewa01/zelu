@@ -123,7 +123,7 @@ import kotlinx.coroutines.withContext
 
 @Composable private fun PageOf(s: AppState, book: BillBook?, o: OpenBill, close: () -> Unit) {
     val ctx = LocalContext.current; val today = Dates.today()
-    val f by produceState<BillFace?>(null, book, s.excludeEmi, Privacy.hideBalance) {
+    val f by produceState(BillsUi.last?.takeIf { it.off == o.off }?.find(o.id), book, s.excludeEmi, Privacy.hideBalance) {
         val b = book ?: return@produceState
         value = withContext(Dispatchers.Default) { try { billsFace(b.data, o.off, s.excludeEmi, { WalletPrefs.remind(ctx, it) }, b.now).find(o.id) } catch (e: Exception) { CrashLog.warn("BillPages", e); null } } ?: value
     }
@@ -294,7 +294,7 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
         rows.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 Text(k, color = c.ink2, style = Look.text(14f))
-                Text(v, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
+                Text(v.replace("•• ", "••\u00A0"), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         }

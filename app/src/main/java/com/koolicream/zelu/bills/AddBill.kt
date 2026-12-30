@@ -86,12 +86,12 @@ private fun payAccounts(s: AppState): List<String> {
     var d by remember { mutableStateOf(start.copy(day = start.day ?: today.substring(8, 10).toInt(), from = start.from ?: accounts.first())) }
     // At most 94% of the screen, so the clock stays free above it.
     val most = with(LocalDensity.current) { LocalView.current.rootView.height.toDp() } * 0.94f
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.heightIn(max = most), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.sheet, contentColor = c.ink, tonalElevation = 0.dp, scrimColor = SheetScrim,
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.sheet, contentColor = c.ink, tonalElevation = 0.dp, scrimColor = SheetScrim,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), contentWindowInsets = { WindowInsets(0) },
         dragHandle = { Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) } }) {
         // Back from the keypad goes to the list first, while nothing is typed.
         androidx.activity.compose.BackHandler(d.picked && d.editing == null && d.typed.isEmpty()) { d = d.copy(picked = false, custom = false) }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp).testTag("bill-sheet")) {
+        Column(Modifier.fillMaxWidth().heightIn(max = most - 24.dp).verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp).testTag("bill-sheet")) {
             if (!d.picked) PickStep(onDismiss) { d = it.copy(day = d.day, from = d.from, every = d.every) }
             else AmountStep(d, today, accounts, onBack = { if (d.editing != null) onDismiss() else d = d.copy(picked = false, custom = false) }, onChange = { d = it }) { saveBill(s, d, today, book); onDismiss() }
         }

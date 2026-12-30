@@ -41,7 +41,7 @@ internal fun billsFace(d: BillData, off: Int, leaveOutEmis: Boolean, cardSwitch:
         val b = l.bill; val auto = goesByItself(b, d.mandates); val last = lastPaymentOf(b, d); val from = paidFrom(b, d, last)
         val tag = when {
             leaveOutEmis && dueType(b) == DueType.EMI -> OUT_OF_BUDGET
-            auto -> if (b.source == "loan") "Auto-debit" else "Autopay"
+            auto -> if (b.source == "loan" || isSpottedEmi(b)) "Auto-debit" else "Autopay"
             isSubscriptionBill(b) -> "Subscription"
             l.estimate -> "Estimate"
             else -> null
@@ -58,6 +58,7 @@ internal class OpenBill(val id: String, val kind: BillKind, val off: Int, val gr
 /** What the Bills tab remembers while Zelu is open, shared by the page and what opens over it. */
 internal object BillsUi {
     var off by mutableIntStateOf(0)
+    var last: BillsFace? = null                              // the month as last read, so a bill's page opens filled
     var played = false                                      // the parts rise one after another only the first time
     var open by mutableStateOf<OpenBill?>(null)
     var add by mutableStateOf<BillDraft?>(null)

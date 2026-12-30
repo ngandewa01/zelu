@@ -49,7 +49,7 @@ internal fun withYourChanges(bills: List<Reminder>, x: BillExtras): List<Reminde
 private const val YEARLY = " · every year"
 
 /** Goes out by itself: an EMI, or a live autopay for the same name. */
-internal fun goesByItself(b: Reminder, mandates: List<Mandate>): Boolean = b.source == "loan" || b.source == "mandate" ||
+internal fun goesByItself(b: Reminder, mandates: List<Mandate>): Boolean = b.source == "loan" || b.source == "mandate" || isSpottedEmi(b) ||
     (dueType(b) != DueType.CARD && mandates.any { (it.status == "active" || it.status == "scheduled") && samePayer(it.merchant, b.counterparty) })
 private fun samePayer(a: String?, b: String?): Boolean = !a.isNullOrBlank() && !b.isNullOrBlank() && a.trim().equals(b.trim(), ignoreCase = true)
 
@@ -73,7 +73,7 @@ internal fun paidFrom(b: Reminder, d: BillData, last: Row?): String? = d.extras.
 
 /** How it is paid: "UPI", "Card", "Cash", "Autopay" or "Auto-debit", or null when no payment shows it. */
 internal fun paidHow(b: Reminder, auto: Boolean, from: String?, last: Row?): String? = when {
-    b.source == "loan" -> "Auto-debit"
+    b.source == "loan" || isSpottedEmi(b) -> "Auto-debit"
     auto -> "Autopay"
     from == CASH -> "Cash"
     from != null && isCardAccount(from) -> "Card"

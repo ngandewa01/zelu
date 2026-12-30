@@ -80,7 +80,7 @@ import kotlinx.coroutines.withContext
     val ctx = LocalContext.current; val today = Dates.today(); val off = BillsUi.off; val still = noMotion(); val scope = rememberCoroutineScope()
     val fresh by produceState<BillsFace?>(null, book, off, s.excludeEmi, Privacy.hideBalance, MonthCycle.rule) {
         val b = book ?: return@produceState
-        value = withContext(Dispatchers.Default) { try { billsFace(b.data, off, s.excludeEmi, { WalletPrefs.remind(ctx, it) }, b.now) } catch (e: Exception) { CrashLog.warn("BillsScreen", e); value } }
+        value = withContext(Dispatchers.Default) { try { billsFace(b.data, off, s.excludeEmi, { WalletPrefs.remind(ctx, it) }, b.now) } catch (e: Exception) { CrashLog.warn("BillsScreen", e); value } }.also { BillsUi.last = it }
     }
     // While a ticket is stamped and torn the list stays as it was, so the bill leaves only once its stub has fallen.
     var held by remember { mutableStateOf<BillsFace?>(null) }
