@@ -138,13 +138,16 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
     val name = payName(i, accounts)
     val visits = remember(all, i) { sameShop(i, all) }; val real = visits.filter { it.tag != PayTag.DUPLICATE || it.id == i.id }
     val refunds = remember(s.rows, RefundFor.byId, i) { s.rows.filter { RefundFor.byId[it.id] == i.id || RefundFor.byId[it.id] == i.baseId } }
-    val out = i.type == PayType.OUT; val into = i.type == PayType.IN; val off = out && !i.counts
+    val out = i.type == PayType.OUT; val into = i.type == PayType.IN; val off = out && i.out - i.refunded <= 0
     val scroll = rememberScrollState(); val scope = rememberCoroutineScope()
 
     GrowPage(remember { PayNav.from }, "Payment", onGone = { PayNav.from = null; onGone() }) { shut ->
         // A note is kept however the page is closed.
         fun close(after: () -> Unit = {}) { if (note.text.trim() != saved) s.payNote(i, note.text.trim(), quiet = true); shut(after) }
         BackHandler { close() }
+        // Closed from elsewhere, such as by another tab: the note is kept all the same.
+        val leave = rememberUpdatedState { if (note.text.trim() != (Notes.byId[i.id] ?: Notes.byId[i.baseId] ?: "")) s.payNote(i, note.text.trim(), quiet = true) }
+        DisposableEffect(opened.id) { onDispose { leave.value() } }
         // The note comes into view over the keyboard, and stays there while it is typed.
         val keys = keyboardOpen()
         LaunchedEffect(keys) { if (keys && noteOpen) { delay(320); noteSpot.bringIntoView() } }

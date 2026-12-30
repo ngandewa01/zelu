@@ -161,8 +161,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     BackHandler(PayNav.searching) { closeSearch() }
     // While you type, the search field stands under the top bar with what it finds right below it, clear of the keyboard.
     KeyboardOver()
-    val keys = keyboardOpen(); var inField by remember { mutableStateOf(false) }
-    val typing = PayNav.searching && (if (android.os.Build.VERSION.SDK_INT >= 30) keys else inField)
+    var inField by remember { mutableStateOf(false) }; val typing = PayNav.searching && inField
     LaunchedEffect(typing) { if (typing) { withFrameNanos { }; if (list.firstVisibleItemIndex < TOOLS) list.animateScrollToItem(TOOLS) } }
     LaunchedEffect(pick.query) { if (typing && list.firstVisibleItemIndex > TOOLS) list.scrollToItem(TOOLS) }
 
