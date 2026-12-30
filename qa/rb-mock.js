@@ -27,7 +27,7 @@ for (const skin of ['flick', 'chit']) for (const dark of [0, 1]) {
   for (const mode of ['sms', 'new', 'hand']) STATES.push({ tab: 'home', skin, dark, mode });
   for (const n of [2, 1, 0]) STATES.push({ tab: 'home', skin, dark, mode: 'sms', rcap: n });
   for (const tab of ['payments', 'bills', 'insights']) STATES.push({ tab, skin, dark, mode: 'sms' });
-  for (const act of ['menu', 'per', 'safe']) STATES.push({ tab: 'home', skin, dark, mode: 'sms', act });
+  for (const act of ['menu', 'per', 'safe', 'add', 'addsum', 'past', 'three', 'all', 'toast']) STATES.push({ tab: 'home', skin, dark, mode: 'sms', act });
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const br = await chromium.launch({ channel: 'chrome' }); const log = [];
@@ -43,7 +43,16 @@ for (const skin of ['flick', 'chit']) for (const dark of [0, 1]) {
       if (st.rcap != null) { await pg.evaluate(v => { S.rcap = v; renderHome({}) }, st.rcap); await pg.waitForTimeout(1500) }
       if (st.tab != 'home') { await pg.evaluate(t => go(t), st.tab); await pg.waitForTimeout(3000) }
       if (st.act) {
-        await pg.evaluate(a => { if (a == 'menu') openMenu(document.querySelector('[data-act=menu]')); else if (a == 'per') openPer(document.querySelector('#figK')); else openSafe() }, st.act);
+        await pg.evaluate(a => {
+          if (a == 'menu') openMenu(document.querySelector('[data-act=menu]')); else if (a == 'per') openPer(document.querySelector('#figK')); else if (a == 'safe') openSafe();
+          else if (a == 'past') changeMonth(-1); else if (a == 'three') setPeriod('3'); else if (a == 'all') setPeriod('all'); else if (a == 'toast') toast('Added \u20b9900 chai, cash', function () { });
+          else {   // the + sheet for a payment: the mock's own first openAdd and paintAdd, which a later part of the file replaces
+            const on = (q, f) => document.querySelectorAll(q).forEach((b, i) => b.classList.toggle('on', f(b, i)));
+            on('#seg button', (b, i) => i == 0); on('#viaChips .chip', b => b.dataset.act == 'via:Cash'); on('#catChips .chip', b => b.dataset.act == 'acat:Food');
+            document.querySelector('#addBig').textContent = a == 'add' ? '\u20b90' : '\u20b9900'; document.querySelector('#expr').textContent = a == 'add' ? '' : '100 + 800 =';
+            document.querySelector('.key.ok').innerHTML = 'Save'; showOv('ov-add', document.querySelector('#plusBtn'));
+          }
+        }, st.act);
         await pg.waitForTimeout(1500);
         const sheet = await pg.evaluate(() => { const o = [...document.querySelectorAll('.ov.open .sheet')].pop(); return o ? [o.scrollHeight, o.clientHeight] : null });
         fs.writeFileSync(path.join(out, n + '.json'), JSON.stringify(await pg.evaluate(grab)));

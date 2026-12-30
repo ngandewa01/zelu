@@ -12,6 +12,7 @@ class QaHomeTest {
     private val args = InstrumentationRegistry.getArguments()
     private val v = args.getString("v") ?: "home"
     private val mode = args.getString("mode") ?: "sms"
+    private val only = args.getString("look")?.takeIf { it.isNotBlank() }   // flick_light, flick_dark, chit_light, chit_dark: one look alone
     private val history = "2025-10-27:1630,2130,1990,560,800,1850,740,1000,1930,2070,1570,2010,2230,1370,940,1240,2280,1500,860,1950,580,1890,430,2030,1220,1420,1520,1640,1800,1080,3060;2025-11-27:760,2550,3640,600,1050,700,2390,1020,1760,3490,980,1490,910,1990,930,2260,3920,1140,2210,1250,640,1800,1610,1830,2090,2180,1720,1600,1470,2900;2025-12-27:1500,1810,1700,370,830,1200,1010,590,810,1390,1890,2240,1140,1700,510,2250,1840,2200,620,1940,410,910,2050,2750,2000,1940,1140,840,500,1420,3110;2026-01-27:410,1410,2130,1860,710,1560,1780,330,1850,1710,930,1190,1340,1580,1880,700,2190,1350,1240,830,1890,370,790,1820,400,1870,810,380,1500,540,1890;2026-02-27:1520,1670,1570,2310,940,630,1410,2310,1800,2900,2450,640,2210,2230,2200,1470,1560,1090,430,2130,2360,2060,1900,1720,960,620,860,2200;2026-03-27:380,1360,2220,1990,870,1210,470,1880,1090,1360,1430,1640,540,2170,1780,1820,2140,400,1220,990,2030,1390,630,2850,1250,830,600,1580,510,980,2260;2026-04-27:1540,1480,3660,2300,1070,2230,1870,2040,680,2390,800,1010,1170,570,1910,540,3480,2040,2470,2340,2360,1130,1710,2750,1980,1330,530,1450,2130,2500;2026-05-27:2410,1220,2200,2030,1010,680,840,1670,2130,2900,1980,2130,1570,720,1540,1050,1960,1230,1120,1130,2090,540,380,1900,2270,1530,2380,930,1280,1480,2630;2026-06-27:1200,980,2840,1770,950,1270,1860,1330,1410,1380,1030,1130,1870,830,1200,1470,2540,540,1860,2000,1820,1930,1150,3070,570,1670,2000,470,550,590;2026-07-27:1970,790,1650,1580,910,1800,990,1070,820,1890,2030,2080,380,940,940,1860,1310,1740,750,1000,1640,1380,1830,2340,910,1830,1720,1870,1710,1610,2380;2026-08-27:1270,810,2970,1840,1140,770,2470,1090,400,3050,1590,1610,970,1360,920,670,2470,1450,1890,2330,1910,1160,990,2200,1570,2550,1910,1860,1380,1080,1930;2026-09-27:3220,910,2420,2430,1620,2110,2150,1220,2750,2220,980,930,2060,2170,960,1760,4650,1070,930,1740,2530,870,2660,5200,2830,950,2380,1980,920,3320;2026-10-27:1670,3320,770,1080,1550,1710,680,2600,3390,1480,1180,2360,2070,680,1690,2540,2100,870,1840,1660,920,610,4230,2810,780,1560,2780,950,1500,3300,2080;2026-11-27:2140,980,1460,1720,720,1180,1640,860,1460,1520,940,1180,1260,610,1390,1080,1250,2860,3420,2240,3880,2610,3090,2690"
     private fun ms(date: String, time: String): Long { val c = Dates.parse(date); val (h, m) = time.split(":").map { it.toInt() }; c.set(java.util.Calendar.HOUR_OF_DAY, h); c.set(java.util.Calendar.MINUTE, m); return c.timeInMillis }
     private val sms = mode !in setOf("new", "hand")
@@ -63,6 +64,7 @@ class QaHomeTest {
         }
         for (skin in Skin.entries) for (dark in listOf(false, true)) {
             val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
+            if (only != null && only != t) continue
             k.step("home $t") { theme(skin, dark); k.launch(); k.settle(2500); k.shot("home_${mode}_$t", 3); k.toEnd("home-banks"); k.shot("banks_${mode}_$t") }
             fun fresh() { theme(skin, dark); k.ui { k.s.showOnHome(HomePeriod()) }; k.launch(); k.settle(1200) }
             if (mode == "new") { k.step("period $t") { k.tapTag("home-period"); k.settle(700); k.picture("per_new_$t"); k.back() }
@@ -83,9 +85,9 @@ class QaHomeTest {
             k.step("leave $t") { fresh(); k.back(); k.settle(600); k.shot("leave_$t"); k.tap("Stay") }
             for ((nm, tab) in listOf("payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) k.step("tab $nm $t") { k.nav(tab); k.settle(900); k.shot("tab_${nm}_$t") }
         }
-        if (mode == "sms") k.step("choices kept") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(900); k.tap("Dark theme"); k.settle(1200); k.log("DARK " + ZTheme.dark); k.tap("Menu"); k.settle(600); k.tapTagAny("theme-CHIT_BOARD"); k.settle(1200)
+        if (mode == "sms" && only in setOf(null, "flick_light")) k.step("choices kept") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(900); k.tap("Dark theme"); k.settle(1200); k.log("DARK " + ZTheme.dark); k.tap("Menu"); k.settle(600); k.tapTagAny("theme-CHIT_BOARD"); k.settle(1200)
             k.log("SKIN " + Look.skin + " saved " + k.prefs("zelu_theme").all); k.shot("chosen") }
-        if (mode == "sms") k.step("opens") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(900); k.tap("See all"); k.settle(900); k.log("SEE ALL -> " + k.s.view); k.ui { k.s.view = Tab.LEDGER }; k.settle(600); k.tap("DMart"); k.settle(1000); k.log("ROW -> " + k.s.detailRow?.counterparty); k.shot("row_opened") }
+        if (mode == "sms" && only in setOf(null, "flick_light")) k.step("opens") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(900); k.tap("See all"); k.settle(900); k.log("SEE ALL -> " + k.s.view); k.ui { k.s.view = Tab.LEDGER }; k.settle(600); k.tap("DMart"); k.settle(1000); k.log("ROW -> " + k.s.detailRow?.counterparty); k.shot("row_opened") }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
     private companion object { const val YB = "Your\u00A0bank 0000"; const val SB = "Second\u00A0bank 0000"; const val SA = "Salary\u00A0account 0000"; const val JA = "Joint\u00A0account 0000" }

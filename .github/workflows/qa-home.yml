@@ -17,7 +17,7 @@ jobs:
         working-directory: qa
         run: |
           npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
-          timeout 1300 node rb-mock.js ../design/mock/final.html out 320 home
+          timeout 1300 node rb-mock.js ../design/mock/final.html out 360 home-
       - name: Results
         if: always()
         run: bash qa/emit.sh qa/out
@@ -109,8 +109,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "sms360", "run": "home sms", "size": "1080x2400", "den": "480"}
-          - {"n": "sms320", "run": "home sms", "size": "960x2400", "den": "480"}
+          - {"n": "sms360a", "run": "home sms flick_light", "size": "1080x2400", "den": "480"}
+          - {"n": "sms360b", "run": "home sms flick_dark", "size": "1080x2400", "den": "480"}
+          - {"n": "sms360c", "run": "home sms chit_light", "size": "1080x2400", "den": "480"}
+          - {"n": "sms360d", "run": "home sms chit_dark", "size": "1080x2400", "den": "480"}
+          - {"n": "sms320a", "run": "home sms flick_light", "size": "960x2400", "den": "480"}
+          - {"n": "sms320b", "run": "home sms flick_dark", "size": "960x2400", "den": "480"}
+          - {"n": "sms320c", "run": "home sms chit_light", "size": "960x2400", "den": "480"}
+          - {"n": "sms320d", "run": "home sms chit_dark", "size": "960x2400", "den": "480"}
           - {"n": "nosms360", "run": "home 'new hand two one none in short'", "size": "1080x2400", "den": "480"}
           - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2400", "den": "480"}
           - {"n": "wide412", "run": "home 'hand in'", "size": "1236x2745", "den": "480"}
