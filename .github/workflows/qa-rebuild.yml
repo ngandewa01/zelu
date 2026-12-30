@@ -1,0 +1,27 @@
+name: Rebuild checks
+# Test branch only. Opens the approved mock in Chrome, and (later) the debug app on an emulator with made-up data.
+# Reads the code only: no secrets, no release, nothing published. The commit message says which part to run.
+on:
+  push:
+    branches: ['test/rebuild-qa']
+permissions:
+  contents: read
+jobs:
+  mock:
+    if: contains(github.event.head_commit.message, '[mock]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        only: ['home_', 'payments_', 'bills_', 'insights_']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure the mock
+        working-directory: qa
+        run: |
+          npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
+          timeout 2000 node rb-mock.js ../design/mock/final.html out 360 ${{ matrix.only }}
+      - name: Results
+        if: always()
+        run: bash qa/emit.sh qa/out
