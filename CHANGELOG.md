@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.6.01 (internal) — 2026-12-30
+
+- Home, Payments, Insights, Bills, Add payment, Settings and the payment page match the approved design.
+- The Insights month story plays to the end, and its calendar marks bills and subscriptions.
+
 ## 1.6.00 (internal) — 2026-12-29
 
 - Same as 1.5.99 alpha, for internal testers: the new look, no-SMS screens, recurring bills picker and new Split.
