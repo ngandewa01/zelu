@@ -103,7 +103,7 @@ class QaBillsTest {
             if (mode == "sms" && !(part == "narrow" && dark)) {
                 k.step("november $t") { fresh(skin, dark); k.tap("Previous month"); k.settle(1100); top("NOVEMBER"); k.shot("nov_$t", 5) }
                 k.step("january $t") { fresh(skin, dark); k.tap("Next month"); k.settle(1100); top("JANUARY"); k.shot("jan_$t", 5) }
-                k.step("gym $t") { fresh(skin, dark); press("Gym membership"); page("page_gym_$t") }
+                k.step("gym $t") { fresh(skin, dark); press("Gym membership"); k.settle(1500); page("page_gym_$t") }
                 k.step("late $t") { fresh(skin, dark); press("House help"); page("page_late_$t") }
                 k.step("paid $t") { fresh(skin, dark); press("Netflix"); page("page_paid_$t") }
                 k.step("card $t") { fresh(skin, dark); press("Credit card"); page("page_card_$t") }
@@ -122,7 +122,7 @@ class QaBillsTest {
             k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); k.settle(1200); top("REMOVED"); k.picture("removed"); k.tap("Undo"); k.settle(1500); top("UNDO") }
         }
         if (part == "more") {
-            k.step("edit") { fresh(); press("Gym membership"); hit("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) hit(x); hit("Save"); k.settle(4500); top("EDITED"); k.shot("edited", 2) }
+            k.step("edit") { fresh(); press("Gym membership"); hit("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) hit(x); hit("Save"); for (i in 1..12) { k.log("AFTER SAVE $i " + System.currentTimeMillis() % 100000 + " list ${k.s.reminders.firstOrNull { it.counterparty == "Gym membership" && it.dueDate == "2026-12-20" }?.amount} page ${k.nodes().any { k.words(it) == "₹1,600" }} bar ${k.nodes().any { k.words(it).contains("saved") }}"); k.settle(500) }; top("EDITED"); k.shot("edited", 2) }
             k.step("add") { fresh(); k.tapTag("bill-add"); k.settle(900); page("add_pick"); k.type("Rent, gym", "zzz"); k.settle(500); k.shot("add_none"); k.type("zzz", "ren"); k.settle(500); hit("Rent"); k.settle(700); k.shot("add_rent"); k.tapTag("bill-day"); k.settle(600); page("add_days"); hit("29"); k.settle(400)
                 for (x in listOf("1", "5", "00", "0")) hit(x); k.tapTag("bill-every"); k.settle(400); k.shot("add_week"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-day"); k.settle(500); hit("29"); k.settle(400); k.shot("add_typed"); hit("Add Rent"); k.settle(900); k.picture("added"); k.settle(1600); top("ADDED"); k.shot("added_after", 5) }
             k.step("reminder off") { fresh(); press("Gym membership"); hit("Reminder on"); k.settle(900); k.shot("reminder_off"); hit("Mark paid"); k.settle(1500); k.shot("page_marked"); k.back(); k.settle(900); top("PAGE PAID") }
@@ -132,7 +132,7 @@ class QaBillsTest {
         }
         if (part == "motion") {
             k.step("rise") { theme(L.first, L.second); k.launch(); k.settle(1500); k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("rise", 8) }
-            k.step("grow") { fresh(); val n = k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains("House help") && it.size.height > 60 * den }.minByOrNull { it.size.width * it.size.height }; n?.let { k.onUi { it.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("grow", 12); k.settle(700); k.back(); k.burst("shrink", 4) }
+            k.step("grow") { fresh(); val n = k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains("House help") && it.size.height > 60 * den }.minByOrNull { it.size.width * it.size.height }; n?.let { k.onUi { it.config[SemanticsActions.OnClick].action?.invoke() } }; k.log("GROW " + System.currentTimeMillis() % 100000); k.burst("grow", 16); k.log("GREW " + System.currentTimeMillis() % 100000); k.settle(700); k.back(); k.burst("shrink", 4) }
             k.step("tear") { fresh(); ticket("House help", "Yes, it’s paid"); k.burst("tear", 18) }
             k.step("month") { fresh(); k.nodes().firstOrNull { k.words(it).contains("Next month") && it.config.contains(SemanticsActions.OnClick) }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("month", 8) }
         }
