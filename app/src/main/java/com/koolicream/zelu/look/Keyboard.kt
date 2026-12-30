@@ -3,7 +3,6 @@ package com.koolicream.zelu
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,15 +16,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 /**
- * While this is shown the keyboard lies over the screen instead of pushing all of it up under the clock. What is shown keeps its own
- * field in view: `imePadding()` before `verticalScroll()`. For what is drawn in the app's own window; a [LookSheet] does it by itself.
+ * While this is shown the keyboard takes its room from the bottom, instead of pushing everything up under the clock. What is shown
+ * scrolls, with `imePadding()` before `verticalScroll()`, and so keeps the field you type in in view: Android 14 and older make the
+ * window itself shorter, Android 15 tells the page how high the keyboard is. For the app's own window; a [LookSheet] does it by itself.
  */
-@Composable internal fun KeysOver() {
+@Composable internal fun RoomForKeyboard() {
     val context = LocalContext.current
     DisposableEffect(context) {
         var c: Context? = context; while (c is ContextWrapper && c !is Activity) c = c.baseContext
         val w = (c as? Activity)?.window; val was = w?.attributes?.softInputMode
-        w?.setSoftInputMode(if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING else @Suppress("DEPRECATION") WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        @Suppress("DEPRECATION") w?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         onDispose { if (was != null) w.setSoftInputMode(was) }
     }
 }

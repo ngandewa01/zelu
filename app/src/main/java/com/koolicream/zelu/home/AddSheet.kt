@@ -161,7 +161,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
         }
     }
     BackHandler(!discard) { ask() }
-    KeysOver()
+    RoomForKeyboard()
     // Android 14 and older paint the strips behind the clock and under the page themselves: they follow the sheet.
     val covered by remember { derivedStateOf { open.value > 0.35f } }
     val dim = SheetScrim.compositeOver(ZColor.Paper); val sheet = c.sheet
