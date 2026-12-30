@@ -116,7 +116,7 @@ private fun dayLabel(d: String): String = when (d) { Dates.today() -> "Today"; D
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(x.name, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(listOf(if (x.category == "Unknown") "To sort" else x.category, if (x.cash) "Cash" else cash, dayLabel(x.date)).distinct().joinToString(" · "),
+                                Text(listOf(if (x.category == "Unknown") "To sort" else catName(x.category), if (x.cash) "Cash" else cash, dayLabel(x.date)).distinct().joinToString(" · "),
                                     color = ZColor.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             FitText((if (x.income) "+" else "") + money(x.amount), if (x.income) AddGreen else ZColor.Ink, 16.sp, fontWeight = FontWeight.SemiBold,
