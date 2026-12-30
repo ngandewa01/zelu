@@ -106,15 +106,17 @@ import kotlinx.coroutines.delay
     fun left() = list.filter { i -> i.id !in named }
     var now by remember(ids) { mutableStateOf(list.firstOrNull()) }
     var picked by remember(ids) { mutableStateOf<String?>(null) }
-    val fly = remember { Animatable(0f) }; val enter = remember { Animatable(1f) }
+    val fly = remember { Animatable(0f) }; val first = remember(ids) { list.firstOrNull()?.id }
+    // Each card after the first comes in as it takes its place. It has its own effect: the one below ends as soon as nothing is picked.
+    val enter = remember(now?.id) { Animatable(if (still || now?.id == first) 1f else 0f) }
+    LaunchedEffect(enter) { enter.animateTo(1f, tween(300, easing = Look.easeOut)) }
     LaunchedEffect(picked) {
         val label = picked ?: return@LaunchedEffect; val i = now ?: return@LaunchedEffect
         s.payCategory(i, NAMING.first { it.first == label }.second, quiet = true)
         if (!still) { delay(320); fly.animateTo(1f, tween(320, easing = payEaseIn)); delay(40) }
         val name = i.row.counterparty?.trim()?.lowercase()
         list.forEach { if (it.id == i.id || (!name.isNullOrEmpty() && it.row.counterparty?.trim()?.lowercase() == name)) named += it.id }
-        now = left().firstOrNull(); picked = null; fly.snapTo(0f)
-        if (!still) { enter.snapTo(0f); enter.animateTo(1f, tween(300, easing = Look.easeOut)) }
+        fly.snapTo(0f); now = left().firstOrNull(); picked = null
     }
     val i = now
     val sub = if (i == null) "All done" else (list.indexOf(i) + 1).toString() + " of " + list.size + ", " + paidTotal(left().sumOf { it.paise }) + " left to name"
