@@ -16,8 +16,9 @@ class QaStripTest {
     @Test fun strip() {
         val k = QaKit(v); k.png = true; val d = k.app.resources.displayMetrics.density; var bad = 0; var seen = 0
         fun hex(c: Int) = String.format("%06X", c and 0xFFFFFF)
-        fun lum(c: Int): Double { fun f(x: Int) = (x / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c shr 16 and 255) + 0.7152 * f(c shr 8 and 255) + 0.0722 * f(c and 255) }
-        fun far(a: Int, b: Int) = maxOf(Math.abs((a shr 16 and 255) - (b shr 16 and 255)), Math.abs((a shr 8 and 255) - (b shr 8 and 255)), Math.abs((a and 255) - (b and 255)))
+        fun part(x: Int): Double { val v1 = x / 255.0; return if (v1 <= 0.03928) { v1 / 12.92 } else { Math.pow((v1 + 0.055) / 1.055, 2.4) } }
+        fun lum(c: Int): Double = 0.2126 * part((c shr 16) and 255) + 0.7152 * part((c shr 8) and 255) + 0.0722 * part(c and 255)
+        fun far(a: Int, b: Int): Int = listOf(16, 8, 0).maxOf { Math.abs(((a shr it) and 255) - ((b shr it) and 255)) }
         fun look(at: String) {
             for (wait in listOf(300L, 1800L)) { Thread.sleep(wait); val b = k.inst.uiAutomation.takeScreenshot()?.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return
                 val h = ViewCompat.getRootWindowInsets(k.act!!.window.decorView)?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())?.top ?: (24 * d).toInt()
