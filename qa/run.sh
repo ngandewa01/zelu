@@ -1,0 +1,39 @@
+#!/bin/bash
+# Runs one set of checks on the emulator: run.sh tour|crawl name [options]
+P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; mkdir -p out; what=$1; shift
+adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
+adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell service call alarm 3 s16 Asia/Kolkata >/dev/null 2>&1
+adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1
+[ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
+[ -n "$FONT" ] && adb shell settings put system font_scale $FONT
+[ -n "$NOSMS" ] && adb shell pm revoke $P android.permission.READ_SMS && adb shell pm revoke $P android.permission.RECEIVE_SMS
+# With animations off the first screen can stay on the logo for ever, so they are on where the first questions show.
+[ -n "$NOSMS" ] && adb shell settings put global animator_duration_scale 1
+[ -n "$DATE" ] && adb shell settings put global auto_time 0 && adb shell date $DATE
+sleep 3; adb shell date
+adb logcat -c; adb logcat -v time ActivityManager:I AndroidRuntime:E ZQA:I ZeluCrash:W StrictMode:W '*:S' > out/logcat-$1.txt & L=$!
+ins() { timeout ${T:-1500} adb shell am instrument -w -r "$@" $R 2>&1 | grep -vE 'INSTRUMENTATION_STATUS: (id|numtests|current|stream|test|class)' | tail -40; }
+Q=/sdcard/Android/data/$P/files/qa
+# Runs a test again after every time the app closes itself, until it has gone through all its steps. rep <folder> <times> <instrument args>
+rep() { d=$1; m=$2; shift 2; for i in $(seq 1 $m); do T=${TT:-1500} ins "$@"; adb shell ls $Q/$d/finished 2>/dev/null | grep -q finished && break; echo "== started again ($i)"; sleep 1; done; }
+case $what in
+ tour) n=$1; shift; rep $n 40 -e class com.koolicream.zelu.QaTourTest#tour -e v $n "$@" | tee out/tour-$n.txt; ;;
+ first) n=$1; shift; rep $n-first 10 -e class com.koolicream.zelu.QaTourTest#firstRun -e v $n "$@" | tee out/first-$n.txt; ;;
+ home) for m in $1; do
+   if [ $m = sms ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m | tee out/home-$m.txt; done ;;
+ look) n=$1; shift; TT=2700 rep $n 40 -e class com.koolicream.zelu.QaLookTest#look -e v $n "$@" | tee out/look-$n.txt ;;
+ empty) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaLookTest#empty -e v $n "$@" | tee out/empty-$n.txt ;;
+ more) m=$1; n=$2; shift 2; [ $m = inside ] && adb install -r -g apk/bypass.apk | tail -1 && [ -n "$NOSMS" ] && adb shell pm revoke $P android.permission.READ_SMS && adb shell pm revoke $P android.permission.RECEIVE_SMS
+  TT=2700 rep $n 30 -e class com.koolicream.zelu.QaMoreTest#$m -e v $n "$@" | tee out/more-$n.txt ;;
+ check|pages) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaCheckTest#$what -e v $n "$@" | tee out/$what-$n.txt ;;
+ crawl) for i in $(seq 1 14); do T=1500 ins -e class com.koolicream.zelu.QaCrawlTest#crawl -e area $1 -e min 20 | tee -a out/crawl-$1.txt; adb shell ls $Q/crawl-$1/finished 2>/dev/null | grep -q finished && break; adb shell "cat $Q/crawl-$1/press.txt >> $Q/crawl-$1/crashed.txt; echo >> $Q/crawl-$1/crashed.txt"; done ;;
+ live) bash qa/live.sh 2>&1 | tail -80 ;;
+ up) adb uninstall $P.test; adb uninstall $P; adb install -g apk/old.apk | tail -1; adb install -r -g apk/old-test.apk | tail -1; adb shell dumpsys package $P | grep versionName
+  ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 8; adb exec-out screencap -p > out/up_old.png; adb shell input keyevent HOME; sleep 2; ins -e class com.koolicream.zelu.QaUpTest#write -e name before | tail -4
+  adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1; adb shell dumpsys package $P | grep versionName
+  ins -e class com.koolicream.zelu.QaUpTest#write -e name after | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 12; adb exec-out screencap -p > out/up_new.png; adb shell input keyevent HOME; sleep 2
+  ins -e class com.koolicream.zelu.QaUpTest#write -e name opened | tail -4; rep after 6 -e class com.koolicream.zelu.QaLiveTest#after ;;
+esac
+adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
