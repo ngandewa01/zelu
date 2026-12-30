@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -225,26 +228,13 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
 }
 
 // Menu > Settings > Month: the same question as on first launch, over the current screen.
+// Menu > Month starts on: the same gold wheel as the first-launch step, full screen, with a back button.
 @Composable internal fun MonthCycleSheet(rows: List<Row>, onClose: () -> Unit, onSaved: () -> Unit) {
-    val context = LocalContext.current
-    var draft by remember { mutableStateOf(MonthCycle.rule) }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 24.dp).clip(zRound(22.dp))
-            .background(ZColor.Paper).verticalScroll(rememberScrollState()).padding(18.dp)) {
-            Text("When does your month begin?", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            MutedText("Pick the day you're paid. Every total runs from it. No fixed salary day? The 1st works.", 15)
-            Spacer(Modifier.height(16.dp))
-            MonthCycleChooser(draft, rows) { draft = it }
-            Spacer(Modifier.height(14.dp))
-            MonthCyclePreview(draft)
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Cta("Save") { MonthCycle.save(context, draft); onSaved() }
-            }
-            Text("Cancel", color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(zRound(10.dp)).clickable { onClose() }
-                    .padding(vertical = 10.dp))
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(if (ZTheme.dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White)
+            .statusBarsPadding().navigationBarsPadding()) {
+            FlMonth(onNext = onSaved)
+            Box(Modifier.padding(start = 8.dp, top = 4.dp)) { RvCircle(DIc.CaretLeft, "Back", onClick = onClose) }
         }
     }
 }

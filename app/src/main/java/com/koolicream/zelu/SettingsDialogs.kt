@@ -115,7 +115,7 @@ internal fun HelpDialog(s: AppState) {
             val q = hq.trim().lowercase()
             val fx = fixes.filter { q.isEmpty() || (it.title + " " + it.steps.joinToString(" ")).lowercase().contains(q) }
             val tp = topics.filter { q.isEmpty() || (it.first + " " + it.second).lowercase().contains(q) }
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 640.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = popMax(640.dp))) {
                 Text(stringResource(R.string.help), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = hq, onValueChange = { hq = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_help)) }, modifier = Modifier.fillMaxWidth())
@@ -217,7 +217,7 @@ internal fun ReportAddressDialog(s: AppState) {
 internal fun PrivacyDialog(s: AppState) {
     with(s) {
         if (privacyOpen) Dialog(onDismissRequest = { privacyOpen = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = popMax(620.dp))) {
                 Text(stringResource(R.string.privacy_policy), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.last_updated) + PrivacyText.UPDATED, 12)
@@ -297,7 +297,7 @@ internal fun ReportDialog(s: AppState) {
             val to = remember { Storage.reportEmail(context) }
             Dialog(onDismissRequest = { reportOpen = false }) {
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
-                    .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
+                    .heightIn(max = popMax(620.dp)).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.report_a_problem), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.opens_an_email_to_you, to), 12)
@@ -447,10 +447,10 @@ internal fun ThemeDialog(s: AppState) {
     with(s) {
         if (themeOpen) Dialog(onDismissRequest = { themeOpen = false }) {
             Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)
-                .heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
+                .heightIn(max = popMax(620.dp)).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.theme), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
-                PALETTES.forEachIndexed { i, p ->
+                PALETTES.forEachIndexed { i, p -> if (p.name in DESIGN_PALETTES) {
                     val set = if (ZTheme.dark) p.dark else p.light
                     val sel = i == ZTheme.palette
                     Row(
@@ -472,7 +472,7 @@ internal fun ThemeDialog(s: AppState) {
                         }
                         if (sel) ZGlyph("✓", color = ZColor.Accent, fontWeight = FontWeight.SemiBold, modifier = Unspoken)
                     }
-                }
+                } }
                 Text(stringResource(R.string.use_the_sun_moon_button), color = ZColor.Muted, fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
             }

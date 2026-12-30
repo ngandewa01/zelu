@@ -80,12 +80,13 @@ import kotlinx.coroutines.launch
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             LogoMark(72f)
             Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.zelu_is_locked), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            // The app's own font and the design's main button: black, 52 tall, 16 corners.
+            Text(stringResource(R.string.zelu_is_locked), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = FlFont)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.use_your_phone_s_pin), color = ZColor.Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
+            Text(stringResource(R.string.use_your_phone_s_pin), color = ZColor.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, fontFamily = FlFont,
                 modifier = Modifier.padding(horizontal = 32.dp))
-            Spacer(Modifier.height(22.dp))
-            Cta(stringResource(R.string.unlock), onUnlock)
+            Spacer(Modifier.height(24.dp))
+            RvPrimaryButton(stringResource(R.string.unlock), modifier = Modifier.padding(horizontal = 32.dp), onClick = onUnlock)
         }
     }
 }

@@ -134,15 +134,20 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
                 Spacer(Modifier.width(56.dp))
             }
             // The amount, and what it adds up to while a sum is typed.
-            Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                FitText("₹" + (if (v.isEmpty()) "0" else v), if (v.isEmpty()) ZColor.Muted else if (t == 1 && !hasOp) InGreen else ZColor.Ink, 60.sp,
+            // The amount takes the room that is left above the keypad: 60sp where it fits, smaller on a short screen, never cut.
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            val room = maxHeight - (if (hasOp) 96.dp else 72.dp)
+            val amountSp = (room.value / 1.3f).coerceIn(28f, 60f).sp
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                FitText("₹" + (if (v.isEmpty()) "0" else v), if (v.isEmpty()) ZColor.Muted else if (t == 1 && !hasOp) InGreen else ZColor.Ink, amountSp,
                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, style = TextStyle(fontFeatureSettings = "tnum"), minScale = 0.4f)
                 if (hasOp) Text("= " + money(n), color = ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (t != 2) PillBtn(if (acct == cash) PhMore.Wallet else PhMore.Bank, AccountBook.displayName(acct).ifBlank { acct }) { pop = "acc" }
                     PillBtn(PhMore.CalendarDot, dayLabel(day)) { pickDate(ctx, day) { if (it <= Dates.today()) day = it } }
                 }
+            }
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -172,7 +177,7 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
                     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         line.forEach { k ->
                             val op = k in AmountCalc.OPS
-                            Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp)).background(if (op) ZColor.Paper else ZColor.Card)
+                            Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(if (op) ZColor.Paper else ZColor.Card)
                                 .then(if (op) Modifier.border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)) else Modifier)
                                 .clickable(role = Role.Button) { v = AmountCalc.key(v, k) }
                                 .semantics { contentDescription = when (k) { '<' -> "Delete"; '+' -> "Plus"; '−' -> "Minus"; '×' -> "Times"; '÷' -> "Divided by"; else -> "$k" } },

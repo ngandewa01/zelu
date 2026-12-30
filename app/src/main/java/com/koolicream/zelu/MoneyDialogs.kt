@@ -121,7 +121,7 @@ internal fun CategoriesDialog(s: AppState) {
     with(s) {
         if (catsOpen) Dialog(onDismissRequest = { catsOpen = false }) {
             val names = (rows.filter { it.kind == Kind.EXPENSE || it.category in catOff }.map { it.category } + catOff).distinct().filter { it.isNotBlank() }.sorted()
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = 620.dp)) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = popMax(620.dp))) {
                 var catTab by remember { mutableStateOf(0) }
                 Text(stringResource(R.string.categories), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
@@ -354,7 +354,7 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                     .thenBy { kotlin.math.abs(it.paise - t.paise) }.thenBy { days(it.date, t.date) }).take(25)
             }
             Dialog(onDismissRequest = { linkFor = null }) {
-                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp).heightIn(max = 620.dp)
+                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp).heightIn(max = popMax(620.dp))
                     .verticalScroll(rememberScrollState())) {
                     Text(stringResource(when (what) { "refund" -> R.string.link_refund; "purchase" -> R.string.link_purchase; else -> R.string.link_duplicate }),
                         color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)

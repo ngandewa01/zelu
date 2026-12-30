@@ -596,6 +596,15 @@ private val navCalBody by lazy { androidx.compose.ui.graphics.vector.PathParser(
     val all = cat == "All" || cat.isBlank()
     val tint = if (all) ZColor.Ink else catColor(cat)
     val icon = if (all) Icons.Rounded.Category else CatIcons.forCategory(cat)
+    // The same drawn icon as Home and the category picker: a wash of the category's colour with an ink outline.
+    val ph = if (all) null else PhMore.forCategory(cat)
+    if (ph != null) {
+        Box(Modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.32f))
+            .background(androidx.compose.ui.graphics.lerp(ZColor.Card, tint, if (ZTheme.dark) 0.22f else 0.14f)), contentAlignment = Alignment.Center) {
+            InkDuo(ph, size * 0.55f, tint)
+        }
+        return
+    }
     Box(Modifier.size(size).clip(zIconShape()).background(ZColor.Tile),
         contentAlignment = Alignment.Center) {
         if (icon != null) androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.6f))
@@ -1337,4 +1346,10 @@ private fun sstep(a: Float, b: Float, x: Float): Float { val k = ((x - a) / (b -
             }
         }
     }
+}
+
+// A pop-up's tallest size: what it asks for, but never more than 85% of the screen, so long ones scroll instead of running off.
+@Composable internal fun popMax(max: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp {
+    val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.85f
+    return if (max.value < h) max else h.dp
 }

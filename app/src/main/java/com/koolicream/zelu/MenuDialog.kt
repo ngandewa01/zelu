@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -327,8 +328,6 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 ZTheme.dark = !ZTheme.dark
                 context.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark", ZTheme.dark).apply()
             })
-            add(Entry(LOOK, "Home chart", "", Icons.Rounded.BarChart, ZColor.Muted, "hero card chart pace bars",
-                value = HeroStyle.label(HeroStyle.key)) { heroPick = true })
             add(Entry(LOOK, "Open Zelu on", "", Icons.Rounded.Home, ZColor.Muted, "start screen first page",
                 value = START_PAGES.firstOrNull { it.first == startNow }?.second ?: "Home") { startPick = true })
 
@@ -421,7 +420,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     }
                     all.firstOrNull { it.section == page && it.title == DANGER }?.let { e ->
                         Text(e.title, color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp).zCard(zRound(20.dp), outline = true).clip(zRound(18.dp))
+                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp).zCard(zRound(20.dp), outline = true).clip(zRound(20.dp))
                                 .clickable { runEntry(e) }.padding(vertical = 14.dp))
                     }
                 } else {
@@ -429,7 +428,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     // What needs fixing, each with its own button; or one calm line saying all is well.
                     if (fixes.isNotEmpty()) {
                         Column(Modifier.fillMaxWidth().zCard(zRound(20.dp))
-                            .border(1.dp, ZColor.Warn.copy(alpha = 0.45f), zRound(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            .border(1.dp, ZColor.Warn.copy(alpha = 0.45f), zRound(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
                             Text(stringResource(R.string.fix_in_one_tap, fixes.size), color = ZColor.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             fixes.forEach { e ->
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -445,16 +444,20 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             if (lastBackup > 0) "Backed up " + agoText(lastBackup) else "No backup yet",
                             if (spendOn || duesOn) "Alerts on" else "Alerts off",
                         )
+                        // "All good" only when nothing is left to do; with no backup yet the box says so instead.
+                        val allGood = lastBackup > 0
                         if (!goodHidden) Row(Modifier.fillMaxWidth().clip(zRound(18.dp)).background(ZColor.IncomeSoft).padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.CheckCircle, null, tint = ZColor.Income, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.all_good), color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(if (allGood) stringResource(R.string.all_good) else "Almost there: back up when you can", color = ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 Text(facts.joinToString(" · "), color = ZColor.InkSoft, fontSize = 12.sp)
                             }
-                            Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = ZColor.Income, modifier = Modifier.size(20.dp)
-                                .clip(CircleShape).clickable { goodHidden = true; goodPrefs.edit().putBoolean("good_hidden", true).apply() })
+                            Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { goodHidden = true; goodPrefs.edit().putBoolean("good_hidden", true).apply() },
+                                contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = ZColor.Income, modifier = Modifier.size(20.dp))
+                            }
                         }
                         // Shown under the status while EMI is left out of spending.
                         if (s.excludeEmi) {
@@ -534,16 +537,16 @@ private fun MenuPage(s: AppState, v: Filtered) {
                             val lit = e.on == true
                             // Same size for every tile: a bright icon on a round tile, and a one-line name.
                             val tint = menuTint(e)
-                            Column(Modifier.weight(1f).height(88.dp).zPress()
+                            Column(Modifier.weight(1f).heightIn(min = 88.dp).zPress()
                                 .then(if (lit) Modifier.clip(zRound(16.dp)).background(tint.copy(alpha = if (ZTheme.dark) 0.22f else 0.14f)).border(1.5.dp, tint, zRound(16.dp))
                                       else Modifier.zCard(zRound(20.dp), outline = true))
                                 .clickable { runEntry(e) }.padding(vertical = 10.dp, horizontal = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Box(Modifier.size(38.dp).clip(zIconShape()).background(if (ZStyle.apple) tint else ZColor.Tile), contentAlignment = Alignment.Center) {
-                                    Icon(e.icon, null, tint = if (ZStyle.apple) Color.White else tint, modifier = Modifier.size(21.dp))
+                                Box(Modifier.size(40.dp).clip(zRound(12.dp)).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                                    Icon(e.icon, null, tint = ZColor.Ink, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                FitText(shortName(e), ZColor.Ink, 12f, FontWeight.SemiBold)
+                                Text(shortName(e), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp)
                             }
                         }
                     }
@@ -571,15 +574,15 @@ private fun MenuPage(s: AppState, v: Filtered) {
                     // In three titled groups: your money, the app, and support.
                     listOf(stringResource(R.string.menu_group_money) to topics.subList(0, 3), stringResource(R.string.menu_group_app) to topics.subList(3, 6),
                         stringResource(R.string.menu_group_support) to topics.subList(6, 7)).forEach { (head, part) ->
-                    Text(head.uppercase(), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp,
+                    Text(head, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp))
                     Column(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)) {
                         part.forEachIndexed { i, (name, icon, status) ->
                             if (i > 0) RowDivider()
                             Row(Modifier.fillMaxWidth().clickable { menuSection = name }.padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(38.dp).clip(zIconShape()).background(if (ZStyle.apple) iconTint(icon) else ZColor.Tile), contentAlignment = Alignment.Center) {
-                                    Icon(icon, null, tint = if (ZStyle.apple) Color.White else iconTint(icon), modifier = Modifier.size(21.dp))
+                                Box(Modifier.size(40.dp).clip(zRound(12.dp)).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+                                    Icon(icon, null, tint = ZColor.Ink, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(Modifier.width(14.dp))
                                 Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -666,8 +669,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
 @Composable
 private fun MenuGroup(title: String?, items: List<Entry>, showSection: Boolean = false, moreOpen: Boolean? = null, onMore: () -> Unit = {},
                       onRun: (Entry) -> Unit) {
-    if (title != null) Text(title.uppercase(), color = if (title == ATTENTION) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp, modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp))
+    if (title != null) Text(title, color = if (title == ATTENTION) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().zCard(zRound(20.dp), outline = true)) {
         items.forEachIndexed { i, e ->
             if (i > 0) RowDivider()
@@ -698,8 +701,8 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(zIconShape()).background(if (ZStyle.apple) menuTint(e) else ZColor.Tile), contentAlignment = Alignment.Center) {
-            Icon(e.icon, null, tint = if (ZStyle.apple) Color.White else menuTint(e), modifier = Modifier.size(21.dp))
+        Box(Modifier.size(40.dp).clip(zRound(12.dp)).background(ZColor.Tile), contentAlignment = Alignment.Center) {
+            Icon(e.icon, null, tint = if (e.tint == ZColor.Warn) ZColor.Warn else ZColor.Ink, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -712,10 +715,10 @@ private fun EntryRow(e: Entry, showSection: Boolean, onRun: (Entry) -> Unit) {
             // What the row does, under its title.
             if (e.sub.isNotBlank()) Text(e.sub.replaceFirstChar { it.uppercase() }, color = ZColor.Muted, fontSize = 13.sp, lineHeight = 17.sp)
             // A long value ("3 days, 1 day and on the day") sits under the title so the title never gets squeezed.
-            if (e.value != null && e.value.length > 12) Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (e.value != null && e.value.length > 10) Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(8.dp))
-        if (e.value != null && e.value.length <= 12) {
+        if (e.value != null && e.value.length <= 10) {
             Text(e.value, color = if (e.warn) ZColor.Warn else ZColor.Muted, fontSize = 13.sp,
                 fontWeight = if (e.warn) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             Spacer(Modifier.width(6.dp))

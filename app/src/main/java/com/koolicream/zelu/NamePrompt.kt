@@ -39,40 +39,12 @@ import androidx.compose.ui.window.DialogProperties
 @Composable internal fun NamePromptDialog(open: Boolean) {
     val context = LocalContext.current
     if (!open) return
-    var name by remember { mutableStateOf("") }
     fun finish() { Profile.markAsked(context); SetupAsk.open = null }
+    // Same question, same look as the first-launch name step: the coin, the big centred field and the black button.
     Dialog(onDismissRequest = { finish() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding().padding(horizontal = 28.dp, vertical = 20.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text(stringResource(R.string.skip_label), color = ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(24.dp)).clickable { finish() }.padding(horizontal = 16.dp, vertical = 14.dp))
-            }
-            Spacer(Modifier.height(64.dp))
-            Text(stringResource(R.string.name_ask_title), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, lineHeight = 38.sp)
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.name_ask_sub), color = ZColor.Muted, fontSize = 15.sp)
-            Spacer(Modifier.height(40.dp))
-            Text(stringResource(R.string.your_name), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(6.dp))
-            BasicTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Medium),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Accent),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                decorationBox = { inner ->
-                    Box(Modifier.fillMaxWidth()) {
-                        if (name.isEmpty()) Text(stringResource(R.string.name_example), color = ZColor.Muted, fontSize = 22.sp)
-                        inner()
-                    }
-                })
-            Box(Modifier.fillMaxWidth().height(2.dp).background(ZColor.Accent))
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.fillMaxWidth().height(52.dp).zFill(zRound(26.dp), ZColor.Accent).clickable {
-                    if (name.isNotBlank()) Profile.save(context, name)
-                    finish()
-                },
-                contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.continue_label), color = ZColor.AccentInk, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            }
+        Box(Modifier.fillMaxSize().background(if (ZTheme.dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White)
+            .statusBarsPadding().padBarGap().imePadding().padding(top = 12.dp)) {
+            FlName(onNext = { finish() })
         }
     }
 }

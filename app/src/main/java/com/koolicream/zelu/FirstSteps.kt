@@ -32,8 +32,9 @@ internal object SetupAsk {
         if (!Backup.hasPassword(ctx) && !SetupAsk.closed(ctx, "backup")) add(Triple("backup", R.string.setup_backup_t, R.string.setup_backup_s))
         if (Profile.needsAsk(ctx)) add(Triple("name", R.string.setup_name_t, R.string.setup_name_s))
     } }
-    items.forEach { (k, t, s) ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).zCard(zRound(20.dp), outline = true).clickable {
+    // One setup card at a time, borderless like the rest of Home, so the money stays near the top.
+    items.take(1).forEach { (k, t, s) ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).zCard(zRound(20.dp)).clickable {
                 if (k == "month") SetupAsk.close(ctx, k)
                 SetupAsk.open = k
             }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -41,7 +42,7 @@ internal object SetupAsk {
                 Text(stringResource(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(s), color = ZColor.Muted, fontSize = 13.sp)
             }
-            Text(stringResource(R.string.setup_set), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.setup_set), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Box(Modifier.size(48.dp).clip(zRound(24.dp)).clickable {
                     if (k == "name") Profile.markAsked(ctx) else SetupAsk.close(ctx, k); tick++
                 }.spoken(stringResource(R.string.close)), contentAlignment = Alignment.Center) {

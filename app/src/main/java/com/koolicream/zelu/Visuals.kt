@@ -222,12 +222,16 @@ private val REMOVED_PALETTES = mapOf("Ice" to "Aurora", "Mint" to "Graphite", "S
 
 const val DEFAULT_PALETTE = "Zelu"
 
+// The looks that fit the new design. The others are kept in PALETTES so old backups still read, but they aren't offered,
+// and a phone that had one saved opens on Zelu.
+val DESIGN_PALETTES = setOf("Zelu", "Graphite", "Midnight blue")
+
 fun paletteIndex(sp: android.content.SharedPreferences): Int {
     // Themes that are gone move to the closest one left. A new install (nothing saved yet) and anything unknown open on
     // the design's own look, "Zelu"; people who already picked a colour keep it.
     val old = if (sp.contains("palette")) OLD_PALETTES.getOrNull(sp.getInt("palette", 0)) else null
     val saved = sp.getString("colours", null) ?: old ?: DEFAULT_PALETTE
-    val name = REMOVED_PALETTES[saved] ?: saved
+    val name = (REMOVED_PALETTES[saved] ?: saved).let { if (it in DESIGN_PALETTES) it else DEFAULT_PALETTE }
     val i = PALETTES.indexOfFirst { it.name == name }
     return if (i >= 0) i else PALETTES.indexOfFirst { it.name == DEFAULT_PALETTE }.coerceAtLeast(0)
 }

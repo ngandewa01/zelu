@@ -560,7 +560,7 @@ import androidx.compose.ui.window.Dialog
     var color by remember { mutableStateOf(colors[5]) }
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
-            .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
+            .heightIn(max = popMax(640.dp)).verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.new_category), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -767,31 +767,9 @@ import androidx.compose.ui.window.Dialog
                     }
                 }
                 RvTopBar(stringResource(R.string.payment_word), onDismiss) {
-                    // The pencil renames; the rarely needed things (merge, link, report) sit in the menu.
+                    // As in the design: only the pencil. (PAY-106: the ⋮ menu is gone; leaving an event is in the event picker,
+                    // taking a split apart is on the split card.)
                     RvCircle(DIc.PencilSimple, stringResource(R.string.edit_title)) { retitling = true }
-                    Box {
-                        var more by remember { mutableStateOf(false) }
-                        RvCircle(DIc.DotsThreeVertical, stringResource(R.string.more_options)) { more = true }
-                        ZMenu(expanded = more, onDismissRequest = { more = false }) {
-                            if (onRemoveSplit != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_split)) },
-                                onClick = { more = false; onRemoveSplit() })
-                            // Match by hand what Zelu did not: a refund and its purchase, or the same payment told twice.
-                            if (onLink != null) {
-                                androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(if (t.direction == Dir.DEBIT) R.string.link_refund else R.string.link_purchase)) },
-                                    onClick = { more = false; onLink(if (t.direction == Dir.DEBIT) "refund" else "purchase") })
-                                androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.link_duplicate)) },
-                                    onClick = { more = false; onLink("dup") })
-                            }
-                            if (event != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.remove_from_event, event)) },
-                                onClick = { more = false; onEvent("") })
-                            if (onSame != null && samePickList.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.same_as_another)) },
-                                onClick = { more = false; samePicking = true })
-                            if (RowOpen.app != null) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.read_messages_again)) },
-                                onClick = { more = false; RowOpen.app?.rescan(full = true) })
-                            if (t.raw.isNotBlank()) androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.report_this_message)) },
-                                onClick = { more = false; report() })
-                        }
-                    }
                 }
                 // Who, how much and when.
                 Column(Modifier.fillMaxWidth().staggerIn().padding(top = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -864,10 +842,6 @@ import androidx.compose.ui.window.Dialog
                         Text(if (note.isNullOrBlank()) stringResource(R.string.add_a_note) else note, color = if (note.isNullOrBlank()) ZColor.Muted else ZColor.Ink,
                             fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    RvDivider()
-                    // One switch, "Counted in totals": off leaves it out of every total and keeps its type and category.
-                    val countLabel = stringResource(R.string.counted_in_totals)
-                    RvLine(countLabel) { RvSwitch(t.kind != Kind.IGNORE, countLabel) { next -> onCount(next) } }
                 }
                 // Your note, being written: a text box with recent notes to reuse.
                 if (writing) {
@@ -932,7 +906,8 @@ import androidx.compose.ui.window.Dialog
                         }
                     }
                 }
-                if (eventPicking) EventChooser(stringResource(R.string.add_to_event), event, onDismiss = { eventPicking = false }) { eventPicking = false; onEvent(it) }
+                if (eventPicking) EventChooser(stringResource(R.string.add_to_event), event, onDismiss = { eventPicking = false },
+                    removeLabel = event?.let { stringResource(R.string.remove_from_event, it) }) { eventPicking = false; onEvent(it) }
                 if (samePicking && onSame != null) Dialog(onDismissRequest = { samePicking = false }) {
                     Column(Modifier.fillMaxWidth().rvCard().padding(16.dp)) {
                         Text(stringResource(R.string.same_as_title), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)

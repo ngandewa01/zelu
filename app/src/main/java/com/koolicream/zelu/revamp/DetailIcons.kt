@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal object DIc {
+    val CaretDown by lazy { PhIcon(phVec("DIcCaretDownT", "M208,96l-80,80L48,96Z"), phVec("DIcCaretDownL", "M215.39,92.94A8,8,0,0,0,208,88H48a8,8,0,0,0-5.66,13.66l80,80a8,8,0,0,0,11.32,0l80-80A8,8,0,0,0,215.39,92.94ZM128,164.69,67.31,104H188.69Z")) }
+    val CaretUp by lazy { PhIcon(phVec("DIcCaretUpT", "M208,160H48l80-80Z"), phVec("DIcCaretUpL", "M213.66,154.34l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,48,168H208a8,8,0,0,0,5.66-13.66ZM67.31,152,128,91.31,188.69,152Z")) }
     val PencilSimple by lazy { PhIcon(phVec("PencilSimpleTone", "M221.66,90.34,192,120,136,64l29.66-29.66a8,8,0,0,1,11.31,0L221.66,79A8,8,0,0,1,221.66,90.34Z"), phVec("PencilSimpleLine", "M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z")) }
     val ArrowsSplit by lazy { PhIcon(phVec("ArrowsSplitTone", "M192,136v80H64V136l64-64Z"), phVec("ArrowsSplitLine", "M229.66,189.66l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L184,196.69V139.31l-56-56-56,56v57.38l18.34-18.35a8,8,0,0,1,11.32,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L56,196.69V136a8,8,0,0,1,2.34-5.66L120,68.69V24a8,8,0,0,1,16,0V68.69l61.66,61.65A8,8,0,0,1,200,136v60.69l18.34-18.35a8,8,0,0,1,11.32,11.32Z")) }
     val UsersThree by lazy { PhIcon(phVec("UsersThreeTone", "M168,144a40,40,0,1,1-40-40A40,40,0,0,1,168,144ZM64,56A32,32,0,1,0,96,88,32,32,0,0,0,64,56Zm128,0a32,32,0,1,0,32,32A32,32,0,0,0,192,56Z"), phVec("UsersThreeLine", "M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1,0-16,24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.85,8,57,57,0,0,0-98.15,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z")) }
@@ -84,19 +86,22 @@ internal fun Modifier.rvCard(r: Dp = 20.dp): Modifier = this
     .clip(RoundedCornerShape(r)).background(ZColor.Card)
 
 /** A round white button with a duotone icon, 40dp drawn in a 48dp tap area. */
-@Composable internal fun RvCircle(ic: PhIcon, label: String, onClick: () -> Unit) {
+@Composable internal fun RvCircle(ic: PhIcon, label: String, onClick: () -> Unit) = RvCircleSized(ic, label, 40.dp, onClick)
+
+@Composable internal fun RvCircleSized(ic: PhIcon, label: String, inner: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(40.dp).rvCard(20.dp), contentAlignment = Alignment.Center) { DuoIcon(ic, 18.dp, ZColor.Ink) }
+        Box(Modifier.size(inner).rvCard(inner / 2), contentAlignment = Alignment.Center) { DuoIcon(ic, 18.dp, ZColor.Ink) }
     }
 }
 
 /** The page top: back, a title, and optional round actions at the end. */
-@Composable internal fun RvTopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
+// big: the design's large page title (24, bold) with a 44 back button, as on All events.
+@Composable internal fun RvTopBar(title: String, onBack: () -> Unit, big: Boolean = false, actions: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        RvCircle(DIc.CaretLeft, androidx.compose.ui.res.stringResource(R.string.back), onBack)
+        RvCircleSized(DIc.CaretLeft, androidx.compose.ui.res.stringResource(R.string.back), if (big) 44.dp else 40.dp, onBack)
         Spacer(Modifier.width(8.dp))
-        Text(title, color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(title, color = ZColor.Ink, fontSize = if (big) 24.sp else 20.sp, fontWeight = if (big) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
         actions()
     }

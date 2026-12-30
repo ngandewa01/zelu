@@ -549,7 +549,7 @@ private fun DrawScope.crown(m: TextMeasurer, cx: Float, ty: Float, v: Float, rm:
             val a = (dd - v) * CSTEP; if (abs(a) > 1.4f) continue
             val c = cos(a); val x = cx + CR * sin(a); val y = ty + ry * c + rm / 2
             val on = abs(dd - v) < .5f; val k = if (on) 1f else .35f + .5f * c
-            val st = TextStyle(fontFamily = FlFont, fontSize = (52f / (density * fontScale)).sp, fontWeight = FontWeight.SemiBold)
+            val st = TextStyle(fontFamily = FlFont, fontSize = (52f * fontScale.coerceAtMost(1.3f) / (density * fontScale)).sp, fontWeight = FontWeight.SemiBold)
             val hi = m.measure("$dd", st.copy(color = Color(0xFFFFF0C8)))
             val lo = m.measure("$dd", st.copy(color = if (on) Color(0xFF281804) else Color(0xFF462E0E)))
             scale(c, 1f, Offset(x, y)) {
@@ -687,7 +687,7 @@ private fun edgeX(cx: Float, dy: Float): Float { val rk = CR * EK; val t = min(1
                     for (dd in 1..6) {
                         val dy = (dd - v1) * EGAP; if (abs(dy) > EVIS * .95f) continue
                         val on = abs(dd - v1) < .5f; val t = abs(dy) / (EVIS * .95f)
-                        val l = m.measure(wdLabel(dd - 1), TextStyle(fontFamily = FlFont, fontSize = ((if (on) 34f else 22f) / (density * fontScale)).sp,
+                        val l = m.measure(wdLabel(dd - 1), TextStyle(fontFamily = FlFont, fontSize = ((if (on) 34f else 22f) * fontScale.coerceAtMost(1.6f) / (density * fontScale)).sp,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = ink))
                         drawText(l, topLeft = Offset(edgeX(EX0, dy) + 24f, vcy + dy - l.size.height / 2f), alpha = lab * (if (on) 1f else max(0f, .7f - .65f * t)))
                     }
@@ -991,7 +991,7 @@ private val INR = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en
                                 drawArc(TIP_GOLD, -90f, 360f * .62f * v, false, o, sz, style = Stroke(st, cap = StrokeCap.Round))
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(stringResource(R.string.fl_tip_safe), color = soft, fontSize = 11.sp, fontWeight = FontWeight.Medium, lineHeight = 14.sp)
+                                Text(stringResource(R.string.fl_tip_safe), color = soft, fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 15.sp)
                                 Text("₹" + INR.format((1240 * v).roundToInt()), color = ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
                                     style = TextStyle(fontFamily = FlFont, fontFeatureSettings = "tnum"))
                             }
@@ -1018,7 +1018,7 @@ private val INR = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en
                                     .background(when { due -> TIP_GOLD; now -> track; else -> Color.Transparent })
                                     .then(if (due) Modifier.border((4 * pulse.value).dp, TIP_GOLD.copy(alpha = .25f), RoundedCornerShape(10.dp)) else Modifier)
                                     .padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(letter.format(c.time), color = if (due) Color(0xFF5A4310) else soft, fontSize = 11.sp, lineHeight = 14.sp)
+                                    Text(letter.format(c.time), color = if (due) Color(0xFF5A4310) else soft, fontSize = 12.sp, lineHeight = 15.sp)
                                     Text(c.get(java.util.Calendar.DAY_OF_MONTH).toString(), color = if (due) Color(0xFF1A1204) else ink, fontSize = 15.sp,
                                         fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
                                 }
@@ -1052,7 +1052,7 @@ private val INR = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("₹42,800", color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text(stringResource(R.string.fl_tip_month), color = soft, fontSize = 9.sp, lineHeight = 12.sp)
+                                Text(stringResource(R.string.fl_tip_month), color = soft, fontSize = 12.sp, lineHeight = 15.sp)
                             }
                         }
                         Spacer(Modifier.size(12.dp))

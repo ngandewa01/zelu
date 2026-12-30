@@ -545,7 +545,7 @@ internal fun usualDays(rows: List<Row>): String {
                 Column(Modifier.fillMaxWidth().clip(zRound(24.dp)).background(if (ZTheme.dark) ZColor.Card else dark).padding(16.dp)) {
                     Text(span + " · " + plural(history.size, "payment", "payments"), color = onDark.copy(alpha = 0.7f), fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text(money(spent), fontFamily = ZStyle.num, color = onDark, fontSize = 36.sp, fontWeight = FontWeight.SemiBold)
+                    Text(money(spent), fontFamily = ZStyle.num, color = onDark, fontSize = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.2).sp)
                     if (days > 1) Text(stringResource(R.string.a_day_amount, money(spent / days)), color = onDark.copy(alpha = 0.7f), fontSize = 13.sp)
                     if (lentOut > 0) Text(stringResource(R.string.event_your_share, money(spent + lentOut), money(lentOut)), color = onDark.copy(alpha = 0.7f), fontSize = 13.sp)
                     if (budget > 0) {
@@ -1056,13 +1056,14 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
 @Composable internal fun EventsListDialog(rows: List<Row>, onOpen: (String) -> Unit, onNew: () -> Unit, onDismiss: () -> Unit) {
     val byEvent = remember(rows, Events.byId) { rows.mapNotNull { r -> Events.of(r)?.let { it to r } }.groupBy({ it.first }, { it.second }) }
     var recent by remember { mutableStateOf(false) }
+    var openGroups by remember { mutableStateOf(setOf<String>()) }
     fun spentOf(rs: List<Row>) = rs.filter { it.kind != Kind.IGNORE && !(it.kind == Kind.LENT && it.id.contains('#')) }.sumOf { if (it.direction == Dir.DEBIT) it.amount else -it.amount }.coerceAtLeast(0.0)
     val totals = remember(byEvent) { byEvent.mapValues { (_, rs) -> spentOf(rs) } }
     val all = totals.values.sum()
     // All events, from the revamp mock: a page with + New, the total, Biggest or Recent, and a row per event with its share.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().zPage().windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            RvTopBar(stringResource(R.string.events_title), onDismiss) {
+            RvTopBar(stringResource(R.string.events_title), onDismiss, big = true) {
                 Row(Modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).clickable { onNew() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.rvCard(20.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         DuoIcon(DIc.Plus, 14.dp, ZColor.Ink)
@@ -1092,11 +1093,34 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                     MutedText(stringResource(R.string.events_intro_sub), 13)
                 }
                 val order = if (recent) byEvent.entries.sortedByDescending { e -> e.value.maxOf { it.date } } else byEvent.entries.sortedByDescending { totals[it.key] ?: 0.0 }
-                order.forEach { (name, rs) ->
+                // Related events fold under one line, as in the design: "Home – Interiors" and "Home – Balcony" sit under "Home · 2 events".
+                val groups = order.groupBy { eventGroupOf(it.key) }
+                groups.forEach { (g, members) ->
+                    if (g != null && members.size >= 2) {
+                        val gSpent = members.sumOf { totals[it.key] ?: 0.0 }
+                        val (_, gTint) = eventLook(members.first().key)
+                        val isOpen = g in openGroups
+                        Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(1.dp).background(ZColor.Line))
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(12.dp)).clickable { openGroups = if (isOpen) openGroups - g else openGroups + g },
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(44.dp).clip(zRound(14.dp)).background(gTint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { DuoIcon(eventPh(members.first().key), 22.dp, gTint) }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(g, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                MutedText(plural(members.size, "event", "events"), 12)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text(money(gSpent), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(4.dp))
+                            DuoIcon(if (isOpen) DIc.CaretUp else DIc.CaretDown, 16.dp, ZColor.Muted)
+                        }
+                    }
+                    (if (g != null && members.size >= 2 && g !in openGroups) emptyList() else members).forEach { (name, rs) ->
                     val spent = totals[name] ?: 0.0
                     val (_, tint) = eventLook(name)
+                    val inGroup = g != null && members.size >= 2
                     Box(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(1.dp).background(ZColor.Line))
-                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(12.dp)).clickable { onOpen(name) }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = if (inGroup) 16.dp else 0.dp).clip(zRound(12.dp)).clickable { onOpen(name) }, verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(44.dp).clip(zRound(14.dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { DuoIcon(eventPh(name), 22.dp, tint) }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -1113,6 +1137,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
                             Text(money(spent), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             if (all > 0) MutedText(Math.round(spent * 100 / all).toString() + "%", 12)
                         }
+                    }
                     }
                 }
             }
@@ -1262,4 +1287,10 @@ internal fun groupOffer(names: List<String>): Pair<String, List<Pair<String, Str
             modifier = Modifier.padding(top = 12.dp).heightIn(min = 44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
                 .clickable(onClick = onSetLimit).padding(horizontal = 16.dp, vertical = 12.dp))
     }
+}
+
+/** The family an event belongs to, from its name: "Home – Interiors" and "Home: Balcony" are both "Home". Null when the name has no such part. */
+internal fun eventGroupOf(name: String): String? {
+    val m = Regex("""^(.{2,}?)\s*(?:[–—:]|\s-\s)\s*\S""").find(name) ?: return null
+    return m.groupValues[1].trim().takeIf { it.isNotEmpty() }
 }
