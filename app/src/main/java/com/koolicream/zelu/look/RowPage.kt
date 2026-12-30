@@ -114,11 +114,11 @@ internal fun Modifier.growsFrom(scale: Float = 0.985f, label: String? = null, on
 @Composable internal fun RowPageBody(from: Rect?, open: () -> Float, still: Boolean, playKey: Any, onBack: () -> Unit, onLeave: () -> Unit, onDragged: () -> Unit,
                                      actions: @Composable RowScope.() -> Unit, content: @Composable RowPageScope.() -> Unit) {
     val c = Look.colors; val scope = rememberCoroutineScope()
-    val clock = remember { Animatable(if (still) DONE else 0f) }
+    val clock = remember(playKey) { Animatable(if (still) DONE else 0f) }
     val scroll = rememberScrollState()
-    LaunchedEffect(playKey) { scroll.scrollTo(0); if (!still) { clock.snapTo(0f); clock.animateTo(DONE, tween(DONE.toInt(), easing = LinearEasing)) } }
+    LaunchedEffect(clock) { scroll.scrollTo(0); if (!still) clock.animateTo(DONE, tween(DONE.toInt(), easing = LinearEasing)) }
     val pull = remember { Animatable(0f) }; val flick = with(LocalDensity.current) { 500.dp.toPx() }
-    val page = remember(onLeave) { RowPageScope({ clock.value }, onLeave) }
+    val page = remember(onLeave, clock) { RowPageScope({ clock.value }, onLeave) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val high = constraints.maxHeight.toFloat()
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = open() * (1f - (pull.value / high).coerceIn(0f, 1f)) }.background(SheetScrim.copy(alpha = 0.25f)))

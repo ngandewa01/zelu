@@ -103,8 +103,9 @@ private const val ARRIVED = 700f
             }
         }
         // What stands under the map changes with it, and rises in when it does.
-        val below = remember { Animatable(1f) }; val first = remember { booleanArrayOf(true) }
-        LaunchedEffect(open?.name) { if (first[0] || still) { first[0] = false; below.snapTo(1f) } else { below.snapTo(0f); below.animateTo(1f, tween(300, easing = Look.easeOut)) } }
+        val first = remember { booleanArrayOf(true) }
+        val below = remember(open?.name) { Animatable(if (first[0] || still) 1f else 0f).also { first[0] = false } }
+        LaunchedEffect(below) { if (below.value < 1f) below.animateTo(1f, tween(300, easing = Look.easeOut)) }
         Column(Modifier.arrives(3).graphicsLayer { alpha = below.value; translationY = 8.dp.toPx() * (1f - below.value) }) {
             if (open != null && shops != null) OpenCategory(open, n, trend, trendPick, onTrend, a)
             else {

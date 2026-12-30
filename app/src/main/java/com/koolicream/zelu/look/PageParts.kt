@@ -85,8 +85,8 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
  */
 @Composable internal fun MonthBars(bars: List<MonthBar>, top: Double, caption: AnnotatedString, picked: Int?, playKey: Any, modifier: Modifier = Modifier, usual: Double = 0.0, air: Dp = 16.dp, onPick: (Int) -> Unit) {
     val c = Look.colors; val still = rememberReduceMotion()
-    val clock = remember { Animatable(if (still) GROWN else 0f) }
-    LaunchedEffect(playKey) { if (!still) { clock.snapTo(0f); clock.animateTo(GROWN, tween(GROWN.toInt(), easing = LinearEasing)) } }
+    val clock = remember(playKey) { Animatable(if (still) GROWN else 0f) }
+    LaunchedEffect(clock) { if (!still) clock.animateTo(GROWN, tween(GROWN.toInt(), easing = LinearEasing)) }
     val pick by rememberUpdatedState(onPick)
     val seen = bars.mapIndexed { i, b -> animateFloatAsState(if (b.value <= 0.0) 0.18f else if (picked == i) 1f else if (picked != null) 0.22f else if (b.current) 1f else 0.82f, tween(180), label = "bar") }
     Column(modifier.fillMaxWidth()) {
