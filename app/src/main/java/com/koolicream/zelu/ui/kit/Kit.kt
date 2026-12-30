@@ -229,7 +229,7 @@ fun Sheet(open: Boolean, onClose: () -> Unit, title: String? = null, subtitle: S
                 Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(p.line))
                 }
-                if (title != null) Row(Modifier.fillMaxWidth().padding(bottom = 16.dp).heightIn(min = 48.dp),
+                if (title != null) Row(Modifier.fillMaxWidth().padding(bottom = 16.dp).heightIn(min = if (closeButton) 48.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         ZText(title, zStyle(p.skin, 21f, p.ink, 600, p.titleW))
@@ -245,9 +245,10 @@ fun Sheet(open: Boolean, onClose: () -> Unit, title: String? = null, subtitle: S
 
 /** Small grey label above a group in a sheet. */
 @Composable
-fun SheetLabel(text: String) {
+fun SheetLabel(text: String, first: Boolean = false) {
     val p = LocalPal.current
-    ZText(text, zStyle(p.skin, 13f, p.ink3, 500), Modifier.padding(vertical = 8.dp))
+    // CSS margins collapse: right under a sheet's title the label adds no space of its own above.
+    ZText(text, zStyle(p.skin, 13f, p.ink3, 500), Modifier.padding(top = if (first) 0.dp else 8.dp, bottom = 8.dp))
 }
 
 /** The toast above the bottom bar, with an optional Undo. */

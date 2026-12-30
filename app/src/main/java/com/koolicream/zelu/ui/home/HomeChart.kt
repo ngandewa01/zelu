@@ -131,7 +131,7 @@ private fun Axis(start: String, end: String, mid: String?, read: AnnotatedString
             if (mid != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Canvas(Modifier.width(16.dp).height(1.dp)) {
                     drawLine(p.ink2, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), (4f / 3f).dp.toPx())))
                 }
                 ZText(mid, zStyle(p.skin, 12f, p.ink3, tabular = true))
             }
