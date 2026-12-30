@@ -76,7 +76,7 @@ class ZeluData(app: Application) : AndroidViewModel(app) {
         else -> Mode.HAND
     }
 
-    fun setSkin(s: Skin) { skin = s; look.edit().putString("skin", s.key).apply() }
+    fun pickSkin(s: Skin) { skin = s; look.edit().putString("skin", s.key).apply() }
     fun toggleDark() { dark = !dark; look.edit().putBoolean("dark", dark).apply() }
     fun toggleMask() { com.koolicream.zelu.Privacy.setBalance(context, !masked) }
 

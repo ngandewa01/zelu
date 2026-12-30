@@ -85,7 +85,7 @@ fun ZeluApp(d: ZeluData) {
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
             if (tab == Tab.HOME) HomeOverlays(d, home, goTab)
             Box(Modifier.fillMaxSize()) { Toast(toastText, null) }
-            MenuSheet(menuOpen, d.skin, d.dark, { menuOpen = false }, { d.setSkin(it) }) { toast("That screen comes in a later step") }
+            MenuSheet(menuOpen, d.skin, d.dark, { menuOpen = false }, { d.pickSkin(it) }) { toast("That screen comes in a later step") }
         }
     }
 }
