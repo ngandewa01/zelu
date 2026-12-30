@@ -48,12 +48,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtMost
@@ -82,10 +84,16 @@ import kotlinx.coroutines.withContext
     val list = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = ((maxWidth - 32.dp) * 0.84f).coerceAtMost(320.dp)
+        // Every card is as high as the one whose last line needs two lines, so the dots stay put while swiping.
+        val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val footStyle = Look.text(13f)
+        val footLines = remember(all, wide, footStyle, density) {
+            val room = androidx.compose.ui.unit.Constraints(maxWidth = with(density) { (wide - 48.dp).roundToPx() }.coerceAtLeast(1))
+            all.maxOfOrNull { measurer.measure(it?.foot ?: ADD_BANK_FOOT, footStyle, constraints = room).lineCount }?.coerceIn(1, 2) ?: 1
+        }
         LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().testTag("home-banks")) {
             itemsIndexed(all, key = { _, b -> b?.key ?: "add-a-bank" }) { i, b ->
-                BankLeaf(b, first = i == 0, Modifier.width(wide)) { if (b == null) typing = "" else if (b.balance == null) typing = b.key else s.open(Page.Account(b.key)) }
+                BankLeaf(b, first = i == 0, footLines, Modifier.width(wide)) { if (b == null) typing = "" else if (b.balance == null) typing = b.key else s.open(Page.Account(b.key)) }
             }
         }
     }
@@ -107,7 +115,7 @@ import kotlinx.coroutines.withContext
 }
 
 /** One card: a perforated left edge, fine rings like a passbook's print, and a footer that says where the balance is from. Null is "Add a bank". */
-@Composable private fun BankLeaf(b: BankCard?, first: Boolean, modifier: Modifier, onClick: () -> Unit) {
+@Composable private fun BankLeaf(b: BankCard?, first: Boolean, footLines: Int, modifier: Modifier, onClick: () -> Unit) {
     val c = Look.colors
     val blank = b?.balance == null
     val hero = first && !blank
@@ -148,7 +156,7 @@ import kotlinx.coroutines.withContext
             }
             Spacer(Modifier.height(24.dp))
             FitText(sum, if (blank) c.ink3 else ink, big.sp, style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f, modifier = turn.modifier)
-            Text(foot, color = soft, style = Look.text(13f), maxLines = 2, modifier = Modifier.padding(top = 12.dp))
+            Text(foot, color = soft, style = Look.text(13f), minLines = footLines, maxLines = 2, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }
