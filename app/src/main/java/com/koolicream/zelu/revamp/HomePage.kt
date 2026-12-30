@@ -312,7 +312,7 @@ private val SmsBlue = Color(0xFF2F7FD8)
 @Composable private fun NextBill(b: Reminder, rows: List<Row>, today: String, onOpen: () -> Unit) {
     SectionTitle("Next bill", "All bills", onOpen)
     val days = Dates.daysBetween(today, b.dueDate)
-    val name = b.counterparty?.takeIf { it.isNotBlank() } ?: b.account
+    val name = b.counterparty?.takeIf { it.isNotBlank() } ?: if (dueType(b) == DueType.CARD) dueName(b) else b.account
     val whenText = when {
         days < 0 -> "Overdue · due " + dayMonth(b.dueDate); days == 0 -> "Due today"; days == 1 -> "Due tomorrow"
         else -> "Due in $days days · " + dayMonth(b.dueDate)
@@ -519,4 +519,6 @@ private val SmsBlue = Color(0xFF2F7FD8)
 internal object HomeWash {
     var color by androidx.compose.runtime.mutableStateOf<Color?>(null)
     var bottom by androidx.compose.runtime.mutableFloatStateOf(0f)
+    /** The colour at the very top now: it melts into the page as the month block scrolls away. Also painted behind the clock. */
+    fun top(page: Color): Color? = color?.takeIf { bottom > 0f }?.let { androidx.compose.ui.graphics.lerp(page, it, (bottom / 600f).coerceIn(0f, 1f)) }
 }

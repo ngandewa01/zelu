@@ -85,7 +85,8 @@ internal fun shownAmount(r: Reminder, rows: List<Row>): Double {
 }
 
 internal fun dueName(r: Reminder): String {
-    val n = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: "Bill")
+    // A card's statement names no payee: it goes by the card's bank, "ICICI card bill".
+    val n = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: if (dueType(r) == DueType.CARD) (AccountBook.bankOf(r.account)?.let { return "$it card bill" } ?: "Card bill") else "Bill")
     // "Union Bank OF" (cut off in the SMS) reads as the bank's full name.
     return fullBankName(n)
         .replace(Regex("\\s*[•·]+\\s*\\d{4}\\s*bill$", RegexOption.IGNORE_CASE), " card bill")

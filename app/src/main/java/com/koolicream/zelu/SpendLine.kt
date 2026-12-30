@@ -199,6 +199,7 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
         peaks.forEach { pk -> val c = Offset(x(pk.day), y(values.getOrElse(pk.day - 1) { 0.0 })); taken.add(Rect(c.x - 7.dp.toPx(), c.y - 7.dp.toPx(), c.x + 7.dp.toPx(), c.y + 7.dp.toPx())) }
         taken.add(Rect(x(today) - pad * 2, y(end) - pad * 2, x(today) + pad * 2, y(end) + pad * 2))
         if (shownExpected > 0 && today < days) taken.add(Rect(x(days) - pad * 2, y(shownExpected) - pad * 2, x(days) + pad * 2, y(shownExpected) + pad * 2))
+        if (revamp && live && values.isNotEmpty()) taken.add(Rect(x(today) - 2f, y(end), x(today) + 2f, y(0.0)))   // today's drop line
         // Puts a label at the first of its spots that is clear, otherwise the spot that overlaps least. Stays inside the chart.
         fun placeLabel(w: Float, h: Float, spots: List<Offset>): Offset {
             var best = Offset.Zero; var bestHit = Int.MAX_VALUE

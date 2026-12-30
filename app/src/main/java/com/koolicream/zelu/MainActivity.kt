@@ -524,9 +524,18 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         val glass = androidx.compose.ui.graphics.rememberGraphicsLayer()   // the page, recorded so the bottom bar can blur it
         // Insights stands on the design's slightly deeper grey, so its white cards look soft rather than stark.
         val pageColor = if (view == Tab.SPEND) InsPage else ZColor.Paper
+        // Android 14 and older paint the strip behind the clock themselves: give it the page's own colour, Home's tint included.
+        if (Build.VERSION.SDK_INT < 35) {
+            val win = screen.findActivity()?.window
+            LaunchedEffect(view, pageColor, win) {
+                androidx.compose.runtime.snapshotFlow { (HomeWash.top(pageColor)?.takeIf { view == Tab.LEDGER } ?: pageColor).toArgb() }
+                    .collect { c -> win?.setStatusBarColor(c) }
+            }
+        }
         Box(Modifier.fillMaxSize().background(pageColor)) {
             // Page colour behind the status bar, drawn on top, so scrolled content never runs under the clock.
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(pageColor)
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
+                .drawBehind { drawRect(HomeWash.top(pageColor)?.takeIf { view == Tab.LEDGER } ?: pageColor) }
                 .align(Alignment.TopCenter).zIndex(1f))
             Column(
                 Modifier.fillMaxSize()
@@ -535,8 +544,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
                     // Home's pace colour behind the top of the page, edge to edge, fading out under the month's chart.
                     .drawBehind {
-                        val c = HomeWash.color
-                        if (view == Tab.LEDGER && c != null && HomeWash.bottom > 0f) {
+                        val c = HomeWash.top(pageColor)
+                        if (view == Tab.LEDGER && c != null) {
                             val end = HomeWash.bottom; val clear = c.copy(alpha = 0f); val area = androidx.compose.ui.geometry.Size(size.width, end)
                             // Fading evenly from the very top, with a soft round glow behind the top right corner.
                             drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to c, 0.88f to clear, startY = 0f, endY = end), size = area)

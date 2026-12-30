@@ -1151,7 +1151,7 @@ internal fun android.content.Context.startScreen(intent: android.content.Intent)
 // Rather than trust the dialog's insets, the gap is measured: where the dialog's full-size box really ends on screen,
 // against where the bottom bar starts on the app's own screen (whose insets are right).
 
-private fun android.content.Context.findActivity(): android.app.Activity? {
+internal fun android.content.Context.findActivity(): android.app.Activity? {
     var c: android.content.Context? = this
     while (c is android.content.ContextWrapper) { if (c is android.app.Activity) return c; c = c.baseContext }
     return null
@@ -1371,6 +1371,8 @@ private fun sstep(a: Float, b: Float, x: Float): Float { val k = ((x - a) / (b -
     androidx.compose.runtime.SideEffect {
         (v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
             w.setDimAmount(0f)
+            // Android keeps the clock white over a window that dims what is behind it, even by nothing: this page dims nothing.
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             // A dialog window only paints the bar colour, and dark clock icons, when it draws the system bars itself.
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             @Suppress("DEPRECATION") w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
