@@ -27,11 +27,12 @@ for (const skin of ['flick', 'chit']) for (const dark of [0, 1]) {
   for (const mode of ['sms', 'new', 'hand']) STATES.push({ tab: 'home', skin, dark, mode });
   for (const n of [2, 1, 0]) STATES.push({ tab: 'home', skin, dark, mode: 'sms', rcap: n });
   for (const tab of ['payments', 'bills', 'insights']) STATES.push({ tab, skin, dark, mode: 'sms' });
+  for (const act of ['menu', 'per', 'safe']) STATES.push({ tab: 'home', skin, dark, mode: 'sms', act });
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const br = await chromium.launch({ channel: 'chrome' }); const log = [];
   for (const st of STATES) {
-    const n = [st.tab, st.mode + (st.rcap != null ? 'r' + st.rcap : ''), st.skin, st.dark ? 'dark' : 'light', w].join('_');
+    const n = [st.tab + (st.act ? '-' + st.act : ''), st.mode + (st.rcap != null ? 'r' + st.rcap : ''), st.skin, st.dark ? 'dark' : 'light', w].join('_');
     if (only && !n.includes(only)) continue;
     const ctx = await br.newContext({ viewport: { width: w, height: H }, deviceScaleFactor: 3, reducedMotion: 'no-preference' });
     await ctx.addInitScript(s => { try { localStorage.setItem('zelu.skin', s.skin); localStorage.setItem('zelu.dark', s.dark ? '1' : '0') } catch (e) { } }, st);
@@ -41,6 +42,20 @@ for (const skin of ['flick', 'chit']) for (const dark of [0, 1]) {
       if (st.mode != 'sms') { await pg.evaluate(m => setMode(m), st.mode); await pg.waitForTimeout(2600) }
       if (st.rcap != null) { await pg.evaluate(v => { S.rcap = v; renderHome({}) }, st.rcap); await pg.waitForTimeout(1500) }
       if (st.tab != 'home') { await pg.evaluate(t => go(t), st.tab); await pg.waitForTimeout(3000) }
+      if (st.act) {
+        await pg.evaluate(a => { if (a == 'menu') openMenu(document.querySelector('[data-act=menu]')); else if (a == 'per') openPer(document.querySelector('#figK')); else openSafe() }, st.act);
+        await pg.waitForTimeout(1500);
+        const sheet = await pg.evaluate(() => { const o = [...document.querySelectorAll('.ov.open .sheet')].pop(); return o ? [o.scrollHeight, o.clientHeight] : null });
+        fs.writeFileSync(path.join(out, n + '.json'), JSON.stringify(await pg.evaluate(grab)));
+        await (await pg.$('#app')).screenshot({ path: path.join(out, n + '.png') });
+        if (sheet && sheet[0] > sheet[1] + 4) {
+          await pg.evaluate(() => { const o = [...document.querySelectorAll('.ov.open .sheet')].pop(); o.scrollTop = o.scrollHeight });
+          await pg.waitForTimeout(700);
+          fs.writeFileSync(path.join(out, n + '_s2.json'), JSON.stringify(await pg.evaluate(grab)));
+          await (await pg.$('#app')).screenshot({ path: path.join(out, n + '_s2.png') });
+        }
+        log.push('ok ' + n + ' sheet ' + JSON.stringify(sheet)); await ctx.close(); continue;
+      }
       fs.writeFileSync(path.join(out, n + '.json'), JSON.stringify(await pg.evaluate(grab)));
       await (await pg.$('#app')).screenshot({ path: path.join(out, n + '.png') });
       const sh = await pg.evaluate(() => { const s = document.querySelector('.screen.active'); return [s.scrollHeight, s.clientHeight] });
