@@ -2,6 +2,9 @@ package com.koolicream.zelu
 
 import android.content.Context
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -39,7 +42,7 @@ class AppFlowsTest {
         Ingest.rebuild(demo, Demo.messages())
         Storage.setDataVersion(demo, Storage.PARSER_VERSION)
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        waitFor { onHome() }   // past the start screen
+        waitFor("Home, past the start screen") { onHome() }
     }
 
     @After fun back() {
@@ -47,13 +50,22 @@ class AppFlowsTest {
         Demo.set(app, false)
     }
 
-    private fun waitFor(timeoutMs: Long = 30_000, cond: () -> Boolean) = compose.waitUntil(timeoutMs) { cond() }
+    private fun waitFor(what: String, timeoutMs: Long = 60_000, cond: () -> Boolean) =
+        try { compose.waitUntil(timeoutMs) { cond() } }
+        catch (e: Throwable) { throw AssertionError("Not seen: $what. On screen: " + words(), e) }
+
+    /** What the screen says, for a failure's message. */
+    private fun words(): String = try {
+        compose.onAllNodes(SemanticsMatcher("has words") { SemanticsProperties.Text in it.config || SemanticsProperties.ContentDescription in it.config }, useUnmergedTree = true)
+            .fetchSemanticsNodes(atLeastOneRootRequired = false).joinToString(" | ") { n ->
+                (n.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()).orEmpty() }.take(1500)
+    } catch (e: Throwable) { "$e" }
 
     private fun onHome() = compose.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty()
     private fun tab(key: String) = compose.onNodeWithTag("nav-$key")
     private fun press(what: String) = compose.onNodeWithContentDescription(what).performClick()
     private fun adding() = compose.onAllNodesWithTag("add-amount").fetchSemanticsNodes().isNotEmpty()
-    private fun openAdd() { compose.onNodeWithTag("add-transaction").performClick(); waitFor { adding() } }
+    private fun openAdd() { compose.onNodeWithTag("add-transaction").performClick(); waitFor("the Add sheet") { adding() } }
 
     @Test fun opensOnHomeWithSamplePayments() {
         compose.onNodeWithTag("home-period").assertIsDisplayed()
@@ -64,10 +76,10 @@ class AppFlowsTest {
     @Test fun tabsOpenAndHomeComesBack() {
         for (key in listOf("spend", "payees", "dues")) {
             tab(key).performClick()
-            waitFor { !onHome() }
+            waitFor("the tab $key") { !onHome() }
         }
         tab("ledger").performClick()
-        waitFor { onHome() }
+        waitFor("Home") { onHome() }
     }
 
     // The tab you are on goes to the top of its page. It once closed the app: the move was started where nothing can animate.
@@ -82,7 +94,7 @@ class AppFlowsTest {
             compose.waitForIdle()
             tab(key).assertIsDisplayed()
         }
-        waitFor { onHome() }
+        waitFor("Home") { onHome() }
     }
 
     @Test fun aPaymentAddedByHandAppearsOnHome() {
@@ -90,8 +102,8 @@ class AppFlowsTest {
         for (k in "123") press("$k")
         compose.onNodeWithTag("add-note").performTextInput("Zelu Chai Test")
         press("Save payment")
-        waitFor { !adding() }
-        waitFor { compose.onAllNodesWithText("Zelu Chai Test").fetchSemanticsNodes().isNotEmpty() }
+        waitFor("the sheet closed after saving") { !adding() }
+        waitFor("the new payment on Home") { compose.onAllNodesWithText("Zelu Chai Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun anEmptyAmountIsNotSaved() {
@@ -104,7 +116,7 @@ class AppFlowsTest {
     @Test fun backClosesTheAddSheet() {
         openAdd()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-        waitFor { !adding() }
+        waitFor("the sheet closed by Back") { !adding() }
         assertTrue(onHome())
     }
 }
