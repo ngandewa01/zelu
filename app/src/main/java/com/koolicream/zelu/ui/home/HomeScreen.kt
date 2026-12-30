@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -136,9 +137,9 @@ fun HomeScreen(d: ZeluData, ui: HomeUi, onTab: (String) -> Unit, onMenu: () -> U
                 ZText(nums.label(per, view), zStyle(p.skin, 16f, p.ink2), maxLines = 1)
                 Ic(Ico.chevD, p.ink2, 16.dp)
             }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigFigure(total, masked, Modifier.weight(1f))
+                BigFigure(total, masked, Modifier.weight(1f).padding(top = 8.dp))
                 val locked = !sms
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RoundButton({ per = nums.step(per, true) }, "Earlier", enabled = !locked && nums.canStep(per, true)) { Ic(Ico.chevL, p.ink) }
@@ -152,7 +153,8 @@ fun HomeScreen(d: ZeluData, ui: HomeUi, onTab: (String) -> Unit, onMenu: () -> U
                 is HomeNumbers.View.Mon -> MonChart(view.v, d.plan, money, short, per)
             }
 
-            nums.paceLine(per, view, sms)?.let { PaceLine(it, money) }
+            // The mock keeps an empty line here when there is nothing to say (16 of space), so the rest sits where it does there.
+            nums.paceLine(per, view, sms)?.let { PaceLine(it, money) } ?: Spacer(Modifier.height(16.dp))
 
             if (!pastMonth) {
                 val month = nums.thisMonth
@@ -219,7 +221,11 @@ private fun BigFigure(total: Double, masked: Boolean, modifier: Modifier) {
     val text = if (masked) maskText() else inrText(anim.value.toDouble())
     val len = inrText(total).length
     val size = if (len > 7) maxOf(32f, minOf(46f, kotlin.math.floor((w - 32 - 112) / (len * .6f)))) else (w * .145f).coerceIn(44f, 56f)
-    ZText(text, zStyle(p.skin, size, p.fig, 600, p.figW, lineHeight = size, letterEm = -.025f, tabular = true), modifier, maxLines = 1)
+    // CSS line-height 1: the line box is exactly the font size, whatever the font's own ascent and descent.
+    Box(modifier.height(size.dp), contentAlignment = Alignment.CenterStart) {
+        ZText(text, zStyle(p.skin, size, p.fig, 600, p.figW, lineHeight = size, letterEm = -.025f, tabular = true),
+            Modifier.wrapContentHeight(unbounded = true), maxLines = 1)
+    }
 }
 
 /** "₹404 a day safe till payday ›", or what's short when bills are more than what's left. */

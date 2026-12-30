@@ -257,7 +257,7 @@ private fun Leaf(c: BankCard, hero: Boolean, width: Float, money: (Double) -> St
             val bal = if (c.balance == null) "₹ —" else money(c.balance)
             val sz = (LocalConfiguration.current.screenWidthDp * .076f).coerceIn(26f, 30f)
             ZText(bal, zStyle(p.skin, sz, if (c.add) p.ink3 else ink, 600, p.figW, letterEm = -.01f, tabular = true),
-                Modifier.padding(top = 26.dp), maxLines = 1)
+                Modifier.padding(top = 24.dp), maxLines = 1)
             ZText(c.foot, zStyle(p.skin, 13f, sub), Modifier.padding(top = 12.dp), maxLines = 1, ellipsis = true)
         }
     }

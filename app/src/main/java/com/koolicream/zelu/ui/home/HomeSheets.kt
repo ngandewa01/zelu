@@ -143,7 +143,7 @@ fun ConfirmSheet(open: Boolean, title: String, body: String, keep: String, go: S
 fun MenuSheet(open: Boolean, skin: Skin, dark: Boolean, onClose: () -> Unit, onSkin: (Skin) -> Unit, onRow: (String) -> Unit) {
     val p = LocalPal.current
     Sheet(open, onClose, "Menu") {
-        SheetLabel("Theme")
+        SheetLabel("Theme", first = true)
         Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ThemeCard(Skin.FLICK, skin == Skin.FLICK, dark, "Flickbook", "Pace line against your plan", Modifier.weight(1f)) { onSkin(Skin.FLICK) }
             ThemeCard(Skin.CHIT, skin == Skin.CHIT, dark, "Chit Board", "A bar for every day", Modifier.weight(1f)) { onSkin(Skin.CHIT) }
