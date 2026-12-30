@@ -73,7 +73,7 @@ class QaTourTest {
         k.step("filters") { tab(Tab.PAYEES); k.ui { k.s.controlsOpen = true }; k.shot("filters", 2); k.ui { k.s.controlsOpen = false; k.s.query = "zzzz" }; k.shot("search_none"); k.ui { k.s.query = "" } }
         k.step("pay search") { tab(Tab.PAYEES); k.ui { k.s.searchOpen = true }; k.settle(900); k.shot("pay_search"); k.ui { k.s.searchOpen = false } }
         k.step("pay people") { tab(Tab.PAYEES); k.ui { k.s.payeesOpen = true }; k.settle(900); k.shot("pay_people", 2); k.ui { k.s.payeesOpen = false } }
-        k.step("pay sort") { tab(Tab.PAYEES); k.tap("to sort"); k.settle(900); k.shot("pay_sort", 2); k.back() }
+        k.step("pay sort") { tab(Tab.PAYEES); k.ui { k.s.sortIds = k.s.rows.filter { it.kind == Kind.EXPENSE && it.category == "Unknown" }.map { it.id }.take(3) }; k.settle(900); k.shot("pay_sort", 2); k.tap("Food"); k.shot("pay_sort_pick"); k.ui { k.s.sortIds = null } }
         k.step("pay filter on") { tab(Tab.PAYEES); k.ui { k.s.payFilter = PayFilter(type = "Spent", min = 500.0) }; k.settle(900); k.shot("pay_filtered", 2); k.ui { k.s.payFilter = PayFilter(min = 99999999.0) }; k.settle(700); k.shot("pay_nomatch"); k.ui { k.s.payFilter = PayFilter() } }
         k.step("add transfer") { k.ui { k.s.addNew = true }; k.settle(900); k.tap("Transfer"); k.shot("add_tr"); k.ui { k.s.addNew = false } }
         k.step("voice") { k.ui { k.s.voiceOpen = true }; k.settle(900); k.shot("voice"); k.tap("Chai 30, samosa 40, auto 60"); k.settle(700); k.shot("voice_review"); k.ui { k.s.voiceOpen = false } }
