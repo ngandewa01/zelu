@@ -1,0 +1,117 @@
+package com.koolicream.zelu
+
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.em
+import kotlin.math.max
+import kotlin.math.min
+
+// What stands in each tile of the map: which size of text fits, how a long name breaks, and where the pill goes. SpendMap
+// decides the boxes; this measures the words it needs for that, so it can run off the main thread.
+
+/** One thing the map can show. [name] is written as it is spoken; [un] is the striped tile (not named, or "3 more shops"). */
+internal class MapEntry(val key: String, val name: String, val value: Double, val line: String, val rank: Int, val un: Boolean = false, /** The rise, for the one tile with the ring. */ val rise: Double? = null)
+
+/** The mock's two tiles, and a smaller one for the tiles it couldn't fit words in. Text sizes, then the padding inside. */
+internal enum class TileSize(val name1: Float, val amount: Float, val pad: Float) { BIG(16f, 22f, 10f), MID(14f, 15f, 10f), SMALL(12f, 12f, 8f) }
+
+internal enum class Pill { NONE, CORNER, UNDER }
+
+internal class TileFace(val entry: MapEntry, val box: MapTile, val size: TileSize, /** Lines the name takes. */ val lines: List<String>, val withLine: Boolean, val pill: Pill)
+internal class TileMap(val faces: List<TileFace>, val height: Float)
+
+internal class TileMaker(private val measurer: TextMeasurer, density: Density, private val nameStyle: (Float) -> TextStyle, private val figureStyle: (Float) -> TextStyle) {
+    private val d = density.density
+    private val seen = HashMap<Pair<String, Float>, Float>()
+    private fun wide(t: String, size: Float) = seen.getOrPut(t to size) { measurer.measure(t, nameStyle(size), softWrap = false, maxLines = 1).size.width / d + 0.5f }
+    private fun wideFigure(t: String, size: Float) = seen.getOrPut(t to -size) { measurer.measure(t, figureStyle(size), softWrap = false, maxLines = 1).size.width / d + 0.5f }
+    private fun nameHigh(size: Float) = size * 1.2f * font
+    private fun textHigh(size: Float) = size * 1.4f * font
+    private val font = density.fontScale
+
+    // Hidden amounts are drawn as dots, and the tiles must not move when they are.
+    private fun short(v: Double, size: Float) = max(wideFigure(chartMoney(v), size), wideFigure("₹••", size))
+    private fun full(v: Double, size: Float) = max(wideFigure(money(v), size), wideFigure(HOME_MASK, size))
+
+    /** The name on as few lines as fit [room], breaking only between words; null when a word alone is wider. */
+    fun lines(name: String, size: Float, room: Float): List<String>? {
+        val out = ArrayList<String>()
+        for (w in name.split(' ').filter { it.isNotEmpty() }) {
+            val joined = if (out.isEmpty()) w else out.last() + " " + w
+            if (out.isNotEmpty() && wide(joined, size) <= room) out[out.lastIndex] = joined
+            else if (wide(w, size) <= room) out += w
+            else return null
+        }
+        return out.ifEmpty { listOf(name) }
+    }
+
+    private fun item(e: MapEntry, width: Float): MapItem {
+        val s = TileSize.SMALL; val most = width * 0.42f
+        val amount = short(e.value, s.amount); val one = min(wide(e.name, s.name1), most)
+        val h = 2 * s.pad + nameHigh(s.name1) + textHigh(s.amount) + 1f
+        // On two lines: the narrowest place to break the name.
+        val words = e.name.split(' ').filter { it.isNotEmpty() }
+        val two = (1 until words.size).minOfOrNull { i -> max(wide(words.take(i).joinToString(" "), s.name1), wide(words.drop(i).joinToString(" "), s.name1)) }?.let { min(it, most) }
+        val across = max(one, amount) + 2 * s.pad
+        return if (two == null || two >= one) MapItem(e.key, e.value, across, h) else MapItem(e.key, e.value, across, h, max(two, amount) + 2 * s.pad, h + nameHigh(s.name1))
+    }
+
+    fun make(entries: List<MapEntry>, width: Float): TileMap {
+        val list = entries.filter { it.value > 0 }
+        val layout = SpendMap.layout(list.map { item(it, width) }, width); val by = list.associateBy { it.key }
+        return TileMap(layout.tiles.map { face(by.getValue(it.key), it) }, layout.height)
+    }
+
+    private fun face(e: MapEntry, b: MapTile): TileFace {
+        fun room(s: TileSize) = b.w - 2 * s.pad
+        // Big, as the mock decides it, when the whole name and amount do fit.
+        if (b.w >= 96f && b.h >= 76f) TileSize.BIG.let { s ->
+            val high = 2 * s.pad + nameHigh(s.name1) + textHigh(s.amount)
+            if (wide(e.name, s.name1) <= room(s) && full(e.value, s.amount) <= room(s) && high <= b.h) {
+                val withLine = e.line.isNotEmpty() && high + textHigh(12f) + 2f <= b.h && wide(e.line, 12f) <= room(s)
+                val pill = if (e.rise == null) Pill.NONE else {
+                    val w = wide(money(e.rise), 13f) + 24f
+                    if (s.pad + wide(e.name, s.name1) + 6f + w + 8f <= b.w) Pill.CORNER
+                    else if (w <= room(s) && high + textHigh(12f) + 2f + textHigh(13f) + 4f + 12f <= b.h) Pill.UNDER else Pill.NONE
+                }
+                return TileFace(e, b, s, listOf(e.name), withLine, pill)
+            }
+        }
+        for (s in listOf(TileSize.MID, TileSize.SMALL)) {
+            val l = lines(e.name, s.name1, room(s)) ?: continue
+            if (l.size <= 2 && short(e.value, s.amount) <= room(s) && 2 * s.pad + nameHigh(s.name1) * l.size + textHigh(s.amount) <= b.h + 0.5f) return TileFace(e, b, s, l, false, Pill.NONE)
+        }
+        // Only a shop with a very long name comes here: it is cut at the end of its last line.
+        val fits = ((b.h - 16f - textHigh(12f)) / nameHigh(12f)).toInt().coerceIn(1, 2)
+        return TileFace(e, b, TileSize.SMALL, if (fits == 1) listOf(e.name) else brokenAnywhere(e.name, room(TileSize.SMALL)), false, Pill.NONE)
+    }
+
+    private fun brokenAnywhere(name: String, room: Float): List<String> {
+        val words = name.split(' ').filter { it.isNotEmpty() }
+        val first = (words.size - 1 downTo 1).firstOrNull { wide(words.take(it).joinToString(" "), 12f) <= room } ?: 1
+        return listOf(words.take(first).joinToString(" "), words.drop(first).joinToString(" ")).filter { it.isNotEmpty() }
+    }
+
+    companion object {
+        fun nameText(size: Float): TextStyle = Look.text(size, FontWeight.SemiBold, line = 1.2.em)
+        fun figureText(size: Float): TextStyle = Look.text(size, FontWeight.SemiBold, Look.fonts.figure)
+    }
+}
+
+/** The categories as the map's entries, then what nothing could name; or one category's shops. */
+internal object MapEntries {
+    const val UNNAMED_KEY = "?"; const val MORE_KEY = "+"
+    fun all(sp: InsightsData.Spending): List<MapEntry> {
+        val up = sp.riser
+        return sp.cats.mapIndexed { i, o -> MapEntry(o.name, catName(o.name), o.spent, InsightsData.percent(o.share), i, rise = if (o === up) o.changeShown else null) } +
+            (if (sp.unnamed > 0.5) listOf(MapEntry(UNNAMED_KEY, "Not named", sp.unnamed, plural(sp.unnamedPayments, "payment", "payments"), 9, un = true)) else emptyList())
+    }
+    /** [people]: names, in small letters, that are people and not shops. */
+    fun shops(cat: InsightsData.Cat, people: Set<String>): List<MapEntry> {
+        val (top, rest) = InsightsData.shopTiles(cat)
+        return top.mapIndexed { i, s -> MapEntry(s.name, niceName(s.name), s.spent, if (s.name.trim().lowercase() in people) plural(s.payments, "payment", "payments") else plural(s.payments, "visit", "visits"), i) } +
+            (if (rest.isEmpty()) emptyList() else listOf(MapEntry(MORE_KEY, plural(rest.size, "more shop", "more shops"), rest.sumOf { it.spent }, "", 6, un = true)))
+    }
+}

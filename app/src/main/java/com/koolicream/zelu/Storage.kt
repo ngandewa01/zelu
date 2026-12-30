@@ -1109,6 +1109,7 @@ object Storage {
     fun setReminderDone(context: Context, id: String, done: Boolean) = synchronized(lock) {
         val m = loadReminderState(context).toMutableMap()
         m[id] = done
+        BillNotes.setMarked(context, id, if (done) Dates.today() else null)
         val o = JSONObject()
         for ((k, v) in m) o.put(k, v)
         doc(context, REM_DONE_FILE).writeKeepingBackup(o.toString())

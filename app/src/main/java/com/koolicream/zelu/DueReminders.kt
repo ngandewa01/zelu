@@ -54,7 +54,8 @@ object DueReminders {
         val leads = NotifyPrefs.leadDays(context)
         val reminders = Storage.loadReminders(context).filter { !it.done }
         if (reminders.isEmpty()) return
-        val debits = Storage.loadRows(context).filter { it.direction == Dir.DEBIT }
+        val rows = Storage.loadRows(context)
+        val debits = rows.filter { it.direction == Dir.DEBIT }
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Bill reminders", NotificationManager.IMPORTANCE_DEFAULT))
@@ -70,7 +71,7 @@ object DueReminders {
             // Already paid? A payment of this bill since just before it was raised: the same amount to the same payee (or,
             // for a card bill, a card-bill payment). Something else that cost the same is not this bill.
             val from = Dates.shiftDays(r.dueDate, -25)
-            if (debits.any { it.date >= from && Reconcile.paysBill(r, it) }) continue
+            if (debits.any { it.date >= from && Reconcile.paysBill(r, it) && !(Reconcile.isCardBill(r) && paysAnotherCard(r, it, rows)) }) continue
             val nid = (r.id.hashCode() and 0x7fffffff) % 900000 + 5000
             val pay = PendingIntent.getBroadcast(context, nid,
                 Intent(context, MarkPaidReceiver::class.java).putExtra("id", r.id).putExtra("nid", nid), flags)

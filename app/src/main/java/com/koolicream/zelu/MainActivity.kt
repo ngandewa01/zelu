@@ -532,7 +532,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = when (view) { Tab.LEDGER -> 0.dp; Tab.PAYEES, Tab.DUES, Tab.SPEND -> 16.dp; else -> 18.dp })
-                    .padding(top = TopBarHeight + if (view == Tab.LEDGER) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES -> 180.dp; Tab.LEDGER -> 136.dp; else -> 120.dp }),
+                    .padding(top = TopBarHeight + if (view == Tab.LEDGER) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES -> 180.dp; Tab.LEDGER, Tab.SPEND -> 136.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 // Bills and Payments ask for messages access in their own cards.
@@ -792,7 +792,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 when (pageView) {
                     Tab.LEDGER -> HomePage(s, book)
-                    Tab.SPEND -> InsightsPage(s)
+                    Tab.SPEND -> InsightsTab(s)
                     Tab.BUCKETS -> {
                         // While the month runs, the same days of last month: day 8 against 1–8 Oct, never all of October.
                         val prevByCat = remember(rows, period, month, account, MonthCycle.rule) { if (period == "month") {

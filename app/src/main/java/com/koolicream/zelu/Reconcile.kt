@@ -542,7 +542,7 @@ object Reconcile {
                 r.account.trim().substringBefore(' ').uppercase() == bank && amountFits(r.amount) &&
                 // A card bill is paid only by a card-bill payment from another account: groceries from the same bank, or
                 // a spend on the card itself, used to tick a ₹14,200 bill off because they were above its minimum.
-                (if (card) r.kind == Kind.TRANSFER && r.category == "Card bill" && r.account != bill.account else payeeFits(bill, r))
+                (if (card) r.kind == Kind.TRANSFER && r.category == "Card bill" && r.account != bill.account && !paysAnotherCard(bill, r, rows) else payeeFits(bill, r))
         }.minByOrNull { kotlin.math.abs(Dates.daysBetween(bill.dueDate, it.date)) }
     }
 

@@ -1,0 +1,65 @@
+package com.koolicream.zelu
+
+// The one bill list of the app. Home's count and safe-to-spend line, Bills and the calendar in Insights all call
+// billsBetween(), so a bill is never paid on one screen and late on another. Plain rules; only loadBillData reads the phone.
+
+internal enum class BillStanding { PAID, LATE, DUE }
+
+/** Everything the list is worked out from, as read once by [loadBillData]. */
+internal data class BillData(
+    val bills: List<Reminder>,              // what Zelu lists today: allBills()
+    val rows: List<Row>,
+    val marks: Map<String, Boolean>,        // your own ticks: AppState.reminderState
+    val today: String,
+    val plan: List<FixedItem> = emptyList(), val spotted: List<FixedItem> = emptyList(), val ticked: Set<String> = emptySet(),
+    val loans: Map<String, List<Row>> = emptyMap(), val mandates: List<Mandate> = emptyList(),
+    val markedOn: Map<String, String> = emptyMap(), val askedOn: Map<String, String> = emptyMap(),
+)
+
+/**
+ * The bills from [from] to [to], both days included, by due date. The days may be a payday month, a calendar month or several
+ * months, gone by, under way or still to come. While today is among them, late bills from before are on the list too, since
+ * they are still to pay; ask [BillMonth.dueBetween] for only those with a due date inside.
+ */
+internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
+    val src = BillSources(d.bills, d.rows, d.plan, d.spotted, d.ticked, d.loans, d.mandates)
+    if (from > d.today) return billsNextMonth(src.next(from, to), emptySet(), from, to)
+    val f = BillFacts(src.upTo(from, to), d.rows, d.marks, d.today, d.markedOn, d.askedOn)
+    return if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to)
+}
+
+internal fun BillLine.state(today: String): BillStanding = if (paid) BillStanding.PAID else if (bill.dueDate < today) BillStanding.LATE else BillStanding.DUE
+
+internal fun BillMonth.dueBetween(from: String, to: String): BillMonth = BillMonth(all.filter { it.bill.dueDate in from..to })
+
+/** The count on the Bills tab: late (unless you said "Not yet" today) and due today. */
+internal val BillMonth.needYou: Int get() = all.count { it.part == BillPart.LATE || it.part == BillPart.TODAY }
+
+/** Reads what [billsBetween] needs. Call it off the main thread; it goes stale when the payments, bills, ticks or the day change. */
+internal fun loadBillData(ctx: android.content.Context, sms: List<Reminder>, rows: List<Row>, marks: Map<String, Boolean>, today: String): BillData {
+    val plan = Storage.loadFixedPlan(ctx); val closed = Storage.closedLoans(ctx); val notLoans = LoanExtras.notLoans(ctx)
+    return BillData(allBills(ctx, sms, rows, today), rows, marks, today, plan,
+        FixedPlan.suggestions(rows, plan, Storage.notFixed(ctx), today.take(7)).map { it.item }, Storage.fixedPaid(ctx),
+        findLoans(ctx, rows).filterKeys { it !in closed && it !in notLoans }, Storage.loadMandates(ctx), BillNotes.markedOn(ctx), BillNotes.askedOn(ctx))
+}
+
+// ---- a bill's icon ----
+
+private val ICON_WORDS = listOf(
+    "Bills" to "electric|electricity|power|bescom|msedcl|mseb|tneb|bses|discom|energy", "shield" to "lic|insurance|policy|premium", "gym" to "gym|fitness|cult|yoga",
+    "user" to "help|maid|cook|driver|nanny", "build" to "society|maintenance|apartment", "home" to "rent|flat", "flame" to "gas|lpg|cylinder|mngl|igl",
+    "drop" to "milk|dairy", "water" to "water|bwssb", "wifi" to "broadband|wifi|fiber|fibre|jiofiber|internet|hathway|airtel xstream", "tv" to "dth|tata play|prime video|dish",
+    "play" to "netflix|hotstar|jiohotstar|sony|zee5|youtube|streaming", "music" to "music|spotify|gaana|saavn", "cloud" to "cloud|icloud|google one|storage",
+    "news" to "newspaper|news", "school" to "school|tuition|college|fees", "pill" to "medicine|medicines|pharmacy", "trend" to "sip|mutual|investment",
+    "phone" to "mobile|postpaid|prepaid|recharge|phone|airtel|jio|vi|vodafone|bsnl",
+).map { (k, w) -> k to Regex("""\b(?:$w)(?![a-z])""") }
+
+/** The name of the bill's line icon in the mock (P.gym, P.flame...). Anything unknown gets the mock's own default, "Bills". */
+internal fun billIcon(b: Reminder): String {
+    val name = (b.counterparty ?: "").lowercase()
+    return when (dueType(b)) {
+        DueType.CARD -> "card"
+        DueType.EMI -> "bank"
+        else -> ICON_WORDS.firstOrNull { it.second.containsMatchIn(name) }?.first ?: "Bills"
+    }
+}
