@@ -66,9 +66,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -114,7 +117,7 @@ import kotlinx.coroutines.withContext
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
         Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", fill = c.key, onClick = close) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) { content() }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) { content() }
     }
 }
 
@@ -207,7 +210,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
         val part = (used / limit).coerceIn(0.0, 1.0).toFloat(); val still = noMotion(); val grown = remember { Animatable(if (still) 1f else 0f) }
         LaunchedEffect(Unit) { grown.animateTo(1f, tween(700, 260, Look.easeOut)) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            Text(billAmount(used) + " used", color = c.ink, style = Look.text(17f, FontWeight.SemiBold), modifier = Modifier.weight(1f).alignByBaseline())
+            Text(buildAnnotatedString { withStyle(SpanStyle(color = c.ink2, fontSize = 14.sp)) { append(billAmount(used)) }; append(" used") }, color = c.ink, style = Look.text(17f, FontWeight.SemiBold), modifier = Modifier.weight(1f).alignByBaseline())
             Text(billAmount((limit - used).coerceAtLeast(0.0)) + " available", color = c.ink2, style = Look.text(14f), modifier = Modifier.alignByBaseline())
         }
         Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.ink.copy(alpha = 0.12f))) {
@@ -222,7 +225,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
             spent.forEachIndexed { i, r ->
                 val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).pressable(0.985f) { s.detailRow = r }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).pressable(0.985f) { s.detailRow = r }.padding(top = 8.dp, bottom = 8.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -236,7 +239,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 }
 
 @Composable private fun LoanPage(s: AppState, f: BillFace, d: BillData) {
-    val b = f.bill; val out = s.excludeEmi; val loan = d.loans[b.counterparty].orEmpty()
+    val b = f.bill; val out = s.excludeEmi; val loan = d.loans[b.counterparty] ?: emiPayments(b, d.rows)
     val last = loan.filter { it.direction == Dir.DEBIT }.maxOfOrNull { it.date }
     val next = if (!f.line.paid) b.dueDate else last?.let { monthlyDateIn(it, Dates.shiftDays(it, 1), Dates.shiftDays(it, 62)) } ?: b.dueDate
     Hero(b, f.name, "Next EMI " + homeDay(next), false, false, if (out) OUT_OF_BUDGET else "Counted in budget")
@@ -258,7 +261,9 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(3, !still)).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
             facts.forEach { (big, small) -> Column(Modifier.weight(1f)) {
-                FitText(big, c.ink, 20.sp, style = Look.text(20f, FontWeight.SemiBold), minScale = 0.6f)
+                // As in the mock: a count or a day is the big one, money beside it stays small.
+                if (big.startsWith("₹")) Text(big, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold, Look.fonts.figure, line = 1.3.em, spacing = (-0.01f).em), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
+                else FitText(big, c.ink2, 20.sp, style = Look.text(20f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.01f).em), minScale = 0.6f)
                 Text(small, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
             } }
         }

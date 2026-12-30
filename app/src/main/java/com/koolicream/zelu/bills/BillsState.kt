@@ -16,7 +16,7 @@ internal class BillFace(val line: BillLine, val name: String, val from: String?,
     val bill: Reminder get() = line.bill
     val id: String get() = line.bill.id
     val key: String = billKey(line.bill)
-    val kind: BillKind = when { line.bill.source == "loan" -> BillKind.LOAN; dueType(line.bill) == DueType.CARD -> BillKind.CARD; else -> BillKind.BILL }
+    val kind: BillKind = when { line.bill.source == "loan" || isSpottedEmi(line.bill) -> BillKind.LOAN; dueType(line.bill) == DueType.CARD -> BillKind.CARD; else -> BillKind.BILL }
     val outOfBudget: Boolean get() = tag == OUT_OF_BUDGET
 }
 internal enum class BillKind { BILL, CARD, LOAN }

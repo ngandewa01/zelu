@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -82,7 +84,9 @@ private fun payAccounts(s: AppState): List<String> {
 @Composable internal fun AddBillSheet(s: AppState, book: BillBook?, start: BillDraft, onDismiss: () -> Unit) {
     val c = Look.colors; val today = Dates.today(); val accounts = remember { payAccounts(s).let { l -> if (start.from != null && start.from !in l) listOf(start.from) + l else l } }
     var d by remember { mutableStateOf(start.copy(day = start.day ?: today.substring(8, 10).toInt(), from = start.from ?: accounts.first())) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.sheet, contentColor = c.ink, tonalElevation = 0.dp, scrimColor = SheetScrim,
+    // At most 94% of the screen, so the clock stays free above it.
+    val most = with(LocalDensity.current) { LocalView.current.rootView.height.toDp() } * 0.94f
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.heightIn(max = most), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.sheet, contentColor = c.ink, tonalElevation = 0.dp, scrimColor = SheetScrim,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), contentWindowInsets = { WindowInsets(0) },
         dragHandle = { Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) } }) {
         // Back from the keypad goes to the list first, while nothing is typed.

@@ -66,6 +66,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -202,11 +212,28 @@ internal enum class Tearing { NONE, STAMPED, TORN }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Acts(acts: List<ChitAct>, first: Boolean, onAct: (ChitAct) -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Wrapped(8.dp) {
         acts.forEachIndexed { i, a -> SmallButton(a.label, if (i > 0) Fill.NONE else if (first && a != ChitAct.REMINDER_SET) Fill.INK else Fill.TINT, enabled = a != ChitAct.REMINDER_SET) { onAct(a) } }
     }
+
+/** Side by side, or one under the other where they don't fit. It tells its real height beforehand, so a ticket grows instead of cutting its buttons (a FlowRow doesn't). */
+@Composable private fun Wrapped(gap: Dp, content: @Composable () -> Unit) = Layout(content, measurePolicy = remember(gap) { object : MeasurePolicy {
+    /** Each one's left edge and row. */
+    private fun places(widths: List<Int>, room: Int, g: Int): List<Pair<Int, Int>> { var x = 0; var row = 0
+        return widths.map { w -> if (x > 0 && x + w > room) { x = 0; row++ }; (x to row).also { x += w + g } } }
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val g = gap.roundToPx(); val ps = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }; val at = places(ps.map { it.width }, constraints.maxWidth, g); val tall = ps.maxOfOrNull { it.height } ?: 0
+        val rows = (at.lastOrNull()?.second ?: -1) + 1
+        return layout(constraints.constrainWidth(ps.indices.maxOfOrNull { at[it].first + ps[it].width } ?: 0), constraints.constrainHeight(rows * tall + (rows - 1).coerceAtLeast(0) * g)) { ps.forEachIndexed { i, p -> p.placeRelative(at[i].first, at[i].second * (tall + g)) } }
+    }
+    private fun IntrinsicMeasureScope.tall(ms: List<IntrinsicMeasurable>, width: Int): Int {
+        val g = gap.roundToPx(); val rows = (places(ms.map { it.maxIntrinsicWidth(Constraints.Infinity) }, width, g).lastOrNull()?.second ?: -1) + 1
+        return rows * (ms.maxOfOrNull { it.maxIntrinsicHeight(width) } ?: 0) + (rows - 1).coerceAtLeast(0) * g
+    }
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int = tall(measurables, width)
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int = tall(measurables, width)
+} })
 
 internal enum class Fill { INK, TINT, NONE }
 

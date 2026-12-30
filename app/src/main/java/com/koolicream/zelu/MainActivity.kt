@@ -723,7 +723,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             androidx.activity.compose.BackHandler(page == null && !Picking.active && view == Tab.LEDGER && !s.homePeriod.isNow) { s.showOnHome(HomePeriod()) }
             if (leaveAsk) LeaveSheet(onStay = { leaveAsk = false }, onLeave = { leaveAsk = false; generateSequence(backView.context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()?.finish() })
             // A bill's page, the sheets and the message bar of Bills, over the bottom bar; Back closes them first.
-            if (view == Tab.DUES) BillsLayer(s, book)
+            if (view == Tab.DUES) Box(Modifier.fillMaxSize().zIndex(2f)) { BillsLayer(s, book) }
             // Picking several payments: Back ends picking first; the bar moves them all to one category.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
             // Kept in Picking too, so a full-page list opened over this screen (its own window) shows the same bar.

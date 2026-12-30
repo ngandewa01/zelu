@@ -104,6 +104,13 @@ internal fun billName(b: Reminder): String {
     return (AccountBook.bankOf(b.account)?.let { fullBankName(niceName(it)).removeSuffix(" Bank") } ?: "Credit") + " card" + (AccountBook.numberOf(b.account)?.let { " •• $it" } ?: "")
 }
 
+/** An EMI known only from its payments repeating, under a name that doesn't say it is a loan. */
+internal fun isSpottedEmi(b: Reminder): Boolean = b.source == "repeat" && dueType(b) == DueType.EMI
+
+/** The payments of such an EMI. */
+internal fun emiPayments(b: Reminder, rows: List<Row>): List<Row> =
+    rows.filter { it.direction == Dir.DEBIT && it.category == "EMI" && FixedPlan.samePayee(it.counterparty ?: "", b.counterparty ?: "") }
+
 /** A subscription (an app or a streaming service), by its payee's category. */
 internal fun isSubscriptionBill(b: Reminder): Boolean {
     val n = b.counterparty ?: return false
