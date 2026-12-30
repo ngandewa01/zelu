@@ -184,7 +184,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val b = f.bill; val late = !f.line.paid && b.dueDate < today
     Hero(b, f.name, pageWhen(f.line, today), late, f.line.paid, f.tag?.takeIf { it != "Autopay" && it != "Auto-debit" })
     PageActs(billActs(s, f))
-    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, d.rows, d.marks) }
+    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, paymentsNamed(b, d), d.marks) }
     val seen = history.count { it > 0 }
     if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
     PageFacts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
@@ -246,7 +246,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     Hero(b, f.name, "Next EMI " + homeDay(next), false, false, if (out) OUT_OF_BUDGET else "Counted in budget")
     PageActs(listOf(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) },
         PageAct(LineIcons.EYE_OFF, if (out) "Count it" else "Leave out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "Left out of budget" else "Counted in budget") }))
-    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, d.rows, d.marks, loan) }; val seen = history.count { it > 0 }
+    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, paymentsNamed(b, d), d.marks, loan) }; val seen = history.count { it > 0 }
     if (seen > 1 && last != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, b.amount)
     // "HDFC Loan 7781" names its lender; "Home loan" doesn't.
     val lender = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$").find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) }

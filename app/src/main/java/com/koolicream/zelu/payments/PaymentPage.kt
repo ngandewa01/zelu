@@ -75,15 +75,17 @@ import kotlinx.coroutines.launch
     val k = remember { Animatable(if (still) 1f else 0f) }; var leaving by remember { mutableStateOf(false) }
     fun close(after: () -> Unit) { if (leaving) return; leaving = true; scope.launch { if (!still) k.animateTo(0f, tween(280, easing = payEaseIn)); onGone(); after() } }
     LaunchedEffect(Unit) { if (!still) k.animateTo(1f, tween(460, easing = Look.easeDrawer)) }
-    Dialog({ close { } }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // On Android 11 to 14 a window that sizes itself to its page is as tall as the phone without its bars, so a page ended above the
+    // bottom of the screen. There (and later) the window is made full below, and the page takes the size of the window.
+    val tall = android.os.Build.VERSION.SDK_INT >= 30
+    Dialog({ close { } }, DialogProperties(usePlatformDefaultWidth = tall, decorFitsSystemWindows = false)) {
         PageWindow()
         BackHandler { close { } }
-        // Before Android 15 this window's page ends above the phone's bottom bar: once open, the window itself is painted, so nothing
-        // of the screen behind shows there.
+        // Once open, the window itself is painted, so nothing of the screen behind can show at an edge.
         val view = LocalView.current; val open by remember { derivedStateOf { k.value >= 1f } }
         SideEffect {
             (view.parent as? DialogWindowProvider)?.window?.let { w ->
-                if (android.os.Build.VERSION.SDK_INT < 30) return@let
+                if (!tall) return@let
                 if (w.attributes.fitInsetsTypes != 0) w.attributes = w.attributes.apply { fitInsetsTypes = 0; layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
                 w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT); w.setElevation(0f)
                 w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (open && !leaving) c.page.toArgb() else android.graphics.Color.TRANSPARENT))

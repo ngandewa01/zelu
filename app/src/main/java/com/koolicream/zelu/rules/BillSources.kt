@@ -25,12 +25,17 @@ internal fun scheduledDues(sms: List<Reminder>, rows: List<Row>, today: String, 
     return out
 }
 
+// Made once: these run for every bill, and making a pattern is the slow part on a phone.
+private val NOT_WORD = Regex("[^a-z0-9]+")
+private val CARD_BILL_NAME = Regex("\\s*[•·]+\\s*\\d{4}\\s*bill$", RegexOption.IGNORE_CASE)
+private val BANK_NAMES = listOf("^union bank of?$" to "Union Bank of India", "^hdfc$" to "HDFC Bank", "\\bhdfc\\b" to "HDFC", "\\bicici\\b" to "ICICI", "\\bsbi\\b" to "SBI").map { (p, n) -> Regex("(?i)$p") to n }
+
 /**
  * Whether [bill] is already on [list], told by another source: the same name ("Jio" and "Jio fiber"), or the same first word
  * for about the same amount, within 5 days. "House help" is not "House rent", and two loans of one bank are two loans.
  */
 internal fun alreadyListed(list: Collection<Reminder>, bill: Reminder): Boolean {
-    fun plain(s: String?) = (s ?: "").lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+    fun plain(s: String?) = (s ?: "").lowercase().split(NOT_WORD).filter { it.isNotEmpty() }
     fun word(w: List<String>) = w.firstOrNull { it.length >= 3 } ?: w.first()
     val b = plain(bill.counterparty)
     if (b.isEmpty()) return false
@@ -67,7 +72,7 @@ internal fun impliedDues(reminders: List<Reminder>, mandates: List<Mandate>, loa
     val out = mutableListOf<Reminder>()
     fun known(name: String, date: String) = (reminders + out).any { r ->
         val a = (r.counterparty ?: "").lowercase(); val b = name.lowercase()
-        val w = b.split(Regex("[^a-z0-9]+")).firstOrNull { it.length >= 3 } ?: b
+        val w = b.split(NOT_WORD).firstOrNull { it.length >= 3 } ?: b
         (a.contains(w) || b.contains(a.take(6).ifBlank { "\u0000" })) && kotlin.math.abs(Dates.daysBetween(r.dueDate, date)) <= 5 }
     fun rollFrom(d0: String, notBefore: String): String {
         var d = d0; var g = 0
@@ -115,10 +120,9 @@ internal fun dueName(r: Reminder): String {
     val n = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: "Bill")
     // "Union Bank OF" (cut off in the SMS) reads as the bank's full name.
     return fullBankName(n)
-        .replace(Regex("\\s*[•·]+\\s*\\d{4}\\s*bill$", RegexOption.IGNORE_CASE), " card bill")
+        .replace(CARD_BILL_NAME, " card bill")
 }
 
 /** Bank names as people write them: "Union Bank OF" (cut off in the SMS) → "Union Bank of India", "Hdfc" → "HDFC". */
 internal fun fullBankName(n: String): String =
-    n.replace(Regex("(?i)^union bank of?$"), "Union Bank of India").replace(Regex("(?i)^hdfc$"), "HDFC Bank").replace(Regex("(?i)\\bhdfc\\b"), "HDFC")
-        .replace(Regex("(?i)\\bicici\\b"), "ICICI").replace(Regex("(?i)\\bsbi\\b"), "SBI")
+    BANK_NAMES.fold(n) { s, (p, name) -> s.replace(p, name) }

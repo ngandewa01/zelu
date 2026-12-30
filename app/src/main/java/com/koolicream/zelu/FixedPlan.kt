@@ -58,7 +58,11 @@ object FixedPlan {
     internal fun samePayee(paid: String, planned: String): Boolean {
         val p = planned.trim().lowercase(); val q = paid.lowercase()
         if (p.isEmpty()) return false
-        return Regex("""(?<![a-z0-9])${Regex.escape(p)}(?![a-z0-9])""").containsMatchIn(q)
+        // As a whole word. Looked for by hand: this runs for every payment, and a pattern made each time is slow on a phone.
+        fun word(c: Char?) = c != null && (c in 'a'..'z' || c in '0'..'9')
+        var at = q.indexOf(p)
+        while (at >= 0) { if (!word(q.getOrNull(at - 1)) && !word(q.getOrNull(at + p.length))) return true; at = q.indexOf(p, at + 1) }
+        return false
     }
 
     /** Paid in [month]: ticked by you ([marked] holds "<id>|<month>"), or a payment to its payee. */

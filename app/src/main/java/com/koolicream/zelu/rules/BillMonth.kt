@@ -177,6 +177,11 @@ internal class BillSources(
 
 // ---- the last six months of one bill ----
 
+private fun namesMatch(paid: String, name: String) = FixedPlan.samePayee(paid, name) || paid.trim().length >= 3 && FixedPlan.samePayee(name, paid)
+
+/** The payments that may be this bill's, by name: all that [billHistory] needs. */
+internal fun paymentsNamed(bill: Reminder, d: BillData): List<Row> = (bill.counterparty ?: "").trim().let { n -> if (n.length < 3) emptyList() else d.paidTo.filterKeys { namesMatch(it, n) }.values.flatten() }
+
 /** What was paid for [bill] in each of [months] (0 for none): its payments by name near the usual amount, or your ticks for one you typed in. */
 internal fun billHistory(bill: Reminder, months: List<String>, rows: List<Row>, marks: Map<String, Boolean>, loan: List<Row> = emptyList()): List<Double> {
     val name = (bill.counterparty ?: "").trim()
@@ -184,7 +189,7 @@ internal fun billHistory(bill: Reminder, months: List<String>, rows: List<Row>, 
     return months.map { ym ->
         val paid = if (loan.isNotEmpty()) loan.filter { it.direction == Dir.DEBIT && MonthCycle.monthOf(it.date) == ym && it.amount <= usualEmiOf(loan) * 2.5 }.sumOf { it.amount }
         else rows.filter { r -> r.direction == Dir.DEBIT && name.length >= 3 && MonthCycle.monthOf(r.date) == ym && r.amount in bill.amount * 0.4..bill.amount * 2.5 &&
-            (FixedPlan.samePayee(r.counterparty ?: "", name) || (r.counterparty ?: "").trim().length >= 3 && FixedPlan.samePayee(name, r.counterparty ?: "")) }
+            namesMatch(r.counterparty ?: "", name) }
             .minByOrNull { kotlin.math.abs(it.amount - bill.amount) }?.amount ?: 0.0
         if (paid > 0 || typed == null) paid else if (marks["man-$typed-$ym"] == true) bill.amount else 0.0
     }
