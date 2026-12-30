@@ -29,6 +29,20 @@ jobs:
       - name: Results
         if: always()
         run: bash qa/emit.sh qa/out
+  opts:
+    if: contains(github.event.head_commit.message, '[opts]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pictures of the Home options
+        working-directory: qa
+        run: |
+          npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
+          timeout 600 node opts.mjs
+      - name: Results
+        if: always()
+        run: bash qa/emit.sh qa/out
   unit:
     if: contains(github.event.head_commit.message, '[unit]')
     runs-on: ubuntu-latest
