@@ -1,0 +1,32 @@
+name: Bills checks
+# Test branch only. Builds the app and runs its unit tests. Reads the code only: no secrets, no release, nothing published.
+on:
+  push:
+    branches: ['test/rebuild-bills-qa']
+permissions:
+  contents: read
+concurrency: { group: bills-qa, cancel-in-progress: true }
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - run: ./gradlew assembleDebug testDebugUnitTest --no-daemon -q --continue 2>&1 | grep -v "^w:" | tail -120 || true
+      - name: Results
+        if: always()
+        run: |
+          ls app/build/outputs/apk/debug/ || true
+          python3 - <<'P'
+          import glob,xml.etree.ElementTree as E
+          n=f=0
+          for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              r=E.parse(x).getroot(); n+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
+              for c in r.iter('testcase'):
+                  for e in c.findall('failure')+c.findall('error'): print('FAILED',c.get('classname'),c.get('name'),(e.text or '')[:500])
+          print('TESTS',n,'FAILED',f)
+          P
