@@ -1,9 +1,9 @@
-name: Home checks
+name: Rebuild checks
 # Test branch only. Builds the app, runs its unit tests, and takes pictures of Home on an emulator with made-up data.
 # Reads the code only: no secrets, no release, nothing published. The commit message says which part to run.
 on:
   push:
-    branches: ['test/rebuild-home-qa']
+    branches: ['test/rebuild-*-qa']
 permissions:
   contents: read
 jobs:
@@ -25,7 +25,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[unit]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    concurrency: { group: home-unit, cancel-in-progress: true }
+    concurrency: { group: "unit-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -49,7 +49,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    concurrency: { group: home-build, cancel-in-progress: true }
+    concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -74,7 +74,7 @@ jobs:
           - {"n": "nosms360", "run": "home 'new hand'", "size": "1080x2400", "den": "480"}
           - {"n": "nosms320", "run": "home 'new hand'", "size": "960x2133", "den": "480"}
           - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480"}
-    concurrency: { group: "home-${{ matrix.n }}", cancel-in-progress: true }
+    concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
