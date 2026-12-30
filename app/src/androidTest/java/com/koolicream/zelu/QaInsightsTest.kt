@@ -20,7 +20,7 @@ class QaInsightsTest {
     private fun row(d: String, t: String, who: String, cat: String, a: Double, acc: String, src: String = "sms", kind: Kind = Kind.EXPENSE) =
         Row("qa" + n++, d, paiseOf(a), if (kind == Kind.INCOME) Dir.CREDIT else Dir.DEBIT, who, null, if (src == "manual") "Added by you" else "Paid at $t", src, acc, kind, cat, ms(d, t))
     private fun bill(c: android.content.Context, who: String, a: Double, due: String, paid: Boolean) { val was = Storage.loadReminders(c).map { it.id }.toSet(); Storage.addManualReminder(c, who, a, due, false); Thread.sleep(3)
-        if (paid) Storage.loadReminders(c).firstOrNull { it.id !in was }?.let { Storage.setReminderDone(c, it.id, true) } }
+        if (paid) Storage.loadReminders(c).firstOrNull { it.id !in was }?.let { Storage.setReminderDone(c, it.id, true); BillNotes.setMarked(c, it.id, due) } }
 
     private fun fill(c: android.content.Context) {
         MonthCycle.save(c, MonthCycle.Rule(payday = true, fromEnd = true, n = 2)); Storage.saveMonthlyBudget(c, 60000.0)
@@ -36,7 +36,7 @@ class QaInsightsTest {
             Storage.saveRows(c, out); events.forEach { (id, e) -> Storage.setEvent(c, id, e) }
             for (f in lines("ins_bills.tsv")) if (mode == "sms" || f[0] == "0") {
                 if (f[3] != "card") bill(c, f[2], f[4].toDouble(), f[1], f[5] == "paid")
-                else { val id = "qacard-${f[1]}"; Storage.saveReminders(c, listOf(Reminder(id, f[1], f[4].toDouble(), 500.0, f[2], if (f[2] == "Credit card") "Credit card CC 0000" else "Second card CC 1111", false, "Card bill", "sms"))); if (f[5] == "paid") Storage.setReminderDone(c, id, true) }
+                else { val id = "qacard-${f[1]}"; Storage.saveReminders(c, listOf(Reminder(id, f[1], f[4].toDouble(), 500.0, f[2], if (f[2] == "Credit card") "Credit card CC 0000" else "Second card CC 1111", false, "Card bill", "sms"))); if (f[5] == "paid") { Storage.setReminderDone(c, id, true); BillNotes.setMarked(c, id, f[1]) } }
             }
         }
         if (mode == "hand") {
