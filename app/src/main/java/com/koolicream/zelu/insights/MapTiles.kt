@@ -19,7 +19,7 @@ internal enum class TileSize(val name1: Float, val amount: Float, val pad: Float
 
 internal enum class Pill { NONE, CORNER, UNDER }
 
-internal class TileFace(val entry: MapEntry, val box: MapTile, val size: TileSize, /** Lines the name takes. */ val lines: List<String>, val withLine: Boolean, val pill: Pill, /** The amount's text size. */ val amount: Float = size.amount, /** A big tile just high enough for its three lines: they stand closer together. */ val tight: Boolean = false)
+internal class TileFace(/** The space left of its words, and the least right of them. */ val left: Float, val right: Float, val entry: MapEntry, val box: MapTile, val size: TileSize, /** Lines the name takes. */ val lines: List<String>, val withLine: Boolean, val pill: Pill, /** The amount's text size. */ val amount: Float = size.amount, /** A big tile just high enough for its three lines: they stand closer together. */ val tight: Boolean = false)
 internal class TileMap(val faces: List<TileFace>, val height: Float)
 
 internal class TileMaker(private val measurer: TextMeasurer, density: Density, private val nameStyle: (Float) -> TextStyle, private val figureStyle: (Float) -> TextStyle) {
@@ -65,7 +65,9 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
     }
 
     private fun face(e: MapEntry, b: MapTile): TileFace {
-        fun room(s: TileSize) = b.w - s.pad - if (s == TileSize.SMALL) RIGHT else s.pad
+        fun room(s: TileSize) = when (s) { TileSize.BIG -> b.w - 2 * s.pad; TileSize.MID -> b.w - 2 * MID_SIDE; TileSize.SMALL -> b.w - s.pad - RIGHT }
+        // Words that nearly fill a tile stand in its middle, so they never touch one side only.
+        fun left(s: TileSize, l: List<String>) = min(s.pad, max(RIGHT, (b.w - max(l.maxOf { wide(it, s.name1) }, short(e.value, s.amount))) / 2))
         // Big, as the mock decides it, when the whole name and amount do fit.
         if (b.w >= SpendMap.BIG_W && b.h >= SpendMap.BIG_H) TileSize.BIG.let { s ->
             val high = 2 * s.pad + nameHigh(s.name1) + textHigh(s.amount)
@@ -80,16 +82,16 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
                     if (s.pad + wide(e.name, s.name1) + 6f + w + 8f <= b.w) Pill.CORNER
                     else if (w <= room(s) && high + textHigh(12f) + 2f + textHigh(13f) + 4f + 12f <= b.h) Pill.UNDER else Pill.NONE
                 }
-                return TileFace(e, b, s, listOf(e.name), withLine, pill, amount, tight)
+                return TileFace(s.pad, s.pad, e, b, s, listOf(e.name), withLine, pill, amount, tight)
             }
         }
         for (s in listOf(TileSize.MID, TileSize.SMALL)) {
             val l = lines(e.name, s.name1, room(s)) ?: continue
-            if (l.size <= 2 && short(e.value, s.amount) <= room(s) && 2 * s.pad + nameHigh(s.name1) * l.size + textHigh(s.amount) <= b.h + 0.5f) return TileFace(e, b, s, l, false, Pill.NONE)
+            if (l.size <= 2 && short(e.value, s.amount) <= room(s) && 2 * s.pad + nameHigh(s.name1) * l.size + textHigh(s.amount) <= b.h + 0.5f) return TileFace(left(s, l), RIGHT, e, b, s, l, false, Pill.NONE)
         }
         // Only a shop with a very long name comes here: it is cut at the end of its last line.
         val fits = ((b.h - 16f - textHigh(12f)) / nameHigh(12f)).toInt().coerceIn(1, 2)
-        return TileFace(e, b, TileSize.SMALL, if (fits == 1) listOf(e.name) else brokenAnywhere(e.name, room(TileSize.SMALL)), false, Pill.NONE)
+        return TileFace(TileSize.SMALL.pad, RIGHT, e, b, TileSize.SMALL, if (fits == 1) listOf(e.name) else brokenAnywhere(e.name, room(TileSize.SMALL)), false, Pill.NONE)
     }
 
     private fun brokenAnywhere(name: String, room: Float): List<String> {
@@ -102,6 +104,8 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
         const val TIGHT_PAD = 8f
         /** The least space right of a small tile's words. */
         const val RIGHT = 2.5f
+        /** The least space on each side of a middle tile's words; 10 when there is room. */
+        const val MID_SIDE = 5f
         fun nameText(size: Float): TextStyle = Look.text(size, FontWeight.SemiBold, line = 1.2.em)
         fun figureText(size: Float, tight: Boolean = false): TextStyle = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, line = if (tight) 1.1.em else 1.4.em)
     }

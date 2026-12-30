@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.min
 import kotlin.math.sqrt
 
 // The spending map on the screen: tiles in shades of ink, the ring on what grew most, and a tile opening into its shops.
@@ -125,7 +126,7 @@ private const val SETTLED = 1200f
         }
         .growsFrom(0.97f, onClick = onClick).semantics { contentDescription = spoken }.clip(shape).then(fill)
         .then(if (e.rise != null) Modifier.border(3.dp, c.accent, shape) else Modifier)) {
-        Box(Modifier.size(b.w.dp, b.h.dp).padding(start = f.size.pad.dp, end = if (f.size == TileSize.SMALL) TileMaker.RIGHT.dp else f.size.pad.dp).padding(vertical = if (f.tight) TileMaker.TIGHT_PAD.dp else f.size.pad.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f }.clearAndSetSemantics { }) {
+        Box(Modifier.size(b.w.dp, b.h.dp).padding(start = f.left.dp, end = min(f.left, f.right).dp).padding(vertical = if (f.tight) TileMaker.TIGHT_PAD.dp else f.size.pad.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f }.clearAndSetSemantics { }) {
             Column {
                 f.lines.forEachIndexed { i, l -> Text(l, color = ink, style = TileMaker.nameText(f.size.name1), maxLines = 1, softWrap = false, overflow = if (i == f.lines.lastIndex) TextOverflow.Ellipsis else TextOverflow.Clip) }
                 if (f.pill == Pill.UNDER) RisePill(e.rise!!, order, Modifier.padding(top = 4.dp))

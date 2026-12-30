@@ -39,7 +39,7 @@ internal class PayItem(
 
 internal fun isUnnamed(r: Row): Boolean = r.kind == Kind.EXPENSE && r.category == "Unknown"
 
-private const val DUPLICATE = "Duplicate"
+internal const val DUPLICATE = "Duplicate"
 
 /** Listed: everything but the rows Zelu hides by itself. One you switched off, marked as a duplicate or budgeted out stays, marked. */
 internal fun isListed(r: Row, f: PayFacts): Boolean =
@@ -157,7 +157,7 @@ internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>>
 /** [q] in small letters: part of the name, category, account, note or way of paying, or the start of the amount. */
 internal fun paySearch(i: PayItem, q: String, note: String?): Boolean {
     val r = i.row
-    val words = listOf(r.counterparty.orEmpty(), if (r.counterparty.isNullOrBlank()) r.category else "", catName(r.category), note.orEmpty(), r.account, AccountBook.displayName(r.account),
+    val words = listOf(r.counterparty.orEmpty(), if (r.counterparty.isNullOrBlank()) r.category else "", catName(r.category), note.orEmpty(), r.account, AccountBook.displayName(r.account), AccountBook.bankOf(r.account)?.let(::payBank).orEmpty(),
         i.otherSide?.account.orEmpty(), payMethod(r), if (r.source == "manual") r.raw else "")
     return words.any { it.lowercase().contains(q) } || amountStarts(i.paise, q) || (i.paise != r.paise && amountStarts(r.paise, q))
 }

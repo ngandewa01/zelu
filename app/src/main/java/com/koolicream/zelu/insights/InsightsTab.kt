@@ -61,6 +61,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
     val bills = book?.data
     val from = listOf(s.rows, s.excludeEmi, s.smsOk, p, today, rule, Events.byId, bills, width, density.density, density.fontScale, skin)
     var shown by remember { mutableStateOf(InsightsLast.shown?.takeIf { it.from == from }) }
+    var head by remember { mutableStateOf<HomeNumbers?>(null) }
     val zoom = remember { MapZoom(null) }
     var openCat by rememberSaveable { mutableStateOf<String?>(null) }
     var shops by remember { mutableStateOf<Pair<String, TileMap>?>(null) }
@@ -76,12 +77,14 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
     }
     LaunchedEffect(from) {
         if (shown?.from == from && (openCat == null || shops != null)) return@LaunchedEffect
-        // The bills are nearly always there first. When they take long, the rest doesn't wait for them; they join a moment later.
-        if (bills == null) delay(400)
         val rows = s.rows; val sms = s.smsOk; val spend = spendRowsOf(s); val eventOf = Events.byId
         val before = shown
+        // The period stands there at once; the map and the rest join when they are worked out.
+        val numbers = withContext(Dispatchers.Default) { HomeNumbers(spendByDay(spend), 0.0, today, rows.minOfOrNull { it.date }, sms) }
+        if (before == null) head = numbers
+        // The bills are nearly always there first. When they take long, the rest doesn't wait for them; they join a moment later.
+        if (bills == null) delay(400)
         val made = withContext(Dispatchers.Default) {
-            val numbers = HomeNumbers(spendByDay(spend), 0.0, today, rows.minOfOrNull { it.date }, sms)
             val n = InsightsNumbers.of(InsightsInput(rows, spend, p, numbers, bills, today, { eventOf[it.id] ?: eventOf[it.id.substringBefore('#')] }, sms, book?.now))
             val arrival = if (!InsightsLast.seen) Arrival.DROP else if (before?.n?.period == p) before.arrival else if (turned[0]) Arrival.STAY else Arrival.FADE
             Shown(n, numbers, spend, maker().make(MapEntries.all(n.spending), width), arrival, from)
@@ -104,7 +107,14 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
     val top = remember { BringIntoViewRequester() }; val above = with(density) { 160.dp.toPx() }
     fun toTop() = scope.launch { top.bringIntoView(Rect(0f, -above, 1f, 1f)) }
     val sh = shown
-    if (sh == null) { Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)); return }
+    if (sh == null) {
+        val h = head; val view = remember(h, p) { h?.view(p) }
+        if (h == null || view == null) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) else {
+            PeriodRow(InsightsNumbers.nameOf(view.title), view, { periodOpen = true }, { by -> s.showOnHome(h.step(s.homePeriod, by)) })
+            if (periodOpen) HomePeriodSheet(h, p, onPick = { periodOpen = false; s.showOnHome(it) }) { periodOpen = false }
+        }
+        return
+    }
     val n = sh.n
     fun closeCategory() { scope.launch { zoom.out(still); openCat = null; shops = null; trendPick = null } }
     // Bills shows this month and the one before; further back its list opens on this month.
@@ -131,7 +141,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
 
     val open = zoom.open
     val trend = remember(sh, open) { open?.let { InsightsData.trend(sh.spend, it, n.sixMonths, today) } }
-    InsightsBody(n, sh.map, shops?.takeIf { it.first == open }?.second, trend, zoom, sh.arrival, picked, trendPick, { i -> trendPick = if (trendPick == i) null else i }, actions, Modifier.bringIntoViewRequester(top))
+    InsightsBody(n, sh.map, shops?.takeIf { it.first == open }?.second, trend, zoom, sh.arrival, picked, trendPick, { i -> trendPick = if (trendPick == i) null else i }, actions, Modifier.bringIntoViewRequester(top), headStood = head != null)
 
     // Back undoes the tapped day, then leaves the open category. Added a moment later than the tab's own Back, so it is asked first.
     var ready by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { ready = true }

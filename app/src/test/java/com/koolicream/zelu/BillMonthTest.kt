@@ -171,4 +171,65 @@ class BillMonthTest {
             listOf("Gym membership", "House help", "Electricity", "Jio fiber", "Milk, monthly", "Society maintenance", "Airtel postpaid", "Cooking gas", "Netflix", "Music class", "Prime Video", "Rent", "LIC policy 4410", "School fees", "Something else").map { i(it) })
         assertEquals("card", i(null, "HDFC CC 1291")); assertEquals("bank", i("HDFC Loan 7781", raw = "EMI loan")); assertEquals("Bills", i(null))
     }
+
+    @Test fun aCardsNextBillIsAnEstimateUntilItsStatementComes() {
+        val jan = "2026-12-30" to "2027-01-28"
+        val nov = b("s1", "2026-11-23", 9000.0, null, "S", "HDFC CC 1291", 450.0); val dec = b("s2", "2026-12-23", 18240.0, null, "S", "HDFC CC 1291", 910.0)
+        val m = billsBetween(data(listOf(nov, dec)), jan.first, jan.second)
+        val e = m.all.single()
+        assertEquals("2027-01-23", e.bill.dueDate); assertEquals(18240.0, e.bill.amount, 0.0); assertTrue(e.estimate); assertEquals(18240.0, m.leftSum, 0.0)
+        assertEquals(BillPart.LATER, e.part); assertEquals(BillStanding.DUE, e.state(today)); assertEquals(0, m.needYou)
+        // The real one takes its place, whatever day it is due.
+        val real = billsBetween(data(listOf(nov, dec, b("s3", "2027-01-20", 4320.0, null, "S", "HDFC CC 1291", 200.0))), jan.first, jan.second).all.single()
+        assertEquals("s3", real.bill.id); assertTrue(!real.estimate)
+        // No statement yet, or none for over two months: no guess. A tick can't make one paid.
+        assertEquals(0, billsBetween(data(emptyList()), jan.first, jan.second).all.size)
+        assertEquals(0, billsBetween(data(listOf(b("old", "2026-09-23", 9000.0, null, "S", "HDFC CC 1291", 450.0))), jan.first, jan.second).all.size)
+        assertTrue(billsBetween(data(listOf(dec), marks = mapOf(e.bill.id to true)), jan.first, jan.second).all.single().let { it.estimate && !it.paid })
+    }
+
+    @Test fun anEstimateNeverCountsInTheMonthUnderWay() {
+        // November's statement is the last one, and December's hasn't come: nothing is guessed for December, asked for whole or from tomorrow.
+        val d = data(listOf(b("s1", "2026-11-23", 9000.0, null, "S", "HDFC CC 1291", 450.0)), marks = mapOf("s1" to true))
+        assertTrue(billsBetween(d, from, to).all.none { it.estimate })
+        val end = MonthCycle.range(MonthCycle.monthOf(today)).second
+        assertEquals(0, billsBetween(d, "2026-12-21", end).all.size)
+        // What reminders look at: from 30 days ago to a week from now.
+        assertTrue(billsBetween(d, "2026-11-20", "2026-12-27").all.none { it.estimate })
+    }
+
+    @Test fun aPaymentThatDoesNotCountMovesNoBill() {
+        val nov = "2026-10-28" to "2026-11-26"
+        val bill = b("n", "2026-11-24", 2140.0, "Electricity"); val ticked = mapOf("n" to true)
+        fun paid(kind: Kind) = listOf(row("p", "2026-12-04", 2140.0, "Electricity", kind = kind))
+        // Paid on 4 December it belongs to December; the same payment marked "don't count" leaves it where it is due.
+        assertEquals(1, billsBetween(data(listOf(bill), ticked, paid(Kind.EXPENSE)), from, to).paid.size)
+        val d = data(listOf(bill), ticked, paid(Kind.IGNORE))
+        assertEquals(0, billsBetween(d, from, to).all.size)
+        assertEquals("n", billsBetween(d, nov.first, nov.second).paid.single().bill.id); assertNull(billsBetween(d, nov.first, nov.second).paid.single().paidOn)
+        // Nor does it pay one, or a plan's.
+        assertEquals(BillPart.LATE, billsBetween(data(listOf(b("e", "2026-12-15", 2140.0, "Electricity")), rows = listOf(row("q", "2026-12-15", 2140.0, "Electricity", kind = Kind.IGNORE))), from, to).all.single().part)
+        val plan = BillData(emptyList(), listOf(row("r", "2026-12-03", 15000.0, "Landlord", kind = Kind.IGNORE)), emptyMap(), today, plan = listOf(item("rent", "Rent", 15000.0, 5, "Landlord")))
+        assertTrue(billsBetween(plan, from, to).all.none { it.paid })
+    }
+
+    @Test fun aLoanKeptOutOfSpendingIsStillABill() {
+        fun emi(date: String, kind: Kind) = row("l$date$kind", date, 32400.0, "HDFC Loan 7781", "EMI", kind)
+        val out = listOf(emi("2026-11-11", Kind.IGNORE), emi("2026-12-11", Kind.IGNORE))
+        assertEquals(1, billsBetween(data(emptyList(), rows = out), from, to).paid.size)
+        // A second copy marked "don't count" adds no EMI and doesn't move the next one.
+        val twice = listOf(emi("2026-11-11", Kind.EXPENSE), emi("2026-12-11", Kind.EXPENSE), emi("2026-12-14", Kind.IGNORE)); val d = data(emptyList(), rows = twice).copy(loans = loansIn(payingRows(twice), emptyMap()))
+        assertEquals(1, billsBetween(d, from, to).paid.size)
+        assertEquals("2027-01-11", billsBetween(d, "2026-12-30", "2027-01-28").all.single().bill.dueDate)
+    }
+
+    @Test fun aRemovedBillDoesNotComeBackByItself() {
+        val gym = b("man-17-2026-12", today, 1500.0, "Gym membership", recurring = true); val jan = "2026-12-30" to "2027-01-28"
+        val auto = Mandate("m", "Gym membership", 1500.0, "HDFC 5997", "active", "2027-01-20", 0L, 0L, "", "")
+        val d = BillData(listOf(gym), emptyList(), emptyMap(), today, spotted = listOf(item("s", "Gym membership", 1500.0, 20, "Gym membership"), item("t", "Tuition", 900.0, 22, "Tuition")), mandates = listOf(auto))
+        assertEquals(listOf("Gym membership", "Tuition"), billsBetween(d, from, to).left.map { it.bill.counterparty })
+        val r = d.copy(extras = BillExtras(gone = setOf("man-17")))
+        assertEquals(listOf("Tuition"), billsBetween(r, from, to).left.map { it.bill.counterparty })
+        assertTrue(billsBetween(r, jan.first, jan.second).all.none { it.bill.counterparty == "Gym membership" })
+    }
 }

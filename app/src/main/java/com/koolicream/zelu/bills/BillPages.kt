@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -148,7 +149,7 @@ private fun rise(place: Int, on: Boolean) = Modifier.billRiseIn(place, on, wait 
         else BillTile(b, size = 64.dp)
         Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
         Text(whenText, color = if (warn) c.warn else c.ink2, style = Look.text(14f, if (warn) FontWeight.SemiBold else FontWeight.Normal), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-        FitText(billAmount(b.amount), if (paid) c.ink3 else c.ink, big.sp, Modifier.padding(top = 16.dp), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
+        FitText(billAmount(b.amount), if (paid) c.ink3 else c.ink, big.sp, Modifier.padding(top = 16.dp).lineHigh(big), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
         if (under != null) Text(under, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -165,7 +166,9 @@ private class PageAct(val icon: String, val label: String, val on: Boolean? = nu
                 Column(Modifier.weight(1f).heightIn(min = 76.dp).then(if (a.on == null) Modifier.pressable(0.94f, onClick = a.run)
                     else Modifier.toggleable(a.on, remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Switch) { a.run() }), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(52.dp).raised(CircleShape, c.low, if (a.on == true) c.ink else c.card), contentAlignment = Alignment.Center) { LineIcon(a.icon, if (a.on == true) c.page else c.ink) }
-                    Text(a.label, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                    Text(a.label, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold), textAlign = TextAlign.Center,
+                        // Four in a row on a narrow phone: "Reminder" may stand out a little, never split.
+                        modifier = Modifier.padding(top = 8.dp).then(if (acts.size == 4) Modifier.wrapContentWidth(unbounded = true).widthIn(max = 66.dp) else Modifier))
                 }
             }
         }
@@ -188,7 +191,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val seen = history.count { it > 0 }
     if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
     PageFacts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
-        b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual") "Added" to "By you" else null))
+        b.minAmount?.let { "Minimum due" to billAmount(it) }))
     val c = Look.colors
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(5, !noMotion()))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
@@ -201,7 +204,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 
 @Composable private fun CardPage(s: AppState, f: BillFace, today: String) {
     val ctx = LocalContext.current; val c = Look.colors; val b = f.bill
-    Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, if (f.line.paid) null else b.minAmount?.let { "Minimum " + billAmount(it) }, ink = true)
+    Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, if (f.line.paid) null else if (f.line.estimate) "Estimate" else b.minAmount?.let { "Minimum " + billAmount(it) }, ink = true)
     PageActs(billActs(s, f))
     val card by produceState<WalletCard?>(null, b.account, s.rows, s.limits) { value = withContext(Dispatchers.IO) { walletCards(ctx, s, listOf(b), today).firstOrNull { it.account.takeLast(4) == b.account.takeLast(4) } } }
     val w = card ?: return
@@ -239,6 +242,8 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     }
 }
 
+private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
+
 @Composable private fun LoanPage(s: AppState, f: BillFace, d: BillData) {
     val b = f.bill; val out = s.excludeEmi; val loan = d.loans[b.counterparty] ?: emiPayments(b, d.rows)
     val last = loan.filter { it.direction == Dir.DEBIT }.maxOfOrNull { it.date }
@@ -248,8 +253,9 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
         PageAct(LineIcons.EYE_OFF, if (out) "Count it" else "Leave out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "Left out of budget" else "Counted in budget") }))
     val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, paymentsNamed(b, d), d.marks, loan) }; val seen = history.count { it > 0 }
     if (seen > 1 && last != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, b.amount)
-    // "HDFC Loan 7781" names its lender; "Home loan" doesn't.
-    val lender = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$").find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) }
+    // The lender you typed in the loan's details, else the one its name tells: "HDFC Loan 7781" does, "Home loan" doesn't.
+    val ctx = LocalContext.current
+    val lender = remember(b) { b.counterparty?.let { LoanBook.get(ctx, it) }?.lender?.takeIf { it.isNotBlank() } ?: LENDER_IN_NAME.find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) } }
     PageFacts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
 }
 

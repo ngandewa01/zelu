@@ -21,16 +21,35 @@ internal data class BillData(
 }
 
 /**
+ * The payments that may pay a bill or say which month it was paid in: not those marked "don't count". A loan is the
+ * exception when none of its EMIs count: keeping them out of spending doesn't end the loan, so its bill stays.
+ */
+internal fun payingRows(rows: List<Row>): List<Row> {
+    if (rows.none { it.kind == Kind.IGNORE }) return rows
+    val counted = rows.mapNotNullTo(HashSet()) { r -> r.counterparty?.takeIf { r.kind != Kind.IGNORE && r.category == "EMI" } }
+    return rows.filter { it.kind != Kind.IGNORE || (it.category == "EMI" && it.counterparty !in counted) }
+}
+
+/**
  * The bills from [from] to [to], both days included, by due date. The days may be a payday month, a calendar month or several
  * months, gone by, under way or still to come. While today is among them, late bills from before are on the list too, since
- * they are still to pay; ask [BillMonth.dueBetween] for only those with a due date inside.
+ * they are still to pay; ask [BillMonth.dueBetween] for only those with a due date inside. A month to come also has each card's
+ * next bill as an estimate ([BillLine.estimate]) until its statement arrives; the month under way never has one.
  */
 internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
-    val src = BillSources(withYourChanges(d.bills, d.extras), d.rows, d.plan, d.spotted, d.ticked, d.loans, d.mandates)
-    if (from > d.today) return billsNextMonth(withYourChanges(src.next(from, to), d.extras).filter { it.dueDate in from..to }, emptySet(), from, to)
+    val rows = payingRows(d.rows)
+    // A bill you removed doesn't come back because its payments repeat, or an autopay has its name.
+    val gone = if (d.extras.gone.isEmpty()) emptyList() else d.bills.filter { billKey(it) in d.extras.gone }.mapNotNull { it.counterparty?.trim()?.takeIf { n -> n.length >= 3 } }.distinct()
+    fun removed(name: String) = gone.any { it.equals(name.trim(), ignoreCase = true) || FixedPlan.samePayee(name, it) }
+    val src = BillSources(withYourChanges(d.bills, d.extras), rows, d.plan, if (gone.isEmpty()) d.spotted else d.spotted.filter { !removed(it.payee.ifBlank { it.name }) }, d.ticked, d.loans,
+        if (gone.isEmpty()) d.mandates else d.mandates.filter { !removed(it.merchant) })
+    if (from > d.today) {
+        val guesses = cardGuesses(src.bills, d.today, MonthCycle.range(MonthCycle.monthOf(d.today)).second, from, to)
+        return billsNextMonth(withYourChanges(src.next(from, to) + guesses, d.extras).filter { it.dueDate in from..to }, guesses.mapTo(HashSet()) { it.id }, from, to)
+    }
     val listed = src.upTo(from, to)
     val yours = if (d.extras.gone.isEmpty() && d.extras.edits.isEmpty()) listed else listed.mapNotNull { b -> withYourChanges(listOf(b.bill), d.extras).firstOrNull()?.let { b.copy(bill = it) } }
-    val f = BillFacts(yours, d.rows, d.marks, d.today, d.markedOn, d.askedOn, src.bills)
+    val f = BillFacts(yours, rows, d.marks, d.today, d.markedOn, d.askedOn, src.bills)
     return if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to)
 }
 
@@ -42,7 +61,8 @@ internal fun BillMonth.dueBetween(from: String, to: String): BillMonth = BillMon
 internal val BillMonth.needYou: Int get() = all.count { it.part == BillPart.LATE || it.part == BillPart.TODAY }
 
 /** Reads what [billsBetween] needs. Call it off the main thread; it goes stale when the payments, bills, ticks or the day change. */
-internal fun loadBillData(ctx: android.content.Context, sms: List<Reminder>, rows: List<Row>, marks: Map<String, Boolean>, today: String): BillData {
+internal fun loadBillData(ctx: android.content.Context, sms: List<Reminder>, all: List<Row>, marks: Map<String, Boolean>, today: String): BillData {
+    val rows = payingRows(all)
     val plan = Storage.loadFixedPlan(ctx); val closed = Storage.closedLoans(ctx); val notLoans = LoanExtras.notLoans(ctx)
     val extras = BillNotes.load(ctx)
     return BillData(allBills(ctx, sms, rows, today), rows, marks, today, plan,

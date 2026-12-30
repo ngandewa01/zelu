@@ -68,7 +68,7 @@ internal enum class Arrival { DROP, FADE, STAY }
 
 private const val ARRIVED = 700f
 
-@Composable internal fun InsightsBody(n: InsightsNumbers, map: TileMap, shops: TileMap?, trend: InsightsData.Trend?, zoom: MapZoom, arrival: Arrival, pickedDay: String?, trendPick: Int?, onTrend: (Int) -> Unit, a: InsightsActions, modifier: Modifier = Modifier) {
+@Composable internal fun InsightsBody(n: InsightsNumbers, map: TileMap, shops: TileMap?, trend: InsightsData.Trend?, zoom: MapZoom, arrival: Arrival, pickedDay: String?, trendPick: Int?, onTrend: (Int) -> Unit, a: InsightsActions, modifier: Modifier = Modifier, /** The period stood there already, while the rest was worked out. */ headStood: Boolean = false) {
     val still = rememberReduceMotion()
     val clock = remember { Animatable(if (still || arrival == Arrival.STAY) ARRIVED else 0f) }
     val key = n.period to arrival
@@ -80,17 +80,9 @@ private const val ARRIVED = 700f
         val k = if (arrival == Arrival.DROP) stage(t, step * 45f, 320f) else stage(t, 0f, 280f)
         alpha = k; translationY = (if (arrival == Arrival.DROP) 8 else 6).dp.toPx() * (1f - k)
     }
+    val began = remember { key }; val first = key == began
     Column(modifier.fillMaxWidth().testTag("insights")) {
-        Row(Modifier.fillMaxWidth().arrives(1), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = a.period).testTag("insights-period").semantics(mergeDescendants = true) { contentDescription = n.name + ", " + n.view.range + ", change period" }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                    Text(n.name, color = Look.colors.ink, style = Look.text(17f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics { })
-                    LineIcon(LineIcons.DOWN, Look.colors.ink, size = 16.dp)
-                }
-            }
-            RoundButton(LineIcons.LEFT, n.view.prevLabel, n.view.canPrev) { a.step(-1) }
-            RoundButton(LineIcons.RIGHT, n.view.nextLabel, n.view.canNext) { a.step(1) }
-        }
+        PeriodRow(n.name, n.view, a.period, a.step, if (headStood && first) Modifier else Modifier.arrives(1))
         if (n.empty) { Empty(Modifier.arrives(2), !n.young && n.view.canPrev, a); return@Column }
         val open = zoom.open?.let { k -> n.spending.cats.firstOrNull { it.name == k } }
         Box(Modifier.fillMaxWidth().arrives(2)) { if (open == null || shops == null) Spacer(Modifier.height(16.dp)) else Crumb(open.name, a.closeCategory) }
@@ -104,8 +96,8 @@ private const val ARRIVED = 700f
             }
         }
         // What stands under the map changes with it, and rises in when it does.
-        val first = remember { booleanArrayOf(true) }
-        val below = remember(open?.name) { Animatable(if (first[0] || still) 1f else 0f).also { first[0] = false } }
+        val fresh = remember { booleanArrayOf(true) }
+        val below = remember(open?.name) { Animatable(if (fresh[0] || still) 1f else 0f).also { fresh[0] = false } }
         LaunchedEffect(below) { if (below.value < 1f) below.animateTo(1f, tween(300, easing = Look.easeOut)) }
         Column(Modifier.arrives(3).graphicsLayer { alpha = below.value; translationY = 8.dp.toPx() * (1f - below.value) }) {
             if (open != null && shops != null) OpenCategory(open, n, trend, trendPick, onTrend, a)
@@ -119,6 +111,20 @@ private const val ARRIVED = 700f
                 }
             }
         }
+    }
+}
+
+/** Which days the page is about, and the arrows to the ones before and after. */
+@Composable internal fun PeriodRow(name: String, view: HomeView, onPeriod: () -> Unit, onStep: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = onPeriod).testTag("insights-period").semantics(mergeDescendants = true) { contentDescription = name + ", " + view.range + ", change period" }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Text(name, color = Look.colors.ink, style = Look.text(17f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics { })
+                LineIcon(LineIcons.DOWN, Look.colors.ink, size = 16.dp)
+            }
+        }
+        RoundButton(LineIcons.LEFT, view.prevLabel, view.canPrev) { onStep(-1) }
+        RoundButton(LineIcons.RIGHT, view.nextLabel, view.canNext) { onStep(1) }
     }
 }
 

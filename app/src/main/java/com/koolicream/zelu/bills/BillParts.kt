@@ -63,6 +63,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -264,11 +269,18 @@ private fun Modifier.perforated(color: Color) = drawWithContent {
     for (i in 0 until n) drawRect(color, Offset(-px, top + i * (6 * px + gap)), Size(2 * px, 6 * px))
 }
 
+/** One line of text takes exactly [sp] of height, as the mock's "line-height: 1" does; Compose alone never goes under the letters' own height. */
+internal fun Modifier.lineHigh(sp: Float) = layout { m, k ->
+    val p = m.measure(k.copy(minHeight = 0)); val h = sp.sp.roundToPx()
+    layout(p.width, h) { p.place(0, (h - p.height) / 2) }
+}
+
 @Composable private fun Stub(t: ChitText, hot: Boolean, modifier: Modifier) {
     val c = Look.colors; val ink = if (hot) c.onAccent else c.ink
     Column(modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        if (t.bigStub) Text(t.stub, color = ink, style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.01f).em), maxLines = 1)
-        else FitText(t.stub, ink, 17.sp, style = Look.text(17f, FontWeight.SemiBold, line = 1.em, spacing = (-0.01f).em), minScale = 0.5f)
+        if (t.bigStub) Text(t.stub, color = ink, style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.01f).em), maxLines = 1, modifier = Modifier.lineHigh(30f))
+        // The mock sets it at 105 percent width, a cut the bundled letters don't have.
+        else FitText(t.stub, ink, 17.sp, Modifier.lineHigh(17f), style = Look.text(17f, FontWeight.SemiBold, line = 1.em, spacing = (-0.01f).em).copy(textGeometricTransform = TextGeometricTransform(scaleX = 1.05f)), minScale = 0.5f)
         Text(t.stubLabel, color = ink.copy(alpha = 0.85f), style = Look.text(13f, FontWeight.Medium), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
     }
 }
@@ -342,11 +354,35 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
             Spacer(Modifier.weight(1f).heightIn(min = 2.dp))
             Text(line, color = c.ink3, style = Look.text(12f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f; alpha = 0.7f }.border(1.5.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f; alpha = 0.7f }.border(1.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
             Text("PAID", color = c.ink3, style = Look.text(11f, FontWeight.SemiBold, Look.fonts.word, spacing = 0.06f.em), maxLines = 1, softWrap = false)
         }
     }
 }
+
+/**
+ * The line under a bill's name and its tag. The tag gives way first, as in the mock, but only while its word can still be
+ * read; else it is left out. An estimate always says so: there the words before it go ([subFirst] false).
+ */
+@Composable private fun RowUnder(sub: String, warn: Boolean, tag: String?, subFirst: Boolean) = BoxWithConstraints(Modifier.padding(top = 2.dp)) {
+    val c = Look.colors; val words = Look.text(14f, if (warn) FontWeight.SemiBold else FontWeight.Normal); val small = Look.text(12f, FontWeight.Medium, line = 20.sp)
+    val measurer = rememberTextMeasurer(); val room = constraints.maxWidth; val px = LocalDensity.current
+    val (withSub, withTag) = remember(sub, tag, room, words, small, px) {
+        fun wide(s: String, style: TextStyle) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width
+        if (tag == null) true to false
+        else {
+            val left = room - wide(sub, words) - with(px) { 24.dp.roundToPx() }   // the gap and the tag's own sides
+            val least = if (tag.length <= READABLE + 1) wide(tag, small) else wide(tag.take(READABLE).trimEnd() + "…", small)
+            if (left >= (if (subFirst) least else wide(tag, small))) true to true else subFirst to !subFirst
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (withSub) Text(sub, color = if (warn) c.warn else c.ink2, style = words, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (withSub && withTag) Spacer(Modifier.width(8.dp))
+        if (withTag) Text(tag!!, color = c.ink2, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).background(c.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
+    }
+}
+private const val READABLE = 6
 
 /** A bill as a row in another month's list: its icon (a tick once paid), a quiet line, the amount. */
 @Composable internal fun BillRow(f: BillFace, today: String, divider: Boolean, onOpen: (Rect?) -> Unit) {
@@ -365,11 +401,7 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
             BillTile(b, done = paid)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp).clearAndSetSemantics { }) {
                 Text(f.name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(sub, color = if (late) c.warn else c.ink2, style = Look.text(14f, if (late) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // The tag gives way first, as in the mock.
-                    f.tag?.let { Spacer(Modifier.width(8.dp)); Text(it, color = c.ink2, style = Look.text(12f, FontWeight.Medium, line = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).background(c.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp)) }
-                }
+                RowUnder(sub, late, f.tag, subFirst = !f.line.estimate)
             }
             Text(billAmount(b.amount), color = if (paid) c.ink3 else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
         }

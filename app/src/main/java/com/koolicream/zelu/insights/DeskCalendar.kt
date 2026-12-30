@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -171,7 +172,8 @@ private fun Modifier.swings(eye: () -> Float, angle: () -> Float) = drawWithCont
             p.days.chunked(7).forEachIndexed { w, week -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 week.forEachIndexed { i, d ->
                     Box(Modifier.weight(1f).height(44.dp).graphicsLayer { if (clock != null) { val k = stage(clock.value, 200f + (w * 7 + i) * 8f, 300f); alpha = k; translationY = -6.dp.toPx() * (1f - k) } }) {
-                        if (d.day.date != null) DayBox(d, i, picked == d.day.date) { onPick(d) }
+                        // A box that starts to answer taps is made anew: changed in place, Android left its number out (23 and 24, turning back to November).
+                        if (d.day.date != null) key(d.opens) { DayBox(d, i, picked == d.day.date) { onPick(d) } }
                     }
                 }
             } }
