@@ -215,7 +215,7 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
             "all" -> {
                 val list = if (t == 1) IncomeCats.all else (Classifier.CATEGORIES.keys + CustomCats.names).distinct()
                 CategoryGridSheet("Choose a category", listOf("All" to list.map { c ->
-                    Pick(CatIcons.forCategory(c) ?: androidx.compose.material.icons.Icons.Rounded.Category, c, if (t == 1) IncomeCats.color(c) ?: AddGreen else catColor(c), c == cat) { cat = c; pop = null }
+                    Pick(CatIcons.forCategory(c) ?: CatIcons.forKey(""), c, if (t == 1) IncomeCats.color(c) ?: AddGreen else catColor(c), c == cat) { cat = c; pop = null }
                 }), onDismiss = { pop = null })
             }
         }
