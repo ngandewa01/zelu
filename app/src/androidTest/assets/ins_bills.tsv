@@ -1,0 +1,26 @@
+-1	2026-10-28	Milk, monthly	drop	1860	paid
+-1	2026-10-29	Society maintenance	build	3500	paid
+-1	2026-11-01	Music class	music	1200	paid
+-1	2026-11-05	Netflix	play	649	paid
+-1	2026-11-07	Second card	card	4410	paid
+-1	2026-11-09	Airtel postpaid	phone	999	paid
+-1	2026-11-11	Home loan	bank	32400	paid
+-1	2026-11-14	Cooking gas	flame	905	paid
+-1	2026-11-15	House help	user	4000	paid
+-1	2026-11-20	Gym membership	gym	1500	paid
+-1	2026-11-23	Credit card	card	15730	paid
+-1	2026-11-24	Electricity	Bills	1960	paid
+-1	2026-11-26	Jio fiber	wifi	1178	paid
+0	2026-12-01	Music class	music	1200	paid
+0	2026-12-05	Netflix	play	649	paid
+0	2026-12-07	Second card	card	3980	paid
+0	2026-12-09	Airtel postpaid	phone	999	paid
+0	2026-12-11	Home loan	bank	32400	paid
+0	2026-12-14	Cooking gas	flame	905	paid
+0	2026-12-15	House help	user	4000	late
+0	2026-12-20	Gym membership	gym	1500	today
+0	2026-12-23	Credit card	card	18240	soon
+0	2026-12-24	Electricity	Bills	2140	week
+0	2026-12-26	Jio fiber	wifi	1178	week
+0	2026-12-28	Milk, monthly	drop	1860	later
+0	2026-12-29	Society maintenance	build	3500	later

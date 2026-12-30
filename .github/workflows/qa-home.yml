@@ -69,7 +69,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "w360", "run": "insights w360", "size": "1080x2400", "den": "480"}
+          - {"n": "page360", "run": "insights still sms", "size": "1080x4941", "den": "480"}
+          - {"n": "page320", "run": "insights few sms", "size": "960x4941", "den": "480"}
+          - {"n": "page411", "run": "insights few sms", "size": "1233x4941", "den": "480"}
+          - {"n": "states", "run": "insights still 'new hand empty'", "size": "1080x4941", "den": "480"}
+          - {"n": "phone", "run": "insights phone sms", "size": "1080x2400", "den": "480"}
+          - {"n": "move", "run": "insights move sms", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
