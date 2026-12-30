@@ -1,12 +1,12 @@
 // Pictures of the mock's Payments, payment page and shop page, named as QaPaymentsTest names the app's. node pay-mock.js <mock> <out> <width>
 const { chromium } = require('playwright-core'); const fs = require('fs'), path = require('path');
-const [file, out, W = '360'] = process.argv.slice(2); const w = +W, H = w == 320 ? 711 : 800;
+const [file, out, W = '360', only = ''] = process.argv.slice(2); const w = +W, H = w == 320 ? 711 : 800;
 const src = fs.readFileSync(path.join(__dirname, 'rb-mock.js'), 'utf8'); const grab = eval('(' + src.slice(src.indexOf('const grab = ') + 13, src.indexOf('const STATES')).trim().replace(/;$/, '') + ')');
 const page = (n, id) => ({ n: 'page_' + n, js: `openPage('${id}')`, sheet: '#pgSheet' });
 const click = s => `document.querySelector('${s}').click()`;
 const LIST = [
   { n: 'main_sms', scroll: 4 }, { n: 'search', js: 'openSearch()' }, { n: 'search_none', js: `openSearch();S.pay.q='zzz';refreshPayments({top:true})` }, { n: 'search_swiggy', js: `openSearch();S.pay.q='swiggy';refreshPayments({top:true})` }, { n: 'chip', js: click('[data-act="pchip:Food"]'), scroll: 2 }, { n: 'filter', js: `openFilter(document.querySelector('[data-act=pfilter]'))` },
-  { n: 'naming', js: `openSort(document.querySelector('[data-act=sort]'))` }, page('dmart', 't1'), page('twin', 'fsw2'), page('unnamed', 'fu1'), page('amazon', 'famz'), page('refund', 'fref'), page('loan', 'femi'), page('meera', 't5'), page('cash', 't8'), page('move', 'ftr1'),
+  { n: 'naming', js: `openSort(document.querySelector('[data-act=sort]'))` }, page('dmart', 't1'), page('twin', 'fsw2'), page('unnamed', 'fu1'), page('amazon', 'famz'), page('refund', 'fref'), page('loan', 'femi'), page('meera', 't9'), page('cash', 't7'), page('move', 'ftr2'),
   { n: 'shop', js: `openPage('t2')`, then: `openShop()`, sheet: '#shopSheet' }, { n: 'nov', js: 'S.month=0;refreshPayments({top:true})', scroll: 2 }, { n: 'three', js: `setPeriod('3')` },
   { n: 'hidden', js: click('[data-act=mask]') }, { n: 'main_new', mode: 'new' }, { n: 'main_hand', mode: 'hand' },
   { n: 'category', js: `openPage('t1')`, then: `openCatSheet()` }, { n: 'rename', js: `openPage('t1')`, then: `openRename()` }, { n: 'split', js: `openPage('t1')`, then: `openSplit()` },
@@ -14,12 +14,12 @@ const LIST = [
   { n: 'page_split', js: `openPage('t1')`, then: `openSplit();` + click('[data-act^="spadd:"]'), then2: click('[data-act=spsave]'), sheet: '#pgSheet' },
   { n: 'page_out', js: `openPage('t1')`, then: click('[data-act=pgout]') }, { n: 'page_note', js: `openPage('t1')`, then: click('[data-act=pgnote]') },
   { n: 'refundlist', js: `openPage('famz')`, then: click('[data-act="pgpick:rf"]') + `;document.querySelector('[data-act="pgpick:rf"]').scrollIntoView()` }, { n: 'duplicate', js: `openPage('fsw2')`, then: click('[data-act^="pgdup:"]'), sheet: '#pgSheet' },
-  { n: 'delete', js: `openPage('t6')`, then: click('[data-act=pgdel]') }, { n: 'shopmonth', js: `openPage('t2')`, then: 'openShop()', then2: `[...document.querySelectorAll('#ov-shop [data-act^="shmon:"]')].slice(-3)[0].dispatchEvent(new MouseEvent('click',{bubbles:true}))`, sheet: '#shopSheet' },
+  { n: 'delete', js: `openPage('t5')`, then: click('[data-act=pgdel]') }, { n: 'shopmonth', js: `openPage('t2')`, then: 'openShop()', then2: `[...document.querySelectorAll('#ov-shop [data-act^="shmon:"]')].slice(-3)[0].dispatchEvent(new MouseEvent('click',{bubbles:true}))`, sheet: '#shopSheet' },
   { n: 'naming_done', js: `openSort(document.querySelector('[data-act=sort]'))`, loop: 1 }];
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const br = await chromium.launch({ channel: 'chrome' }); const log = [];
   for (const skin of ['flick', 'chit']) for (const dark of [0, 1]) for (const st of LIST) {
-    if (w == 320 && (skin == 'chit') != !!dark) continue;
+    if (only && only != skin + dark) continue;
     const n = st.n + '_' + skin + '_' + (dark ? 'dark' : 'light') + '_' + w;
     const ctx = await br.newContext({ viewport: { width: w, height: H }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     await ctx.addInitScript(s => { try { localStorage.setItem('zelu.skin', s.skin); localStorage.setItem('zelu.dark', s.dark ? '1' : '0') } catch (e) { } }, { skin, dark });

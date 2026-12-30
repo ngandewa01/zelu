@@ -17,7 +17,7 @@ jobs:
         working-directory: qa
         run: |
           npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
-          timeout 900 node pay-mock.js ../design/mock/final.html out 360 && timeout 900 node pay-mock.js ../design/mock/final.html out 320
+          for a in '360 flick0' '360 flick1' '360 chit0' '360 chit1' '320 flick0' '320 chit1'; do timeout 1200 node pay-mock.js ../design/mock/final.html out $a & done; wait
       - name: Results
         if: always()
         run: bash qa/emit.sh qa/out
