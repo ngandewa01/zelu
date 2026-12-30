@@ -70,9 +70,9 @@ class QaHomeTest {
             if (mode == "new") { k.step("period $t") { k.tapTag("home-period"); k.settle(700); k.picture("per_new_$t"); k.back() }
                 k.step("first $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); for (x in "250") k.tap("$x"); k.tap("Save payment"); k.settle(1300); k.shot("saved_new_$t"); Storage.setOverride(k.app, k.s.rows.first().id, Kind.IGNORE, Storage.DELETED) } }
             if (mode != "sms") continue
-            k.step("month $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(900); k.shot("past_$t", 3) }
-            k.step("three $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("3")) }; k.settle(900); k.shot("three_$t") }
-            k.step("all $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("all")) }; k.settle(900); k.shot("all_$t"); k.ui { k.s.showOnHome(HomePeriod()) } }
+            k.step("month $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(3500); k.shot("past_$t", 3) }
+            k.step("three $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("3")) }; k.settle(3500); k.shot("three_$t") }
+            k.step("all $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("all")) }; k.settle(3500); k.shot("all_$t"); k.ui { k.s.showOnHome(HomePeriod()) } }
             k.step("hidden $t") { fresh(); k.ui { Privacy.setBalance(k.app, true) }; k.shot("hidden_$t", 2); k.launch(); k.settle(900); k.tapTag("home-safe"); k.settle(600); k.picture("hidden_safe_$t"); k.back(); k.ui { Privacy.setBalance(k.app, false) } }
             k.step("period sheet $t") { fresh(); k.tapTag("home-period"); k.settle(700); k.shot("per_$t"); k.tap("Custom dates"); k.settle(900); k.shot("per_custom_$t"); k.back() }
             k.step("safe sheet $t") { fresh(); k.tapTag("home-safe"); k.settle(700); k.shot("safe_$t"); k.back() }

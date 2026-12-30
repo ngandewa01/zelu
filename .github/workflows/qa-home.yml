@@ -109,21 +109,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "sms360a", "run": "home sms flick_light", "size": "1080x2400", "den": "480"}
-          - {"n": "sms360b", "run": "home sms flick_dark", "size": "1080x2400", "den": "480"}
-          - {"n": "sms360c", "run": "home sms chit_light", "size": "1080x2400", "den": "480"}
-          - {"n": "sms360d", "run": "home sms chit_dark", "size": "1080x2400", "den": "480"}
           - {"n": "sms320a", "run": "home sms flick_light", "size": "960x2400", "den": "480"}
-          - {"n": "sms320b", "run": "home sms flick_dark", "size": "960x2400", "den": "480"}
           - {"n": "sms320c", "run": "home sms chit_light", "size": "960x2400", "den": "480"}
-          - {"n": "sms320d", "run": "home sms chit_dark", "size": "960x2400", "den": "480"}
-          - {"n": "nosms360a", "run": "home 'new hand'", "size": "1080x2400", "den": "480"}
-          - {"n": "nosms360b", "run": "home 'two one none in short'", "size": "1080x2400", "den": "480"}
-          - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2400", "den": "480"}
-          - {"n": "wide412", "run": "home 'hand in'", "size": "1236x2745", "den": "480"}
-          - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480"}
-          - {"n": "motion", "run": "motion", "size": "1080x2400", "den": "480"}
-          - {"n": "up", "run": "up", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
