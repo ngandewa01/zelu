@@ -27,12 +27,17 @@ class QaInsightsTest {
         if (mode == "sms" || mode == "new") {
             val acc = mapOf("yb" to "Your bank 0000", "sb" to "Second bank 0000", "sa" to "Salary account 0000", "cc" to "Credit card CC 0000", "jt" to "Joint account 0000")
             val out = ArrayList<Row>(); val events = ArrayList<Pair<String, String>>()
-            for (f in lines("ins_pays.tsv")) { if (mode == "new" && f[0] < "2026-11-27") continue
+            for (f0 in lines("ins_pays.tsv")) { val f = f0.toMutableList()
+                if (f[0] == "2026-12-19" && f[1] == "7:44 PM") f[1] = "1:44 PM" // two equal payments two minutes apart: the app takes the second for a message sent twice
+                if (mode == "new" && f[0] < "2026-11-27") continue
                 val kind = if (f[5] == "in") Kind.INCOME else if (f[5] == "tr") Kind.TRANSFER else if (f[7] == "0") Kind.IGNORE else Kind.EXPENSE
                 val r = row(f[0], f[1], f[2], if (f[3] == "?") "Unknown" else f[3], f[4].toDouble(), acc[f[9]] ?: f[9], kind = kind); out += r
                 if (mode == "sms" && f[8] != "") events += r.id to f[8] }
             Storage.saveRows(c, out); events.forEach { (id, e) -> Storage.setEvent(c, id, e) }
-            for (f in lines("ins_bills.tsv")) if (mode == "sms" || f[0] == "0") bill(c, f[2], f[4].toDouble(), f[1], f[5] == "paid")
+            for (f in lines("ins_bills.tsv")) if (mode == "sms" || f[0] == "0") {
+                if (f[3] != "card") bill(c, f[2], f[4].toDouble(), f[1], f[5] == "paid")
+                else { val id = "qacard-${f[1]}"; Storage.saveReminders(c, listOf(Reminder(id, f[1], f[4].toDouble(), 500.0, f[2], if (f[2] == "Credit card") "Credit card CC 0000" else "Second card CC 1111", false, "Card bill", "sms"))); if (f[5] == "paid") Storage.setReminderDone(c, id, true) }
+            }
         }
         if (mode == "hand") {
             fun add(d: String, t: String, who: String, cat: String, a: Double, acc: String) = Storage.addManualTxn(c, row(d, t, who, cat, a, acc, "manual"), null)
@@ -52,7 +57,7 @@ class QaInsightsTest {
         k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
-        fun open(skin: Skin, dark: Boolean) { theme(skin, dark); k.launch(); k.settle(1500); if (mode == "sms") k.onUi { mockMonths() }; k.nav(Tab.SPEND); k.settle(2500) }
+        fun open(skin: Skin, dark: Boolean) { theme(skin, dark); k.launch(); k.settle(1500); if (mode == "sms") k.onUi { mockMonths() }; k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(2500) }
         fun name(s: Skin, d: Boolean) = (if (s == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (d) "dark" else "light")
         fun ready() { if (k.scenario == null) open(Skin.FLICKBOOK, false) }
         val m = if (mode == "sms") "" else mode + "_"
@@ -67,10 +72,16 @@ class QaInsightsTest {
             k.step("hidden") { ready(); k.ui { k.s.showOnHome(HomePeriod()) }; k.ui { Privacy.setBalance(k.app, true) }; k.settle(900); k.shot("hidden"); k.ui { Privacy.setBalance(k.app, false) } }
         }
         if (part == "phone") {
+            k.step("how long") { open(Skin.FLICKBOOK, false); val c = k.app; val s = k.s; val today = Dates.today(); val rows = s.rows; val spend = spendRowsOf(s)
+                fun <T> t(w: String, f: () -> T): T { val a = System.nanoTime(); val r = f(); k.log("TIME $w ${(System.nanoTime() - a) / 1000000} ms"); return r }
+                for (i in 1..2) { val b = t("bill data") { loadBillData(c, s.reminders, rows, s.reminderState, today) }
+                    for (p in listOf(HomePeriod(), HomePeriod("m", 1), HomePeriod("all"))) { t("bills ${p.kind}${p.off}") { billsBetween(b, if (p.off == 1) "2026-10-27" else "2026-11-27", if (p.off == 1) "2026-11-26" else "2026-12-29") }
+                        val h = t("home numbers") { HomeNumbers(spendByDay(spend), 0.0, today, rows.minOf { it.date }, true) }
+                        t("all numbers ${p.kind}${p.off}") { InsightsNumbers.of(InsightsInput(rows, spend, p, h, b, today, { Events.byId[it.id] }, true)) } } } }
             k.step("top") { open(Skin.FLICKBOOK, false); k.shot("phone", 3) }
-            k.step("event") { ready(); k.reveal("Diwali"); k.tap("Diwali"); k.settle(1500); k.shot("event", 2); k.back(); k.settle(800); k.picture("event_back") }
+            k.step("event") { ready(); k.reveal("Birthday party"); k.tap("Birthday party"); k.settle(1500); k.shot("event", 2); k.back(); k.settle(800); k.picture("event_back") }
             k.step("events") { ready(); k.reveal("All 4", "All 3", "All 5"); k.tap("All 4") || k.tap("All 5") || k.tap("All 3"); k.settle(1500); k.shot("events"); k.tap("Diwali"); k.settle(1000); k.shot("events_diwali"); k.back(); k.settle(600); k.picture("events_back"); k.back(); k.settle(600) }
-            k.step("dark event") { open(Skin.CHIT_BOARD, true); k.reveal("Diwali"); k.tap("Diwali"); k.settle(1500); k.shot("event_chit_dark", 2); k.back() }
+            k.step("dark event") { open(Skin.CHIT_BOARD, true); k.reveal("Birthday party"); k.tap("Birthday party"); k.settle(1500); k.shot("event_chit_dark", 2); k.back() }
             k.step("period sheet") { open(Skin.FLICKBOOK, false); k.tapTag("insights-period"); k.settle(900); k.shot("sheet"); k.back() }
             k.step("not named") { ready(); k.tap("Not named"); k.settle(1200); k.shot("not_named"); k.back(); k.settle(700); k.picture("not_named_back") }
             k.step("shop") { ready(); k.tap("Groceries"); k.settle(1500); k.tap("BigBasket"); k.settle(1500); k.shot("shop"); k.back(); k.settle(900); k.picture("shop_back"); k.back(); k.settle(900); k.picture("shop_back2") }
@@ -80,10 +91,10 @@ class QaInsightsTest {
         }
         // Slowed down so each frame can be pictured: the shell sets how many times slower.
         if (part == "move") {
-            k.step("drop") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(2500); k.onUi { mockMonths() }; k.onUi { k.s.view = Tab.SPEND }; k.burst("drop", 24); k.settle(9000); k.picture("drop_end", 540) }
+            k.step("drop") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(2500); k.onUi { mockMonths() }; k.onUi { k.s.view = Tab.SPEND }; k.waitFor(15_000) { k.has("insights") }; k.burst("drop", 24); k.settle(9000); k.picture("drop_end", 540) }
             k.step("open tile") { k.onUi { press(k, "Groceries") }; k.burst("tile", 26); k.settle(6000); k.back(); k.settle(8000) }
-            k.step("turn") { k.reveal("bills this month"); k.settle(1500); k.onUi { press(k, "Previous month", true) }; k.burst("turn", 24); k.settle(7000); k.onUi { press(k, "Next month", true) }; k.burst("turnback", 24); k.settle(7000) }
-            k.step("event grows") { k.reveal("Diwali"); k.settle(1500); k.onUi { press(k, "Diwali") }; k.burst("event", 16); k.settle(6000); k.onUi { press(k, "Back") }; k.burst("event_shut", 12) }
+            k.step("turn") { k.reveal("Calendar"); k.settle(1500); k.onUi { press(k, "Previous month", true) }; k.burst("turn", 24); k.settle(7000); k.onUi { press(k, "Next month", true) }; k.burst("turnback", 24); k.settle(7000) }
+            k.step("event grows") { k.reveal("Birthday party"); k.settle(1500); k.onUi { press(k, "Birthday party") }; k.burst("event", 16); k.settle(6000); k.onUi { press(k, "Back") }; k.burst("event_shut", 12) }
         }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
