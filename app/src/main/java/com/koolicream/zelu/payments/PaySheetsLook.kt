@@ -139,7 +139,7 @@ import kotlinx.coroutines.delay
                 Text(paid(i.paise), color = c.ink, style = Look.text(40f, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.02f).em), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.weight(1f))
                 val words = if (i.row.source == "manual") "Added by you" else i.row.raw.trim()
-                if (words.isNotEmpty()) Text(if (Privacy.hideBalance) withoutAmounts(words) else words, color = c.ink2, style = smsStyle(12f, 1.5f), maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).dashedTop(c.line).padding(top = 8.dp))
+                if (words.isNotEmpty()) Text(if (Privacy.hideBalance) withoutAmounts(words) else words, color = c.ink2, style = smsStyle(12f, 1.5f), maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().dashedTop(c.line).padding(top = 8.dp))
             }
             picked?.let { Stamp(it.uppercase(), Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
         }
@@ -178,7 +178,7 @@ import kotlinx.coroutines.delay
             PickLine("All $same payments to $name", everywhere) { everywhere = true }
             PickLine("Only this payment", !everywhere) { everywhere = false }
         }
-        Text(if (wrong) "Type a name." else "", color = c.warn, style = Look.text(13f), modifier = Modifier.padding(vertical = 8.dp).heightIn(min = 20.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        Text(if (wrong) "Type a name." else "", color = c.warn, style = Look.text(13f), modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 20.dp).semantics { liveRegion = LiveRegionMode.Polite })
         WideButton("Save name", solid = true) { save() }
     }
 }
