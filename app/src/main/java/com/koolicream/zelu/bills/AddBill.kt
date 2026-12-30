@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -124,7 +125,7 @@ private fun payAccounts(s: AppState): List<String> {
     }
     // The sentence: each word on a pill changes with a tap.
     FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(4.dp)) {
-        @Composable fun Say(t: String) = Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) { Text(t, color = c.ink2, style = Look.text(17f)) }
+        @Composable fun Say(t: String, close: Boolean = false) = Box(Modifier.height(40.dp).layout { m, box -> val p = m.measure(box); val x = if (close) 5.dp.roundToPx() else 0; layout(p.width - x, p.height) { p.place(-x, 0) } }, contentAlignment = Alignment.Center) { Text(t, color = c.ink2, style = Look.text(17f)) }
         @Composable fun Pill(t: String, tag: String, onTap: () -> Unit) = Box(Modifier.pressable(0.95f, onClick = onTap).testTag(tag).raised(RoundedCornerShape(20.dp), c.low, c.key).height(40.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
             Text(t, color = c.ink, style = Look.text(17f, FontWeight.SemiBold), maxLines = 1, softWrap = false) }
         val can = when { d.editing == null || d.editing.bill.source == "manual" -> BILL_REPEATS; d.editing.bill.source == "plan" -> BILL_REPEATS.filter { it.first == "month" || it.first == "year" }; else -> BILL_REPEATS.filter { it.first != "week" } }
@@ -134,7 +135,7 @@ private fun payAccounts(s: AppState): List<String> {
         }
         if (d.every == "week") { Say("on"); Pill(homeDay(nextDue(day, true, today)).substringBefore(' '), "bill-day") { onChange(d.copy(day = day % 7 + 1)) } }
         else { Say("on the"); Pill("$day" + ordinal(day), "bill-day") { daysOpen = !daysOpen } }
-        Say(", from")
+        Say(", from", close = true)
         Pill(d.from?.let(::payAccountName) ?: SOME_BANK, "bill-from") { onChange(d.copy(from = accounts[(accounts.indexOf(d.from) + 1) % accounts.size])) }
     }
     if (daysOpen && d.every != "week") Column(Modifier.padding(bottom = 12.dp).riseIn(0, !noMotion(), ms = 240), Arrangement.spacedBy(4.dp)) {
