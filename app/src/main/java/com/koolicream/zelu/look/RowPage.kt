@@ -70,7 +70,7 @@ import kotlin.math.max
 //   var open by remember { mutableStateOf<Rect?>(null) }
 //   Row(Modifier.growsFrom { open = it }) { ... }                         // the row hands over where it is on the screen
 //   open?.let { from -> RowPage(from, onClosed = { open = null }) {
-//       PageTitle("Birthday party", "18–19 Dec", Modifier.rises(0)) { IconTile(LineIcons.CAT_FOOD, 56.dp) }
+//       PageTitle("Birthday party", "18–19 Dec", Modifier.rises(0)) { PageTile(LineIcons.CAT_FOOD, 56.dp) }
 //       Column(Modifier.rises(1)) { ... }                                 // parts settle in one after another
 //   } }
 
@@ -169,7 +169,7 @@ private class GrownOut(val from: Rect?, val top: Float, val high: Float, val ope
 }
 
 /** A square tint tile with a line icon: 44 in a row, 56 at the top of a page. */
-@Composable internal fun IconTile(icon: String, size: Dp = 44.dp) {
+@Composable internal fun PageTile(icon: String, size: Dp = 44.dp) {
     val c = Look.colors; val big = size > 50.dp
     Box(Modifier.size(size).background(c.chip, RoundedCornerShape(if (big) 18.dp else 14.dp)), contentAlignment = Alignment.Center) { LineIcon(icon, c.ink, size = if (big) 26.dp else 20.dp) }
 }

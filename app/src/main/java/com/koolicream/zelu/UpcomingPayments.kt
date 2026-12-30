@@ -289,6 +289,19 @@ private val PAY_APPS = listOf(
     "com.axis.mobile" to "Axis", "com.msf.kbank.mobile" to "Kotak", "com.unionbank.ecommerce.mobile.android" to "Vyom",
 )
 
+/** A payment app on this phone. */
+internal class PayApp(val name: String, val launch: android.content.Intent, val icon: android.graphics.drawable.Drawable?)
+internal fun payAppsOn(ctx: Context): List<PayApp> = PAY_APPS.mapNotNull { (pkg, label) ->
+    val launch = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return@mapNotNull null
+    PayApp(label, launch, runCatching { ctx.packageManager.getApplicationIcon(pkg) }.getOrNull())
+}
+/** Copies the amount and opens the app: none of them takes an amount from outside. */
+internal fun openPayApp(ctx: Context, app: PayApp, amount: Double) {
+    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("amount", Math.round(amount).toString()))
+    Toast.makeText(ctx, ctx.getString(R.string.amount_copied, money(amount)), Toast.LENGTH_SHORT).show()
+    runCatching { ctx.startActivity(app.launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun PayAppsSheet(amount: Double, name: String, onMark: (() -> Unit)? = null, onDismiss: () -> Unit) {
     val ctx = LocalContext.current

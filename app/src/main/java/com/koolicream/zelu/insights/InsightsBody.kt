@@ -58,7 +58,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
 /** What the screen can be asked for. */
 internal class InsightsActions(
     val period: () -> Unit, val step: (Int) -> Unit, val turnPage: (Int) -> Unit, val openMonth: (String) -> Unit,
-    val category: (String) -> Unit, val shop: (String, Rect?) -> Unit, val nameThem: () -> Unit, val closeCategory: () -> Unit, val payments: (String) -> Unit,
+    val category: (String) -> Unit, val shop: (String, Rect) -> Unit, val nameThem: () -> Unit, val closeCategory: () -> Unit, val payments: (String) -> Unit,
     val pickDay: (DeskDay) -> Unit, val seeDay: (DeskDay) -> Unit, val bill: (DeskBill) -> Unit, val bills: () -> Unit,
     val event: (InsightsData.Event, Rect) -> Unit, val events: (Rect) -> Unit, val add: () -> Unit, val readSms: () -> Unit)
 
@@ -94,11 +94,11 @@ private const val ARRIVED = 700f
         val open = zoom.open?.let { k -> n.spending.cats.firstOrNull { it.name == k } }
         Box(Modifier.fillMaxWidth().arrives(2)) { if (open == null || shops == null) Spacer(Modifier.height(16.dp)) else Crumb(open.name, a.closeCategory) }
         val opened = open != null && shops != null
-        SpendMapView(if (opened) shops!! else map, zoom, listOf(n.period, if (opened) open!!.name else null), Modifier.arrives(2)) { e ->
+        SpendMapView(if (opened) shops!! else map, zoom, listOf(n.period, if (opened) open!!.name else null), Modifier.arrives(2)) { e, at ->
             when {
                 e.key == MapEntries.UNNAMED_KEY && !opened -> a.nameThem()
                 e.key == MapEntries.MORE_KEY && opened -> a.payments(open!!.name)
-                opened -> a.shop(e.key, null)
+                opened -> a.shop(e.key, at)
                 else -> a.category(e.key)
             }
         }
@@ -150,7 +150,7 @@ private const val ARRIVED = 700f
     list.forEachIndexed { i, e ->
         val line = e.dates + ", " + plural(e.payments, "payment", "payments")
         LineRow(i > 0, InsightsNumbers.eventIcon(e), e.name, line, e.name + ", " + line + ", " + (if (Privacy.hideBalance) "amount hidden" else money(e.spent)), { onOpen(e, it) }) {
-            Text(amount(e.spent), color = Look.colors.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+            EyeText(10 + i, money(e.spent), Look.colors.ink, Look.text(16f, FontWeight.SemiBold))
         }
     }
 }
@@ -162,20 +162,20 @@ private const val ARRIVED = 700f
     Heading("Moved most", aside = against.short)
     RowCard {
         listOfNotNull(up, down).forEachIndexed { i, o ->
-            LineRow(i > 0, LineIcons.ofCategory(o.name), catName(o.name), amount(o.spent), catName(o.name) + ", " + (if (Privacy.hideBalance) "amount hidden" else money(o.spent) + ", " + money(o.changeShown)) + (if (o === up) " more " else " less ") + "than " + if (against.long == "Usual") "usual" else "in " + against.long,
-                { a.category(o.name) }) { Change(o.changeShown, o === up, if (o === up) c.warn else c.moneyIn) }
+            LineRow(i > 0, LineIcons.ofCategory(o.name), catName(o.name), null, catName(o.name) + ", " + (if (Privacy.hideBalance) "amount hidden" else money(o.spent) + ", " + money(o.changeShown)) + (if (o === up) " more " else " less ") + "than " + if (against.long == "Usual") "usual" else "in " + against.long,
+                { a.category(o.name) }, { EyeText(12 + i, money(o.spent), c.ink2, Look.text(14f)) }) { Change(o.changeShown, o === up, if (o === up) c.warn else c.moneyIn, 12 + i) }
         }
     }
 }
 
 /** A row of the white card: icon tile, name over a quiet line, and what it comes to. */
-@Composable private fun LineRow(divided: Boolean, icon: String, name: String, line: String, spoken: String, onClick: (Rect) -> Unit, end: @Composable () -> Unit) {
+@Composable private fun LineRow(divided: Boolean, icon: String, name: String, line: String?, spoken: String, onClick: (Rect) -> Unit, amount: @Composable () -> Unit = {}, end: @Composable () -> Unit) {
     val c = Look.colors
     Row(Modifier.fillMaxWidth().drawBehind { if (divided) drawRect(c.line, size = Size(size.width, 1.dp.toPx())) }.heightIn(min = 64.dp).growsFrom(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = spoken }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        IconTile(icon)
+        PageTile(icon)
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(line, color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            Box(Modifier.padding(top = 2.dp)) { if (line != null) Text(line, color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis) else amount() }
         }
         Box(Modifier.clearAndSetSemantics { }) { end() }
     }
@@ -243,10 +243,10 @@ private const val ARRIVED = 700f
 
 // ---- the pages events open ----
 
-@Composable internal fun RowPageScope.EventContent(e: InsightsData.Event, onRow: (Row) -> Unit) {
-    PageTitle(e.name, e.dates, Modifier.rises(0)) { IconTile(InsightsNumbers.eventIcon(e), 56.dp) }
+@Composable internal fun RowPageScope.EventContent(e: InsightsData.Event, onRow: (Row, Rect) -> Unit) {
+    PageTitle(e.name, e.dates, Modifier.rises(0)) { PageTile(InsightsNumbers.eventIcon(e), 56.dp) }
     ThreeFigures(listOf("Spent" to amount(e.spent), "Payments" to "${e.payments}", "Days" to "${e.days}"), Modifier.rises(1).padding(top = 24.dp))
-    RowCard(Modifier.rises(2).padding(top = 24.dp)) { e.rows.forEachIndexed { i, r -> DatedPayRow(r, i > 0, i < e.rows.lastIndex) { onRow(r) } } }
+    RowCard(Modifier.rises(2).padding(top = 24.dp)) { e.rows.forEachIndexed { i, r -> DatedPayRow(r, i > 0, i < e.rows.lastIndex) { onRow(r, it) } } }
 }
 
 @Composable internal fun RowPageScope.AllEventsContent(all: List<InsightsData.Event>, onOpen: (InsightsData.Event, Rect) -> Unit) {
@@ -255,12 +255,12 @@ private const val ARRIVED = 700f
 }
 
 /** The time line's row with its day over the time, for a list that isn't split by day. */
-@Composable private fun DatedPayRow(r: Row, up: Boolean, down: Boolean, onClick: () -> Unit) {
+@Composable private fun DatedPayRow(r: Row, up: Boolean, down: Boolean, onClick: (Rect) -> Unit) {
     val c = Look.colors; val into = r.direction == Dir.CREDIT; val unknown = !into && r.category == InsightsData.UNNAMED
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category)); val what = if (r.kind == Kind.REFUND) "Refund" else if (into) "Received" else catName(r.category)
     val sum = (if (into) "+" else "") + if (Privacy.hideBalance) HOME_MASK else moneyExact(r.amount)
     val today = Dates.today(); val day = when (r.date) { today -> "Today"; Dates.shiftDays(today, -1) -> "Yest."; else -> dayMonth(r.date) }; val time = TxnTime.label(r)
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).pressable(0.985f, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "$name, $what, $day $time, " + if (Privacy.hideBalance) "amount hidden" else sum }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).growsFrom(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "$name, $what, $day $time, " + if (Privacy.hideBalance) "amount hidden" else sum }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.width(64.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.End) {
             Text(day, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.25.em), maxLines = 1, softWrap = false)
             Text(time, color = c.ink2, style = Look.text(13f, line = 1.25.em), maxLines = 1, softWrap = false)

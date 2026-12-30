@@ -63,7 +63,7 @@ internal class InsightsNumbers(
             val now = x.numbers.now
             val due = x.bills?.let { d -> billsBetween(d, span.from, span.to).dueBetween(span.from, span.to).all.groupBy { it.bill.dueDate } }.orEmpty()
             val days = InsightsData.calendar(x.spend, span, x.today).map { d ->
-                DeskDay(d, due[d.date].orEmpty().map { l -> DeskBill(l.bill.dueDate + dueName(l.bill), dueName(l.bill), deskIcon(billIcon(l.bill)), l.bill.amount,
+                DeskDay(d, due[d.date].orEmpty().map { l -> DeskBill(l.bill, l.bill.dueDate + dueName(l.bill), dueName(l.bill), deskIcon(billIcon(l.bill)), l.bill.amount,
                     when (l.state(x.today)) { BillStanding.PAID -> BillMarkState.PAID; BillStanding.LATE -> BillMarkState.LATE; BillStanding.DUE -> BillMarkState.DUE }) },
                     d.date?.let { at -> events.firstOrNull { at in it.from..it.to }?.name })
             }

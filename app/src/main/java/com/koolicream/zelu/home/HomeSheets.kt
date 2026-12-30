@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -152,11 +154,11 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
         }
         else -> LookSheet("Menu", onDismiss = onDismiss) {
             Text("Theme", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(vertical = 8.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
-                Skin.entries.forEach { k -> ThemeCard(k, k == Look.skin, Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+                Skin.entries.forEach { k -> ThemeCard(k, k == Look.skin, Modifier.weight(1f).fillMaxHeight()) {
                     PALETTES.indexOfFirst { it.name == k.label }.takeIf { it >= 0 }?.let { i ->
-                        ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) }
-                    onDismiss()
+                        onDismiss()
+                        if (k != Look.skin) ThemeChange.run(null) { ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) } }
                 } }
             }
             SheetRow(LineIcons.TAG, "Categories and names") { go { s.catsOpen = true } }

@@ -9,7 +9,7 @@ internal enum class PayType { OUT, IN, MOVE }
 internal enum class PayTag { DUPLICATE, SPLIT, REFUNDED, REFUND_LINKED, OUT_OF_BUDGET, NOT_COUNTED }
 
 /** What the rules need to know besides the rows themselves. [refundFor]: refund id -> purchase id. */
-internal class PayFacts(
+internal data class PayFacts(
     val notCounted: Set<String> = emptySet(), val categoriesOff: Set<String> = emptySet(), val leaveOutEmi: Boolean = false,
     val refundFor: Map<String, String> = emptyMap(),
 )

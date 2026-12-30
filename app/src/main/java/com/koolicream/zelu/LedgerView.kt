@@ -276,11 +276,7 @@ private fun isCardBill(r: Reminder) = r.minAmount != null || r.account.contains(
 
     // Home looks ahead: what you can still spend, what's due and where the month will end.
     // Where the money went is on the Spend tab, so it isn't repeated here.
-    // A newer version on Play shows as a banner first thing on Home.
-    UpdateBanner()
     // From 26 Dec to 15 Jan: plan the year.
-    // What first launch left for later: month start, backup password, name.
-    SetupCards()
     NewYearCard(allRows) { RowOpen.app?.open(Page.NewYear) }
     Panel {
         val isMonth = f.period == "month"

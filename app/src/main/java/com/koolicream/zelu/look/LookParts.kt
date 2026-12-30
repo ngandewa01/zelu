@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -41,21 +42,28 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,6 +78,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 
 // The parts every screen of the new look shares: round buttons, the top bar, the bottom bar and the sheet.
 
@@ -95,11 +105,14 @@ internal fun Modifier.pressable(scale: Float = 0.97f, enabled: Boolean = true, r
 /** The moon and sun switch: the spot glides to the one in use. */
 @Composable internal fun DarkSwitch() {
     val ctx = LocalContext.current; val c = Look.colors; val dark = ZTheme.dark
+    var middle by remember { mutableStateOf(Offset.Zero) }
     val x by animateDpAsState(if (dark) 4.dp else 48.dp, tween(360, easing = Look.easeDrawer), label = "spot")
-    Box(Modifier.size(96.dp, 48.dp).clip(RoundedCornerShape(24.dp)).background(c.chip)
+    Box(Modifier.size(96.dp, 48.dp).onGloballyPositioned { middle = it.boundsInRoot().center }.clip(RoundedCornerShape(24.dp)).background(c.chip)
         .toggleable(dark, role = Role.Switch) { on ->
-            ZTheme.dark = on
-            ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark", on).apply()
+            ThemeChange.run(middle) {
+                ZTheme.dark = on
+                ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark", on).apply()
+            }
         }.semantics { contentDescription = "Dark theme" }) {
         Box(Modifier.offset(x, 4.dp).size(44.dp, 40.dp).raised(RoundedCornerShape(20.dp), c.low, c.card))
         Row(Modifier.padding(4.dp)) {
@@ -110,12 +123,11 @@ internal fun Modifier.pressable(scale: Float = 0.97f, enabled: Boolean = true, r
 }
 
 internal val TopBarHeight = 64.dp
-private const val LONGEST_TITLE = "Payments"
 
 /**
  * The bar at the top of every tab: "zelu" on Home, the tab's name on the others, then the eye, the light and dark switch and
- * the menu. It stays put while the page scrolls under it. All four names share one size, the largest at which the longest
- * still fits whole, so none is ever cut on a narrow phone.
+ * the menu. It stays put while the page scrolls under it. A name that is too long for a narrow phone is drawn just as much
+ * smaller as it needs to stay whole.
  */
 @Composable internal fun ZeluTopBar(title: String?, onMenu: () -> Unit, modifier: Modifier = Modifier) {
     val c = Look.colors; val ctx = LocalContext.current; val hidden = Privacy.hideBalance
@@ -130,8 +142,8 @@ private const val LONGEST_TITLE = "Payments"
                 } else {
                     val style = Look.text(26f, FontWeight.SemiBold, Look.fonts.title, spacing = (-0.01f).em)
                     val measurer = rememberTextMeasurer(); val density = LocalDensity.current
-                    val room = with(density) { (maxWidth - 8.dp).toPx() }
-                    val size = remember(room, style, density) { measurer.measure(LONGEST_TITLE, style, softWrap = false, maxLines = 1).size.width.let { w -> if (w <= room) 26f else (26f * room / w * 0.99f) } }
+                    val room = with(density) { (maxWidth - 4.dp).toPx() }
+                    val size = remember(title, room, style, density) { measurer.measure(title, style, softWrap = false, maxLines = 1).size.width.let { w -> if (w <= room) 26f else (26f * room / w * 0.99f) } }
                     Text(title, color = c.ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, modifier = Modifier.semantics { heading() })
                 }
             }
@@ -180,10 +192,21 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                FitText(name, if (on) c.ink else c.ink3, 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, style = Look.text(12f), minScale = 0.45f,
-                    modifier = Modifier.clearAndSetSemantics {})
+                // At the phone's normal text size every name fits at 12, also at 320 wide; at a larger one it shrinks rather than touch its neighbour.
+                val weight = if (on) FontWeight.SemiBold else FontWeight.Medium; val ink = if (on) c.ink else c.ink3
+                if (LocalDensity.current.fontScale <= 1.02f) Text(name, color = ink, style = Look.text(12f, weight), maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(unbounded = true).clearAndSetSemantics {})
+                else FitText(name, ink, 12.sp, fontWeight = weight, style = Look.text(12f), minScale = 0.45f, modifier = Modifier.clearAndSetSemantics {})
             }
         }
+    }
+}
+
+/** Keeps the phone's own clock and signs readable over an open sheet: light in dark, dark in light. */
+@Composable private fun ClockInk() {
+    val view = LocalView.current; val dark = ZTheme.dark
+    SideEffect {
+        generateSequence(view.parent) { it.parent }.filterIsInstance<DialogWindowProvider>().firstOrNull()?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
     }
 }
 
@@ -193,7 +216,7 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
     val c = Look.colors
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.sheet, contentColor = c.ink,
         tonalElevation = 0.dp, scrimColor = SheetScrim, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), contentWindowInsets = { WindowInsets(0) },
-        dragHandle = { Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) } }) {
+        dragHandle = { ClockInk(); Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) } }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

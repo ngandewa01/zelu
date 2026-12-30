@@ -47,7 +47,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
 // A banner at the top of Home when Google Play has a newer Zelu. Update downloads it in the background (Play's
 // "flexible" in-app update); when it is ready, Restart installs it. ✕ hides it until the next version comes out.
 // Only copies installed from Play see it; anywhere else Play reports no update and nothing shows.
-@Composable internal fun UpdateBanner() {
+@Composable internal fun rememberUpdateNotice(): Notice? {
     val ctx = LocalContext.current
     val manager = remember { AppUpdateManagerFactory.create(ctx) }
     val prefs = remember { ctx.getSharedPreferences("zelu_hints", Context.MODE_PRIVATE) }
@@ -74,36 +74,13 @@ import com.google.android.play.core.install.model.UpdateAvailability
         }
         onDispose { manager.unregisterListener(listener) }
     }
-    val i = info ?: return
-    if (stage == 0 && hiddenFor == i.availableVersionCode()) return
-    val ready = stage == 2
-    val tone = if (ready) ZColor.Income else ZColor.Accent
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp))
-        .border(1.5.dp, tone, zRound(20.dp)).testTag("update-banner").padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(zRound(12.dp)).background(tone.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            Text(when (stage) { 1 -> "⬇"; 2 -> "✓"; else -> "⬆" }, color = tone, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(when (stage) { 1 -> R.string.update_downloading; 2 -> R.string.update_ready; else -> R.string.update_title }),
-                color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            MutedText(stringResource(when (stage) { 1 -> R.string.update_downloading_sub; 2 -> R.string.update_ready_sub; else -> R.string.update_sub }), 12)
-            if (stage == 1) { Spacer(Modifier.height(6.dp)); LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = tone, trackColor = ZColor.Tile) }
-        }
-        if (stage != 1) {
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(if (ready) R.string.update_restart else R.string.update_button), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(zRound(12.dp)).background(tone).clickable {
-                    if (ready) manager.completeUpdate()
-                    else runCatching {
-                        manager.startUpdateFlowForResult(i, launcher, AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build())
-                        stage = 1
-                    }
-                }.testTag("update-action").padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-        if (stage == 0) ZGlyph("✕", color = ZColor.Muted, fontSize = 16.sp, modifier = Modifier.clip(zRound(10.dp)).clickable {
-            hiddenFor = i.availableVersionCode(); prefs.edit().putInt("update_hidden", hiddenFor).apply()
-        }.padding(8.dp))
+    val i = info ?: return null
+    if (stage == 0 && hiddenFor == i.availableVersionCode()) return null
+    return when (stage) {
+        1 -> Notice(LineIcons.DOWN, "Downloading update" + (if (progress > 0) ", ${(progress * 100).toInt()}%" else "…"), null, {})
+        2 -> Notice(LineIcons.CHECK, "Update ready, restart to finish", "Restart", { manager.completeUpdate() })
+        else -> Notice(LineIcons.DOWN, "New version of Zelu", "Update", {
+            runCatching { manager.startUpdateFlowForResult(i, launcher, AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()); stage = 1 }
+        }, "Later", { hiddenFor = i.availableVersionCode(); prefs.edit().putInt("update_hidden", hiddenFor).apply() })
     }
 }

@@ -14,6 +14,7 @@ internal data class BillData(
     val plan: List<FixedItem> = emptyList(), val spotted: List<FixedItem> = emptyList(), val ticked: Set<String> = emptySet(),
     val loans: Map<String, List<Row>> = emptyMap(), val mandates: List<Mandate> = emptyList(),
     val markedOn: Map<String, String> = emptyMap(), val askedOn: Map<String, String> = emptyMap(),
+    val extras: BillExtras = BillExtras(),  // what you said about a bill: its reminder, its account, a change, one removed
 )
 
 /**
@@ -22,9 +23,11 @@ internal data class BillData(
  * they are still to pay; ask [BillMonth.dueBetween] for only those with a due date inside.
  */
 internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
-    val src = BillSources(d.bills, d.rows, d.plan, d.spotted, d.ticked, d.loans, d.mandates)
-    if (from > d.today) return billsNextMonth(src.next(from, to), emptySet(), from, to)
-    val f = BillFacts(src.upTo(from, to), d.rows, d.marks, d.today, d.markedOn, d.askedOn)
+    val src = BillSources(withYourChanges(d.bills, d.extras), d.rows, d.plan, d.spotted, d.ticked, d.loans, d.mandates)
+    if (from > d.today) return billsNextMonth(withYourChanges(src.next(from, to), d.extras).filter { it.dueDate in from..to }, emptySet(), from, to)
+    val listed = src.upTo(from, to)
+    val yours = if (d.extras.gone.isEmpty() && d.extras.edits.isEmpty()) listed else listed.mapNotNull { b -> withYourChanges(listOf(b.bill), d.extras).firstOrNull()?.let { b.copy(bill = it) } }
+    val f = BillFacts(yours, d.rows, d.marks, d.today, d.markedOn, d.askedOn)
     return if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to)
 }
 
@@ -38,9 +41,10 @@ internal val BillMonth.needYou: Int get() = all.count { it.part == BillPart.LATE
 /** Reads what [billsBetween] needs. Call it off the main thread; it goes stale when the payments, bills, ticks or the day change. */
 internal fun loadBillData(ctx: android.content.Context, sms: List<Reminder>, rows: List<Row>, marks: Map<String, Boolean>, today: String): BillData {
     val plan = Storage.loadFixedPlan(ctx); val closed = Storage.closedLoans(ctx); val notLoans = LoanExtras.notLoans(ctx)
+    val extras = BillNotes.load(ctx)
     return BillData(allBills(ctx, sms, rows, today), rows, marks, today, plan,
         FixedPlan.suggestions(rows, plan, Storage.notFixed(ctx), today.take(7)).map { it.item }, Storage.fixedPaid(ctx),
-        findLoans(ctx, rows).filterKeys { it !in closed && it !in notLoans }, Storage.loadMandates(ctx), BillNotes.markedOn(ctx), BillNotes.askedOn(ctx))
+        findLoans(ctx, rows).filterKeys { it !in closed && it !in notLoans }, Storage.loadMandates(ctx), BillNotes.markedOn(ctx), BillNotes.askedOn(ctx), extras)
 }
 
 // ---- a bill's icon ----

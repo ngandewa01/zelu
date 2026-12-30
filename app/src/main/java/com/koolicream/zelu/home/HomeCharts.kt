@@ -89,8 +89,8 @@ private class Plot(val chart: HomeChart) {
     val plot = remember(chart) { Plot(chart) }
     val c = Look.colors; val chit = Look.skin == Skin.CHIT_BOARD; val still = noMotion()
     // One clock in milliseconds; each part starts at its own moment on it.
-    val clock = remember { Animatable(0f) }
-    LaunchedEffect(playKey) { if (still) clock.snapTo(DONE) else { clock.snapTo(0f); clock.animateTo(DONE, tween(DONE.toInt(), easing = LinearEasing)) } }
+    val clock = remember(playKey) { Animatable(if (still) DONE else 0f) }
+    LaunchedEffect(clock) { clock.animateTo(DONE, tween(if (still) 0 else DONE.toInt(), easing = LinearEasing)) }
     var held by remember(playKey) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     var letGo by remember { androidx.compose.runtime.mutableStateOf<Job?>(null) }
@@ -223,9 +223,12 @@ private fun DrawScope.bars(p: Plot, top: Double, clock: Float, on: Float, at: In
     if (d != null) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(dayMonth(d.start), color = c.ink3, style = style, maxLines = 1)
         if (chit && d.allowance > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.width(16.dp).height(1.dp)) { drawLine(c.ink2, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))) }
+            // Four dashes that end where the mark ends.
+            Canvas(Modifier.width(16.dp).height(1.dp)) { drawLine(c.ink2, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.8.dp.toPx(), 1.6.dp.toPx()))) }
             Spacer(Modifier.width(4.dp))
-            Text(amount(Math.round(d.allowance).toDouble()) + " a day", color = c.ink3, style = style, maxLines = 1)
+            Text(amount(Math.round(d.allowance).toDouble()), color = c.ink3, style = style, maxLines = 1)
+            Spacer(Modifier.width(4.dp))
+            Text("a day", color = c.ink3, style = style, maxLines = 1)
         }
         Text(dayMonth(d.end), color = c.ink3, style = style, maxLines = 1)
     } else BoxWithConstraints(Modifier.fillMaxWidth().height(24.dp)) {

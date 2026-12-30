@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,20 +93,21 @@ internal fun Modifier.striped(color: Color, band: Float): Modifier = drawBehind 
 }
 
 /** @param playKey change it when the tiles should settle in again */
-@Composable internal fun SpendMapView(map: TileMap, zoom: MapZoom, playKey: Any, modifier: Modifier = Modifier, onTile: (MapEntry) -> Unit) {
+@Composable internal fun SpendMapView(map: TileMap, zoom: MapZoom, playKey: Any, modifier: Modifier = Modifier, onTile: (MapEntry, Rect) -> Unit) {
     val still = rememberReduceMotion()
     val clock = remember { Animatable(if (still) SETTLED else 0f) }
     // The tiles wait at the start in the very frame new ones come, so they never flash in place first.
     var played by remember { mutableStateOf<Any?>(if (still) playKey else null) }
     LaunchedEffect(playKey) { if (still) return@LaunchedEffect; clock.snapTo(0f); played = playKey; clock.animateTo(SETTLED, tween(SETTLED.toInt(), easing = LinearEasing)) }
     BoxWithConstraints(modifier.fillMaxWidth().height(map.height.dp).graphicsLayer { val k = zoom.leave.value; alpha = 1f - k; scaleX = 1f - .03f * k; scaleY = scaleX }) {
-        map.faces.forEachIndexed { i, f -> key(f.entry.key) { Tile(f, maxWidth.value, map.height, zoom, { if (still || played == playKey) clock.value - i * 30f else 0f }) { onTile(f.entry) } } }
+        val down = remember(map) { map.faces.sortedBy { it.box.y + it.box.h }.withIndex().associate { it.value.entry.key to it.index } }
+        map.faces.forEachIndexed { i, f -> key(f.entry.key) { Tile(f, down[f.entry.key] ?: i, maxWidth.value, map.height, zoom, { if (still || played == playKey) clock.value - i * 30f else 0f }) { onTile(f.entry, it) } } }
     }
 }
 
 private const val SETTLED = 1200f
 
-@Composable private fun Tile(f: TileFace, mapWidth: Float, mapHeight: Float, zoom: MapZoom, clock: () -> Float, onClick: () -> Unit) {
+@Composable private fun Tile(f: TileFace, order: Int, mapWidth: Float, mapHeight: Float, zoom: MapZoom, clock: () -> Float, onClick: (Rect) -> Unit) {
     val c = Look.colors; val e = f.entry; val b = f.box; val hidden = Privacy.hideBalance
     val mine = zoom.growing == e.key
     val shape = RoundedCornerShape(14.dp)
@@ -119,29 +122,30 @@ private const val SETTLED = 1200f
             val k = clock(); alpha = stage(k, 0f, 300f) * (if (!mine && zoom.growing != null) 1f - (zoom.gone.value / 160f) else 1f)
             val s = .94f + .06f * stage(k, 0f, 380f); scaleX = s; scaleY = s
         }
-        .pressable(0.97f, onClick = onClick).semantics { contentDescription = spoken }.clip(shape).then(fill)
+        .growsFrom(0.97f, onClick = onClick).semantics { contentDescription = spoken }.clip(shape).then(fill)
         .then(if (e.rise != null) Modifier.border(3.dp, c.accent, shape) else Modifier)) {
         Box(Modifier.size(b.w.dp, b.h.dp).padding(f.size.pad.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f }.clearAndSetSemantics { }) {
             Column {
                 f.lines.forEachIndexed { i, l -> Text(l, color = ink, style = TileMaker.nameText(f.size.name1), maxLines = 1, softWrap = false, overflow = if (i == f.lines.lastIndex) TextOverflow.Ellipsis else TextOverflow.Clip) }
-                if (f.pill == Pill.UNDER) RisePill(e.rise!!, Modifier.padding(top = 4.dp))
+                if (f.pill == Pill.UNDER) RisePill(e.rise!!, order, Modifier.padding(top = 4.dp))
             }
             Column(Modifier.align(Alignment.BottomStart)) {
-                Text(if (f.size == TileSize.BIG) (if (hidden) HOME_MASK else money(e.value)) else if (hidden) "₹••" else chartMoney(e.value), color = ink, style = TileMaker.figureText(f.amount), maxLines = 1, softWrap = false)
+                val big = f.size == TileSize.BIG
+                EyeText(order, if (big) money(e.value) else chartMoney(e.value), ink, TileMaker.figureText(f.amount), dots = if (big) HOME_MASK else "₹••")
                 if (f.withLine) Text(e.line, color = ink.copy(alpha = .8f * ink.alpha), style = Look.text(12f), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 2.dp))
             }
         }
-        if (f.pill == Pill.CORNER) RisePill(e.rise!!, Modifier.align(Alignment.TopEnd).padding(8.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f })
+        if (f.pill == Pill.CORNER) RisePill(e.rise!!, order, Modifier.align(Alignment.TopEnd).padding(8.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f })
     }
 }
 
-@Composable private fun RisePill(rise: Double, modifier: Modifier) {
+@Composable private fun RisePill(rise: Double, order: Int, modifier: Modifier) {
     val c = Look.colors
-    Box(modifier.background(c.accent, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Change(rise, up = true, color = c.onAccent) }
+    Box(modifier.background(c.accent, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Change(rise, up = true, color = c.onAccent, order = order) }
 }
 
 /** How much a category went up or down: a small arrow and the amount. */
-@Composable internal fun Change(amount: Double, up: Boolean, color: Color, modifier: Modifier = Modifier) {
+@Composable internal fun Change(amount: Double, up: Boolean, color: Color, order: Int, modifier: Modifier = Modifier) {
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = (if (up) "up " else "down ") + if (Privacy.hideBalance) "amount hidden" else money(amount) }, verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(9.dp)) {
             val u = size.width / 10; val p = Path()
@@ -149,6 +153,12 @@ private const val SETTLED = 1200f
             p.close(); drawPath(p, color)
         }
         Spacer(Modifier.width(3.dp))
-        Text(if (Privacy.hideBalance) HOME_MASK else money(amount), color = color, style = Look.text(13f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+        EyeText(order, money(amount), color, Look.text(13f, FontWeight.SemiBold), Modifier.clearAndSetSemantics { })
     }
+}
+
+/** An amount that turns over to [dots] when the eye is pressed. [order]: its place down the page, 0 for the first. */
+@Composable internal fun EyeText(order: Int, amount: String, color: Color, style: TextStyle, modifier: Modifier = Modifier, dots: String = HOME_MASK) {
+    val turn = rememberEyeTurn(order)
+    Text(if (turn.hidden) dots else amount, color = color, style = style, maxLines = 1, softWrap = false, modifier = modifier.then(turn.modifier))
 }

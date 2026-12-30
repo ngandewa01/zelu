@@ -73,7 +73,7 @@ import kotlin.math.cos
 
 internal enum class BillMarkState { PAID, LATE, DUE }
 /** A bill as the calendar shows it. [icon] is a LineIcons path. */
-internal class DeskBill(val key: String, val name: String, val icon: String, val amount: Double, val state: BillMarkState)
+internal class DeskBill(val bill: Reminder?, val key: String, val name: String, val icon: String, val amount: Double, val state: BillMarkState)
 internal class DeskDay(val day: InsightsData.Day, val bills: List<DeskBill>, val event: String?) {
     val opens: Boolean get() = day.date != null && (day.spent > 0 || bills.isNotEmpty())
 }
@@ -224,7 +224,10 @@ private fun spokenDay(d: DeskDay, weekday: Int): String {
                 .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clearAndSetSemantics { }) {
                     Text(p.billWords, color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
-                    Text(words, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
+                    Row(Modifier.padding(top = 2.dp)) {
+                        Text(if (left.isEmpty()) "All paid" else "${left.size} to pay, ", color = c.ink2, style = Look.text(13f), maxLines = 1, softWrap = false)
+                        if (left.isNotEmpty()) EyeText(9, money(left.sumOf { it.amount }), c.ink2, Look.text(13f))
+                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 Row(Modifier.padding(end = 6.dp), Arrangement.spacedBy((-10).dp)) { icons.forEach {
@@ -235,7 +238,7 @@ private fun spokenDay(d: DeskDay, weekday: Int): String {
                 val i = p.days.indexOfFirst { it === d } % 7
                 Text(if (d.day.today) "Today" else WEEK_LONG[i.coerceAtLeast(0)] + " " + dayMonth(d.day.date!!), color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
                 FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(6.dp)) {
-                    if (d.day.spent > 0) { Text(if (hidden) HOME_MASK else money(d.day.spent), color = c.ink, style = Look.text(13f, FontWeight.SemiBold)); Text(plural(d.day.payments, "payment", "payments"), color = c.ink2, style = Look.text(13f)) }
+                    if (d.day.spent > 0) { EyeText(9, money(d.day.spent), c.ink, Look.text(13f, FontWeight.SemiBold)); Text(plural(d.day.payments, "payment", "payments"), color = c.ink2, style = Look.text(13f)) }
                     d.bills.forEach { b -> Text(b.name + when (b.state) { BillMarkState.PAID -> " paid"; BillMarkState.LATE -> " not paid"; else -> " " + (if (hidden) HOME_MASK else money(b.amount)) + " due" }, color = c.ink2, style = Look.text(13f)) }
                     if (d.event != null) Text(d.event, color = c.ink2, style = Look.text(13f))
                 }

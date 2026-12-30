@@ -50,12 +50,15 @@ object DueReminders {
 
     fun check(context: Context) {
         prefs(context).edit().putString("last", Dates.today()).apply()
-        if (!NotifyPrefs.duesOn(context)) return
-        val leads = NotifyPrefs.leadDays(context)
-        val reminders = Storage.loadReminders(context).filter { !it.done }
-        if (reminders.isEmpty()) return
-        val rows = Storage.loadRows(context)
-        val debits = rows.filter { it.direction == Dir.DEBIT }
+        // Bill alerts off still leaves the bills you pressed "Remind me" on.
+        val leads = if (NotifyPrefs.duesOn(context)) NotifyPrefs.leadDays(context) else emptyList()
+        val rows = Storage.loadRows(context); val today = Dates.today()
+        // The same list as the Bills screen: also your plan, loans and what repeats, never one you marked paid or removed.
+        val book = loadBillData(context, Storage.loadReminders(context), rows, Storage.loadReminderState(context), today)
+        // One Zelu only spotted repeating is not chased once its day has gone by.
+        val due = billsBetween(book, Dates.shiftDays(today, -30), Dates.shiftDays(today, 7)).left.map { it.bill }.filter { r ->
+            remindsToday(r, today, remindOn(r, goesByItself(r, book.mandates), book.extras, WalletPrefs.remind(context, r.account)), book.extras, leads) { d -> r.source != "repeat" && lateDay(d) } }
+        if (due.isEmpty()) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Bill reminders", NotificationManager.IMPORTANCE_DEFAULT))
@@ -63,22 +66,15 @@ object DueReminders {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         val launch = Notifier.openIntent(context, open = DeepLink.DUES)
-        for (r in reminders) {
+        for (r in due) {
             val d = daysLeft(r.dueDate)
-            if (d !in leads && !lateDay(d)) continue
-            // A card whose reminders you switched off in the card wallet.
-            if (!WalletPrefs.remind(context, r.account)) continue
-            // Already paid? A payment of this bill since just before it was raised: the same amount to the same payee (or,
-            // for a card bill, a card-bill payment). Something else that cost the same is not this bill.
-            val from = Dates.shiftDays(r.dueDate, -25)
-            if (debits.any { it.date >= from && Reconcile.paysBill(r, it) && !(Reconcile.isCardBill(r) && paysAnotherCard(r, it, rows)) }) continue
             val nid = (r.id.hashCode() and 0x7fffffff) % 900000 + 5000
             val pay = PendingIntent.getBroadcast(context, nid,
                 Intent(context, MarkPaidReceiver::class.java).putExtra("id", r.id).putExtra("nid", nid), flags)
             val open = PendingIntent.getActivity(context, 2, launch, flags)
             val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(context)
-            val who = r.counterparty?.takeIf { it.isNotBlank() } ?: "Bill"
+            val who = billName(r)
             val amt = money(r.amount)
             val whenTxt = when { d < -1 -> "was due ${-d} days ago"; d == -1 -> "was due yesterday"; d == 0 -> "due today"; d == 1 -> "due tomorrow"; else -> "due in $d days" }
             b.setSmallIcon(R.drawable.ic_stat_zelu).setColor(Notifier.BRAND_COLOR)
