@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -159,15 +160,16 @@ import kotlinx.coroutines.withContext
 @Composable private fun Head(m: BillsFace, play: Boolean, still: Boolean, canBack: Boolean, canGo: Boolean) {
     val c = Look.colors; val h = m.head; val hidden = Privacy.hideBalance
     val sum = remember { Animatable(if (play) 0f else h.sum.toFloat()) }
-    val last = remember { intArrayOf(m.off) }
+    val last = remember { intArrayOf(m.off) }; var counted by remember { mutableIntStateOf(m.off) }
     val drop = remember { Animatable(0f) }; val way = remember { intArrayOf(0) }
     LaunchedEffect(h.sum, m.off) {
         val turned = last[0] != m.off
-        if (still) { sum.snapTo(h.sum.toFloat()); last[0] = m.off; return@LaunchedEffect }
-        if (turned) { way[0] = if (m.off > last[0]) 1 else -1; last[0] = m.off; sum.snapTo(0f); launch { drop.snapTo(1f); drop.animateTo(0f, tween(280, easing = Look.easeOut)) } }
+        if (still) { sum.snapTo(h.sum.toFloat()); last[0] = m.off; counted = m.off; return@LaunchedEffect }
+        if (turned) { way[0] = if (m.off > last[0]) 1 else -1; last[0] = m.off; sum.snapTo(0f); drop.snapTo(1f); launch { drop.animateTo(0f, tween(280, easing = Look.easeOut)) } }
+        counted = m.off
         sum.animateTo(h.sum.toFloat(), tween(if (play && !turned && sum.value == 0f) 900 else 600, easing = Look.easeCount))
     }
-    val unturned = !still && last[0] != m.off   // the frame before the count starts would show the new sum whole
+    val unturned = !still && counted != m.off   // the frame before the count starts would show the new sum whole
     val screen = LocalConfiguration.current.screenWidthDp
     val final = billAmount(h.sum)
     Column(Modifier.fillMaxWidth()) {
