@@ -26,12 +26,39 @@ object Dates {
     fun parse(dateStr: String): Calendar =
         GregorianCalendar(IST).apply { time = sdf("yyyy-MM-dd").parse(dateStr) ?: Date() }
 
+    // Lists of bills compare thousands of dates, and a calendar for each took a second on a phone. So a plain
+    // yyyy-MM-dd is counted by arithmetic; anything else (another form, 31 February) still goes through the calendar.
+    private fun dayNumber(s: String): Int? {
+        if (s.length != 10 || s[4] != '-' || s[7] != '-') return null
+        fun n(from: Int, to: Int): Int { var v = 0; for (i in from until to) { val c = s[i]; if (c !in '0'..'9') return -1; v = v * 10 + (c - '0') }; return v }
+        val y = n(0, 4); val m = n(5, 7); val d = n(8, 10)
+        if (y < 1900 || m !in 1..12 || d < 1) return null
+        val long = when (m) { 2 -> if (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) 29 else 28; 4, 6, 9, 11 -> 30; else -> 31 }
+        if (d > long) return null
+        // Days since 1 March of year 0, with the year starting in March so the leap day comes last.
+        val yy = if (m <= 2) y - 1 else y; val mm = (m + 9) % 12
+        return yy * 365 + yy / 4 - yy / 100 + yy / 400 + (mm * 306 + 5) / 10 + d - 1
+    }
+    private fun dayText(n: Int): String {
+        var y = ((10000L * n + 14780) / 3652425).toInt()
+        fun start(y: Int) = y * 365 + y / 4 - y / 100 + y / 400
+        if (n - start(y) < 0) y--
+        val left = n - start(y); val mm = (100 * left + 52) / 3060; val m = (mm + 2) % 12 + 1; val d = left - (mm * 306 + 5) / 10 + 1
+        val year = y + (mm + 2) / 12
+        return buildString(10) { append(year.toString().padStart(4, '0')).append('-'); if (m < 10) append('0'); append(m).append('-'); if (d < 10) append('0'); append(d) }
+    }
+
     fun shiftDays(dateStr: String, delta: Int): String {
+        dayNumber(dateStr)?.let { return dayText(it + delta) }
         val c = parse(dateStr); c.add(Calendar.DAY_OF_MONTH, delta); return sdf("yyyy-MM-dd").format(c.time)
     }
 
     // Whole days from one yyyy-MM-dd to another (negative when "to" is earlier).
-    fun daysBetween(from: String, to: String): Int =
+    fun daysBetween(from: String, to: String): Int {
+        val a = dayNumber(from); val b = dayNumber(to)
+        return if (a != null && b != null) b - a else calendarDays(from, to)
+    }
+    private fun calendarDays(from: String, to: String): Int =
         Math.round((parse(to).timeInMillis - parse(from).timeInMillis) / 86_400_000.0).toInt()
 
     // First day of the month that is (n-1) months before monthStr (yyyy-MM).
