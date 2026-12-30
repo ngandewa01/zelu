@@ -198,7 +198,7 @@ internal class QaKit(val tag: String) {
     fun slideChart(name: String = "slide") { val n = nodes().firstOrNull { (it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "").let { d -> d.startsWith("Spending pace") || d.startsWith("Daily spending") } } ?: run { log("NO CHART"); return }
         val y = n.positionOnScreen.y + n.size.height / 2f; swipe(n.size.width * 0.3f, n.size.width * 0.62f, y, true) { picture(name) } }
     /** Presses one of the bottom tabs, as a person does. */
-    fun nav(t: Tab): Boolean { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-" + t.key && it.config.contains(SemanticsActions.OnClick) }
+    fun nav(t: Tab): Boolean { if (s.view == t) { settle(500); return true }; val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-" + t.key && it.config.contains(SemanticsActions.OnClick) }
         ?: nodes().filter { it.config.contains(SemanticsActions.OnClick) && (it.config.getOrNull(SemanticsProperties.TestTag) ?: "").startsWith("nav-") }.sortedBy { it.positionOnScreen.x }.getOrNull(listOf(Tab.LEDGER, Tab.PAYEES, Tab.SPEND, Tab.DUES).indexOf(t)) ?: run { log("NO TAB $t"); return false }
         onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(1500); return true }
     fun type(w: String, value: String): Boolean {
@@ -210,7 +210,7 @@ internal class QaKit(val tag: String) {
         try { f(); log("DONE $name ${System.currentTimeMillis() - t0} ms") } catch (t: Throwable) { log("STEP FAILED $name: " + t.toString().take(400) + " @ " + t.stackTrace.take(6).joinToString(" < ") { it.fileName + ":" + it.lineNumber }) }
         openF.writeText(""); if (!name.startsWith("seed") && !name.startsWith("launch")) { done.add(name); doneF.appendText(name + "\n") } }
 
-    private fun find(w: String): SemanticsNode? = nodes().filter { words(it).contains(w, true) && it.size.width > 0 }.let { l -> l.filter { it.config.contains(SemanticsActions.OnClick) }.ifEmpty { l } }.minByOrNull { it.size.width * it.size.height }
+    fun find(w: String): SemanticsNode? = nodes().filter { words(it).contains(w, true) && it.size.width > 0 }.let { l -> l.filter { it.config.contains(SemanticsActions.OnClick) }.ifEmpty { l } }.minByOrNull { it.size.width * it.size.height }
     private fun send(action: Int, x: Float, y: Float, down: Long) { val e = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), action, x, y, 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }; inst.uiAutomation.injectInputEvent(e, true); e.recycle() }
     /** A real touch in the middle of the smallest thing with these words, when it is on the screen. */
     fun touch(w: String): Boolean { val n = find(w) ?: return false; val x = n.positionOnScreen.x + n.size.width / 2f; val y = n.positionOnScreen.y + n.size.height / 2f

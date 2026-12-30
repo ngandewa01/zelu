@@ -30,7 +30,7 @@ class QaInsightsTest {
             for (f0 in lines("ins_pays.tsv")) { val f = f0.toMutableList()
                 if (f[0] == "2026-12-19" && f[1] == "7:44 PM") f[1] = "1:44 PM" // two equal payments two minutes apart: the app takes the second for a message sent twice
                 if (mode == "new" && f[0] < "2026-11-27") continue
-                val kind = if (f[5] == "in") Kind.INCOME else if (f[5] == "tr") Kind.TRANSFER else if (f[7] == "0") Kind.IGNORE else Kind.EXPENSE
+                val kind = if (f[5] == "in") Kind.INCOME else if (f[5] == "tr") Kind.TRANSFER else if (f[2] == "Home loan EMI") Kind.TRANSFER else if (f[7] == "0") Kind.IGNORE else Kind.EXPENSE
                 val r = row(f[0], f[1], f[2], if (f[3] == "?") "Unknown" else if (f[3] == "Transport") "Travel" else f[3], f[4].toDouble(), acc[f[9]] ?: f[9], kind = kind); out += r
                 if (mode == "sms" && f[8] != "") events += r.id to f[8] }
             Storage.saveRows(c, out); events.forEach { (id, e) -> Storage.setEvent(c, id, e) }
@@ -75,6 +75,7 @@ class QaInsightsTest {
             for ((nm, p) in listOf("nov" to HomePeriod("m", 1), "three" to HomePeriod("3"), "all" to HomePeriod("all"), "own" to HomePeriod("cus", 0, "2026-10-10", "2026-11-12"))) k.step("period $nm") { ready(); k.ui { k.s.showOnHome(p) }; k.settle(1500); k.shot("per_$nm")
                 if (nm == "all") { k.tap("Shopping"); k.settle(1700); k.shot("open_many"); k.back(); k.settle(1200) }
                 if (nm == "three") { k.tap("November"); k.settle(1700); k.shot("per_three_nov") } }
+            k.step("event pages") { ready(); k.ui { k.s.showOnHome(HomePeriod()) }; k.settle(1200); k.tap("Birthday party, 18"); k.settle(1800); k.shot("event_whole"); k.back(); k.settle(1200); k.tap("All 4"); k.settle(1800); k.shot("events_whole"); k.tap("Diwali"); k.settle(1800); k.shot("event_diwali_whole"); k.back(); k.settle(1200); k.back(); k.settle(1200) }
             k.step("hidden") { ready(); k.ui { k.s.showOnHome(HomePeriod()) }; k.ui { Privacy.setBalance(k.app, true) }; k.settle(900); k.shot("hidden"); k.ui { Privacy.setBalance(k.app, false) } }
         }
         if (part == "phone") {
@@ -85,20 +86,20 @@ class QaInsightsTest {
                         val h = t("home numbers") { HomeNumbers(spendByDay(spend), 0.0, today, rows.minOf { it.date }, true) }
                         t("all numbers ${p.kind}${p.off}") { InsightsNumbers.of(InsightsInput(rows, spend, p, h, b, today, { Events.byId[it.id] }, true)) } } } }
             k.step("top") { open(Skin.FLICKBOOK, false); k.shot("phone", 3) }
-            k.step("event") { ready(); k.reveal("Birthday party"); k.tap("Birthday party, 18"); k.settle(1500); k.shot("event", 2); k.tap("DMart"); k.settle(1500); k.picture("event_payment"); k.back(); k.settle(900); k.back(); k.settle(800); k.picture("event_back") }
-            k.step("events") { ready(); k.reveal("All 4", "All 3", "All 5"); k.tap("All 4") || k.tap("All 5") || k.tap("All 3"); k.settle(1500); k.shot("events"); k.tap("Diwali"); k.settle(1000); k.shot("events_diwali"); k.back(); k.settle(600); k.picture("events_back"); k.back(); k.settle(600) }
+            k.step("event") { ready(); k.reveal("Birthday party"); k.tap("Birthday party, 18"); k.settle(1500); k.shot("event", 2); k.tap("Amazon"); k.settle(1800); k.picture("event_payment"); k.back(); k.settle(1200); k.picture("event_payment_back"); k.back(); k.settle(1200); k.picture("event_back") }
+            k.step("events") { open(Skin.FLICKBOOK, false); k.reveal("All 4", "All 3", "All 5"); k.tap("All 4") || k.tap("All 5") || k.tap("All 3"); k.settle(1500); k.shot("events"); k.tap("Diwali"); k.settle(1000); k.shot("events_diwali"); k.back(); k.settle(600); k.picture("events_back"); k.back(); k.settle(600) }
             k.step("dark event") { open(Skin.CHIT_BOARD, true); k.reveal("Birthday party"); k.tap("Birthday party, 18"); k.settle(1500); k.shot("event_chit_dark", 2); k.back() }
             k.step("period sheet") { open(Skin.FLICKBOOK, false); k.tapTag("insights-period"); k.settle(900); k.shot("sheet"); k.back() }
             k.step("not named") { ready(); k.tap("Not named"); k.settle(1200); k.shot("not_named"); k.back(); k.settle(700); k.picture("not_named_back") }
             k.step("shop") { ready(); k.tap("Groceries"); k.settle(1500); k.tap("BigBasket"); k.settle(1500); k.shot("shop"); k.back(); k.settle(900); k.picture("shop_back"); k.back(); k.settle(900); k.picture("shop_back2") }
             k.step("payments of a day") { ready(); k.reveal("Friday 18 Dec"); k.tap("Friday 18 Dec"); k.settle(700); k.tap("See payments"); k.settle(1500); k.shot("day_payments"); k.nav(Tab.SPEND); k.settle(900); k.picture("day_payments_back") }
-            k.step("bill page") { open(Skin.FLICKBOOK, false); k.reveal("Thursday 24 Dec"); k.tap("Thursday 24 Dec"); k.settle(700); k.tap("Open bill"); k.settle(1500); k.shot("bill_page"); k.back(); k.settle(900); k.picture("bill_back"); k.nav(Tab.SPEND); k.settle(700); k.reveal("Wednesday 23 Dec"); k.tap("Wednesday 23 Dec"); k.settle(700); k.tap("Open bill"); k.settle(1500); k.shot("bill_card"); k.back(); k.settle(700) }
+            k.step("bill page") { open(Skin.FLICKBOOK, false); k.reveal("Thursday 24 Dec"); k.tap("Thursday 24 Dec"); k.settle(700); k.tap("Open bill"); k.waitFor(9000) { k.find("Mark paid") != null }; k.settle(2500); k.shot("bill_page"); k.back(); k.settle(900); k.picture("bill_back"); k.nav(Tab.SPEND); k.settle(700); k.reveal("Wednesday 23 Dec"); k.tap("Wednesday 23 Dec"); k.settle(700); k.tap("Open bill"); k.settle(1500); k.shot("bill_card"); k.back(); k.settle(700) }
             k.step("second tap") { open(Skin.FLICKBOOK, false); k.reveal("Tuesday 15 Dec"); k.tap("Tuesday 15 Dec"); k.settle(800); k.tap("Tuesday 15 Dec"); k.settle(1500); k.picture("second_tap"); k.nav(Tab.SPEND) }
             k.step("menu") { open(Skin.FLICKBOOK, false); k.tap("Menu"); k.settle(900); k.shot("menu"); k.back(); k.settle(600) }
             k.step("category payments") { open(Skin.FLICKBOOK, false); k.tap("Groceries"); k.settle(1500); k.reveal("See Groceries payments"); k.shot("open_groceries_foot"); k.tap("See Groceries payments"); k.settle(1500); k.picture("groceries_payments"); k.nav(Tab.SPEND) }
             k.step("bills") { ready(); k.reveal("bills this month"); k.tap("bills this month"); k.settle(1200); k.picture("to_bills"); k.nav(Tab.SPEND) }
             // The phone's animations are off here: the first picture after a press is already the end.
-            k.step("no motion") { open(Skin.FLICKBOOK, false); k.log("animator scale " + android.provider.Settings.Global.getString(k.app.contentResolver, "animator_duration_scale")); k.onUi { press(k, "Groceries") }; k.burst("off_tile", 3); k.back(); k.settle(900); k.onUi { press(k, "Previous month", true) }; k.burst("off_turn", 3) }
+            k.step("no motion") { open(Skin.FLICKBOOK, false); k.log("animator scale " + android.provider.Settings.Global.getString(k.app.contentResolver, "animator_duration_scale")); k.onUi { press(k, "Groceries") }; k.burst("off_tile", 3); k.back(); k.settle(900); k.onUi { press(k, "Previous month", true) }; k.burst("off_turn", 9) }
             k.step("words") { open(Skin.FLICKBOOK, false); java.io.File(k.dir, "words.txt").writeText(k.nodes().filter { it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) }.joinToString("\n") { k.words(it) }) }
         }
         // Slowed down so each frame can be pictured: the shell sets how many times slower.
