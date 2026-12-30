@@ -245,6 +245,11 @@ fun paletteIndex(sp: android.content.SharedPreferences): Int {
     return if (i >= 0) i else PALETTES.indexOfFirst { it.name == DEFAULT_PALETTE }.coerceAtLeast(0)
 }
 
+/** Light or dark as you chose it; until you choose, as the phone is set. */
+internal fun darkChosen(c: android.content.Context): Boolean =
+    c.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).let { sp -> if (sp.contains("dark")) sp.getBoolean("dark", false)
+        else c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES }
+
 fun savePalette(sp: android.content.SharedPreferences, index: Int) {
     sp.edit().putString("colours", PALETTES[index].name).apply()
 }

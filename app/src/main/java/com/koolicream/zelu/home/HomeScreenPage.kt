@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -147,23 +148,28 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     }
     val screen = LocalConfiguration.current.screenWidthDp
     val final = if (hidden) HOME_MASK else money(v.total)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
-            val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
-            val measurer = rememberTextMeasurer(); val density = LocalDensity.current
-            val room = with(density) { maxWidth.toPx() }
-            val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
-            val size = remember(final, room, style, density, wish) {
-                val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
-                if (w <= room) wish else wish * room / w * 0.99f
-            }
-            val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
-            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+    val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
+        // As in the mock the arrows follow a wide figure a little past the margin, but never nearer the edge of the phone than 6.
+        val room = with(density) { (maxWidth + 10.dp - 116.dp).toPx() }
+        val size = remember(final, room, style, density, wish) {
+            val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
+            if (w <= room) wish else wish * room / w * 0.995f
         }
-        RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
-        Spacer(Modifier.width(8.dp))
-        RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+        }
+        // The arrows stand at the margin, or just after a figure that reaches them.
+        val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
+        Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
+            RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        }
     }
 }
 

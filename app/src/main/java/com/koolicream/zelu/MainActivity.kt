@@ -187,8 +187,8 @@ class MainActivity : FragmentActivity() {
         applyRecentsPrivacy()
         securityPrefs().registerOnSharedPreferenceChangeListener(lockPrefListener)
         val sp = getSharedPreferences("zelu_theme", MODE_PRIVATE)
-        // New installs start light on the design's own look ("Zelu", dark off); a choice made in Look always wins.
-        ZTheme.dark = sp.getBoolean("dark", false)
+        // Until you choose, light and dark follow the phone; the switch at the top always wins.
+        ZTheme.dark = darkChosen(this)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
         IncomeCats.load(this)
@@ -478,7 +478,6 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         MissedDialog(s)
         AddPaymentDialog(s)
         AddTransactionDialog(s)
-        if (addNew) AddPaymentPage(s)
         if (voiceOpen) VoicePage(s)
         if (payeesOpen) PayeesPage(s, v)
         if (settingsOpen) SettingsPage(s)
@@ -499,27 +498,27 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         val tabScrolls = Tab.entries.associateWith { t -> androidx.compose.runtime.saveable.rememberSaveable(t.key, saver = androidx.compose.foundation.ScrollState.Saver) { androidx.compose.foundation.ScrollState(0) } }
         val pageScroll = tabScrolls.getValue(view)
         var lastTab by remember { mutableStateOf(view) }
-        // A new tab starts already faded and to the side in its very first frame (set here, not after it has drawn once),
-        // so it never flashes in place before sliding.
-        val tabDir = (Tab.entries.indexOf(view) - Tab.entries.indexOf(lastTab)).let { if (it > 0) 1f else if (it < 0) -1f else 0f }
-        val pageAlpha = remember(view) { Animatable(if (tabDir == 0f) 1f else 0f) }
-        val pageShift = remember(view) { Animatable(tabDir) }
+        // A new tab starts already faded and a little low in its very first frame (set here, not after it has drawn once),
+        // so it never flashes in place before rising.
+        val still = rememberReduceMotion()
+        val pageAlpha = remember(view) { Animatable(if (view == lastTab) 1f else 0f) }
+        val pageShift = remember(view) { Animatable(if (view == lastTab || still) 0f else 1f) }
         // After the first read, Home is not simply there: it rises into view.
         val intro = remember { Animatable(if (homeIntro) 0f else 1f) }
         LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(500, easing = ZEaseOut)); homeIntro = false } }
         // The payments marked on Home's Recent strip: nothing sorted them, a refund may belong to a purchase, or a message came twice.
         val attention = remember(rows, refundSuggestions, dupOk) { Analytics.attention(rows, refundSuggestions, Analytics.possibleDuplicates(rows, dupOk)) }
-        LaunchedEffect(view) {                              // each tab opens where you left it, sliding in from the side of the tab tapped
+        LaunchedEffect(view) {                              // each tab opens where you left it, fading in as it rises 6dp
             lastTab = view
             // One motion for the whole page: the cards don't also rise one by one, which made the change feel jumpy.
-            launch { pageShift.animateTo(0f, tween(260, easing = ZEaseOut)) }
-            pageAlpha.animateTo(1f, tween(200, easing = ZEaseOut))
+            launch { pageShift.animateTo(0f, tween(220, easing = Look.easeOut)) }
+            pageAlpha.animateTo(1f, tween(220, easing = Look.easeOut))
         }
         // Bills with their marks, read once for Home's safe line and the count on the Bills tab.
         val book = rememberBillBook(s)
         val due = remember(book, reminderState) { book?.let { billsNeedingYou(it.bills, reminderState, it.auto, Dates.today()) } ?: 0 }
         var menuSheet by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxSize().zPage()) {
+        Box(Modifier.fillMaxSize().then(rememberThemeStage()).zPage()) {
             // The top bar is drawn over the page, so what scrolls slides under it and under the clock.
             ZeluTopBar(when (view) { Tab.LEDGER -> null; Tab.PAYEES -> "Payments"; Tab.DUES -> "Bills"; else -> "Insights" }, onMenu = { menuSheet = true },
                 Modifier.align(Alignment.TopCenter).zIndex(1f))
@@ -707,7 +706,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     Text(stringResource(R.string.turn_on), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
-                Column(Modifier.fillMaxWidth().then(if (view == Tab.PAYEES) Modifier.weight(1f) else Modifier).graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx(); translationX = pageShift.value * 24.dp.toPx() }) {
+                Column(Modifier.fillMaxWidth().then(if (view == Tab.PAYEES) Modifier.weight(1f) else Modifier).graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx() + pageShift.value * 6.dp.toPx() }) {
                 val pageView = view
                 // A burst of spending around a flight or hotel: offer to group it as an event, once per trip.
                 if (pageView == Tab.DUES) {
@@ -810,21 +809,12 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 }
             }
-            ZeluBottomBar(view, due, addNew, Modifier.align(Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { view = it; daySel = 0; DuesUndo.shown = null }
+            ZeluBottomBar(view, due, addNew, Modifier.align(Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) scope.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
             if (view == Tab.DUES) DuesUndoBar(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 100.dp, start = 16.dp, end = 16.dp))
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
-            undo?.let { u ->
-                LaunchedEffect(u) { delay(6000); if (undo === u) undo = null }
-                Row(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, bottom = 100.dp).fillMaxWidth()
-                    .clip(zRound(14.dp)).background(ZColor.Ink).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(u.first, color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    // Plain text in the bar's own light colour: the accent could match the bar (Graphite, Ink themes) and vanish.
-                    Text(stringResource(R.string.undo), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(zRound(10.dp)).clickable { undoLast() }.padding(horizontal = 14.dp, vertical = 12.dp))
-                }
-            }
+            val said = remember(undo, s.message) { s.message ?: undo?.let { LookMessage(it.first) { undoLast() } } }
+            LookToast(said, Modifier.align(Alignment.BottomCenter)) { if (s.message != null) s.message = null else undo = null }
             // A page opened over Home; Back closes it.
             androidx.activity.compose.BackHandler(page != null) { back() }
             // Back is one step: another tab goes back to the start tab first; on the start tab it asks before leaving.
@@ -924,6 +914,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 null -> {}
             }
+            if (addNew) Box(Modifier.fillMaxSize().zIndex(4f)) { AddSheet(s) }
         }
     } }
 }

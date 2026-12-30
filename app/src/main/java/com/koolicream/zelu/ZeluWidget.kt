@@ -43,7 +43,7 @@ class ZeluWidget : AppWidgetProvider() {
         private fun build(context: Context): RemoteViews {
             val theme = context.getSharedPreferences("zelu_theme", Context.MODE_PRIVATE)
             val pal = PALETTES[paletteIndex(theme)]
-            val set = if (theme.getBoolean("dark", false)) pal.dark else pal.light
+            val set = if (darkChosen(context)) pal.dark else pal.light
 
             // With the app lock on, the home screen shows no amounts, payees or bills: only that Zelu is locked.
             if (context.getSharedPreferences("zelu_security", Context.MODE_PRIVATE).getBoolean("lock", false)) {

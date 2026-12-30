@@ -103,3 +103,21 @@ class HomeNumbersTest {
         assertEquals("2026-11-27", c.start); assertEquals("2026-12-26", c.end); assertEquals(24, c.elapsed); assertEquals("Fri 27 Nov", homeDay(c.dateAt(0)))
     }
 }
+
+/** The keypad of the Add sheet and the account a typed payment goes under. */
+class AddSheetTest {
+    private fun type(keys: String) = keys.fold("") { v, k -> addKey(v, k) }
+    @Test fun keypadAddsSums() { assertEquals("120+80", type("120+80")); assertEquals(200.0, AmountCalc.eval(type("120+80")), 0.0) }
+    @Test fun doubleZeroNeedsADigitFirst() { assertEquals("", type("o")); assertEquals("500", type("5o")); assertEquals("5+", type("5+o")) }
+    @Test fun lastDigitGoes() = assertEquals("12", type("123<"))
+
+    private fun row(acc: String, id: String) = Row(id, "2026-12-20", 100L, Dir.DEBIT, "Shop", null, "", "X", acc, Kind.EXPENSE, "Food", 0L)
+    @Test fun upiAndCardGoToTheOnesUsedMost() {
+        val rows = listOf(row("HDFC 5997", "1"), row("HDFC 5997", "2"), row("SBI 0011", "3"), row("ICICI CC 0937", "4"), row("Cash", "5"), row("Cash", "6"), row("Cash", "7"))
+        assertEquals("HDFC 5997", accountFor("UPI", rows, emptySet(), "Cash")); assertEquals("ICICI CC 0937", accountFor("Card", rows, emptySet(), "Cash"))
+        assertEquals("Cash", accountFor("Cash", rows, emptySet(), "Cash"))
+    }
+    @Test fun withNoAccountKnownNoneIsMadeUp() {
+        assertEquals("manual", accountFor("UPI", emptyList(), emptySet(), "Cash")); assertEquals("SBI 0011", accountFor("UPI", emptyList(), setOf("SBI 0011"), "Cash"))
+    }
+}
