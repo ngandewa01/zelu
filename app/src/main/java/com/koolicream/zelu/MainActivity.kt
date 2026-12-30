@@ -203,15 +203,15 @@ class MainActivity : FragmentActivity() {
                 background = ZColor.Paper, surface = ZColor.Card, onSurface = ZColor.Ink, onBackground = ZColor.Ink,
                 surfaceVariant = ZColor.Card, onSurfaceVariant = ZColor.Muted, outline = ZColor.Line)
             val view = androidx.compose.ui.platform.LocalView.current
-            val strip = ThemeChange.strip
+            val strip = ThemeChange.strip; val topStrip = ThemeChange.topStrip; val sheetStrips = ThemeChange.sheetStrips
             androidx.compose.runtime.SideEffect {
                 val c = androidx.core.view.WindowCompat.getInsetsController(window, view)
-                c.isAppearanceLightStatusBars = !ZTheme.dark
+                c.isAppearanceLightStatusBars = !(topStrip?.second ?: ZTheme.dark)
                 c.isAppearanceLightNavigationBars = !(strip?.second ?: ZTheme.dark)
                 // Android 14 and older paint the clock strip themselves (grey by default): give it the page colour.
                 if (android.os.Build.VERSION.SDK_INT < 35) {
-                    @Suppress("DEPRECATION") window.statusBarColor = ZColor.Paper.toArgb()
-                    @Suppress("DEPRECATION") window.navigationBarColor = (strip?.first ?: ZColor.Paper).toArgb()
+                    @Suppress("DEPRECATION") window.statusBarColor = (sheetStrips?.first ?: topStrip?.first ?: ZColor.Paper).toArgb()
+                    @Suppress("DEPRECATION") window.navigationBarColor = (sheetStrips?.second ?: strip?.first ?: ZColor.Paper).toArgb()
                 }
             }
             // Android 13+: the next launch screen follows Zelu's own dark/light switch, not the phone's.

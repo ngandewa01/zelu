@@ -178,7 +178,8 @@ private val payday get() = if (MonthCycle.rule.payday) "payday" else "month end"
 private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.graphics.Color) = withStyle(SpanStyle(color = c, fontWeight = FontWeight.SemiBold)) { append(t) }
 
 @Composable private fun SafeLine(s: AppState, safe: SafeToSpend?, onOpen: () -> Unit) {
-    val c = Look.colors
+    val c = Look.colors; val turn = rememberEyeTurn(1)
+    fun amount(v: Double) = if (turn.hidden) HOME_MASK else money(v)       // with the figure over it, not before it
     // Its place is kept while the bills are being read, so nothing below it jumps.
     val words: AnnotatedString? = when {
         s.monthlyBudget <= 0 -> buildAnnotatedString { append("Set a monthly plan to see what’s safe a day") }
