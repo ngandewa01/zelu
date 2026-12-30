@@ -83,7 +83,9 @@ import kotlinx.coroutines.launch
         val view = LocalView.current; val open by remember { derivedStateOf { k.value >= 1f } }
         SideEffect {
             (view.parent as? DialogWindowProvider)?.window?.let { w ->
-                w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
+                if (android.os.Build.VERSION.SDK_INT < 30) return@let
+                if (w.attributes.fitInsetsTypes != 0) w.attributes = w.attributes.apply { fitInsetsTypes = 0; layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+                w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT); w.setElevation(0f)
                 w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (open && !leaving) c.page.toArgb() else android.graphics.Color.TRANSPARENT))
             }
         }
@@ -286,7 +288,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
 /** The shop behind a payment: which visit this was, this month's, all of it, and the last six months. */
 @Composable private fun ShopFacts(i: PayItem, name: String, visits: List<PayItem>, today: String, people: Set<String>, modifier: Modifier, onOpen: (Rect?) -> Unit) {
     val c = Look.colors; val card = remember(i, visits, today, MonthCycle.rule) { shopCard(i, visits, today) }
-    val unit = if (i.type == PayType.IN || isWithPerson(i, people)) "payment" else "visit"; val into = i.type == PayType.IN
+    val unit = if (i.type == PayType.IN || isPerson(i, people)) "payment" else "visit"; val into = i.type == PayType.IN
     val place = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val still = noMotion(); val grow = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!still) grow.animateTo(1f, tween(720, 300, androidx.compose.animation.core.LinearEasing)) }

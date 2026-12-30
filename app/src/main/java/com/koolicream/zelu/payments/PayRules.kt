@@ -143,7 +143,9 @@ internal fun payPicked(items: List<PayItem>, p: PayPick, people: Set<String> = e
 }
 
 internal fun isWithPerson(i: PayItem, people: Set<String>): Boolean =
-    i.ways > 1 || i.row.kind == Kind.LENT || i.row.kind == Kind.BORROWED || i.row.counterparty?.trim()?.lowercase() in people
+    i.ways > 1 || i.row.kind == Kind.LENT || i.row.kind == Kind.BORROWED || isPerson(i, people)
+/** The name on it is a person's, not a shop's: one makes payments to a person and visits to a shop. */
+internal fun isPerson(i: PayItem, people: Set<String>): Boolean = i.row.counterparty?.trim()?.lowercase() in people
 
 /** People Zelu knows by name, in small letters: everyone you lent to, borrowed from or split with, and your groups. */
 internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>> = emptyList()): Set<String> =

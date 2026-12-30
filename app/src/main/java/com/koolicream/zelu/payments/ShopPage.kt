@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
             // Its last payment was deleted or renamed: there is nothing left to show.
             if (i == null) { LaunchedEffect(Unit) { close { } }; return@Box }
             val name = payName(i, accounts); val real = remember(list) { list.filter { it.tag != PayTag.DUPLICATE }.ifEmpty { list } }
-            val unit = if (shop.into || isWithPerson(i, people)) "payment" else "visit"
+            val unit = if (shop.into || isPerson(i, people)) "payment" else "visit"
             val months = remember(real, today, MonthCycle.rule) { shopMonths(real, today) }
             val groups = remember(list, month, MonthCycle.rule) { list.groupBy { MonthCycle.monthOf(it.date) }.toList().filter { month == null || it.first == month } }
             val shift = remember { Animatable(1f) }; val still = noMotion()

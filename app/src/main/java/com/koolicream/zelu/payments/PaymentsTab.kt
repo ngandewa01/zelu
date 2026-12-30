@@ -56,7 +56,13 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +84,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -328,12 +335,20 @@ private const val STUB = 80; private const val BITE = 9f
 }
 
 /** Buttons side by side, or one under the other on a narrow phone. A plain flow row tells the card the wrong height for its second line. */
-@Composable private fun SideOrUnder(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { parts, room ->
-    val gap = 8.dp.roundToPx(); val all = parts.map { it.measure(room.copy(minWidth = 0, minHeight = 0)) }
-    val side = all.sumOf { it.width } + gap * (all.size - 1) <= room.maxWidth
-    layout(room.maxWidth.takeIf { room.hasBoundedWidth } ?: all.sumOf { it.width + gap }, if (side) all.maxOf { it.height } else all.sumOf { it.height } + gap * (all.size - 1)) {
-        var at = 0; all.forEach { if (side) { it.place(at, 0); at += it.width + gap } else { it.place(0, at); at += it.height + gap } }
+@Composable private fun SideOrUnder(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier, remember { SideOrUnderPolicy() })
+private class SideOrUnderPolicy : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val gap = 8.dp.roundToPx(); val all = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val side = all.sumOf { it.width } + gap * (all.size - 1) <= constraints.maxWidth
+        return layout(constraints.maxWidth, if (side) all.maxOf { it.height } else all.sumOf { it.height } + gap * (all.size - 1)) {
+            var at = 0; all.forEach { if (side) { it.place(at, 0); at += it.width + gap } else { it.place(0, at); at += it.height + gap } }
+        }
     }
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+        val gap = 8.dp.roundToPx(); val high = measurables.map { it.minIntrinsicHeight(width) }
+        return if (measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (measurables.size - 1) <= width) high.max() else high.sum() + gap * (measurables.size - 1)
+    }
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
 
 /** One part of the chit: round at its outer end, with a quarter bitten out of both corners where the two parts meet. */
