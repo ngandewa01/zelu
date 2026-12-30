@@ -43,6 +43,13 @@ class HomeShots {
         Storage.clearTransactions(ctx)
         MonthCycle.save(ctx, MonthCycle.Rule(payday = true, fixed = true, day = 27))
         Storage.saveMonthlyBudget(ctx, 60000.0)
+        // History back to 27 Oct 2025, so the arrows and longer periods have months to show (made-up amounts).
+        var h = "2025-10-27"; var k = 0
+        while (h < "2026-11-27") {
+            val amt = 1200 + ((k * 7919) % 1500)
+            Storage.addManualTxn(ctx, row("h$k", h, amt, "Corner Store", "Groceries", "6:30 PM"), null)
+            h = Dates.shiftDays(h, 1); k++
+        }
         val start = "2026-11-27"
         days.forEachIndexed { i, amt ->
             val d = Dates.shiftDays(start, i)
