@@ -131,7 +131,8 @@ class QaBillsTest {
             k.step("pay") { fresh(); ticket("Gym membership", "Pay"); k.settle(900); k.shot("pay") }
             k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); for (i in 1..14) { k.log("GONE $i ${System.currentTimeMillis() % 100000} ${BillNotes.load(k.app).gone} 5: ${k.allText().contains("5 bills left")} 6: ${k.allText().contains("6 bills left")} msg ${BillsUi.message?.text}"); Thread.sleep(150) }
                 run { val d = loadBillData(k.app, k.s.reminders, k.s.rows, k.s.reminderState, Dates.today()); val (a, z) = MonthCycle.range(Dates.todayMonth()); k.log("LIST " + billsBetween(d, a, z).left.map { it.bill.id + "/" + it.bill.source + "/" + billKey(it.bill) } + " spotted " + d.spotted.map { it.payee }) }
-                top("REMOVED"); k.shot("removed", 2); k.tap("Undo"); k.settle(1500); top("UNDO") }
+                top("REMOVED"); k.shot("removed", 2); BillNotes.load(k.app).gone.forEach { BillNotes.setGone(k.app, it, null, false) } }
+            k.step("remove undone") { fresh(); top("BEFORE"); press("Gym membership"); hit("Remove this bill"); k.settle(900); hit("Remove"); k.settle(900); top("REMOVED"); k.tap("Undo"); k.settle(2500); top("UNDO"); k.log("GONE ${BillNotes.load(k.app).gone}"); k.shot("remove_undone") }
         }
         if (part == "more") {
             k.step("edit") { fresh(); press("Gym membership"); hit("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) hit(x); hit("Save"); for (i in 1..12) { k.log("AFTER SAVE $i " + System.currentTimeMillis() % 100000 + " list ${k.s.reminders.firstOrNull { it.counterparty == "Gym membership" && it.dueDate == "2026-12-20" }?.amount} page ${k.nodes().any { k.words(it) == "₹1,600" }} bar ${k.nodes().any { k.words(it).contains("saved") }}"); k.settle(500) }; top("EDITED"); k.shot("edited", 2) }
