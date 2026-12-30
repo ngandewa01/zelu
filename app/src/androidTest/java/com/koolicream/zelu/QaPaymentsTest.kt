@@ -77,7 +77,7 @@ class QaPaymentsTest {
                 for ((n, r) in listOf("dmart" to { one("DMart", "2026-12-20") }, "twin" to { one("Swiggy", "2026-12-19", "19:44") }, "unnamed" to { one("RK Traders") }, "amazon" to { one("Amazon", "2026-12-09") }, "refund" to { one("Amazon refund") },
                     "loan" to { one("Home loan EMI", "2026-12") }, "meera" to { one("Meera K") }, "cash" to { one("Ramesh auto", "2026-12-20") }, "move" to { k.s.rows.first { it.kind == Kind.TRANSFER && it.direction == Dir.DEBIT } }))
                     st("page $n") { openRow(r()); k.shot("page_${n}_$t", 3); gone() }
-                st("shop") { k.ui { k.s.openShop("Swiggy") }; k.settle(1500); k.shot("shop_$t", 2); gone() }
+                st("shop") { openRow(one("Swiggy", "2026-12-20")); k.tapTag("pay-shop"); k.settle(1500); k.shot("shop_$t", 2); gone() }
                 st("shop in") { k.ui { k.s.openShop("Salary", into = true) }; k.settle(1500); k.shot("shopin_$t", 1); gone() }
                 st("nov") { k.relaunchTop(); k.ui { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(1500); k.shot("nov_$t", 2); k.relaunchTop() }
                 st("three") { k.ui { k.s.showOnHome(HomePeriod("3")) }; k.settle(1500); k.shot("three_$t"); k.ui { k.s.showOnHome(HomePeriod()) } }
