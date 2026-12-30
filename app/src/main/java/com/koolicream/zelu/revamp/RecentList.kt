@@ -97,8 +97,9 @@ fun RecentSection(
     val card = ZColor.Card
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).zPress().clickable(onClick = onTap), verticalAlignment = Alignment.CenterVertically) {
         // The design's widths: a 54 wide time, 10 between parts, so the name keeps its room.
-        Text(p.time, color = ZColor.Muted, fontSize = 11.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, softWrap = false,
-            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.width(TimeW))
+        // Drawn smaller at large text rather than cut: a cut "11:4" is a wrong time, and a lost AM or PM is noon or midnight.
+        FitText(p.time, ZColor.Muted, 11.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.width(TimeW), minScale = 0.4f)
         Spacer(Modifier.width(10.dp - 4.dp))
         // rail with the dot; the line stops at the first and last dot
         androidx.compose.foundation.Canvas(Modifier.width(RailW + 8.dp).height(60.dp)) {
@@ -120,7 +121,7 @@ fun RecentSection(
         Spacer(Modifier.width(10.dp))
         // The amount has its own column: never wider than about a third of the row, drawn smaller rather than cut or
         // broken in two when it is very large, so the payee's name always keeps its room.
-        FitText((if (p.received) "+" else "") + money(p.amount), color = if (p.off) ZColor.Muted else if (p.received) (if (ZTheme.dark) Color(0xFF5BC48A) else Color(0xFF1E7A46)) else ZColor.Ink,
+        FitText(if (Privacy.hideBalance) Privacy.MASK else (if (p.received) "+" else "") + money(p.amount), color = if (p.off) ZColor.Muted else if (p.received) (if (ZTheme.dark) Color(0xFF5BC48A) else Color(0xFF1E7A46)) else ZColor.Ink,
             fontSize = 16.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum",
                 textDecoration = if (p.off) androidx.compose.ui.text.style.TextDecoration.LineThrough else null),
             modifier = Modifier.widthIn(max = 110.dp))

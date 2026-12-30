@@ -156,6 +156,8 @@ fun SpendCalendarScreen(
     fun go(by: Int) {
         if (overlay != null) return
         val next = shift(ym.first, ym.second, by)
+        // No months after this one: there is nothing to show there yet.
+        if (next.first * 12 + next.second > today.y * 12 + today.m) return
         sel = CalDate(next.first, next.second, 1)
         onMonth?.invoke(next.first, next.second)
         if (still) { ym = next; base = next; return }
@@ -201,15 +203,28 @@ fun SpendCalendarScreen(
             }
         }
 
-        // Pop-up that grows out of the tapped tile and shrinks back into it.
-        pop?.let { p ->
+        // Pop-up that grows out of the tapped tile and shrinks back into it. Inside Insights (embedded) the calendar is one
+        // block of a scrolling page, so the pop-up goes in a window of its own over the whole screen: it opens beside the
+        // tapped day wherever the page is scrolled, nothing on the page is drawn over it, the page behind is dimmed and a
+        // tap outside closes it.
+        pop?.let { p -> val ui: @Composable () -> Unit = {
             val dens = LocalDensity.current
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim.value }.background(Color.Black.copy(alpha = 0.28f))
                 .clickable(MutableInteractionSource(), null) { close() })
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val o = origin.value
-                val topPx = with(dens) { if (p is Pop.Bills) 180.dp.toPx() else (o.bottom + 6.dp.toPx()).coerceAtMost(420.dp.toPx()) }
                 var size by remember { mutableStateOf(Size.Zero) }
+                val screenH = with(dens) { maxHeight.toPx() }
+                val topPx = with(dens) {
+                    if (p is Pop.Bills) 180.dp.toPx()
+                    else if (!embedded) (o.bottom + 6.dp.toPx()).coerceAtMost(420.dp.toPx())
+                    else {
+                        // Under the day when it fits, else above it; never off the screen.
+                        val below = o.bottom + 6.dp.toPx()
+                        val h = if (size.height > 0) size.height else 300.dp.toPx()
+                        if (below + h <= screenH - 24.dp.toPx()) below else (o.top - 6.dp.toPx() - h).coerceAtLeast(40.dp.toPx())
+                    }
+                }
                 var at by remember { mutableStateOf(Offset.Zero) }
                 val t = morph.value
                 val tileBg = when (p) { is Pop.Day -> dayColor(p.date, today, spendOn, billsIn); else -> ZColor.Card }
@@ -236,6 +251,9 @@ fun SpendCalendarScreen(
                     }
                 }
             }
+        }
+            if (embedded) androidx.compose.ui.window.Dialog({ close() }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false)) { ui() } else ui()
         }
     }
 }
@@ -316,7 +334,8 @@ private fun MonthPage(
                 Row(Modifier.weight(1f)) { Row(Modifier.clickable(onClick = onPrev).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Caret(PhMore.CaretLeft); Text(MONTHS[pm].take(3), fontSize = 13.sp, color = ZColor.Muted) } }
                 Text(MONTHS[m], fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink)
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { Row(Modifier.clickable(onClick = onNext).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                val canNext = shift(y, m, 1).let { it.first * 12 + it.second <= today.y * 12 + today.m }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { if (canNext) Row(Modifier.clickable(onClick = onNext).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(MONTHS[nm].take(3), fontSize = 13.sp, color = ZColor.Muted); Caret(PhMore.CaretRight) } }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
@@ -368,18 +387,18 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
     val late = BillState.LATE in states
     val due = future && bills.isNotEmpty()
     val lvl = if (future) 0 else heat(spent, max)
-    val bg = when { isToday -> Teal.deep; due -> lerp(ZColor.Card, Color(0xFFE0A100), if (Teal.dark) 0.14f else 0.10f); else -> heatColor(lvl) }
-    val fg = when { isToday -> Teal.on; due -> Teal.amber; lvl == 4 -> Teal.on; lvl == 3 -> Teal.deep; lvl == 2 -> Teal.text; future -> ZColor.Muted; else -> ZColor.Ink }
-    val outline = when { selected -> ZColor.Ink; late -> Teal.late; due -> Teal.amberLine; future -> ZColor.Line; else -> null }
+    // Today is a ring with a bold number; its fill shows its spending like any other day, so it can't pass for the biggest day.
+    val bg = when { due -> lerp(ZColor.Card, Color(0xFFE0A100), if (Teal.dark) 0.14f else 0.10f); else -> heatColor(lvl) }
+    val fg = when { due -> Teal.amber; lvl == 4 -> Teal.on; lvl == 3 -> Teal.deep; lvl == 2 -> Teal.text; future -> ZColor.Muted; else -> ZColor.Ink }
+    val outline = when { selected || isToday -> ZColor.Ink; late -> Teal.late; due -> Teal.amberLine; future -> ZColor.Line; else -> null }
     val label = "${date.d} ${MONTHS[date.m]}" + (if (future) "" else if (spent > 0) ", ${money(spent)} spent" else ", nothing spent") +
         if (bills.isNotEmpty()) ", ${bills.size} bill" + (if (bills.size > 1) "s" else "") else ""
     Box(mod.fillMaxSize()) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(bg)
-            .then(if (outline != null) Modifier.border(if (selected) 2.dp else if (future && !due) 1.dp else 1.5.dp, outline, RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (outline != null) Modifier.border(if (selected || isToday) 2.dp else if (future && !due) 1.dp else 1.5.dp, outline, RoundedCornerShape(12.dp)) else Modifier)
             .graphicsLayer { alpha = if (future && !due) 0.7f else 1f }
-            .clickable(onClick = onTap).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-            Text("${date.d}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = fg)
-            if (isToday) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 6.dp).size(5.dp).background(fg, CircleShape))
+            .clickable(onClick = onTap).semantics { contentDescription = label + if (isToday) ", today" else "" }, contentAlignment = Alignment.Center) {
+            Text("${date.d}", fontSize = 14.sp, fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold, color = fg)
         }
         if (bills.isNotEmpty()) {
             Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-6).dp)) {
@@ -403,7 +422,7 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
         .clip(shape).background(if (logo != null) Color.White else lerp(ZColor.Card, catColor(category), 0.15f))
         .then(if (ring > 0.dp) Modifier.border(ring, if (Teal.dark) Color(0xFF141416) else ZColor.Card, shape) else Modifier), contentAlignment = Alignment.Center) {
         if (logo != null) Image(painterResource(logo), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else PhMore.forCategory(category)?.let { ic ->
+        else (PhMore.forCategory(category) ?: PhMore.Receipt).let { ic ->
             Box(Modifier.size(size * 0.6f)) {
                 Icon(ic.tone, null, Modifier.fillMaxSize(), tint = catColor(category))
                 Icon(ic.line, null, Modifier.fillMaxSize(), tint = ZColor.Ink)
@@ -420,7 +439,7 @@ private fun DayTile(date: CalDate, today: CalDate, spent: Double, max: Double, b
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (bills.isEmpty()) "No bills this month" else "${bills.size} bill${if (bills.size > 1) "s" else ""} this month",
-                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink, maxLines = 1)
+                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = ZColor.Ink, maxLines = 2)
                 Text(if (bills.isEmpty()) "Tap a day to see its payments" else "${money(bills.sumOf { it.amount })} in total · " + (if (left == 0) "all paid" else "$left to pay"),
                     fontSize = 13.sp, color = ZColor.Muted)
             }

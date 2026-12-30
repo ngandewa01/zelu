@@ -379,6 +379,7 @@ object Storage {
 
     // ---- payments switched off on their page: not counted, but their type and category are kept ----
     private const val NOT_COUNTED_FILE = "not_counted.json"
+    private const val TYPED_BAL_FILE = "balances_typed.json"
     fun notCounted(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_COUNTED_FILE).keys }
     fun setNotCounted(context: Context, id: String, off: Boolean): Unit = synchronized(lock) {
         val kv = readKv(context, NOT_COUNTED_FILE).toMutableMap()
@@ -849,7 +850,21 @@ object Storage {
     }
 
     private fun loadBalancesRaw(context: Context): Map<String, Pair<Double, Long>> = synchronized(lock) {
-        readBalFile(context).mapValues { it.value.first to it.value.second }
+        val m = LinkedHashMap(readBalFile(context).mapValues { it.value.first to it.value.second })
+        // A balance you typed counts like one read from SMS: the newer of the two wins. Kept in its own file, so a
+        // rebuild from messages never drops it.
+        for ((k, v) in readKv(context, TYPED_BAL_FILE)) {
+            val a = v.first.toDoubleOrNull() ?: continue; val d = v.second.toLongOrNull() ?: continue
+            val c = m[k]; if (c == null || d >= c.second) m[k] = a to d
+        }
+        m
+    }
+
+    /** A balance typed on Home's "Add your bank balance", as of now. */
+    fun saveTypedBalance(context: Context, key: String, amount: Double): Unit = synchronized(lock) {
+        val kv = readKv(context, TYPED_BAL_FILE).toMutableMap()
+        kv[key] = amount.toString() to System.currentTimeMillis().toString()
+        writeKv(context, TYPED_BAL_FILE, kv)
     }
 
     // alerts: from balance-only messages; tails: from the end of payment messages. With replace (a rebuild) only what

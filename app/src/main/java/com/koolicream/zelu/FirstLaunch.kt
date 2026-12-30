@@ -5,6 +5,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -811,6 +813,8 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
     val rowBg = if (Fl.dark) Color(0xFF141416) else Color(0xFFF6F6F6)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // The top part scrolls on a short phone, so the button and "Not now" under it always stay on screen.
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(80.dp))
             Text(stringResource(R.string.nudge_headline), color = Fl.ink, fontSize = 31.sp, fontWeight = FontWeight.Medium, lineHeight = 36.sp,
                 letterSpacing = (-.6).sp, maxLines = 2, textAlign = TextAlign.Center,
@@ -834,7 +838,8 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.setup_nudge_s), color = Fl.soft, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.graphicsLayer { alpha = tail })
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(16.dp))
+            }
             FlButton(stringResource(if (notifGiven) R.string.continue_label else R.string.setup_nudge_on), tail) { if (notifGiven) onNext() else onAllow() }
             Spacer(Modifier.height(4.dp))
             FlQuiet(stringResource(R.string.not_now), tail) { onNext() }

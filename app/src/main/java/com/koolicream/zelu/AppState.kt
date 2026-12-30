@@ -85,6 +85,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var addFor by mutableStateOf<RawSms?>(null)
     var addNew by mutableStateOf(false)   // the "Add a transaction" form (cash and anything Zelu never saw a message for)
     var addFull by mutableStateOf(false)  // the longer form: paid by a friend, split with people (opened from the Add page)
+    var settingsOpen by mutableStateOf(false)   // the design's Settings page (the old menu is under More settings)
     var voiceOpen by mutableStateOf(false)   // Voice entry: say payments, check them, save
     var searchOpen by mutableStateOf(false)  // Payments' own Search page
     var payeesOpen by mutableStateOf(false)  // Payments' people button: who you paid

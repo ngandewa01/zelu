@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -104,9 +105,10 @@ private const val STORY_MIN = 15
     }
     Text("$count of $STORY_MIN payments", color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
     Spacer(Modifier.height(16.dp))
-    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF141414))
+    // The page's text colour as the button: near-black in light, near-white in dark, so it never melts into the card.
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(ZColor.Ink)
         .clickable(role = Role.Button) { onAdd() }, contentAlignment = Alignment.Center) {
-        Text("Add a payment", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("Add a payment", color = ZColor.Paper, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -276,8 +278,10 @@ private val SPOTS = listOf(Triple(172, 120, 56), Triple(62, 160, 50), Triple(285
                         Icon(catIcon(c).tone, null, tint = col, modifier = Modifier.fillMaxSize())
                         Icon(catIcon(c).line, null, tint = ZColor.Ink, modifier = Modifier.fillMaxSize())
                     }
-                    if (r >= 46) Text(catName(c), color = ZColor.InkSoft, fontSize = 12.sp, maxLines = 1)
-                    Text(kMoney(v), color = ZColor.Ink, fontSize = if (r >= 46) 15.sp else 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    // The bubble keeps its size, so its words are drawn smaller at large text rather than losing letters or digits.
+                    val inner = Modifier.widthIn(max = k * r * 1.6f)
+                    if (r >= 46) FitText(catName(c), ZColor.InkSoft, 12.sp, minScale = 0.5f, modifier = inner)
+                    FitText(kMoney(v), ZColor.Ink, if (r >= 46) 15.sp else 12.sp, fontWeight = FontWeight.SemiBold, minScale = 0.4f, modifier = inner)
                 }
             }
         }
@@ -394,18 +398,21 @@ else listOf(Color(0xFF141414) to Color.White, Color(0xFFFBE6D6) to Color(0xFF5A2
             Text(if (p == "month") "Your highest spending day this month." else "Your highest spending day in $name.", color = fg, fontSize = 15.sp)
             Spacer(Modifier.height(16.dp))
             Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(fg).clickable(role = Role.Button) {
-                s.period = "month"; s.month = MonthCycle.monthOf(d); s.daySel = MonthCycle.dayIndex(s.month, d); s.view = Tab.LEDGER
+                // Payments, filtered to that day (a chip there takes the filter off again).
+                s.period = "month"; s.month = MonthCycle.monthOf(d); s.payFilter = PayFilter(day = d); s.view = Tab.PAYEES
             }.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-                Text("See that day", color = if (fg == Color.White) Color(0xFF141414) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                // Dark words on a light button and light words on a dark one, whatever the frame's text colour is.
+                Text("See that day", color = if (fg.luminance() > 0.5f) Color(0xFF141414) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
     val pager = rememberPagerState { frames.size }
     LaunchedEffect(p, months.last()) { pager.scrollToPage(0) }
-    Box(Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(24.dp))) {
-        HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
+    // At least 380 high, and taller when large text needs it, so the last line is never cut.
+    Box(Modifier.fillMaxWidth().heightIn(min = 380.dp).clip(RoundedCornerShape(24.dp))) {
+        HorizontalPager(pager, Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) { i ->
             val f = frames[i]
-            Column(Modifier.fillMaxSize().background(f.bg).padding(start = 24.dp, end = 24.dp, top = 40.dp, bottom = 24.dp)
+            Column(Modifier.fillMaxWidth().heightIn(min = 380.dp).background(f.bg).padding(start = 24.dp, end = 24.dp, top = 40.dp, bottom = 24.dp)
                 .semantics { contentDescription = "${i + 1} of ${frames.size}" },
                 horizontalAlignment = if (i == 0) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.Center) { f.body(this, f.fg) }
         }
@@ -511,8 +518,10 @@ else listOf(Color(0xFF141414) to Color.White, Color(0xFFFBE6D6) to Color(0xFF5A2
                             }
                             Box(Modifier.fillMaxWidth().fillMaxHeight((vals[i] / max).toFloat()).clip(RoundedCornerShape(8.dp)).background(if (i == sel) ink else grey))
                         }
-                        Text(if (months.size > 6) Period.short(m).take(1) else Period.short(m), color = if (i == sel) ZColor.Ink else muted, fontSize = 12.sp,
-                            fontWeight = if (i == sel) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(top = 8.dp))
+                        // One line, drawn smaller at large text, so every bar keeps the same bottom line and can be compared.
+                        FitText(if (months.size > 6) Period.short(m).take(1) else Period.short(m), if (i == sel) ZColor.Ink else muted, 12.sp,
+                            fontWeight = if (i == sel) FontWeight.SemiBold else FontWeight.Normal, minScale = 0.4f,
+                            modifier = Modifier.padding(top = 8.dp).height(20.dp))
                     }
                 }
             }
@@ -522,8 +531,9 @@ else listOf(Color(0xFF141414) to Color.White, Color(0xFFFBE6D6) to Color(0xFF5A2
                     val yy = size.height * y
                     drawLine(muted, Offset(0f, yy), Offset(size.width, yy), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
                 }
-                Text("Usual ${kMoney(usual)}", color = muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopEnd)
-                    .offset(y = (152f * y).dp - 16.dp).background(ZColor.Card).padding(horizontal = 4.dp))
+                // Written just above the line with nothing behind it, so it never cuts a hole in a bar.
+                FitText("Usual ${kMoney(usual)}", muted, 11.sp, minScale = 0.6f, modifier = Modifier.align(Alignment.TopStart)
+                    .offset(y = (152f * y).dp - 18.dp).padding(horizontal = 2.dp))
             }
         }
         if (now in months && sel == months.indexOf(now)) {

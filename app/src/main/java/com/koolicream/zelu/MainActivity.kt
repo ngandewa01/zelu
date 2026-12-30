@@ -474,6 +474,7 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         if (addNew) AddPaymentPage(s)
         if (voiceOpen) VoicePage(s)
         if (payeesOpen) PayeesPage(s, v)
+        if (settingsOpen) SettingsPage(s)
         BackupPasswordDialog(s)
         RestoreDialog(s)
         if (rescanRangeOpen) RescanRangeDialog(onRun = { a, b -> rescanRangeOpen = false; rescanRange(a, b) }, onDismiss = { rescanRangeOpen = false })
@@ -533,7 +534,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         if (loading) CheckingPill()
                         // Filters live on the lists themselves (All transactions), so Home always shows everything.
                         TopIcon(stringResource(R.string.calculator), onClick = { calcOpen = true }) { CalcIcon() }
-                        TopIcon(stringResource(R.string.menu), onClick = { menuOpen = true }, dot = missedCount > missedSeen, dotLabel = "new messages to check") { MenuIcon() }
+                        TopIcon(stringResource(R.string.menu), onClick = { settingsOpen = true }, dot = missedCount > missedSeen, dotLabel = "new messages to check") { MenuIcon() }
                     }
                 }
                 if (calcOpen) CalculatorDialog { calcOpen = false }
@@ -555,7 +556,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                 }
                 // Bills and Payments ask for SMS in their own card, so the old warning would ask a second time there.
-                if (!smsOk && !ownHeader) {
+                // Home asks in its own card too ("Add payments automatically"), in the design's look.
+                if (!smsOk && !ownHeader && view != Tab.LEDGER) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp)).border(1.dp, ZColor.Warn, zRound(20.dp))
                         .clickable {
                             try {
@@ -581,7 +583,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 val advActive = type != "all" || cat != "All" || query.isNotBlank()
                 val summary = rangeLabel
                 // Dues always shows the next 30 days, so the month picker would only confuse there.
-                if (view != Tab.DUES && view != Tab.LEDGER && view != Tab.PAYEES) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                if (view != Tab.DUES && view != Tab.LEDGER && view != Tab.PAYEES && view != Tab.SPEND) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     if (period == "month") NavButton("‹", "Previous month") { month = Dates.shiftMonth(month, -1); daySel = 0 }
                     Row(

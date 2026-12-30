@@ -236,32 +236,51 @@ import androidx.compose.ui.window.Dialog
     }
 }
 
-// One category's monthly limit, opened from its row on Spend. Leave it empty or press Remove to have none.
-@Composable internal fun CategoryBudgetDialog(category: String, current: Double, onSave: (Double) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(if (current > 0) fmtPlain(current) else "") }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+// One category's monthly limit, from the design: a sheet with the amount large, what you usually spend, three quick
+// amounts, "Save limit" and "Remove limit". [usual] is the usual month's spending in this category (0 when not known).
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable internal fun CategoryBudgetDialog(category: String, current: Double, onSave: (Double) -> Unit, onDismiss: () -> Unit, usual: Double = 0.0) {
+    var amt by remember { mutableStateOf(if (current > 0) current.toLong().toString() else "") }
+    ZSheet(onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 MerchantTile("", category, 36.dp)
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.category_budget_title, category), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("Limit for " + catName(category), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+                    maxLines = 2)
             }
-            Spacer(Modifier.height(14.dp))
-            OutlinedTextField(
-                value = text, onValueChange = { v -> text = moneyInput(v) },
-                singleLine = true, placeholder = { Text(stringResource(R.string.per_month)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (current > 0) Text(stringResource(R.string.remove_budget), color = ZColor.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(24.dp)).border(1.5.dp, ZColor.Warn, zRound(24.dp)).clickable { onSave(0.0) }.padding(horizontal = 20.dp, vertical = 14.dp))
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent)
-                    .clickable { onSave(text.toDoubleOrNull() ?: 0.0) }.padding(horizontal = 22.dp, vertical = 14.dp)) {
-                    Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
+            FitText("₹" + (amt.toLongOrNull()?.let { groupIndian(it) } ?: "0"), if (amt.isEmpty()) ZColor.Muted else ZColor.Ink, 44.sp,
+                fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+            Text(if (usual > 0) "You usually spend " + money(usual) + " a month here" else "a month", color = ZColor.Muted, fontSize = 13.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
+            if (usual > 0) {
+                fun round500(v: Double) = (Math.round(v / 500.0) * 500).coerceAtLeast(500)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(round500(usual * 0.9), round500(usual), round500(usual * 1.1)).distinct().forEach { q ->
+                        Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(zRound(22.dp)).background(if (amt == q.toString()) ZColor.Ink else ZColor.Paper)
+                            .clickable { amt = q.toString() }, contentAlignment = Alignment.Center) {
+                            Text(money(q.toDouble()), color = if (amt == q.toString()) ZColor.Paper else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            listOf("123", "456", "789", " 0<").forEach { line ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    line.forEach { k ->
+                        Box(Modifier.weight(1f).height(50.dp).clip(zRound(14.dp)).then(if (k == ' ') Modifier else Modifier.background(ZColor.Paper).clickable {
+                            amt = if (k == '<') amt.dropLast(1) else (amt + k).trimStart('0').take(8)
+                        }.buttonLabel(if (k == '<') "Delete" else "$k")), contentAlignment = Alignment.Center) {
+                            if (k != ' ') Text(if (k == '<') "⌫" else "$k", color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
+            val a = amt.toDoubleOrNull() ?: 0.0
+            PrimaryButton("Save limit", a > 0, Modifier.padding(top = 10.dp)) { onSave(a) }
+            if (current > 0) Text("Remove limit", color = ZColor.Warn, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clip(zRound(24.dp)).clickable { onSave(0.0) }.padding(14.dp))
         }
     }
 }

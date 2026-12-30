@@ -222,7 +222,12 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
 
         if (savingsOpen) SavingsDialog(rows, onDismiss = { savingsOpen = false })
         budgetFor?.let { c ->
-            CategoryBudgetDialog(c, budgets[c] ?: 0.0, onSave = { amt -> setBudget(c, amt); budgetFor = null }, onDismiss = { budgetFor = null })
+            // The usual month here: the average of the last three full months that had any spending in it.
+            val usual = remember(rows, c) {
+                val m0 = Dates.todayMonth()
+                (1..3).map { Analytics.categoryTotals(rows, Dates.shiftMonth(m0, -it), "All")[c] ?: 0.0 }.filter { it > 0 }.let { if (it.isEmpty()) 0.0 else it.average() }
+            }
+            CategoryBudgetDialog(c, budgets[c] ?: 0.0, onSave = { amt -> setBudget(c, amt); budgetFor = null }, onDismiss = { budgetFor = null }, usual = usual)
         }
         if (budgetsOpen) {
             val spendCats = Analytics.byCategory(list).map { it.first }

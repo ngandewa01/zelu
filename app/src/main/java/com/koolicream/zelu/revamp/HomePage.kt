@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private object HomeIc {
     val Eye by lazy { PhIcon(phVec("EyeT", "M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"), phVec("EyeL", "M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z")) }
@@ -76,9 +77,12 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
 
 @Composable internal fun RevampHome(s: AppState) = with(s) {
     val today = Dates.today()
-    val live = month == Dates.todayMonth()
-    val (from, to) = MonthCycle.range(month)
-    val inMonth = remember(rows, month) { rows.filter { it.date in from..to } }
+    // Home follows the period picked at the top: a month shows its line and pace; 3 months, a year or a custom range
+    // show what was spent in that range (the line and the pace are for one month only).
+    val byMonth = period == "month"
+    val live = byMonth && month == Dates.todayMonth()
+    val (from, to) = Analytics.range(Analytics.Filter(period, month, customFrom, customTo, "All", "all", "All"))
+    val inMonth = remember(rows, from, to) { rows.filter { it.date in from..to } }
     val spent = remember(inMonth) { Analytics.summarize(inMonth).spent }
     val ctx = LocalContext.current
 
@@ -97,15 +101,26 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
     val byHand = remember(rows) { rows.any { it.account == "manual" || it.id.startsWith("cash-") } }
 
     // Spent so far, and the month as one line: spent (solid), heading (dotted), budget (dashed), today's dot in gold.
-    Text(if (live) "Spent so far" else "Spent in " + Dates.monthLong(month).substringBefore(' '), color = ZColor.Ink, fontSize = 16.sp,
+    Text(when {
+        live -> "Spent so far"
+        byMonth -> "Spent in " + Dates.monthLong(month).substringBefore(' ')
+        period == "week" -> "Spent in the last 7 days"
+        period == "3m" -> "Spent in the last 3 months"
+        period == "6m" -> "Spent in the last 6 months"
+        period == "year" -> "Spent in " + Dates.today().take(4)
+        period == "all" -> "Spent, all time"
+        else -> "Spent " + dayMonth(from) + " – " + dayMonth(to)
+    }, color = ZColor.Ink, fontSize = 16.sp,
         modifier = Modifier.padding(top = 8.dp))
     Text(if (Privacy.hideBalance) Privacy.MASK else money(spent), color = ZColor.Ink, fontSize = 48.sp, fontWeight = FontWeight.SemiBold,
         letterSpacing = (-1.5).sp, style = tnum, maxLines = 1)
     if (!smsOk && spent <= 0) Text("Payments you add show here.", color = ZColor.Muted, fontSize = 14.sp)
     // Pace line, only against a budget you set: over it, or the day this pace crosses it.
     val dayPace = MonthCycle.dayIndex(month, today).coerceAtLeast(1)
+    val hideAmt = Privacy.hideBalance
     val paceText = when {
-        monthlyBudget <= 0 || spent <= 0 -> null
+        !byMonth || monthlyBudget <= 0 || spent <= 0 -> null
+        hideAmt -> if (spent > monthlyBudget) "Over budget" else null
         spent > monthlyBudget -> money(spent - monthlyBudget) + " over budget"
         live && spent / dayPace * MonthCycle.length(month) > monthlyBudget -> {
             val d = kotlin.math.ceil(monthlyBudget / (spent / dayPace)).toInt().coerceIn(dayPace, MonthCycle.length(month))
@@ -123,9 +138,11 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
         inMonth.filter { it.kind == Kind.EXPENSE }.forEach { per[MonthCycle.dayIndex(month, it.date).coerceIn(1, dim)] += it.amount }
         var acc = 0.0; (1..untilDay).map { acc += per[it]; acc }
     }
+    // Open bills, as Bills shows them: a bill more than 30 days past its date is let go there, so Home lets go of it too.
     val openBills = remember(reminders, reminderState, rows) {
         val auto = autoSettledReminders(reminders, rows)
-        reminders.filter { !(reminderState[it.id] ?: (it.done || it.id in auto)) }.sortedBy { it.dueDate }
+        val cut = Dates.shiftDays(today, -30)
+        reminders.filter { !(reminderState[it.id] ?: (it.done || it.id in auto)) && it.dueDate >= cut }.sortedBy { it.dueDate }
     }
     val forecast by produceState(0.0, rows, month, spent, openBills) {
         value = if (!live || spent <= 0) 0.0 else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -134,7 +151,7 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
                 openBills.mapNotNull { it.counterparty })?.let { Forecast.round(it.estimate, Forecast.step(it)) } ?: 0.0
         }
     }
-    if (spent > 0) {
+    if (spent > 0 && byMonth && !hideAmt) {
         Spacer(Modifier.height(16.dp))
         SpendLine(running, dim, untilDay, forecast, monthlyBudget, ZColor.Ink, ZColor.Ink, ZColor.Muted, ZColor.Line, month, live, emptyList(),
             { d -> dayMonth(MonthCycle.dateAt(month, d)) }, {}, { budgetDlg = true },
@@ -232,7 +249,7 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
             Text(whenText, color = if (days < 0) ZColor.Warn else ZColor.Muted, fontSize = 13.sp, fontWeight = if (days < 0) FontWeight.SemiBold else FontWeight.Normal)
         }
         Spacer(Modifier.width(8.dp))
-        Text(money(b.amount), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, style = tnum)
+        Text(if (Privacy.hideBalance) Privacy.MASK else money(b.amount), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, style = tnum)
     }
 }
 
@@ -257,8 +274,15 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
         }.map { a -> HomeAcct(a, balances[a]?.let { Analytics.estimateBalance(a, it, rows).balance }, balances[a]?.second ?: 0L, spentBy[a] ?: 0.0) }
             .sortedByDescending { it.balance ?: -1.0 }
     }
-    if (accts.isEmpty()) return@with
     val hide = Privacy.hideBalance
+    var balFor by remember { mutableStateOf<String?>(null) }
+    balFor?.let { k -> BalanceSheet(s, k, accts.map { it.key }) { balFor = null; hidden = Storage.hiddenAccounts(ctx) } }
+    if (accts.isEmpty()) {
+        // No bank account known yet (no SMS): the card from the design, where you type a balance once.
+        SectionTitle("Accounts", null, {})
+        AddBalanceCard { balFor = "" }
+        return@with
+    }
     SectionTitle("Accounts", null, {}) {
         Box(Modifier.size(48.dp).clip(CircleShape).clickable { Privacy.setBalance(ctx, !hide) }.buttonLabel(if (hide) "Show amounts" else "Hide amounts"),
             contentAlignment = Alignment.Center) { Duo(if (hide) PhMore.EyeSlash else HomeIc.Eye, 22.dp, ZColor.Ink) }
@@ -270,17 +294,7 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
     }
     if (total.isEmpty()) {
-        Row(Modifier.fillMaxWidth().homeCard().background(ZColor.Card).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Duo(PhMore.Bank, 24.dp, ZColor.Ink, gold())
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Add your bank balance", color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("Type it in once. Zelu takes off what you add as payments.", color = ZColor.Muted, fontSize = 13.sp)
-            }
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).background(ZColor.Ink).clickable { open(Page.Account(accts.first().key)) }.padding(horizontal = 18.dp),
-                contentAlignment = Alignment.Center) { Text("Add", color = ZColor.Card, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
-        }
+        AddBalanceCard { balFor = accts.first().key }
         return@with
     }
     // Swiped sideways; shaped like an ID card. The row runs to the screen edges so the next card peeks in.
@@ -327,22 +341,86 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
                     if (a.balance != null) {
                         Spacer(Modifier.width(8.dp))
                         Text("Estimate", color = if (ZTheme.dark) Color(0xFFE9D29E) else Color(0xFF6E5420), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, softWrap = false,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(gold().copy(alpha = 0.2f)).padding(horizontal = 8.dp, vertical = 2.dp))
                         Spacer(Modifier.weight(1f))
                         Box(Modifier.size(32.dp).clip(CircleShape).clickable { info = !info }.buttonLabel("Where this balance comes from"),
                             contentAlignment = Alignment.Center) { Duo(HomeIc.Info, 16.dp, ZColor.Muted) }
                     }
                 }
-                Text(when { a.balance == null -> "—"; hide -> Privacy.MASK; else -> "≈ " + money(a.balance) }, color = ZColor.Ink,
-                    fontSize = 26.sp, fontWeight = FontWeight.SemiBold, style = tnum, maxLines = 1)
+                FitText(when { a.balance == null -> "—"; hide -> Privacy.MASK; else -> "≈ " + money(a.balance) }, ZColor.Ink,
+                    26.sp, fontWeight = FontWeight.SemiBold, style = tnum, minScale = 0.45f)
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Duo(HomeIc.UpRight, 14.dp, gold())
                     Spacer(Modifier.width(4.dp))
-                    Text((if (hide) Privacy.MASK else money(a.spent)) + " spent this month", color = ZColor.Muted, fontSize = 13.sp, style = tnum, maxLines = 1)
+                    Text((if (hide) Privacy.MASK else money(a.spent)) + " spent this month", color = ZColor.Muted, fontSize = 13.sp, style = tnum, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         if (info && a.updated > 0) Text("Updated from SMS · " + dayMonth(Dates.fmtMs(a.updated)), color = ZColor.Muted, fontSize = 12.sp,
             modifier = Modifier.padding(start = 18.dp, top = 8.dp))
+    }
+}
+
+@Composable private fun AddBalanceCard(onAdd: () -> Unit) =
+    Row(Modifier.fillMaxWidth().homeCard().background(ZColor.Card).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Duo(PhMore.Bank, 24.dp, ZColor.Ink, gold())
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Add your bank balance", color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Type it in once. Zelu takes off what you add as payments.", color = ZColor.Muted, fontSize = 13.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).background(ZColor.Ink).clickable(onClick = onAdd).padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center) { Text("Add", color = ZColor.Card, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+    }
+
+/**
+ * Type a bank balance: which account (a known one, or a name you type) and the amount on a keypad. Kept as the
+ * account's balance today; payments after it are taken off, as with a balance read from SMS.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable private fun BalanceSheet(s: AppState, start: String, known: List<String>, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var name by remember { mutableStateOf(start) }
+    var amt by remember { mutableStateOf("") }
+    ZSheet(onDone) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Text("Bank balance", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 8.dp))
+            if (known.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                known.forEach { k ->
+                    Text(AccountBook.displayName(k).ifBlank { k }, color = if (k == name) ZColor.Paper else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.heightIn(min = 40.dp).clip(CircleShape).background(if (k == name) ZColor.Ink else ZColor.Paper).clickable { name = k }.padding(horizontal = 14.dp, vertical = 10.dp))
+                }
+            }
+            if (known.isEmpty() || name !in known) Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Paper)
+                .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.text.BasicTextField(name, { name = it.take(30) }, singleLine = true, textStyle = TextStyle(color = ZColor.Ink, fontSize = 15.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Ink), modifier = Modifier.weight(1f),
+                    decorationBox = { inner -> if (name.isEmpty()) Text("Bank name, like HDFC savings", color = ZColor.Muted, fontSize = 15.sp); inner() })
+            }
+            FitText("₹" + (if (amt.isEmpty()) "0" else amt), if (amt.isEmpty()) ZColor.Muted else ZColor.Ink, 44.sp, fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
+            listOf("123", "456", "789", ".0<").forEach { line ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    line.forEach { k ->
+                        Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Paper).clickable { amt = AmountCalc.key(amt, k) }
+                            .buttonLabel(if (k == '<') "Delete" else "$k"), contentAlignment = Alignment.Center) {
+                            Text(if (k == '<') "⌫" else "$k", color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            val a = amt.toDoubleOrNull() ?: 0.0
+            PrimaryButton("Save balance", a > 0 && name.isNotBlank(), Modifier.padding(top = 10.dp)) {
+                val key = name.trim()
+                scope.launch {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Storage.saveTypedBalance(ctx, key, a) }
+                    s.reload(); onDone()
+                }
+            }
+        }
     }
 }

@@ -14,6 +14,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Build
@@ -377,12 +379,10 @@ internal fun usualDays(rows: List<Row>): String {
     Box(Modifier.fillMaxSize().zPage()) {
         LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
-                PageBar(if (category in CustomCats.names) customLabel(category) else catName(category), monthName(months[sel]), onBack) {
-                    Text(if (budget > 0) stringResource(R.string.budget_amount, money(budget)) else stringResource(R.string.set_budget_action),
-                        color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        modifier = Modifier.clip(zRound(20.dp)).border(1.5.dp, ZColor.Accent, zRound(20.dp))
-                            .clickable { onSetBudget() }.padding(horizontal = 13.dp, vertical = 7.dp))
-                }
+                // The name keeps the bar to itself; the limit moved onto the card below, so large text never squeezes the name to "…".
+                PageBar(if (category in CustomCats.names) customLabel(category) else catName(category), monthName(months[sel]), onBack) {}
+                Spacer(Modifier.height(14.dp))
+                CategoryHero(months[sel], values[sel], budget, onSetBudget)
                 Spacer(Modifier.height(14.dp))
                 Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)) {
                     MonthHeadline(values, sel)
@@ -1158,4 +1158,43 @@ internal fun groupOffer(names: List<String>): Pair<String, List<Pair<String, Str
     }
     Spacer(Modifier.height(8.dp))
     MutedText(EVENT_GROUP_TIP, 12)
+}
+
+
+/**
+ * The design's dark card on a category page: "Spent in December", the amount large, and against a limit a gold line,
+ * where this month is heading and the daily amount that keeps it under. [month] is yyyy-MM.
+ */
+@Composable private fun CategoryHero(month: String, spent: Double, limit: Double, onSetLimit: () -> Unit) {
+    val hero = if (ZTheme.dark) Color(0xFF262626) else Color(0xFF141414)
+    val soft = Color.White.copy(alpha = 0.7f)
+    val gold = Color(0xFFD4B06A)
+    val live = month == Dates.todayMonth()
+    Column(Modifier.fillMaxWidth().clip(zRound(24.dp)).background(hero).padding(20.dp)) {
+        Text("Spent in " + Dates.monthLong(month).substringBefore(' '), color = soft, fontSize = 13.sp)
+        FitText(money(spent), Color.White, 38.sp, fontWeight = FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+        if (limit > 0) {
+            Text("of " + money(limit) + " limit", color = soft, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f))) {
+                Box(Modifier.fillMaxWidth((spent / limit).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape)
+                    .background(if (spent > limit) Color(0xFFF07070) else gold))
+            }
+            if (live) {
+                val day = MonthCycle.dayIndex(month, Dates.today()).coerceAtLeast(1)
+                val len = MonthCycle.length(month)
+                val heading = spent / day * len
+                val left = len - day + 1
+                val line = when {
+                    spent > limit -> money(spent - limit) + " over the limit"
+                    heading > limit * 1.02 -> "Heading for " + money(heading) + ". Slow down to " + money((limit - spent) / left) + " a day."
+                    else -> "On track: about " + money((limit - spent) / left) + " a day is left to spend."
+                }
+                Text(line, color = soft, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        Text(if (limit > 0) "Change limit" else "Set a limit", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 12.dp).heightIn(min = 44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+                .clickable(onClick = onSetLimit).padding(horizontal = 16.dp, vertical = 12.dp))
+    }
 }

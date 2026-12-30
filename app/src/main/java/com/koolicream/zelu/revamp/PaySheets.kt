@@ -45,12 +45,12 @@ private val SortGold = Color(0xFFC8A04E)
 
 /** The Payments filter. [max] null means no upper limit. Categories use "To sort" for payments with no category yet. */
 data class PayFilter(val type: String = "All", val cats: Set<String> = emptySet(), val methods: Set<String> = emptySet(),
-                              val min: Double = 0.0, val max: Double? = null) {
-    val count: Int get() = (if (type != "All") 1 else 0) + cats.size + methods.size + (if (min > 0 || max != null) 1 else 0)
+                              val min: Double = 0.0, val max: Double? = null, val day: String? = null) {
+    val count: Int get() = (if (type != "All") 1 else 0) + cats.size + methods.size + (if (min > 0 || max != null) 1 else 0) + (if (day != null) 1 else 0)
     fun matches(r: Row, method: String): Boolean =
         (type == "All" || (type == "Spent" && r.direction == Dir.DEBIT) || (type == "Received" && r.direction == Dir.CREDIT)) &&
             (cats.isEmpty() || payCat(r) in cats) && (methods.isEmpty() || method in methods) &&
-            r.amount >= min && (max == null || r.amount <= max)
+            r.amount >= min && (max == null || r.amount <= max) && (day == null || r.date == day)
 }
 
 /** The category a payment shows under in the filter: "To sort" when nothing sorted it, "From people" for money in. */

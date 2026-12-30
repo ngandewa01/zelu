@@ -163,6 +163,7 @@ internal fun PaymentsPage(state: AppState, onAdd: () -> Unit, modifier: Modifier
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable private fun FilterChips(pf: PayFilter, set: (PayFilter) -> Unit) {
     val chips = buildList<Pair<String, PayFilter>> {
+        pf.day?.let { add(prettyDate(it) to pf.copy(day = null)) }
         if (pf.type != "All") add(pf.type to pf.copy(type = "All"))
         pf.cats.forEach { add(it to pf.copy(cats = pf.cats - it)) }
         pf.methods.forEach { add(it to pf.copy(methods = pf.methods - it)) }
