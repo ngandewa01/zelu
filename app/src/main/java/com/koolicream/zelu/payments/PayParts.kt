@@ -197,7 +197,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
             // The tag stands beside the category, or under it where the two don't fit.
             SideOrUnder(Modifier.padding(top = 2.dp), under = 4.dp) {
                 if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = lines, softWrap = narrow)
-                else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = whole(meta, Look.text(14f)), maxLines = lines, overflow = TextOverflow.Ellipsis)
+                else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
                 if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
             }
         }
@@ -333,6 +333,9 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.payBar(x: Float, w
         onDispose { if (was != null) w.setSoftInputMode(was) }
     }
 }
+
+/** A line of 1.5, in whole dots and never more than that, as browsers draw it. */
+@Composable internal fun fineLine(): Dp { val d = LocalDensity.current.density; return ((kotlin.math.floor(1.5f * d).coerceAtLeast(1f) - 0.05f) / d).dp }
 
 /** Marked text in the accent, as in the mock. */
 @Composable internal fun Marked(content: @Composable () -> Unit) {

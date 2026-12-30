@@ -200,7 +200,7 @@ import kotlinx.coroutines.delay
     val c = Look.colors; val src = remember { MutableInteractionSource() }; val on by src.collectIsFocusedAsState()
     Marked { BasicTextField(v, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint.ifEmpty { "Name" } }, singleLine = true, interactionSource = src, textStyle = Look.text(size).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }), decorationBox = { field ->
-            Box(Modifier.fillMaxWidth().height(48.dp).background(fill, RoundedCornerShape(12.dp)).border(1.5.dp, if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.fillMaxWidth().height(48.dp).background(fill, RoundedCornerShape(12.dp)).border(fineLine(), if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                 if (v.text.isEmpty()) Text(hint, color = c.ink3, style = Look.text(size), maxLines = 1)
                 field()
             }
@@ -296,7 +296,7 @@ private class Share(val name: String, val text: String)
     val c = Look.colors; val src = remember { MutableInteractionSource() }; val on by src.collectIsFocusedAsState()
     BasicTextField(v, { t -> if (t.isEmpty() || Regex("""\d{0,8}(\.\d{0,2})?""").matches(t)) onChange(t) }, Modifier.width(96.dp).semantics { contentDescription = "$who’s share" }, singleLine = true, interactionSource = src,
         textStyle = Look.text(16f, FontWeight.SemiBold).copy(color = c.ink, textAlign = TextAlign.End), cursorBrush = SolidColor(c.ink), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), decorationBox = { field ->
-            Row(Modifier.height(44.dp).background(c.page, RoundedCornerShape(12.dp)).border(if (on) 2.dp else 1.5.dp, if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.height(44.dp).background(c.page, RoundedCornerShape(12.dp)).border(if (on) 2.dp else fineLine(), if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("₹", color = c.ink, style = Look.text(15f, FontWeight.SemiBold)); Spacer(Modifier.width(2.dp)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { field() }
             }
         })

@@ -182,7 +182,7 @@ import kotlinx.coroutines.withContext
             val tight = wide > maxWidth - 116.dp; val gap = if (tight) 5.dp else 12.dp; val between = if (tight) 4.dp else 8.dp
             val room = maxWidth - 96.dp - between - gap; val size = if (wide <= room) wish else wish * (room / wide) * 0.99f
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (hidden) HOME_MASK else if (sum.isRunning) money(sum.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                Text(if (hidden) HOME_MASK else if (!still && sum.value != h.sum.toFloat()) money(sum.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
                     modifier = Modifier.weight(1f).padding(top = 8.dp, end = gap).lineHigh(wish).graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = if (unturned) 0f else 1f - drop.value }
                         .clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
                 RoundButton(LineIcons.LEFT, "Previous month", canBack) { BillsUi.off = (m.off - 1).coerceAtLeast(-1) }
