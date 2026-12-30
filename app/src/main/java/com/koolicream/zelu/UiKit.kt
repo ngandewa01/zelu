@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.draw.shadow
@@ -366,7 +367,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 2.dp))
 }
 
-@Composable internal fun BottomNav(view: Tab, modifier: Modifier, glass: androidx.compose.ui.graphics.layer.GraphicsLayer? = null, onAdd: () -> Unit = {}, onPick: (Tab) -> Unit) {
+@Composable internal fun BottomNav(view: Tab, modifier: Modifier, glass: androidx.compose.ui.graphics.layer.GraphicsLayer? = null, onAdd: () -> Unit = {}, onAddHold: () -> Unit = {}, onPick: (Tab) -> Unit) {
     // Floating light glass bar (dark glass on dark screens) with labels. Five slots: Home, Payments, +, Insights, Bills.
     // A soft grey pill slides (and stretches mid-way) to the open tab, gliding over the + slot; drag along the bar to scrub.
     // Custom icons drawn for Zelu: each has one coloured part that moves when its tab opens (door rises, receipt lines draw, slice spins, dot pops).
@@ -440,7 +441,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
         }
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, (key, label) ->
-                if (i == 2) AddSlot("Add payment", circle = onInk, plus = Color(if (dark) 0xFF141414 else 0xFFFFFFFF), onAdd)
+                if (i == 2) AddSlot("Add payment", circle = onInk, plus = Color(if (dark) 0xFF141414 else 0xFFFFFFFF), onAdd, onAddHold)
                 val on = i == sel
                 val src = remember { MutableInteractionSource() }
                 val dip by androidx.compose.animation.core.animateFloatAsState(1f, tween(250, easing = ZEaseOut), label = "dip")
@@ -459,15 +460,18 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     }
 }
 
-// The round + in the middle of the bar; it takes a full slot so the five slots stay equal.
-@Composable private fun androidx.compose.foundation.layout.RowScope.AddSlot(label: String, circle: Color, plus: Color, onAdd: () -> Unit) {
+// The round + in the middle of the bar; it takes a full slot so the five slots stay equal. Holding it opens Voice entry.
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable private fun androidx.compose.foundation.layout.RowScope.AddSlot(label: String, circle: Color, plus: Color, onAdd: () -> Unit, onHold: () -> Unit) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.graphicsLayer { val s = if (pressed) 0.94f else 1f; scaleX = s; scaleY = s }
                 .size(56.dp).clip(CircleShape).background(circle)
-                .clickable(interactionSource = src, indication = null, onClick = onAdd)
+                .combinedClickable(interactionSource = src, indication = null, onClick = onAdd, onLongClickLabel = "Say a payment",
+                    onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onHold() })
                 .testTag("add-transaction").buttonLabel(label),
             contentAlignment = Alignment.Center,
         ) {

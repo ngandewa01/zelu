@@ -344,7 +344,7 @@ internal fun AddPaymentDialog(s: AppState) {
 @Composable
 internal fun AddTransactionDialog(s: AppState) {
     with(s) {
-        if (!addNew) return
+        if (!addFull) return
         val screen = androidx.compose.ui.platform.LocalContext.current
         val cash = stringResource(R.string.cash_label)
         var isIn by remember { mutableStateOf(false) }
@@ -410,7 +410,7 @@ internal fun AddTransactionDialog(s: AppState) {
                     }
                     reload()
                     Toast.makeText(context, context.getString(R.string.you_owe_saved, who, money(share)), Toast.LENGTH_SHORT).show()
-                    if (another) { amtText = ""; payee = ""; note = ""; category = null; shareText = ""; friend = ""; picked = false } else addNew = false
+                    if (another) { amtText = ""; payee = ""; note = ""; category = null; shareText = ""; friend = ""; picked = false } else addFull = false
                 }
                 return
             }
@@ -440,7 +440,7 @@ internal fun AddTransactionDialog(s: AppState) {
                 }
                 reload()
                 Toast.makeText(context, context.getString(R.string.payment_saved), Toast.LENGTH_SHORT).show()
-                if (another) { amtText = ""; payee = ""; note = ""; category = null } else addNew = false
+                if (another) { amtText = ""; payee = ""; note = ""; category = null } else addFull = false
             }
         }
 
@@ -463,8 +463,8 @@ internal fun AddTransactionDialog(s: AppState) {
             byOther = false; friend = ""; picked = false; shareMode = "equal"; splitCount = 2; shareText = ""
         }
         if (askDiscard) ZDialog(stringResource(R.string.discard_q), null, stringResource(R.string.keep_editing), { askDiscard = false; scope.launch { sheet.show() } },
-            stringResource(R.string.discard), { askDiscard = false; addNew = false }, onOutside = { askDiscard = false; scope.launch { sheet.show() } })
-        ZSheet(onDismiss = { if (dirty) askDiscard = true else addNew = false }, state = sheet) {
+            stringResource(R.string.discard), { askDiscard = false; addFull = false }, onOutside = { askDiscard = false; scope.launch { sheet.show() } })
+        ZSheet(onDismiss = { if (dirty) askDiscard = true else addFull = false }, state = sheet) {
           Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {

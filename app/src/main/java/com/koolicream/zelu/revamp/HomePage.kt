@@ -159,7 +159,7 @@ private class HomeAcct(val key: String, val balance: Double?, val updated: Long,
         RecentPay(i.toLong(), r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category), catName(r.category), r.amount, TxnTime.label(r),
             TxnTime.secondsOf(r).coerceAtLeast(0) / 60, unsorted = r.category == "Unknown", received = r.direction == Dir.CREDIT)
     }, onPayment = { p -> todayRows.getOrNull(p.id.toInt())?.let { detailRow = it } },
-        onSeeAll = { drill = "All payments" to rows.newestFirst() })
+        onSeeAll = { view = Tab.PAYEES })
 
     // Next bill: the most urgent one still open.
     openBills.firstOrNull()?.let { b -> NextBill(b, rows, today) { view = Tab.DUES } }

@@ -471,6 +471,9 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         MissedDialog(s)
         AddPaymentDialog(s)
         AddTransactionDialog(s)
+        if (addNew) AddPaymentPage(s)
+        if (voiceOpen) VoicePage(s)
+        if (payeesOpen) PayeesPage(s, v)
         BackupPasswordDialog(s)
         RestoreDialog(s)
         if (rescanRangeOpen) RescanRangeDialog(onRun = { a, b -> rescanRangeOpen = false; rescanRange(a, b) }, onDismiss = { rescanRangeOpen = false })
@@ -516,7 +519,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = 18.dp, end = 18.dp, top = 46.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
+                    .padding(start = if (view == Tab.PAYEES) 16.dp else 18.dp, end = if (view == Tab.PAYEES) 16.dp else 18.dp, top = 46.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 var calcOpen by remember { mutableStateOf(false) }
@@ -551,7 +554,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         Text(stringResource(R.string.review), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp))
                     }
                 }
-                if (!smsOk) {
+                // Bills and Payments ask for SMS in their own card, so the old warning would ask a second time there.
+                if (!smsOk && !ownHeader) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp)).border(1.dp, ZColor.Warn, zRound(20.dp))
                         .clickable {
                             try {
@@ -629,7 +633,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                         }
                     }
                 }
-                if (controlsOpen) Dialog(onDismissRequest = { controlsOpen = false }) {
+                // Payments has its own Filter sheet (revamp/PaySheets.kt); this box serves the other lists.
+                if (controlsOpen && view != Tab.PAYEES) Dialog(onDismissRequest = { controlsOpen = false }) {
                     Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)
                         .heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
                         Text(stringResource(R.string.filters), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -803,7 +808,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 }
             }
-            BottomNav(view, Modifier.align(Alignment.BottomCenter), glass = glass, onAdd = { addNew = true }) { view = it; daySel = 0; DuesUndo.shown = null }
+            BottomNav(view, Modifier.align(Alignment.BottomCenter), glass = glass, onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { view = it; daySel = 0; DuesUndo.shown = null }
             if (view == Tab.DUES) DuesUndoBar(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 100.dp, start = 16.dp, end = 16.dp))
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }

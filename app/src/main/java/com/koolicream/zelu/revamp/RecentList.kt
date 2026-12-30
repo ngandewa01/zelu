@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,13 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** One row. [time] is already formatted ("1:05 PM"); [minute] is minutes since midnight, for the quiet gaps.
- *  [unsorted] = no category yet ("What was this?"). [received] = money in, shown green with "+". */
+ *  [unsorted] = no category yet ("What was this?"). [received] = money in, shown green with "+".
+ *  [off] = switched off (kept out of every total): shown struck through and faded, so it can be found and switched back on. */
 data class RecentPay(val id: Long, val name: String, val category: String, val amount: Double, val time: String, val minute: Int,
-                     val unsorted: Boolean = false, val received: Boolean = false, val method: String = "")
+                     val unsorted: Boolean = false, val received: Boolean = false, val method: String = "",
+                     val off: Boolean = false)
 
 private val Gold = Color(0xFFC8A04E)
 private val RecentIn by lazy { PhIcon(phVec("InT", "M168,192H64V88Z"), phVec("InL", "M197.66,58.34a8,8,0,0,0-11.32,0L116,128.69,69.66,82.34A8,8,0,0,0,56,88V192a8,8,0,0,0,8,8H168a8,8,0,0,0,5.66-13.66L127.31,140l70.35-70.34A8,8,0,0,0,197.66,58.34ZM72,184V107.31l38.34,38.34h0L148.69,184Z")) }
-private val RailW = 2.dp; private val TimeW = 58.dp
+private val RailW = 2.dp; private val TimeW = 54.dp
 
 @Composable
 fun RecentSection(
@@ -65,7 +68,7 @@ fun RecentSection(
     val rail = ZColor.Ink.copy(alpha = 0.15f)
     Column(Modifier.fillMaxWidth()
         .shadow(if (ZTheme.dark) 0.dp else 3.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x14141414), spotColor = Color(0x14141414))
-        .clip(RoundedCornerShape(24.dp)).background(ZColor.Card).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        .clip(RoundedCornerShape(24.dp)).background(ZColor.Card).padding(horizontal = 12.dp, vertical = 4.dp)) {
         if (today.isEmpty()) Text("No payments yet today.", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(4.dp, 16.dp))
         today.forEachIndexed { i, p ->
             if (i > 0) {
@@ -93,9 +96,10 @@ fun RecentSection(
     val icon = when { p.unsorted -> PhMore.Question; p.received -> RecentIn; else -> PhMore.forCategory(p.category) ?: PhMore.Receipt }
     val card = ZColor.Card
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).zPress().clickable(onClick = onTap), verticalAlignment = Alignment.CenterVertically) {
-        Text(p.time, color = ZColor.Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1,
+        // The design's widths: a 54 wide time, 10 between parts, so the name keeps its room.
+        Text(p.time, color = ZColor.Muted, fontSize = 11.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, softWrap = false,
             style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.width(TimeW))
-        Spacer(Modifier.width(12.dp - 4.dp))
+        Spacer(Modifier.width(10.dp - 4.dp))
         // rail with the dot; the line stops at the first and last dot
         androidx.compose.foundation.Canvas(Modifier.width(RailW + 8.dp).height(60.dp)) {
             val cx = size.width / 2; val cy = size.height / 2; val w = RailW.toPx()
@@ -103,17 +107,23 @@ fun RecentSection(
             drawCircle(card, 9.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, cy))
             drawCircle(if (p.unsorted) Gold else ZColor.Ink, 5.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, cy))
         }
-        Spacer(Modifier.width(12.dp - 4.dp))
+        Spacer(Modifier.width(10.dp - 4.dp))
         val tint = when { p.unsorted -> Gold; p.received -> (if (ZTheme.dark) Color(0xFF5BC48A) else Color(0xFF1E7A46)); else -> catColor(p.category) }
         PhTile(icon, tint, PhMove.RISE, play = p.id, delayMs = 300 + index * 50, tileSize = 44.dp, iconSize = 22.dp, corner = 12.dp)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (p.unsorted) "What was this?" else if (p.method.isNotBlank()) p.category + " · " + p.method else p.category, color = ZColor.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val strike = if (p.off) androidx.compose.ui.text.style.TextDecoration.LineThrough else null
+            Text(p.name, color = if (p.off) ZColor.Muted else ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textDecoration = strike)
+            Text(if (p.off) "Not counted" else if (p.unsorted) "What was this?" else if (p.method.isNotBlank()) p.category + " · " + p.method else p.category, color = ZColor.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.width(8.dp))
-        Text((if (p.received) "+" else "") + money(p.amount), color = if (p.received) (if (ZTheme.dark) Color(0xFF5BC48A) else Color(0xFF1E7A46)) else ZColor.Ink,
-            fontSize = 16.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+        Spacer(Modifier.width(10.dp))
+        // The amount has its own column: never wider than about a third of the row, drawn smaller rather than cut or
+        // broken in two when it is very large, so the payee's name always keeps its room.
+        FitText((if (p.received) "+" else "") + money(p.amount), color = if (p.off) ZColor.Muted else if (p.received) (if (ZTheme.dark) Color(0xFF5BC48A) else Color(0xFF1E7A46)) else ZColor.Ink,
+            fontSize = 16.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum",
+                textDecoration = if (p.off) androidx.compose.ui.text.style.TextDecoration.LineThrough else null),
+            modifier = Modifier.widthIn(max = 110.dp))
     }
 }
 

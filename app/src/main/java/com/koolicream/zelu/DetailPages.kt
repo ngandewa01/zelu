@@ -281,11 +281,21 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                 }
                 // Money in keeps to the chart and its list; the usual day is in the line under the name.
                 if (!income) Spacer(Modifier.height(14.dp))
-                if (!income) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FactCard(stringResource(R.string.visits_label), history.count { it.kind != Kind.REFUND }.toString(), Modifier.weight(1f))
-                    // All-time total of what counts (switched-off payments left out); the chart already shows the usual month.
-                    FactCard(stringResource(R.string.total_label), money(history.filter { it.kind != Kind.IGNORE }.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }), Modifier.weight(1f))
-                    FactCard(stringResource(R.string.last_paid), prettyDate(history.maxOfOrNull { it.date } ?: Dates.today()), Modifier.weight(1f))
+                // The design's dark card: spent here this year, how many payments and about how much each.
+                // What counts only: switched-off payments are left out, a refund comes off.
+                if (!income) {
+                    val year = Dates.today().take(4)
+                    val counted = history.filter { it.kind != Kind.IGNORE && it.date.startsWith(year) }
+                    val spentYear = counted.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0)
+                    val visits = counted.count { it.kind != Kind.REFUND }
+                    val hero = if (ZTheme.dark) Color(0xFF262626) else Color(0xFF141414)
+                    Column(Modifier.fillMaxWidth().clip(zRound(24.dp)).background(hero).padding(20.dp)) {
+                        Text("Spent here this year", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                        FitText(money(spentYear), Color.White, 40.sp, fontWeight = FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                        Text(if (visits == 0) "No payments this year" else (if (visits == 1) "1 payment" else "$visits payments") +
+                            (if (visits > 1) " · about " + money(spentYear / visits) + " each" else ""),
+                            color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
                 }
                 if (renaming) {
                     Spacer(Modifier.height(12.dp))

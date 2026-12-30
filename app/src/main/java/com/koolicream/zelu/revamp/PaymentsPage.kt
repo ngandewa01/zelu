@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +36,7 @@ private val PayLock by lazy { PhIcon(phVec("LkT", "M216,96V208a8,8,0,0,1-8,8H48a
     phVec("LkL", "M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z")) }
 
 /** How it was paid, from the row's own account and message: "UPI", "HDFC card", "Cash". */
-private fun methodOf(r: Row): String {
+internal fun methodOf(r: Row): String {
     val a = r.account.trim()
     return when {
         a.contains(" CC") -> a.split(" ").first() + " card"
@@ -58,33 +57,34 @@ private fun dayName(d: String): String {
 @Composable
 internal fun PaymentsPage(state: AppState, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val askSms = rememberSmsAsk(state)
-    val ctx = LocalContext.current
-    // The shared period, plus the app's search and filters (the Filters dialog the Search and Filter buttons open).
+    // The shared period, then the page's own filter (the Filter sheet) on top.
     val f = Analytics.Filter(state.period, state.month, state.customFrom, state.customTo, state.account, state.type, state.cat)
-    val q = state.query.trim().lowercase()
-    val list = remember(state.rows, f, q) { Analytics.filter(state.rows, f).filter { r -> r.kind != Kind.IGNORE &&
-        (q.isBlank() || (r.counterparty ?: "").lowercase().contains(q) || r.category.lowercase().contains(q) || r.amount.toLong().toString().contains(q)) }
+    // Every payment of the period. A payment you switched off stays listed, struck through, so it can be switched back on;
+    // only Zelu's own hidden rows (duplicates and such) are left out.
+    val inPeriod = remember(state.rows, f, Analytics.notCounted) { Analytics.filter(state.rows, f).filter { r -> r.kind != Kind.IGNORE || r.id in Analytics.notCounted }
         .newestFirst() }
-    var onlyUnsorted by remember { mutableStateOf(false) }
-    val unsorted = list.count { it.kind == Kind.EXPENSE && it.category == "Unknown" }
-    if (unsorted == 0) onlyUnsorted = false
-    val spent = list.filter { it.kind == Kind.EXPENSE && it.id !in Analytics.notCounted }.rupees()
-    val moneyIn = list.filter { it.kind == Kind.INCOME && it.id !in Analytics.notCounted }.rupees()
-    val shown = if (onlyUnsorted) list.filter { it.kind == Kind.EXPENSE && it.category == "Unknown" } else list
-    val days = remember(shown) { shown.groupBy { it.date }.toList() }
+    val pf = state.payFilter
+    val list = remember(inPeriod, pf) { if (pf.count == 0) inPeriod else inPeriod.filter { pf.matches(it, methodOf(it)) } }
+    val unsortedIds = list.filter { it.kind == Kind.EXPENSE && it.category == "Unknown" }.map { it.id }
+    // The same totals as Home: a refund matched to its purchase comes off the spending; switched-off payments count nowhere.
+    val sum = remember(list, Analytics.notCounted) { Analytics.summarize(list.filter { it.id !in Analytics.notCounted }) }
+    val days = remember(list) { list.groupBy { it.date }.toList() }
+    var sorting by remember { mutableStateOf<List<String>?>(null) }
+    val filterOpen = state.controlsOpen
 
     LazyColumn(modifier.fillMaxSize().background(ZColor.Paper), contentPadding = PaddingValues(top = 8.dp, bottom = 120.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Payments", color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                RoundTone(PaySearch, "Search") { state.controlsOpen = true }
+                RoundTone(PaySearch, "Search") { state.searchOpen = true }
                 Spacer(Modifier.width(8.dp))
-                val on = state.query.isNotBlank() || state.type != "all" || state.cat != "All" || state.account != "All"
-                RoundTone(PayFunnel, if (on) "Filter, on" else "Filter", dot = on) { state.controlsOpen = true }
+                RoundTone(PayFunnel, if (pf.count > 0) "Filter, ${pf.count} on" else "Filter", count = pf.count) { state.controlsOpen = true }
+                Spacer(Modifier.width(8.dp))
+                RoundTone(DIc.UsersThree, "People") { state.payeesOpen = true }
             }
         }
         item { Box(Modifier.padding(bottom = 8.dp)) { PeriodPicker(state) } }
-        if (list.isEmpty()) {
+        if (inPeriod.isEmpty()) {
             item { EmptyPayments(state.smsOk, onAdd) { askSms() } }
             item { PrivacyLine() }
             return@LazyColumn
@@ -104,57 +104,104 @@ internal fun PaymentsPage(state: AppState, onAdd: () -> Unit, modifier: Modifier
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(4.dp, 8.dp, 4.dp, 16.dp)) {
-                Stat("Spent", money(spent), ZColor.Ink, Modifier.weight(1f))
-                Stat("Money in", "+" + money(moneyIn), ZColor.Income, Modifier.weight(1f))
+            // Each total is drawn smaller when it doesn't fit, never cut: a cut "+₹12,34,56" reads as a smaller amount.
+            Row(Modifier.fillMaxWidth().padding(4.dp, 8.dp, 4.dp, 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Stat("Spent", money(sum.spent.coerceAtLeast(0.0)), ZColor.Ink, Modifier.weight(1f))
+                Stat("Money in", "+" + money(sum.income), ZColor.Income, Modifier.weight(1f))
                 Stat("Payments", groupIndian(list.size.toLong()), ZColor.Ink, Modifier.weight(0.7f), end = true)
             }
         }
-        if (unsorted > 0) item {
+        // The filters that are on, each with ×, and Clear all.
+        if (pf.count > 0) item { FilterChips(pf) { state.payFilter = it } }
+        if (unsortedIds.isNotEmpty() && pf.count == 0) item {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp)).background(PayGold.copy(alpha = 0.14f))
-                .clickable { onlyUnsorted = !onlyUnsorted }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                PhTile(PhMore.Question, PayGold, PhMove.RISE, play = unsorted.toLong(), tileSize = 40.dp, iconSize = 20.dp, corner = 12.dp)
+                .clickable(role = Role.Button) { sorting = unsortedIds }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                PhTile(PhMore.Question, PayGold, PhMove.RISE, play = unsortedIds.size.toLong(), tileSize = 40.dp, iconSize = 20.dp, corner = 12.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("$unsorted to sort", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Tell Zelu what these were", color = ZColor.Muted, fontSize = 13.sp)
+                    Text("${unsortedIds.size} to sort", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (unsortedIds.size == 1) "Tell Zelu what this was" else "Tell Zelu what these were", color = ZColor.Muted, fontSize = 13.sp)
                 }
-                Text(if (onlyUnsorted) "Show all" else "Sort", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("Sort", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (list.isEmpty()) item {
+            // Filtered to nothing: say so, and offer the way back (not the first-use card, as if there were no payments).
+            Column(Modifier.fillMaxWidth().padding(top = 24.dp).clip(RoundedCornerShape(24.dp)).background(ZColor.Card).padding(16.dp, 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("No payments match", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text("Try removing a filter.", color = ZColor.Muted, fontSize = 14.sp)
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).background(ZColor.Ink).clickable(role = Role.Button) { state.payFilter = PayFilter() }
+                    .padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                    Text("Clear filters", color = ZColor.Card, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
         items(days, key = { it.first }) { (day, rows) ->
             Column {
                 Row(Modifier.fillMaxWidth().padding(4.dp, 16.dp, 4.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(dayName(day), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    val s = rows.filter { it.kind == Kind.EXPENSE }.rupees()
+                    val s = Analytics.summarize(rows.filter { it.id !in Analytics.notCounted }).spent
                     if (s > 0) Text("Spent " + money(s), color = ZColor.Muted, fontSize = 13.sp, style = Tnum)
                 }
-                RecentCard(rows.map { r ->
-                    val sec = TxnTime.secondsOf(r)
-                    RecentPay(r.id.hashCode().toLong(), r.counterparty?.takeIf { it.isNotBlank() } ?: r.category, r.category, r.amount,
-                        TxnTime.label(r), if (sec < 0) 0 else sec / 60,
-                        unsorted = r.kind == Kind.EXPENSE && r.category == "Unknown", received = r.kind == Kind.INCOME, method = methodOf(r))
-                }) { p -> state.detailRow = rows.firstOrNull { it.id.hashCode().toLong() == p.id } }
+                RecentCard(rows.map { r -> payToRecent(r, methodOf(r)) }) { p ->
+                    val r = rows.firstOrNull { it.id.hashCode().toLong() == p.id } ?: return@RecentCard
+                    // A payment with no category opens the Sort question; any other opens its page.
+                    if (r.kind == Kind.EXPENSE && r.category == "Unknown" && r.id !in Analytics.notCounted) sorting = listOf(r.id) else state.detailRow = r
+                }
             }
         }
         item { PrivacyLine() }
+    }
+    sorting?.let { ids -> SortSheet(state, ids) { sorting = null } }
+    if (filterOpen) PayFilterSheet(inPeriod, ::methodOf, pf, onApply = { state.payFilter = it; state.controlsOpen = false }) { state.controlsOpen = false }
+    if (state.searchOpen) PaySearchPage(state, state.rows.filter { it.kind != Kind.IGNORE || it.id in Analytics.notCounted }, ::methodOf) { state.searchOpen = false }
+}
+
+/** The filters that are on, as chips with ×, then Clear all. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable private fun FilterChips(pf: PayFilter, set: (PayFilter) -> Unit) {
+    val chips = buildList<Pair<String, PayFilter>> {
+        if (pf.type != "All") add(pf.type to pf.copy(type = "All"))
+        pf.cats.forEach { add(it to pf.copy(cats = pf.cats - it)) }
+        pf.methods.forEach { add(it to pf.copy(methods = pf.methods - it)) }
+        if (pf.min > 0 || pf.max != null) add(when {
+            pf.max == null -> "Over " + money(pf.min)
+            pf.min <= 0 -> "Under " + money(pf.max)
+            else -> money(pf.min) + "–" + money(pf.max)
+        } to pf.copy(min = 0.0, max = null))
+    }
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        chips.forEach { (label, without) ->
+            Box(Modifier.heightIn(min = 40.dp).clip(CircleShape).background(ZColor.Ink).clickable(role = Role.Button) { set(without) }
+                .semantics { contentDescription = "Remove filter $label" }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Text("$label  ×", color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Box(Modifier.heightIn(min = 40.dp).clip(CircleShape).clickable(role = Role.Button) { set(PayFilter()) }.padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center) { Text("Clear all", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
     }
 }
 
 @Composable private fun Stat(label: String, value: String, color: Color, modifier: Modifier, end: Boolean = false) =
     Column(modifier, horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
-        Text(label, color = ZColor.Muted, fontSize = 13.sp)
-        Text(value, color = color, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, style = Tnum, maxLines = 1)
+        Text(label, color = ZColor.Muted, fontSize = 13.sp, maxLines = 1)
+        FitText(value, color, 20.sp, fontWeight = FontWeight.SemiBold, style = Tnum, minScale = 0.45f)
     }
 
-/** A round header button with a duotone icon; [dot] marks filters that are on. */
-@Composable private fun RoundTone(ic: PhIcon, label: String, dot: Boolean = false, onClick: () -> Unit) =
+/** A round header button with a duotone icon; [count] shows how many filters are on. */
+@Composable private fun RoundTone(ic: PhIcon, label: String, count: Int = 0, onClick: () -> Unit) =
     Box(Modifier.size(48.dp).clip(CircleShape).background(ZColor.Card).clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(20.dp)) {
             Icon(ic.tone, null, Modifier.fillMaxSize(), tint = ZColor.Ink.copy(alpha = 0.2f)); Icon(ic.line, null, Modifier.fillMaxSize(), tint = ZColor.Ink)
         }
-        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(8.dp).clip(CircleShape).background(PayGold))
+        if (count > 0) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(ZColor.Ink), contentAlignment = Alignment.Center) {
+            Text("$count", color = ZColor.Paper, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 
 @Composable private fun PrivacyLine() =
