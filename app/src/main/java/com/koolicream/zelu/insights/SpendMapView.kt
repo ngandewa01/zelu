@@ -127,7 +127,7 @@ private const val SETTLED = 1200f
                 if (f.pill == Pill.UNDER) RisePill(e.rise!!, Modifier.padding(top = 4.dp))
             }
             Column(Modifier.align(Alignment.BottomStart)) {
-                Text(if (f.size == TileSize.BIG) (if (hidden) HOME_MASK else money(e.value)) else if (hidden) "₹••" else chartMoney(e.value), color = ink, style = TileMaker.figureText(f.size.amount), maxLines = 1, softWrap = false)
+                Text(if (f.size == TileSize.BIG) (if (hidden) HOME_MASK else money(e.value)) else if (hidden) "₹••" else chartMoney(e.value), color = ink, style = TileMaker.figureText(f.amount), maxLines = 1, softWrap = false)
                 if (f.withLine) Text(e.line, color = ink.copy(alpha = .8f * ink.alpha), style = Look.text(12f), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 2.dp))
             }
         }

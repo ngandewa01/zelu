@@ -19,7 +19,7 @@ internal enum class TileSize(val name1: Float, val amount: Float, val pad: Float
 
 internal enum class Pill { NONE, CORNER, UNDER }
 
-internal class TileFace(val entry: MapEntry, val box: MapTile, val size: TileSize, /** Lines the name takes. */ val lines: List<String>, val withLine: Boolean, val pill: Pill)
+internal class TileFace(val entry: MapEntry, val box: MapTile, val size: TileSize, /** Lines the name takes. */ val lines: List<String>, val withLine: Boolean, val pill: Pill, /** The amount's text size. */ val amount: Float = size.amount)
 internal class TileMap(val faces: List<TileFace>, val height: Float)
 
 internal class TileMaker(private val measurer: TextMeasurer, density: Density, private val nameStyle: (Float) -> TextStyle, private val figureStyle: (Float) -> TextStyle) {
@@ -69,14 +69,16 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
         // Big, as the mock decides it, when the whole name and amount do fit.
         if (b.w >= 96f && b.h >= 76f) TileSize.BIG.let { s ->
             val high = 2 * s.pad + nameHigh(s.name1) + textHigh(s.amount)
-            if (wide(e.name, s.name1) <= room(s) && full(e.value, s.amount) <= room(s) && high <= b.h) {
+            // An amount a little too wide for the tile is set a little smaller, never cut.
+            val amount = s.amount * min(1f, room(s) / full(e.value, s.amount))
+            if (wide(e.name, s.name1) <= room(s) && amount >= 17f && high <= b.h) {
                 val withLine = e.line.isNotEmpty() && high + textHigh(12f) + 2f <= b.h && wide(e.line, 12f) <= room(s)
                 val pill = if (e.rise == null) Pill.NONE else {
                     val w = wide(money(e.rise), 13f) + 24f
                     if (s.pad + wide(e.name, s.name1) + 6f + w + 8f <= b.w) Pill.CORNER
                     else if (w <= room(s) && high + textHigh(12f) + 2f + textHigh(13f) + 4f + 12f <= b.h) Pill.UNDER else Pill.NONE
                 }
-                return TileFace(e, b, s, listOf(e.name), withLine, pill)
+                return TileFace(e, b, s, listOf(e.name), withLine, pill, amount)
             }
         }
         for (s in listOf(TileSize.MID, TileSize.SMALL)) {

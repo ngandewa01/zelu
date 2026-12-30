@@ -27,6 +27,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -78,7 +79,9 @@ private fun AppState.openBill() { view = Tab.DUES }
     }
     LaunchedEffect(from) {
         if (shown?.from == from && (openCat == null || shops != null)) return@LaunchedEffect
-        val read = bills ?: return@LaunchedEffect
+        // The bills are nearly always there first. When they take long, the rest doesn't wait for them; they join a moment later.
+        if (bills == null) delay(400)
+        val read = bills ?: BillsRead(null)
         val rows = s.rows; val sms = s.smsOk; val spend = spendRowsOf(s); val eventOf = Events.byId
         val before = shown
         val made = withContext(Dispatchers.Default) {
