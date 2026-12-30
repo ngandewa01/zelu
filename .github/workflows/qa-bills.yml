@@ -20,7 +20,7 @@ jobs:
       - name: Results
         if: always()
         run: |
-          ls app/build/outputs/apk/debug/ || true
+          ls app/build/outputs/apk/debug/*.apk || echo 'NO APK'
           python3 - <<'P'
           import glob,xml.etree.ElementTree as E
           n=f=0
@@ -29,4 +29,5 @@ jobs:
               for c in r.iter('testcase'):
                   for e in c.findall('failure')+c.findall('error'): print('FAILED',c.get('classname'),c.get('name'),(e.text or '')[:500])
           print('TESTS',n,'FAILED',f)
+          raise SystemExit(0 if n and not f else 1)
           P
