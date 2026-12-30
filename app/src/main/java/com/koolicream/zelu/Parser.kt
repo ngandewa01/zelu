@@ -232,7 +232,7 @@ object Parser {
     // "paid the same day", a lottery "draw", a voucher "sent to your registered email", a parcel's "value Rs.2,399".
     // Only read in messages that are not a finished payment from your own account (see DONE_FROM_YOURS).
     private val PROMO_MONEY = Regex(
-        """\bin\s+\d+\s+(?:seconds?|secs?|minutes?|mins?)\b|\binstantly\b|\bno paperwork\b|\binstall\b|""" +
+        """\bin\s+\d+\s+(?:seconds?|secs?|minutes?|mins?)\b|\b(?:sent|credited|transferred|disbursed)\b[^.!]{0,40}\binstantly\b|\bno paperwork\b|\binstall\b|""" +
             """\bready to be\s+(?:transferred|credited|disbursed|sent)\b|\bcredit line\b|\b(?:click|tap) to accept\b|\baccept in the app\b|""" +
             """\bho sakta hai\b|\btak ka loan\b|\bwould have\s+(?:received|earned|got|made)\b|\bif you had invested\b|\bstart (?:a|your) sip\b|""" +
             """\bper gram\b|\bsell your\b|\bbook an? (?:inspection|puja|demo)\b|\bour members\b|\bpaid proof\b|\bblessings\b|""" +

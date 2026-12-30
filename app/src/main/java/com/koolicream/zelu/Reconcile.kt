@@ -156,6 +156,9 @@ object Reconcile {
     }
 
     private val LONG_NUMBER = Regex("""\d{9,}""")
+    // The time of day written in a message, in minutes ("10:15:44", "2026-12-28:20:40:02", "18:01"), or null.
+    private val CLOCK = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)""")
+    private fun minuteOf(raw: String): Int? = CLOCK.find(raw)?.let { it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
     private val OWN_WORDS = Regex("""\b(?:self|own|transfer|trf|a/?c|acct|account)\b|[xX*#]{2,}\d{3,4}""", RegexOption.IGNORE_CASE)
     private fun norm(s: String?) = (s ?: "").lowercase().filter { it.isLetterOrDigit() }
     // A move between two of your own accounts names no third party: the payee and the sender are blank, say "self" or
@@ -384,8 +387,8 @@ object Reconcile {
             if (conflict(a.ref, b.ref) || conflict(a.account, b.account)) return true
             val na = numbers(a); val nb = numbers(b)
             if (na.isNotEmpty() && nb.isNotEmpty() && na.intersect(nb).isEmpty()) return true
-            val ta = TxnTime.fromText(a.raw); val tb = TxnTime.fromText(b.raw)
-            return ta != null && tb != null && kotlin.math.abs(ta - tb) > 10 * 60
+            val ta = minuteOf(a.raw); val tb = minuteOf(b.raw)
+            return ta != null && tb != null && kotlin.math.abs(ta - tb) > 10
         }
         // EMIs: the bank's debit and the lender's "payment received" note (no account) for one installment are one. Two
         // loans with the same EMI are two: debits from an account are told apart by the loan they name.

@@ -161,7 +161,7 @@ object Classifier {
     private val CARD_BILL = Regex(
         """(credit card.{0,20}(payment|bill|paid|autopay|auto[- ]?debit)|payment (received|towards).{0,20}credit card|\bcc bill\b|card bill paid|""" +
             // A card issuer's bill-pay account or UPI address: "IMPS to SBI CARDS AND PAYMENT SERVICES", "VPA ccpay.icici@ybl".
-            """\bcards?\s+(?:and|&)\s+payments?\b|\bccpay|\bcc\s*pay\b|\bcard\s*dues\b)""",
+            """\bcards?\s+(?:and|&)\s+payments?\b|\bccpay[\w.-]*@|\bcc\s+pay\b|\bcard\s*dues\b)""",
         RegexOption.IGNORE_CASE,
     )
 
