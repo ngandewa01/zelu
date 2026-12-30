@@ -5,9 +5,9 @@ const src = fs.readFileSync(path.join(__dirname, 'rb-mock.js'), 'utf8'); const g
 const page = (n, id) => ({ n: 'page_' + n, js: `openPage('${id}')`, sheet: '#pgSheet' });
 const click = s => `document.querySelector('${s}').click()`;
 const LIST = [
-  { n: 'main_sms', scroll: 4 }, { n: 'search', js: 'openSearch()' }, { n: 'chip', js: click('[data-act="pchip:Food"]'), scroll: 2 }, { n: 'filter', js: `openFilter(document.querySelector('[data-act=pfilter]'))` },
+  { n: 'main_sms', scroll: 4 }, { n: 'search', js: 'openSearch()' }, { n: 'search_none', js: `openSearch();S.pay.q='zzz';refreshPayments({top:true})` }, { n: 'search_swiggy', js: `openSearch();S.pay.q='swiggy';refreshPayments({top:true})` }, { n: 'chip', js: click('[data-act="pchip:Food"]'), scroll: 2 }, { n: 'filter', js: `openFilter(document.querySelector('[data-act=pfilter]'))` },
   { n: 'naming', js: `openSort(document.querySelector('[data-act=sort]'))` }, page('dmart', 't1'), page('twin', 'fsw2'), page('unnamed', 'fu1'), page('amazon', 'famz'), page('refund', 'fref'), page('loan', 'femi'), page('meera', 't5'), page('cash', 't8'), page('move', 'ftr1'),
-  { n: 'shop', js: `openPage('t2')`, then: `openShop()`, sheet: '#shopSheet' }, { n: 'nov', js: `S.month=0; go('home'); go('payments')`, scroll: 2 }, { n: 'three', js: `setPeriod('3')` },
+  { n: 'shop', js: `openPage('t2')`, then: `openShop()`, sheet: '#shopSheet' }, { n: 'nov', js: 'S.month=0;refreshPayments({top:true})', scroll: 2 }, { n: 'three', js: `setPeriod('3')` },
   { n: 'hidden', js: click('[data-act=mask]') }, { n: 'main_new', mode: 'new' }, { n: 'main_hand', mode: 'hand' },
   { n: 'category', js: `openPage('t1')`, then: `openCatSheet()` }, { n: 'rename', js: `openPage('t1')`, then: `openRename()` }, { n: 'split', js: `openPage('t1')`, then: `openSplit()` },
   { n: 'split_two', js: `openPage('t1')`, then: `openSplit()`, then2: click('[data-act^="spadd:"]') }, { n: 'split_amount', js: `openPage('t1')`, then: `openSplit();` + click('[data-act^="spadd:"]'), then2: `document.querySelectorAll('[data-act^="spmode:"]')[1].click()` },

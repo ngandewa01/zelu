@@ -3,7 +3,7 @@
 P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; mkdir -p out; what=$1; shift
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1
-adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure show_ime_with_hard_keyboard 0
 adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1
 [ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
 [ -n "$FONT" ] && adb shell settings put system font_scale $FONT
