@@ -83,6 +83,7 @@ class QaHomeTest {
                 k.type("add-note", "Chai"); k.settle(300); k.tap("Save payment"); k.settle(1300); k.shot("saved_$t")
                 val got = k.s.rows.firstOrNull { it.counterparty == "Chai" }; k.log("SAVED ${got?.amount} ${got?.account} ${got?.category} ${got?.date}"); k.tap("Undo"); k.settle(1200); k.log("AFTER UNDO " + k.s.rows.count { it.counterparty == "Chai" }) }
             k.step("leave $t") { fresh(); k.back(); k.settle(600); k.shot("leave_$t"); k.tap("Stay") }
+            k.step("tabs again $t") { fresh(); k.scrollHome(); for (x in listOf(Tab.LEDGER, Tab.PAYEES, Tab.SPEND, Tab.DUES, Tab.LEDGER)) repeat(2) { k.nav(x) }; k.log("TABS AGAIN ok"); k.picture("tabs_again_$t") }
             for ((nm, tab) in listOf("payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) k.step("tab $nm $t") { k.nav(tab); k.settle(900); k.shot("tab_${nm}_$t") }
         }
         if (mode == "sms" && only in setOf(null, "flick_light")) k.step("choices kept") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(900); k.tap("Dark theme"); k.settle(1200); k.log("DARK " + ZTheme.dark); k.tap("Menu"); k.settle(600); k.tapTagAny("theme-CHIT_BOARD"); k.settle(1200)

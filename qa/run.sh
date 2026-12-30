@@ -46,5 +46,6 @@ case $what in
   for x in 31 74 88 13; do n=$((n+1)); adb shell input tap $((W*x/100)) $Y; sleep 6; adb exec-out screencap -p > out/rel_tab$n.png; done
   adb shell input tap $((W/2)) $Y; sleep 4; adb exec-out screencap -p > out/rel_add.png; adb shell input keyevent BACK; sleep 2; adb shell input tap $((W*90/100)) 170; sleep 4; adb exec-out screencap -p > out/rel_menu.png
   adb logcat -d -v time | grep -E "FATAL|AndroidRuntime|has died" | head -40 | tee out/rel_crash.txt; adb shell pidof $O | tee out/rel_pid.txt ;;
+ flows) adb shell settings put global animator_duration_scale 1; timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.AppFlowsTest $R 2>&1 | grep -E "INSTRUMENTATION_STATUS: test=|STATUS_CODE|^Tests|^OK|FAIL|Exception|crash|Process|shortMsg|longMsg" | awk '!s[$0]++ || /STATUS_CODE/' | head -90 | tee out/flows.txt; adb logcat -d -v time | grep -A14 "FATAL EXCEPTION" | head -40 | tee out/flows_crash.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
