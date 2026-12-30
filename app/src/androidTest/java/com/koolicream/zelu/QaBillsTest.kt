@@ -152,7 +152,7 @@ class QaBillsTest {
             k.step("again") { k.seed(emptyList()) { c -> fill(c) } }
             k.step("second card") { fresh(); press("Second card"); page("page_second") }
             k.step("guess page") { fresh(); k.tap("Next month"); k.settle(2500); press("Credit card ••"); page("jan_page_estimate"); k.back(); k.settle(900); press("Second card"); page("jan_page_card"); k.back(); k.settle(900); k.back(); k.settle(1500); top("BACK"); k.shot("back_from_january") }
-            k.step("home") { fresh(); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_before", 2); k.nav(Tab.DUES); k.settle(1500); ticket("House help", "Yes, it’s paid"); k.picture("still_paid"); k.settle(2500); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_after", 2); k.nav(Tab.DUES); k.settle(1200); press("House help"); hit("Not paid"); k.settle(900) }
+            k.step("home") { fresh(); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_before", 2); k.nav(Tab.DUES); k.settle(1500); ticket("House help", "Yes, it’s paid"); k.waitFor(5000) { k.allText().contains("6 bills left") }; k.picture("still_paid"); k.settle(2500); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_after", 2); k.nav(Tab.DUES); k.settle(1200); press("House help"); hit("Not paid"); k.settle(900) }
             k.step("menu") { fresh(); k.tap("Menu"); k.settle(1200); k.shot("menu"); k.back() }
             k.step("add year") { fresh(); k.tapTag("bill-add"); k.settle(900); k.type("Rent, gym", "ren"); k.settle(500); hit("Rent"); k.settle(700); for (x in listOf("5", "00")) hit(x); k.tapTag("bill-every"); k.settle(300); k.tapTag("bill-every"); k.settle(400); k.shot("add_every_2"); k.tapTag("bill-every"); k.settle(400); k.shot("add_every_3") }
             k.step("alerts off") { fresh(); k.ui { k.s.notifBlocked = true }; k.settle(700); k.shot("notice_alerts"); k.ui { k.s.notifBlocked = false } }
@@ -165,7 +165,7 @@ class QaBillsTest {
             // The slow test phone skips frames, so these run five times slower than in real life.
             k.step("rise") { theme(L.first, L.second); speed(5); k.ui { BillsUi.played = false }; k.launch(); k.settle(1500); k.onUi { mockMonths() }; k.settle(1500); k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("rise", 24) }
             k.step("grow") { speed(1); fresh(); speed(5); chit("House help"); k.burst("grow", 16); k.settle(2500); k.back(); k.burst("shrink", 10) }
-            k.step("month") { speed(1); fresh(); speed(5); press1("Next month"); k.burst("month", 16) }
+            k.step("month") { speed(1); fresh(); speed(5); press1("Next month"); k.burst("month", 16); k.settle(2500); k.picture("month_end", 540) }
             k.step("flash") { speed(1); fresh(); speed(5); press1("Society maintenance"); k.burst("flash", 26) }
             k.step("tear") { speed(1); fresh()
                 val film = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screenrecord --time-limit 9 --size 540x1200 --bit-rate 4000000 /sdcard/Android/data/${k.app.packageName}/files/qa/$v/tear.mp4")
