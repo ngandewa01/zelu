@@ -123,10 +123,11 @@ import kotlinx.coroutines.withContext
 
 @Composable private fun PageOf(s: AppState, book: BillBook?, o: OpenBill, close: () -> Unit) {
     val ctx = LocalContext.current; val today = Dates.today()
-    val f by produceState(book?.ready(o.off, s.excludeEmi)?.find(o.id), book, s.excludeEmi, Privacy.hideBalance) {
+    val later by produceState<BillFace?>(null, book, s.excludeEmi, Privacy.hideBalance) {
         val b = book ?: return@produceState
         value = withContext(Dispatchers.Default) { try { b.face(ctx, o.off, s.excludeEmi).find(o.id) } catch (e: Exception) { CrashLog.warn("BillPages", e); null } } ?: value
     }
+    val f = book?.ready(o.off, s.excludeEmi)?.find(o.id) ?: later
     PageFrame(close) {
         val face = f ?: return@PageFrame; val d = book?.data ?: return@PageFrame
         when (o.kind) {
