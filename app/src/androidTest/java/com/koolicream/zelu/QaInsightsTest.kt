@@ -114,7 +114,7 @@ class QaInsightsTest {
         if (part == "film") { fun at(n: String) = k.log("AT $n ${System.currentTimeMillis()}")
             k.step("film") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(4000); k.onUi { mockMonths() }; at("open"); k.nav(Tab.SPEND); k.settle(3000)
                 at("tile"); k.onUi { press(k, "Groceries") }; k.settle(2500); at("leave"); k.back(); k.settle(2500)
-                k.reveal("bills this month"); k.settle(1500); at("month back"); k.onUi { press(k, "Previous month", true) }; k.settle(3000); at("month on"); k.onUi { press(k, "Next month", true) }; k.settle(3000)
+                k.reveal("bills this month"); k.settle(1500); at("month back"); k.onUi { press(k, "Previous month", true) }; k.waitFor(9000) { k.find("Diwali") != null }; k.settle(4000); at("month on"); k.onUi { press(k, "Next month", true) }; k.waitFor(9000) { k.find("Birthday party, 18") != null }; k.settle(4000)
                 k.reveal("Birthday party, 18"); k.settle(1500); at("event"); k.onUi { press(k, "Birthday party, 18") }; k.settle(2000); at("event shut"); k.back(); k.settle(1500) } }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
