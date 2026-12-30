@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,14 +59,14 @@ import androidx.compose.ui.unit.em
 
 private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
 
-@Composable internal fun HomePeriodSheet(n: HomeNumbers, now: HomePeriod, onPick: (HomePeriod) -> Unit, onDismiss: () -> Unit) {
+@Composable internal fun HomePeriodSheet(n: HomeNumbers, now: HomePeriod, title: String = "Show spending for", onPick: (HomePeriod) -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors; val ctx = LocalContext.current; val today = Dates.today()
     var custom by remember { mutableStateOf(now.kind == "cus") }
     var from by remember { mutableStateOf(if (now.kind == "cus") now.from else maxOf(n.earliest, Dates.shiftDays(today, -29))) }
     var to by remember { mutableStateOf(if (now.kind == "cus") now.to else today) }
     val choices = listOf("This month" to HomePeriod(), "Last month" to HomePeriod("m", 1), "Last 3 months" to HomePeriod("3"), "Last 6 months" to HomePeriod("6"),
         "Last 12 months" to HomePeriod("12"), "All time" to HomePeriod("all"))
-    LookSheet("Show spending for", if (MonthCycle.rule.payday) "Months run payday to payday" else "Months run from the 1st", onDismiss = onDismiss) {
+    LookSheet(title, if (MonthCycle.rule.payday) "Months run payday to payday" else "Months run from the 1st", onDismiss = onDismiss) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         choices.forEach { (name, p) ->
             val off = n.onlyThisMonth && !p.isNow
@@ -152,11 +154,11 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
         }
         else -> LookSheet("Menu", onDismiss = onDismiss) {
             Text("Theme", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(vertical = 8.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
-                Skin.entries.forEach { k -> ThemeCard(k, k == Look.skin, Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+                Skin.entries.forEach { k -> ThemeCard(k, k == Look.skin, Modifier.weight(1f).fillMaxHeight()) {
                     PALETTES.indexOfFirst { it.name == k.label }.takeIf { it >= 0 }?.let { i ->
-                        ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) }
-                    onDismiss()
+                        onDismiss()
+                        if (k != Look.skin) ThemeChange.run(null) { ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) } }
                 } }
             }
             SheetRow(LineIcons.TAG, "Categories and names") { go { s.catsOpen = true } }

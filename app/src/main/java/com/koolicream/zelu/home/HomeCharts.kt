@@ -223,9 +223,12 @@ private fun DrawScope.bars(p: Plot, top: Double, clock: Float, on: Float, at: In
     if (d != null) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(dayMonth(d.start), color = c.ink3, style = style, maxLines = 1)
         if (chit && d.allowance > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.width(16.dp).height(1.dp)) { drawLine(c.ink2, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))) }
+            // Four dashes that end where the mark ends.
+            Canvas(Modifier.width(16.dp).height(1.dp)) { drawLine(c.ink2, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.8.dp.toPx(), 1.6.dp.toPx()))) }
             Spacer(Modifier.width(4.dp))
-            Text(amount(Math.round(d.allowance).toDouble()) + " a day", color = c.ink3, style = style, maxLines = 1)
+            Text(amount(Math.round(d.allowance).toDouble()), color = c.ink3, style = style, maxLines = 1)
+            Spacer(Modifier.width(4.dp))
+            Text("a day", color = c.ink3, style = style, maxLines = 1)
         }
         Text(dayMonth(d.end), color = c.ink3, style = style, maxLines = 1)
     } else BoxWithConstraints(Modifier.fillMaxWidth().height(24.dp)) {

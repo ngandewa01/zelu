@@ -2,9 +2,8 @@
 
 package com.koolicream.zelu
 
-// The design's Add page (Spent, Received, Transfer; a big amount and a keypad that also adds up; account and date as two
-// small buttons; a note; coloured category tiles), Voice entry (say it, check it, save), and the Payees page that the
-// people button on Payments opens.
+// Voice entry (say it, check it, save), and the Payees page that the people button on Payments opens. Adding by hand is
+// home/AddSheet.kt.
 
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -49,10 +48,6 @@ private val AddGreen = Color(0xFF1E7A46)
 private val Mic by lazy { PhIcon(phVec("MiT", "M168,64v64a40,40,0,0,1-40,40h0a40,40,0,0,1-40-40V64a40,40,0,0,1,40-40h0A40,40,0,0,1,168,64Z"),
     phVec("MiL", "M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V232a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z")) }
 
-/** Every account and card Zelu knows, cash first. */
-private fun accountsOf(s: AppState, cash: String): List<String> =
-    listOf(cash) + (s.rows.map { it.account } + s.balances.keys).filter { it.isNotBlank() && it != cash }.distinct().sorted()
-
 /** The chosen day at the time of day it is now, so the row sorts and shows a time like any other. */
 private fun msOn(day: String): Long = Dates.parse(day).apply {
     val now = java.util.GregorianCalendar(Dates.IST)
@@ -69,193 +64,6 @@ private suspend fun keepManual(s: AppState, day: String, amount: Double, dir: Di
     }
 
 private fun dayLabel(d: String): String = when (d) { Dates.today() -> "Today"; Dates.shiftDays(Dates.today(), -1) -> "Yesterday"; else -> prettyDate(d) }
-
-/** The most used categories of the last three months, for the four quick tiles. */
-private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
-    val since = Dates.shiftDays(Dates.today(), -90)
-    val used = rows.filter { it.date >= since }
-        .filter { if (income) it.kind == Kind.INCOME else it.kind == Kind.EXPENSE }.map { it.category }
-        .filter { it != "Unknown" && it != "Income" }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
-    val base = if (income) IncomeCats.all else listOf("Food", "Groceries", "Travel", "Shopping", "Bills", "Health")
-    return (used + base).distinct().take(4)
-}
-
-@Composable internal fun AddPaymentPage(s: AppState) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val cash = androidx.compose.ui.res.stringResource(R.string.cash_label)
-    var t by remember { mutableIntStateOf(0) }            // 0 Spent, 1 Received, 2 Transfer
-    var v by remember { mutableStateOf("") }
-    var cat by remember { mutableStateOf<String?>(null) }
-    var acct by remember { mutableStateOf(cash) }
-    var to by remember { mutableStateOf<String?>(null) }
-    var day by remember { mutableStateOf(Dates.today()) }
-    var note by remember { mutableStateOf("") }
-    var pop by remember { mutableStateOf<String?>(null) }   // "acc", "to", "all"
-    var keys by remember { mutableStateOf(true) }
-    val accounts = remember(s.rows, s.balances) { accountsOf(s, cash) }
-    val n = AmountCalc.eval(v)
-    val hasOp = v.any { it in AmountCalc.OPS }
-    val ready = n > 0 && (if (t == 2) to != null && to != acct else cat != null)
-    val label = when {
-        n <= 0 -> "Save"
-        t == 2 -> if (to == null) "Pick where it goes" else if (to == acct) "Pick a different account" else "Move " + money(n)
-        cat == null -> "Pick a category"
-        else -> "Save " + money(n)
-    }
-    fun close() { s.addNew = false }
-    fun save() {
-        if (!ready) return
-        scope.launch {
-            when (t) {
-                2 -> keepManual(s, day, n, Dir.DEBIT, Kind.TRANSFER, "Transfer", to, acct, note.trim())
-                1 -> keepManual(s, day, n, Dir.CREDIT, Kind.INCOME, cat ?: "Income", null, acct, note.trim())
-                else -> keepManual(s, day, n, Dir.DEBIT, if (cat == "Investment") Kind.INVEST else Kind.EXPENSE, cat ?: "Unknown", null, acct, note.trim())
-            }
-            s.reload()
-            Toast.makeText(ctx, ctx.getString(R.string.payment_saved), Toast.LENGTH_SHORT).show()
-            close()
-        }
-    }
-    Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        PageWindow()
-        Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
-            // Close, and Spent / Received / Transfer
-            Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-                RvCircle(DIc.X, "Close") { close() }
-                Spacer(Modifier.width(8.dp))
-                Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(4.dp)) {
-                    listOf("Spent", "Received", "Transfer").forEachIndexed { i, k ->
-                        Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).background(if (t == i) ZColor.Ink else Color.Transparent)
-                            .clickable(role = Role.Tab) { t = i; cat = null }, contentAlignment = Alignment.Center) {
-                            Text(k, color = if (t == i) ZColor.Paper else ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-                Spacer(Modifier.width(56.dp))
-            }
-            // The amount, and what it adds up to while a sum is typed.
-            // The amount takes the room that is left above the keypad: 60sp where it fits, smaller on a short screen, never cut.
-            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            val room = maxHeight - (if (hasOp) 96.dp else 72.dp)
-            val amountSp = (room.value / 1.3f).coerceIn(28f, 60f).sp
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                FitText("₹" + (if (v.isEmpty()) "0" else v), if (v.isEmpty()) ZColor.Muted else if (t == 1 && !hasOp) InGreen else ZColor.Ink, amountSp,
-                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, style = TextStyle(fontFeatureSettings = "tnum"), minScale = 0.4f)
-                if (hasOp) Text("= " + money(n), color = ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (t != 2) PillBtn(if (acct == cash) PhMore.Wallet else PhMore.Bank, AccountBook.displayName(acct).ifBlank { acct }) { pop = "acc" }
-                    PillBtn(PhMore.CalendarDot, dayLabel(day)) { pickDate(ctx, day) { if (it <= Dates.today()) day = it } }
-                }
-            }
-            }
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                DuoIcon(DIc.NotePencil, 18.dp, ZColor.Muted)
-                Spacer(Modifier.width(10.dp))
-                BasicTextField(note, { note = it.take(80) }, singleLine = true, textStyle = TextStyle(color = ZColor.Ink, fontSize = 15.sp), cursorBrush = SolidColor(ZColor.Ink),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), modifier = Modifier.weight(1f),
-                    decorationBox = { inner -> if (note.isEmpty()) Text("Add a note", color = ZColor.Muted, fontSize = 15.sp); inner() })
-            }
-            Spacer(Modifier.height(12.dp))
-            if (t == 2) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BoxBtn("From", AccountBook.displayName(acct).ifBlank { acct }, Modifier.weight(1f)) { pop = "acc" }
-                Box(Modifier.size(48.dp).clip(CircleShape).background(ZColor.Card).clickable(role = Role.Button) { to?.let { val a = acct; acct = it; to = a } }
-                    .semantics { contentDescription = "Swap" }, contentAlignment = Alignment.Center) { DuoIcon(PhMore.ArrowsLeftRight, 18.dp, ZColor.Ink) }
-                BoxBtn("To", to?.let { AccountBook.displayName(it).ifBlank { it } } ?: "Choose", Modifier.weight(1f)) { pop = "to" }
-            } else {
-                val quick = remember(s.rows, t) { quickCats(s.rows, t == 1) }
-                val tiles = (quick + listOfNotNull(cat?.takeIf { it !in quick })).take(5)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    tiles.forEach { c -> CatPick(c, c == cat, Modifier.weight(1f)) { cat = c } }
-                    CatPick("All", false, Modifier.weight(1f), all = true) { pop = "all" }
-                }
-            }
-            if (keys) {
-                Spacer(Modifier.height(12.dp))
-                listOf("789÷", "456×", "123−", ".0<+").forEach { line ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        line.forEach { k ->
-                            val op = k in AmountCalc.OPS
-                            Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp)).background(if (op) ZColor.Paper else ZColor.Card)
-                                .then(if (op) Modifier.border(1.dp, ZColor.Line, RoundedCornerShape(14.dp)) else Modifier)
-                                .clickable(role = Role.Button) { v = AmountCalc.key(v, k) }
-                                .semantics { contentDescription = when (k) { '<' -> "Delete"; '+' -> "Plus"; '−' -> "Minus"; '×' -> "Times"; '÷' -> "Divided by"; else -> "$k" } },
-                                contentAlignment = Alignment.Center) {
-                                Text(if (k == '<') "⌫" else "$k", color = ZColor.Ink, fontSize = 22.sp, fontWeight = if (op) FontWeight.Normal else FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(ZColor.Card).clickable(role = Role.Button) { keys = !keys }
-                    .semantics { contentDescription = if (keys) "Hide keypad" else "Show keypad" }, contentAlignment = Alignment.Center) {
-                    Text(if (keys) "▾" else "▴", color = ZColor.Ink, fontSize = 18.sp)
-                }
-                PrimaryButton(label, ready, Modifier.weight(1f)) { save() }
-            }
-            // The longer form keeps what the design has no room for: paid by a friend, split with people.
-            if (t == 0) Text("Paid by a friend or split? Use the full form", color = ZColor.Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { s.addNew = false; s.addFull = true }.padding(bottom = 8.dp, top = 4.dp))
-        }
-        when (pop) {
-            "acc", "to" -> ZSheet({ pop = null }) {
-                Text(if (pop == "to") "Move to" else if (t == 2) "Move from" else if (t == 1) "Paid into" else "Paid from", color = ZColor.Ink, fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp, 8.dp))
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-                    accounts.forEach { a ->
-                        val cur = if (pop == "to") to else acct
-                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { if (pop == "to") to = a else acct = a; pop = null }.padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            DuoIcon(if (a == cash) PhMore.Wallet else PhMore.Bank, 20.dp, ZColor.Ink)
-                            Spacer(Modifier.width(12.dp))
-                            Text(AccountBook.displayName(a).ifBlank { a }, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (a == cur) FontWeight.SemiBold else FontWeight.Normal,
-                                modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (a == cur) DuoIcon(DIc.Check, 18.dp, ZColor.Ink)
-                        }
-                    }
-                }
-            }
-            "all" -> {
-                val list = if (t == 1) IncomeCats.all else (Classifier.CATEGORIES.keys + CustomCats.names).distinct()
-                CategoryGridSheet("Choose a category", listOf("All" to list.map { c ->
-                    Pick(CatIcons.forCategory(c) ?: CatIcons.forKey(""), c, if (t == 1) IncomeCats.color(c) ?: AddGreen else catColor(c), c == cat) { cat = c; pop = null }
-                }), onDismiss = { pop = null })
-            }
-        }
-    }
-}
-
-@Composable private fun PillBtn(ic: PhIcon, text: String, onClick: () -> Unit) =
-    Row(Modifier.heightIn(min = 44.dp).clip(CircleShape).background(ZColor.Card).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        DuoIcon(ic, 16.dp, ZColor.Ink)
-        Spacer(Modifier.width(6.dp))
-        Text(text, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
-        Text(" ▾", color = ZColor.Muted, fontSize = 12.sp)
-    }
-
-@Composable private fun BoxBtn(label: String, value: String, modifier: Modifier, onClick: () -> Unit) =
-    Column(modifier.heightIn(min = 60.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card).clickable(role = Role.Button, onClick = onClick).padding(12.dp)) {
-        Text(label, color = ZColor.Muted, fontSize = 12.sp)
-        Text(value, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-
-@Composable private fun CatPick(c: String, on: Boolean, modifier: Modifier, all: Boolean = false, onClick: () -> Unit) {
-    val tint = if (all) ZColor.Ink else catColor(c)
-    Column(modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.RadioButton, onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (all) ZColor.Card else tint.copy(alpha = 0.14f))
-            .then(if (on) Modifier.border(2.dp, ZColor.Ink, RoundedCornerShape(14.dp)) else Modifier), contentAlignment = Alignment.Center) {
-            if (all) Text("⋯", color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            else DuoIcon(PhMore.forCategory(c) ?: PhMore.Receipt, 22.dp, tint)
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(c, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-    }
-}
 
 /**
  * Voice entry, opened by holding +. "What did you spend?", examples to try, a mic button (the phone's own voice typing

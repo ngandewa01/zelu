@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -147,23 +148,28 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     }
     val screen = LocalConfiguration.current.screenWidthDp
     val final = if (hidden) HOME_MASK else money(v.total)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
-            val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
-            val measurer = rememberTextMeasurer(); val density = LocalDensity.current
-            val room = with(density) { maxWidth.toPx() }
-            val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
-            val size = remember(final, room, style, density, wish) {
-                val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
-                if (w <= room) wish else wish * room / w * 0.99f
-            }
-            val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
-            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+    val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
+        // As in the mock the arrows follow a wide figure a little past the margin, but never nearer the edge of the phone than 6.
+        val room = with(density) { (maxWidth + 10.dp - 116.dp).toPx() }
+        val size = remember(final, room, style, density, wish) {
+            val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
+            if (w <= room) wish else wish * room / w * 0.995f
         }
-        RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
-        Spacer(Modifier.width(8.dp))
-        RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+        }
+        // The arrows stand at the margin, or just after a figure that reaches them.
+        val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
+        Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
+            RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        }
     }
 }
 
@@ -207,17 +213,6 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
     }
 }
 
-@Composable internal fun SectionHeading(title: String, link: String?, gap: Int = 12, onLink: () -> Unit) {
-    val c = Look.colors
-    Row(Modifier.fillMaxWidth().padding(top = 40.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.weight(1f).semantics { heading() })
-        if (link != null) Box(Modifier.offset(x = 8.dp).heightIn(min = 48.dp).pressable(onClick = onLink).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            Text(link, color = c.ink, style = Look.text(14f, FontWeight.SemiBold))
-        }
-    }
-    Spacer(Modifier.height(gap.dp))
-}
-
 // ---- Recent: the last three payments on a time line ----
 
 @Composable private fun Recent(s: AppState) {
@@ -233,59 +228,11 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
         else {
             val lines = remember(list, today) { recentLines(list, today) }
             lines.forEachIndexed { i, l -> when (l) {
-                is RecentLine.Pay -> PayRow(l, topLine = i > 0, bottomLine = i < lines.lastIndex) { s.detailRow = l.row }
+                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex) { s.detailRow = l.row }
                 is RecentLine.Day -> GapRow(day = l.label, words = null)
                 is RecentLine.Quiet -> GapRow(day = null, words = "${l.hours} h quiet")
             } }
         }
-    }
-}
-
-/** The time line's own column: a thin line that joins one row to the next. [solid] false draws the dashes of a gap. */
-@Composable private fun Rail(modifier: Modifier, up: Boolean, down: Boolean, solid: Boolean = true, dot: Boolean = true, hollow: Boolean = false) {
-    val c = Look.colors
-    Box(modifier.width(16.dp).fillMaxHeight().drawBehind {
-        val x = size.width / 2; val mid = size.height / 2; val w = 2.dp.toPx()
-        val dash = if (solid) null else PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-        if (up || down) drawLine(c.line, Offset(x, if (up) 0f else mid), Offset(x, if (down) size.height else mid), w, pathEffect = dash)
-        if (dot) { drawCircle(if (hollow) c.ink3 else c.ink, 5.dp.toPx(), Offset(x, mid)); if (hollow) drawCircle(c.card, 3.dp.toPx(), Offset(x, mid)) }
-    })
-}
-
-@Composable private fun PayRow(l: RecentLine.Pay, topLine: Boolean, bottomLine: Boolean, onClick: () -> Unit) {
-    val c = Look.colors; val r = l.row; val into = r.direction == Dir.CREDIT
-    val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
-    val what = if (r.kind == Kind.REFUND) "Refund" else if (into) "Received" else catName(r.category)
-    val sum = if (Privacy.hideBalance) (if (into) "+" else "") + HOME_MASK else (if (into) "+" else "") + moneyExact(r.amount)
-    // On a narrow phone a long name takes a second line instead of being cut.
-    val lines = if (LocalConfiguration.current.screenWidthDp < 350) 2 else 1
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).pressable(0.985f, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = "$name, $what, ${l.time}, " + (if (Privacy.hideBalance) "amount hidden" else sum) }, verticalAlignment = Alignment.CenterVertically) {
-        Text(l.time, color = c.ink2, style = Look.text(13f), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp).clearAndSetSemantics { })
-        Spacer(Modifier.width(8.dp))
-        Rail(Modifier, up = topLine, down = bottomLine)
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.size(44.dp).background(if (into) c.ink else c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            if (into) LineIcon(LineIcons.MONEY_IN, c.page, size = 16.dp)
-            else Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
-            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = lines, overflow = TextOverflow.Ellipsis)
-            Text(what, color = c.ink2, style = Look.text(14f), maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
-    }
-}
-
-@Composable private fun GapRow(day: String?, words: String?) {
-    val c = Look.colors
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (day != null) Text(day, color = c.ink2, style = Look.text(13f, FontWeight.Medium), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
-        else Text(words.orEmpty(), color = c.ink3, style = Look.text(13f), maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
-        Spacer(Modifier.width(8.dp))
-        Rail(Modifier, up = true, down = true, solid = false, dot = false)
     }
 }
 
