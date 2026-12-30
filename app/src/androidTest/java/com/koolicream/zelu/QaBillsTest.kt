@@ -46,14 +46,15 @@ class QaBillsTest {
             for (m in months) out += row("$m-11", "Home loan", "EMI", 32400.0, SA, via = "NACH")
             val cards = ArrayList<Reminder>()
             fun card(acc: String, day: Int, hist: List<Double>, min: Double, paidTo: Int) = hist.forEachIndexed { i, a -> val due = "${months[i]}-" + day.toString().padStart(2, '0'); cards += Reminder("$acc-$due", due, a, min, null, acc, false, "Statement", "S")
-                if (i <= paidTo) out += row(Dates.shiftDays(due, -1), acc.substringBefore(' ') + " card " + acc.takeLast(4), "Card bill", a, YB, Kind.TRANSFER) }
+                if (i <= paidTo) out += row(Dates.shiftDays(due, -1), acc.substringBefore(' ') + " card " + acc.takeLast(4), "Card bill", a, YB, Kind.TRANSFER).also { r -> out += r.copy(id = r.id + "c", direction = Dir.CREDIT, account = acc, counterparty = "Payment received") } }
             card(CC, 23, listOf(14200.0, 16880.0, 12950.0, 21400.0, 15730.0, 18240.0), 910.0, 4); card(C2, 7, listOf(2100.0, 3400.0, 2860.0, 5120.0, 4410.0, 3980.0), 200.0, 5)
             Storage.saveReminders(c, cards)
             out += listOf(row("2026-12-02", "Lifestyle", "Shopping", 2240.0, CC, via = "Card"), row("2026-12-09", "Amazon", "Shopping", 649.0, CC, via = "Card"), row("2026-12-14", "Myntra", "Shopping", 1890.0, CC, via = "Card"),
                 row("2026-12-17", "Petrol pump", "Fuel", 1460.0, C2, via = "Card"), row("2026-12-12", "Decathlon", "Shopping", 2180.0, C2, via = "Card"), row("2026-12-09", "Uber", "Transport", 680.0, C2, via = "Card"))
             Storage.saveMandates(c, listOf(Mandate("jio", "Jio fiber", 1178.0, YB, "active", null, 0L, 0L, "", "")))
             val now = ms("2026-12-20", "13:05")
-            Storage.saveBalances(c, mapOf("$CC#total" to (100000.0 to now), CC to (81760.0 to now), "$C2#total" to (50000.0 to now), C2 to (45680.0 to now)), mapOf(YB to (312480.0 to now), SA to (148620.0 to now), JA to (41250.0 to now)))
+            Storage.saveLimits(c, mapOf("$CC#total" to (100000.0 to now), CC to (81760.0 to now), "$C2#total" to (50000.0 to now), C2 to (45680.0 to now)))
+            Storage.saveBalances(c, emptyMap(), mapOf(YB to (312480.0 to now), SA to (148620.0 to now), JA to (41250.0 to now)))
             Storage.saveRows(c, out); Storage.confirmShownAccounts(c)
         }
         if (mode == "hand") {
@@ -77,6 +78,9 @@ class QaBillsTest {
         val n = k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains(w, true) && it.size.height > 60 * den }.minByOrNull { it.size.width * it.size.height } ?: run { k.log("NOTHING TO PRESS '$w'"); return false }
         k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; k.settle(900); return true
     }
+    /** The topmost button with exactly these words. */
+    private fun hit(w: String): Boolean { val n = k.nodes().lastOrNull { it.config.contains(SemanticsActions.OnClick) && k.words(it).split(" | ").distinct().joinToString(" ").equals(w, true) } ?: run { k.log("NOTHING CALLED '$w': " + k.nodes().filter { it.config.contains(SemanticsActions.OnClick) }.map { k.words(it) }.takeLast(18)); return false }
+        k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; k.settle(250); return true }
     /** A ticket's own button. */
     private fun ticket(name: String, button: String): Boolean {
         val t = k.nodes().filter { it.config.getOrNull(SemanticsProperties.TestTag) == "bill-ticket" && k.words(it).contains(name, true) }.firstOrNull() ?: run { k.log("NO TICKET '$name'"); return false }
@@ -115,16 +119,16 @@ class QaBillsTest {
             k.step("mark paid undone") { fresh(); ticket("Gym membership", "Mark paid"); k.settle(1600); top("PAID"); k.tap("Undo"); k.settle(1500); top("UNDO"); k.shot("undone") }
             k.step("bar tap") { fresh(); k.tap("Society maintenance"); k.settle(500); k.picture("bar_tap"); k.settle(1500); k.shot("bar_tapped") }
             k.step("pay") { fresh(); ticket("Gym membership", "Pay"); k.settle(900); k.shot("pay") }
-            k.step("remove") { fresh(); press("Gym membership"); k.tap("Remove this bill"); k.settle(900); k.shot("remove_ask"); k.tap("Remove", 0); k.settle(1200); top("REMOVED"); k.picture("removed"); k.tap("Undo"); k.settle(1500); top("UNDO") }
+            k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); k.settle(1200); top("REMOVED"); k.picture("removed"); k.tap("Undo"); k.settle(1500); top("UNDO") }
         }
         if (part == "more") {
-            k.step("edit") { fresh(); press("Gym membership"); k.tap("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) k.tap(x); k.tap("Save"); k.settle(1800); top("EDITED"); k.shot("edited", 2) }
-            k.step("add") { fresh(); k.tapTag("bill-add"); k.settle(900); page("add_pick"); k.type("Rent, gym", "zzz"); k.settle(500); k.shot("add_none"); k.type("zzz", "ren"); k.settle(500); k.tap("Rent"); k.settle(700); k.shot("add_rent"); k.tapTag("bill-day"); k.settle(600); page("add_days"); k.tap("29"); k.settle(400)
-                for (x in listOf("1", "5", "00", "0")) k.tap(x); k.tapTag("bill-every"); k.settle(400); k.shot("add_week"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-day"); k.settle(500); k.tap("29"); k.settle(400); k.shot("add_typed"); k.tap("Add Rent"); k.settle(900); k.picture("added"); k.settle(1600); top("ADDED"); k.shot("added_after", 5) }
-            k.step("reminder off") { fresh(); press("Gym membership"); k.tap("Reminder on"); k.settle(900); k.shot("reminder_off"); k.tap("Mark paid"); k.settle(1500); k.shot("page_marked"); k.back(); k.settle(900); top("PAGE PAID") }
-            k.step("count it") { fresh(); press("Home loan"); k.tap("Count it"); k.settle(900); k.shot("counted") }
+            k.step("edit") { fresh(); press("Gym membership"); hit("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) hit(x); hit("Save"); k.settle(1800); top("EDITED"); k.shot("edited", 2) }
+            k.step("add") { fresh(); k.tapTag("bill-add"); k.settle(900); page("add_pick"); k.type("Rent, gym", "zzz"); k.settle(500); k.shot("add_none"); k.type("zzz", "ren"); k.settle(500); hit("Rent"); k.settle(700); k.shot("add_rent"); k.tapTag("bill-day"); k.settle(600); page("add_days"); hit("29"); k.settle(400)
+                for (x in listOf("1", "5", "00", "0")) hit(x); k.tapTag("bill-every"); k.settle(400); k.shot("add_week"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-day"); k.settle(500); hit("29"); k.settle(400); k.shot("add_typed"); hit("Add Rent"); k.settle(900); k.picture("added"); k.settle(1600); top("ADDED"); k.shot("added_after", 5) }
+            k.step("reminder off") { fresh(); press("Gym membership"); hit("Reminder on"); k.settle(900); k.shot("reminder_off"); hit("Mark paid"); k.settle(1500); k.shot("page_marked"); k.back(); k.settle(900); top("PAGE PAID") }
+            k.step("count it") { fresh(); press("Home loan"); hit("Count it"); k.settle(900); k.shot("counted") }
             k.step("all paid") { k.ui { val b = k.s.reminders.map { it.id }; b.filter { it.contains("2026-12") }.forEach { Storage.setReminderDone(k.app, it, true) } }; k.launch(); k.settle(900); fresh(); top("ALL PAID"); k.shot("all_paid", 4) }
-            k.step("back") { fresh(); k.tap("Previous month"); k.settle(900); k.back(); k.settle(900); top("BACK"); k.log("TAB ${k.s.view} off ${BillsUi.off}") }
+            k.step("back") { fresh(); hit("Previous month"); k.settle(900); k.back(); k.settle(900); top("BACK"); k.log("TAB ${k.s.view} off ${BillsUi.off}") }
         }
         if (part == "motion") {
             k.step("rise") { theme(L.first, L.second); k.launch(); k.settle(1500); k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("rise", 8) }
