@@ -72,6 +72,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
@@ -524,6 +525,15 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .drawWithContent { glass.record { this@drawWithContent.drawContent() }; drawLayer(glass) }
                     // Payments is a long list that scrolls by itself (a LazyColumn). A list like that inside a page that also
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
+                    // Home's pace colour behind the top of the page, edge to edge, fading out under the month's chart.
+                    .drawBehind {
+                        val c = HomeWash.color
+                        if (view == Tab.LEDGER && c != null && HomeWash.bottom > 0f) {
+                            val end = HomeWash.bottom
+                            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to c, 0.7f to c, 1f to c.copy(alpha = 0f), startY = 0f, endY = end),
+                                size = androidx.compose.ui.geometry.Size(size.width, end))
+                        }
+                    }
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     // The top follows the phone's real status bar (zero where Android already keeps the page below it),
