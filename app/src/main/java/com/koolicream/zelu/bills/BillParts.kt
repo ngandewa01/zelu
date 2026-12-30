@@ -382,7 +382,7 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
         if (withTag) Text(tag!!, color = c.ink2, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).background(c.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
     }
 }
-private const val READABLE = 6
+private const val READABLE = 4   // "Subs…", as the mock cuts Prime Video's
 
 /** A bill as a row in another month's list: its icon (a tick once paid), a quiet line, the amount. */
 @Composable internal fun BillRow(f: BillFace, today: String, divider: Boolean, onOpen: (Rect?) -> Unit) {
