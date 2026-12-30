@@ -97,6 +97,9 @@ jobs:
           - {"n": "df360", "run": "pay df360 sms flick do", "size": "1080x2400", "den": "480"}
           - {"n": "dc320", "run": "pay dc320 sms chit do", "size": "960x2133", "den": "480"}
           - {"n": "mv360", "run": "pay mv360 sms flick move", "size": "1080x2400", "den": "480"}
+          - {"n": "k360", "run": "pay k360 sms flick keys", "size": "1080x2400", "den": "480"}
+          - {"n": "k320", "run": "pay k320 sms chit keys", "size": "960x2133", "den": "480"}
+          - {"n": "k35", "run": "pay k35 sms flick keys", "size": "1080x2400", "den": "480", "api": 35}
           - {"n": "do35", "run": "pay do35 sms flick do", "size": "1080x2400", "den": "480", "api": 35}
           - {"n": "new360", "run": "pay new360 new flick look", "size": "1080x2400", "den": "480"}
           - {"n": "hand320", "run": "pay hand320 hand flick look", "size": "960x2133", "den": "480"}

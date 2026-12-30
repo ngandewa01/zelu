@@ -172,7 +172,8 @@ internal class QaKit(val tag: String) {
         try {
             picture(name); dump(name)
             for (i in 1 until pages) {
-                val k = nodes().filter { n ->
+                val top = roots().lastOrNull()?.let { r -> val o = ArrayList<SemanticsNode>(); fun go(n: SemanticsNode) { o.add(n); n.children.forEach { go(it) } }; onUi { try { go(r) } catch (_: Throwable) { } }; o } ?: arrayListOf()
+                val k = top.filter { n ->
                     n.config.contains(SemanticsActions.ScrollBy) && (n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { r -> r.maxValue() > 0f && r.value() < r.maxValue() - 1f } ?: false) }; if (k.isEmpty()) break
                 val n = k.maxBy { it.size.height * it.size.width }
                 onUi { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, n.size.height.coerceAtMost(app.resources.displayMetrics.heightPixels) * 0.72f) }

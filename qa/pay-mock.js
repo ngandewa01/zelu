@@ -15,6 +15,13 @@ const LIST = [
   { n: 'page_out', js: `openPage('t1')`, then: click('[data-act=pgout]') }, { n: 'page_note', js: `openPage('t1')`, then: click('[data-act=pgnote]') },
   { n: 'refundlist', js: `openPage('famz')`, then: click('[data-act="pgpick:rf"]') + `;document.querySelector('[data-act="pgpick:rf"]').scrollIntoView()` }, { n: 'duplicate', js: `openPage('fsw2')`, then: click('[data-act^="pgdup:"]'), sheet: '#pgSheet' },
   { n: 'delete', js: `openPage('t5')`, then: click('[data-act=pgdel]') }, { n: 'shopmonth', js: `openPage('t2')`, then: 'openShop()', then2: `[...document.querySelectorAll('#ov-shop [data-act^="shmon:"]')].slice(-3)[0].dispatchEvent(new MouseEvent('click',{bubbles:true}))`, sheet: '#shopSheet' },
+  { n: 'period', js: click('[data-act=period]') }, { n: 'showthem', js: click('[data-act=punk]') }, { n: 'half', js: `document.querySelector('.screen.active').scrollTop=230` }, { n: 'filtered', js: `S.pay.accs=['cc'];S.pay.order='big';refreshPayments({top:true})` },
+  { n: 'day', js: 'stripJump(18)', then: '1' }, { n: 'rows_move', js: 'stripJump(1)', then: '1' }, { n: 'rows_loan', js: 'stripJump(14)', then: '1' },
+  { n: 'refunded', js: `openPage('famz')`, then: click('[data-act="pgpick:rf"]'), then2: click('[data-act^="pgrf:"]'), sheet: '#pgSheet' },
+  { n: 'rows_refunded', js: `openPage('famz')`, then: click('[data-act="pgpick:rf"]') + ';' + click('[data-act^="pgrf:"]'), then2: `closeOv();setTimeout(()=>stripJump(12),300)`, wait: 1500 },
+  { n: 'rows_duplicate', js: `openPage('fsw2')`, then: click('[data-act^="pgdup:"]'), then2: `closeOv();setTimeout(()=>stripJump(22),300)`, wait: 1500 },
+  { n: 'tags', js: `openPage('t1')`, then: `openSplit();` + click('[data-act^="spadd:"]') + ';' + click('[data-act=spsave]'), then2: `closeOv();setTimeout(()=>stripJump(23),300)`, wait: 1500 },
+  { n: 'deleted', js: `openPage('t5')`, then: click('[data-act=pgdel]'), then2: click('[data-act="cf:go"]'), wait: 1200 },
   { n: 'naming_done', js: `openSort(document.querySelector('[data-act=sort]'))`, loop: 1 }];
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const br = await chromium.launch({ channel: 'chrome' }); const log = [];
@@ -29,6 +36,7 @@ const LIST = [
       if (st.mode) { await pg.evaluate(m => setMode(m), st.mode); await pg.waitForTimeout(400) }
       await pg.evaluate(() => go('payments')); await pg.waitForTimeout(700);
       for (const js of [st.js, st.then, st.then2]) if (js) { await pg.evaluate(j => { (0, eval)(j) }, js); await pg.waitForTimeout(900) }
+      if (st.wait) await pg.waitForTimeout(st.wait);
       if (st.loop) for (let i = 0; i < 6; i++) { await pg.evaluate(() => document.querySelector('[data-act^="scat:"]')?.click()); await pg.waitForTimeout(1100) }
       const save = async m => { fs.writeFileSync(path.join(out, m + '.json'), JSON.stringify(await pg.evaluate(grab))); await (await pg.$('#app')).screenshot({ path: path.join(out, m + '.jpg'), type: 'jpeg', quality: 80 }) };
       await save(n);

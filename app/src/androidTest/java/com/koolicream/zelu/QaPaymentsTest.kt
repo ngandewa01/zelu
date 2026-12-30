@@ -15,12 +15,12 @@ class QaPaymentsTest {
     private val mode = args.getString("mode") ?: "sms"
     private val skin = if (args.getString("skin") == "chit") Skin.CHIT_BOARD else Skin.FLICKBOOK
     private val part = args.getString("part") ?: "look"
-    private val acc = mapOf("yb" to "Your bank 0000", "sb" to "Second bank 0001", "sa" to "Salary account 0002", "ja" to "Joint account 0003", "cc" to "Credit card CC 0004", "cash" to "Cash")
+    private val acc = mapOf("yb" to "YES 0000", "sb" to "BOI 0001", "sa" to "UNION 0002", "ja" to "HDFC 0003", "cc" to "Credit card CC 0004", "cash" to "Cash")
     private val vpa = mapOf("u1" to "rktraders@upi", "u2" to "sribalaji@upi", "u3" to "rameshk@upi", "u4" to "annapurna@upi", "u5" to "mlfancy@upi", "u6" to "anil.v@upi")
     private fun ms(d: String, t: String): Long { val c = Dates.parse(d); val (h, m) = t.split(":").map { it.toInt() }; c.set(java.util.Calendar.HOUR_OF_DAY, h); c.set(java.util.Calendar.MINUTE, m); return c.timeInMillis }
 
     private fun fill(c: android.content.Context) {
-        MonthCycle.save(c, MonthCycle.Rule(payday = true, fromEnd = true, n = 2)); Storage.saveMonthlyBudget(c, 60000.0)
+        MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveGroup(c, "Friends", listOf("Meera K", "Suresh N", "Ramesh K", "Priya S", "Arun V")); Storage.saveMonthlyBudget(c, 60000.0)
         val lines = InstrumentationRegistry.getInstrumentation().context.assets.open("mockpay.txt").bufferedReader().readLines().map { it.split("|") }
         val out = ArrayList<Row>(); val hand = ArrayList<Row>()
         lines.forEachIndexed { n, x ->
@@ -75,6 +75,14 @@ class QaPaymentsTest {
                     for (i in 1..5) { press("Shopping", wait = false); if (i == 5) k.burst("move_last", 12) else k.settle(1700) }; k.settle(500); k.shot("move_done") }
                 st("eye") { press("Close"); k.settle(1500); k.ui { }; k.onUi { Privacy.setBalance(k.app, true) }; k.burst("move_eye", 6); k.ui { Privacy.setBalance(k.app, false) } }
                 st("away list") { k.settle(700); openRow(one("Blinkit", "2026-12-20")); k.reveal("Delete"); press("Delete"); k.settle(900); press("Delete", wait = false); k.burst("move_delete", 12) }
+            } else if (part == "keys") {
+                // With the phone's own keyboard up.
+                fun point(tag: String) { val n = k.nodes().firstOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == tag } ?: run { k.log("NO FIELD '$tag'"); return }
+                    k.onUi { n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)?.action?.invoke(); n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.action?.invoke() }; k.settle(1800) }
+                st("search") { k.tap("Search payments"); k.settle(2500); point("pay-search"); k.shot("keys_search_$t"); k.type("", "swiggy"); k.settle(900); k.shot("keys_swiggy_$t"); k.type("", "zzz"); k.settle(900); k.shot("keys_none_$t"); k.back(); k.settle(900); k.shot("keys_closed_$t"); k.ui { PayNav.clear(); PayNav.searching = false } }
+                st("note") { openRow(one("Uber")); press("Note"); k.settle(2500); point("pay-note"); k.type("pay-note", "Airport, with Meera"); k.settle(700); k.shot("keys_note_$t"); k.back(); k.settle(900); k.shot("keys_noteclosed_$t"); gone() }
+                st("rename") { openRow(one("Uber")); k.tapTag("pay-name"); k.settle(2500); point("rename"); k.shot("keys_rename_$t"); k.back(); press("Close"); gone() }
+                st("split") { openRow(one("Uber")); press("Split"); k.settle(900); press("New name"); k.settle(2500); point("split-name"); k.type("split-name", "Asha"); k.settle(700); k.shot("keys_split_$t"); k.back(); gone() }
             } else if (part == "look") {
                 st("main") { k.shot("main_sms_$t", 4); k.relaunchTop() }
                 st("search") { k.tap("Search payments"); k.settle(700); k.shot("search_$t"); k.type("", "swiggy"); k.settle(600); k.shot("search_swiggy_$t"); k.type("", "zzz"); k.settle(600); k.shot("search_none_$t"); k.ui { PayNav.clear() } }
@@ -88,6 +96,12 @@ class QaPaymentsTest {
                     st("page $n") { openRow(r()); k.shot("page_${n}_$t", 3); gone() }
                 st("shop") { openRow(one("Swiggy", "2026-12-20")); k.tapTag("pay-shop"); k.settle(1500); k.shot("shop_$t", 2); gone() }
                 st("shop in") { k.ui { k.s.openShop("Salary", into = true) }; k.settle(1500); k.shot("shopin_$t", 1); gone() }
+                st("period") { k.relaunchTop(); k.tapTag("pay-period"); k.settle(900); k.shot("period_$t"); k.back() }
+                st("show them") { k.relaunchTop(); press("Show them"); k.settle(900); k.shot("showthem_$t", 2); k.ui { PayNav.clear() } }
+                st("empty day") { k.relaunchTop(); k.ui { PayNav.pick = PayPick(chip = "Health") }; k.settle(700); var n = 0; val d = generateSequence("2026-12-19") { Dates.shiftDays(it, -1) }.first { d -> k.s.rows.none { it.date == d && it.category == "Health" } }
+                    k.ui { PayNav.day = d }; k.settle(700); k.shot("emptyday_$t"); k.ui { PayNav.clear(); k.s.message = null } }
+                st("half") { k.relaunchTop(); val n = k.nodes().filter { it.config.contains(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) }.maxBy { it.size.height }; k.onUi { n.config[androidx.compose.ui.semantics.SemanticsActions.ScrollBy].action?.invoke(0f, 230f * k.app.resources.displayMetrics.density) }; k.settle(700); k.shot("half_$t") }
+                for ((n, d) in listOf("move" to "2026-11-28", "loan" to "2026-12-11")) st("rows $n") { k.relaunchTop(); k.ui { PayNav.day = d }; k.settle(1800); k.shot("rows_${n}_$t") }
                 st("nov") { k.relaunchTop(); k.ui { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(1500); k.shot("nov_$t", 2); k.relaunchTop() }
                 st("three") { k.ui { k.s.showOnHome(HomePeriod("3")) }; k.settle(1500); k.shot("three_$t"); k.ui { k.s.showOnHome(HomePeriod()) } }
                 st("hidden") { k.ui { Privacy.setBalance(k.app, true) }; k.settle(700); k.shot("hidden_$t"); openRow(one("DMart", "2026-12-20")); k.shot("hidden_page_$t", 2); gone(); k.ui { Privacy.setBalance(k.app, false) } }
@@ -99,7 +113,10 @@ class QaPaymentsTest {
                 st("refund list") { openRow(one("Amazon", "2026-12-09")); press("Link a refund"); k.settle(500); k.reveal("Link a refund"); k.shot("refundlist_$t"); press("Amazon refund"); k.settle(900); k.shot("refunded_$t", 2); gone() }
                 st("twin list") { openRow(one("Swiggy", "2026-12-19", "19:44")); press("Mark duplicate"); k.settle(900); k.shot("duplicate_$t", 2); gone() }
                 st("delete") { openRow(one("Blinkit", "2026-12-20")); k.reveal("Delete"); press("Delete"); k.settle(900); k.shot("delete_$t"); press("Delete"); k.settle(2200); k.shot("deleted_$t"); press("Undo"); k.settle(1200); k.log("back again " + k.s.rows.any { it.counterparty == "Blinkit" && it.date == "2026-12-20" }) }
-                st("tags") { k.reveal("Swiggy"); k.shot("tags_$t", 2) }
+                st("tags") { k.relaunchTop(); k.ui { PayNav.day = "2026-12-20" }; k.settle(1800); k.shot("tags_$t", 2) }
+                st("rows done") { k.relaunchTop(); k.ui { PayNav.day = "2026-12-09" }; k.settle(1800); k.shot("rows_refunded_$t"); k.ui { PayNav.day = "2026-12-19" }; k.settle(1800); k.shot("rows_duplicate_$t") }
+                st("note kept") { openRow(one("Uber")); press("Note"); k.settle(900); k.type("pay-note", "Airport, with Meera"); k.settle(500); gone(); val r = one("Uber"); k.settle(2500); openRow(r); k.settle(800); k.shot("page_notekept_$t") }
+                st("undo") { gone(); val r = one("Rapido", "2026-12-20"); openRow(r); press("Leave out"); up("Count it"); k.shot("undo_before_$t"); press("Undo"); up("Leave out"); k.settle(2500); k.shot("undo_after_$t"); gone() }
                 st("shop month") { k.ui { k.s.openShop("Swiggy") }; k.settle(1500); k.touch("each month"); k.settle(600); k.shot("shopmonth_$t"); gone() }
                 st("name all") { k.relaunchTop(); k.ui { k.s.namePayments() }; k.settle(1000); press("Food", wait = false); Thread.sleep(200); k.picture("naming_stamp_$t"); k.settle(1500); k.shot("naming_2_$t"); for (i in 1..6) { if (!k.has("naming-card")) break; press("Shopping"); k.settle(1300) }; k.settle(900); k.shot("naming_done_$t"); press("Back to Home"); k.settle(900); k.shot("allnamed_$t") }
                 k.step("again $t") { k.seed(emptyList()) { c -> fill(c) } }
