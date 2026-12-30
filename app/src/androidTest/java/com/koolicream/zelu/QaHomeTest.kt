@@ -3,10 +3,6 @@ package com.koolicream.zelu
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Test
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 
 // Home on the approved mock's own made-up numbers, so a picture of the app can be laid beside a picture of the mock.
@@ -74,7 +70,6 @@ class QaHomeTest {
             if (mode == "new") { k.step("period $t") { k.tapTag("home-period"); k.settle(700); k.picture("per_new_$t"); k.back() }
                 k.step("first $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); for (x in "250") k.tap("$x"); k.tap("Save payment"); k.settle(1300); k.shot("saved_new_$t"); Storage.setOverride(k.app, k.s.rows.first().id, Kind.IGNORE, Storage.DELETED) } }
             if (mode != "sms") continue
-            k.step("letters $t") { fresh(); k.ui { k.act!!.addContentView(androidx.compose.ui.platform.ComposeView(k.act!!).apply { setContent { Letters() } }, android.view.ViewGroup.LayoutParams(-1, -1)) }; k.settle(1200); k.shot("letters_$t") }
             k.step("month $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(3500); k.shot("past_$t", 3) }
             k.step("three $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("3")) }; k.settle(3500); k.shot("three_$t") }
             k.step("all $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("all")) }; k.settle(3500); k.shot("all_$t"); k.ui { k.s.showOnHome(HomePeriod()) } }
@@ -99,15 +94,3 @@ class QaHomeTest {
     private companion object { const val YB = "Your\u00A0bank 0000"; const val SB = "Second\u00A0bank 0000"; const val SA = "Salary\u00A0account 0000"; const val JA = "Joint\u00A0account 0000" }
 }
 
-/** The shared letters by themselves, to measure them. */
-@androidx.compose.runtime.Composable private fun Letters() {
-    val c = Look.colors; val f = Look.fonts
-    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(c.page).padding(start = 16.dp, top = 80.dp)) {
-        for (w in listOf(400, 500, 600, 700)) for (even in listOf(false, true)) androidx.compose.material3.Text("20 27 Nov – 11 Dec $w ${if (even) "even" else "plain"}", color = c.ink, style = Look.text(18f, androidx.compose.ui.text.font.FontWeight(w), even = even))
-        androidx.compose.material3.Text("Your spending shows up here", color = c.ink, style = Look.text(22f, androidx.compose.ui.text.font.FontWeight.SemiBold, f.head))
-        androidx.compose.material3.Text("Your spending shows up here", color = c.ink, style = Look.text(22f, androidx.compose.ui.text.font.FontWeight.SemiBold))
-        androidx.compose.material3.Text("₹1,11,111", color = c.ink, style = Look.text(32f, androidx.compose.ui.text.font.FontWeight.SemiBold, f.figure))
-        androidx.compose.material3.Text("₹1,11,111", color = c.ink, style = Look.text(32f, androidx.compose.ui.text.font.FontWeight.SemiBold, f.figure, even = false))
-        androidx.compose.material3.Text(evenAmounts("₹11,111 for 11 days, 11 Nov"), color = c.ink, style = Look.text(18f))
-    }
-}
