@@ -8,7 +8,7 @@ internal fun payMoney(paise: Long): String = moneyExact(paise / 100.0)
 /** The name on the row. A move between your own accounts says where the money went. */
 internal fun payName(i: PayItem, accounts: PayAccounts? = null): String {
     val r = i.row
-    if (i.type == PayType.MOVE && accounts != null && i.to.isNotBlank() && i.otherSide != null) return "Moved to " + accounts.short(i.to)
+    if (i.type == PayType.MOVE && accounts != null && i.to.isNotBlank() && i.otherSide != null && !i.titled) return "Moved to " + accounts.short(i.to)
     return r.counterparty?.takeIf { it.isNotBlank() }?.let { niceName(it) } ?: when (i.type) {
         PayType.MOVE -> r.category.ifBlank { "Transfer" }
         PayType.IN -> "Money in"

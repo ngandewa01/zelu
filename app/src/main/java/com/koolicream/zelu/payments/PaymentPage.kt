@@ -146,8 +146,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                 Column(Modifier.fillMaxWidth().rise(0).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PayTile(i, name, 64.dp, 20.dp, 22f, 24.dp)
                     Spacer(Modifier.height(8.dp))
-                    if (i.type == PayType.MOVE) Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 11.dp))
-                    else NameButton(name, centered = true) { over = Over.RENAME }
+                    NameButton(name, centered = true) { over = Over.RENAME }
                     Text(listOf(payDayName(i.date, today), TxnTime.label(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.height(16.dp))
                     BigAmount(paid(i.paise, into), off, into)
@@ -204,7 +203,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
         }
         if (PayNav.shop == null) PayToast(s, Modifier.align(Alignment.BottomCenter))
         when (over) {
-            Over.RENAME -> RenameSheet(i, if (i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
+            Over.RENAME -> RenameSheet(name, if (i.type == PayType.MOVE || i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
             Over.CATEGORY -> CategorySheet(i, onPick = { s.payCategory(i, it) }) { over = null }
             Over.SPLIT -> SplitSheet(i, remember { sharesOf(s, i) }, remember { splitPeople(s, i) }, onSave = { s.paySplit(i, it) }, onRemove = if (i.ways > 1) ({ s.payUnsplit(i) }) else null) { over = null }
             Over.DELETE -> ConfirmSheet("Delete this payment?", paid(i.paise, into) + (if (into) " from " else " to ") + name + " leaves Zelu. You can undo it right after.", "Keep payment", "Delete", onGo = {

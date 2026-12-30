@@ -164,8 +164,8 @@ import kotlinx.coroutines.delay
 
 // ---- rename ----
 
-@Composable internal fun RenameSheet(i: PayItem, same: Int, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
-    val c = Look.colors; val name = payName(i)
+@Composable internal fun RenameSheet(shown: String, same: Int, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
+    val c = Look.colors; val name = shown
     var v by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
     var everywhere by remember { mutableStateOf(same > 1) }; var wrong by remember { mutableStateOf(false) }
     val here = remember { FocusRequester() }

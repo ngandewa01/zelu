@@ -11,7 +11,7 @@ internal enum class PayTag { DUPLICATE, SPLIT, REFUNDED, REFUND_LINKED, OUT_OF_B
 /** What the rules need to know besides the rows themselves. [refundFor]: refund id -> purchase id. */
 internal data class PayFacts(
     val notCounted: Set<String> = emptySet(), val categoriesOff: Set<String> = emptySet(), val leaveOutEmi: Boolean = false,
-    val refundFor: Map<String, String> = emptyMap(),
+    val refundFor: Map<String, String> = emptyMap(), val titled: Set<String> = emptySet(),
 )
 
 /**
@@ -23,6 +23,8 @@ internal class PayItem(
     val ways: Int = 1, val refunded: Long = 0, val otherSide: Row? = null,
     /** What it was paid for. A duplicate shows its shop's usual one: its own was written over when it was marked. */
     val category: String = row.category,
+    /** You gave this one its name yourself. */
+    val titled: Boolean = false,
 ) {
     val id: String get() = row.id
     val date: String get() = row.date
@@ -84,7 +86,7 @@ private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFac
         type != PayType.MOVE && out == 0L && into == 0L -> PayTag.NOT_COUNTED
         else -> null
     }
-    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move, category)
+    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move, category, r.id.substringBefore('#') in f.titled)
 }
 
 /** Marking a duplicate writes over what the payment was. The newest other payment to the same name still tells; empty when there is none. */

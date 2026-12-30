@@ -78,7 +78,7 @@ import androidx.compose.ui.unit.sp
                 }
             }
             PageBack({ if (scroller.firstVisibleItemIndex > 0) Int.MAX_VALUE else scroller.firstVisibleItemScrollOffset }) { close { } }
-            if (rename) RenameSheet(i, list.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere); if (everywhere || list.size == 1) PayNav.shop = ShopRef(to, shop.into) }) { rename = false }
+            if (rename) RenameSheet(name, list.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere); if (everywhere || list.size == 1) PayNav.shop = ShopRef(to, shop.into) }) { rename = false }
         }
         PayToast(s, Modifier.align(Alignment.BottomCenter))
     }

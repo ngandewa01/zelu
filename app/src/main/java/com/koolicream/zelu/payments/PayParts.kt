@@ -25,7 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -46,6 +48,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -62,6 +65,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // Small parts that Payments, the payment page and the shop page draw alike.
 
@@ -83,8 +88,16 @@ internal fun paidTotal(paise: Long, plus: Boolean = false, hide: Boolean = hidde
 
 /** Every payment as Payments shows it, worked out again only when something it rests on changes. The tab and both pages share it. */
 private object PayMemo { var rows: List<Row>? = null; var facts: PayFacts? = null; var out: List<PayItem> = emptyList() }
+/** Which payments you gave a name of their own: a move between your accounts keeps it instead of "Moved to ...". */
+private object PayTitles { var rows: List<Row>? = null; var given by mutableStateOf<Set<String>>(emptySet()) }
+private fun titlesGiven(c: android.content.Context): Set<String> = try {
+    Storage.snapshot(c)["title_overrides.json"]?.let { t -> org.json.JSONObject(t).let { o -> o.keys().asSequence().filterNot { o.optString(it).startsWith("|") }.toSet() } } ?: emptySet()
+} catch (e: Exception) { CrashLog.warn("titlesGiven", e); emptySet() }
+
 @Composable internal fun rememberPayItems(s: AppState): List<PayItem> {
-    val rows = s.rows; val facts = PayFacts(Analytics.notCounted, s.catOff, s.excludeEmi, RefundFor.byId)
+    val rows = s.rows; val context = LocalContext.current.applicationContext
+    LaunchedEffect(rows) { if (PayTitles.rows !== rows) { PayTitles.rows = rows; PayTitles.given = withContext(Dispatchers.IO) { titlesGiven(context) } } }
+    val facts = PayFacts(Analytics.notCounted, s.catOff, s.excludeEmi, RefundFor.byId, PayTitles.given)
     return remember(rows, facts) {
         if (PayMemo.rows !== rows || PayMemo.facts != facts) { PayMemo.out = payItems(rows, facts); PayMemo.rows = rows; PayMemo.facts = facts }
         PayMemo.out
