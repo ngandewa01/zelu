@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -73,10 +75,12 @@ import kotlinx.coroutines.launch
     Dialog({ close { } }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         PageWindow()
         BackHandler { close { } }
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }) {
+        // The page starts under the clock; behind the clock is what was open before, dimmed.
+        val clock = WindowInsets.statusBars.getTop(LocalDensity.current)
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.statusBarsPadding()) {
             Box(Modifier.fillMaxSize().drawWithContent {
                 if (k.value >= 1f) { drawContent(); return@drawWithContent }
-                val out = 1f - k.value; val top = (from?.top ?: (size.height * 0.45f)).coerceIn(0f, size.height); val end = (from?.bottom ?: (size.height * 0.55f)).coerceIn(top, size.height)
+                val out = 1f - k.value; val top = (from?.top?.minus(clock) ?: (size.height * 0.45f)).coerceIn(0f, size.height); val end = (from?.bottom?.minus(clock) ?: (size.height * 0.55f)).coerceIn(top, size.height)
                 val hole = Path().apply { addRoundRect(RoundRect(Rect(8.dp.toPx() * out, top * out, size.width - 8.dp.toPx() * out, size.height - (size.height - end) * out), CornerRadius(20.dp.toPx() * out))) }
                 clipPath(hole) { this@drawWithContent.drawContent() }
             }.background(c.page).semantics { paneTitle = name }) { content { after -> close(after) } }
@@ -84,8 +88,17 @@ import kotlinx.coroutines.launch
     }
 }
 
-/** The round back button at the top of a page. It stays while the page scrolls under it. */
-@Composable internal fun PageBack(onBack: () -> Unit) = Box(Modifier.fillMaxWidth().background(Look.colors.page).statusBarsPadding().padding(start = 16.dp, top = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", onClick = onBack) }
+/** How much of a page's top its handle and back button take. */
+internal val PageTop = 72.dp
+
+/** The handle and the round back button over the top of a page. The handle leaves as the page scrolls ([scrolled], in pixels); the button stays. */
+@Composable internal fun PageBack(scrolled: () -> Int, onBack: () -> Unit) {
+    val c = Look.colors
+    Column(Modifier.offset { IntOffset(0, -scrolled().coerceIn(0, 16.dp.roundToPx())) }.fillMaxWidth().background(c.page)) {
+        Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
+        Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", onClick = onBack) }
+    }
+}
 
 // What the payment page has open over it.
 private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
@@ -113,9 +126,8 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
         fun close(after: () -> Unit = {}) { if (note.text.trim() != saved) s.payNote(i, note.text.trim(), quiet = true); shut(after) }
         BackHandler { close() }
         LaunchedEffect(opened.id) { scroll.scrollTo(0) }
-        Column(Modifier.fillMaxSize().testTag("pay-page")) {
-            PageBack { close() }
-            key(opened.id) { Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp).navigationBarsPadding().imePadding().padding(bottom = 24.dp)) {
+        Box(Modifier.fillMaxSize().testTag("pay-page")) {
+            key(opened.id) { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = PageTop).navigationBarsPadding().imePadding().padding(bottom = 24.dp)) {
                 fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
                 Column(Modifier.fillMaxWidth().rise(0).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PayTile(i, name, 64.dp, 20.dp, 22f, 24.dp)
@@ -174,6 +186,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                     PageAction(LineIcons.BIN, "Delete", null, danger = true) { over = Over.DELETE }
                 }
             } }
+            PageBack({ scroll.value }) { close() }
         }
         if (PayNav.shop == null) PayToast(s, Modifier.align(Alignment.BottomCenter))
         when (over) {
@@ -266,14 +279,16 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     val still = noMotion(); val grow = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!still) grow.animateTo(1f, tween(720, 300, androidx.compose.animation.core.LinearEasing)) }
     val here = MonthCycle.monthOf(i.date)
-    @Composable fun fact(big: String, small: String) = Column { FitText(big, c.ink, 20.sp, fontWeight = FontWeight.SemiBold, style = Look.text(20f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.01f).em), minScale = 0.6f); Text(small, color = c.ink2, style = Look.text(13f, line = 1.3.em), modifier = Modifier.padding(top = 2.dp)) }
+    // As the mock shows it: the counts at 20, the money at 13 and a little lower.
+    @Composable fun fact(big: String, small: String, money: Boolean = false) = Column { val s = if (money) 13f else 20f
+        FitText(big, c.ink2, s.sp, if (money) Modifier.padding(top = 4.dp) else Modifier, fontWeight = FontWeight.SemiBold, style = Look.text(s, FontWeight.SemiBold, Look.fonts.figure, line = if (money) 1.3.em else 1.1.em, spacing = (-0.01f).em), minScale = 0.6f); Text(small, color = c.ink2, style = Look.text(13f, line = 1.3.em), modifier = Modifier.padding(top = 2.dp)) }
     Column(modifier.padding(top = 24.dp).fillMaxWidth().onGloballyPositioned { place[0] = it }.pressable(0.985f) { onOpen(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }.testTag("pay-shop")
         .raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text(name, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)); LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp) }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f)) { fact(nth(card.nth), unit) }
             Box(Modifier.weight(1f)) { fact("${card.inMonth}", if (here == MonthCycle.monthOf(today)) "this month" else "in " + payMonth(here, today)) }
-            Box(Modifier.weight(1f)) { fact(paidTotal(card.total, into), "in all") }
+            Box(Modifier.weight(1f)) { fact(paidTotal(card.total, into), "in all", money = true) }
         }
         val measurer = rememberTextMeasurer(); val label = Look.text(12f).copy(color = c.ink3); val top = card.months.maxOf { it.paise }.coerceAtLeast(1)
         Canvas(Modifier.fillMaxWidth().height(74.dp)) {

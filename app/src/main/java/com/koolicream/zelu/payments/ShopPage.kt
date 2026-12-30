@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -42,10 +43,10 @@ import androidx.compose.ui.unit.sp
     var month by remember { mutableStateOf<String?>(null) }; var rename by remember { mutableStateOf(false) }
     GrowPage(remember { PayNav.from }, "Shop", onGone = { onGone() }) { close ->
         val i = list.firstOrNull { it.id == here } ?: list.firstOrNull()
-        Column(Modifier.fillMaxSize().testTag("shop-page")) {
-            PageBack { close { } }
+        val scroller = rememberLazyListState()
+        Box(Modifier.fillMaxSize().testTag("shop-page")) {
             // Its last payment was deleted or renamed: there is nothing left to show.
-            if (i == null) { LaunchedEffect(Unit) { close { } }; return@Column }
+            if (i == null) { LaunchedEffect(Unit) { close { } }; return@Box }
             val name = payName(i, accounts); val real = remember(list) { list.filter { it.tag != PayTag.DUPLICATE }.ifEmpty { list } }
             val unit = if (shop.into || isWithPerson(i, people)) "payment" else "visit"
             val months = remember(real, today, MonthCycle.rule) { shopMonths(real, today) }
@@ -53,7 +54,7 @@ import androidx.compose.ui.unit.sp
             val shift = remember { Animatable(1f) }; val still = noMotion()
             LaunchedEffect(month) { if (!still && shift.value == 1f && month != null) { shift.snapTo(0f); shift.animateTo(1f, tween(240, easing = Look.easeOut)) } }
             fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
+            LazyColumn(Modifier.fillMaxSize(), scroller, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = PageTop + 8.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                 item("head") {
                     Row(Modifier.fillMaxWidth().rise(0), verticalAlignment = Alignment.CenterVertically) {
                         PayTile(i, name, 56.dp, 18.dp, 19f, 24.dp); Spacer(Modifier.width(20.dp))
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.sp
                     }
                 }
             }
+            PageBack({ if (scroller.firstVisibleItemIndex > 0) Int.MAX_VALUE else scroller.firstVisibleItemScrollOffset }) { close { } }
             if (rename) RenameSheet(i, list.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere); if (everywhere || list.size == 1) PayNav.shop = ShopRef(to, shop.into) }) { rename = false }
         }
         PayToast(s, Modifier.align(Alignment.BottomCenter))
@@ -89,7 +91,8 @@ import androidx.compose.ui.unit.sp
         list.forEachIndexed { n, (what, value) -> Column(if (n == 1) Modifier.weight(1f) else Modifier) {
             Text(what, color = c.ink2, style = Look.text(13f))
             val style = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em)
-            if (n == 1) FitText(value, c.ink, size.sp, Modifier.padding(top = 4.dp), fontWeight = FontWeight.SemiBold, style = style, minScale = 0.6f)
+            // The money is small and quiet, as the mock shows it.
+            if (n == 1) FitText(value, c.ink2, 13.sp, Modifier.padding(top = 4.dp), fontWeight = FontWeight.SemiBold, style = style.copy(fontSize = 13.sp), minScale = 0.6f)
             else Text(value, color = c.ink, style = style, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
         } }
     }

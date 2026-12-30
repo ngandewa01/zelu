@@ -528,7 +528,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     // Payments is a long list that scrolls by itself (a LazyColumn). A list like that inside a page that also
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
-                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .then(if (view == Tab.PAYEES) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = when (view) { Tab.LEDGER, Tab.PAYEES -> 0.dp; Tab.DUES, Tab.SPEND -> 16.dp; else -> 18.dp })
                     .padding(top = TopBarHeight + if (view == Tab.LEDGER || view == Tab.PAYEES) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES -> 180.dp; Tab.LEDGER -> 136.dp; else -> 120.dp }),

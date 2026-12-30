@@ -23,7 +23,7 @@ internal fun kindOfCategory(c: String): Kind = if (c == "Investment") Kind.INVES
 /** Sets what a payment was; others to the same name follow, and so will new ones. [quiet] leaves the message bar alone. */
 internal fun AppState.payCategory(i: PayItem, category: String, quiet: Boolean = false) {
     val r = i.row; val name = r.counterparty?.takeIf { it.isNotBlank() }; val kind = kindOfCategory(category)
-    val words = if (quiet) null else if (i.unnamed) "Zelu will call " + payName(i) + " " + category + " from now on" else "Moved to " + category + (if (name != null) ". Other " + payName(i) + " payments follow" else "")
+    val words = if (quiet) null else if (i.unnamed) "Zelu will call " + payName(i) + " " + catName(category) + " from now on" else "Moved to " + catName(category) + (if (name != null) ". Other " + payName(i) + " payments follow" else "")
     payEdit(words) { c ->
         Storage.setOverride(c, r.id, kind, category)
         if (name != null) Storage.setPayeeRule(c, name, kind, category)

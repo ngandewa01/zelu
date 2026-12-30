@@ -150,10 +150,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             delay(120); moving = false
         }
     }
-    // The bar of the first day in view lights up while the list scrolls.
+    // The bar of the first day in view lights up while the list scrolls. Back at the very top it is the last day again.
     LaunchedEffect(list, strip, days, lead) {
-        snapshotFlow { list.layoutInfo.visibleItemsInfo.firstOrNull { it.key is String && (it.key as String).startsWith("d:") && it.offset + it.size > barHeight + 4 }?.key as String? }
-            .distinctUntilChanged().collect { k -> if (k != null && !moving) strip.indexOfFirst { k.drop(2) in it.from..it.to }.let { if (it >= 0 && (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0)) column = it } }
+        snapshotFlow { if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) TOP
+            else list.layoutInfo.visibleItemsInfo.firstOrNull { it.key is String && (it.key as String).startsWith("d:") && it.offset + it.size > barHeight + 4 }?.key as String? }
+            .distinctUntilChanged().collect { k -> if (k != null && !moving) (if (k == TOP) strip.indexOfLast { !it.future } else strip.indexOfFirst { k.drop(2) in it.from..it.to }).let { if (it >= 0) column = it } }
     }
     LaunchedEffect(PayNav.day, days) { PayNav.day?.let { d -> val i = strip.indexOfFirst { d in it.from..it.to }; PayNav.day = null; if (i >= 0) jump(strip[i], i) } }
     // Another period starts at the top.
@@ -162,7 +163,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     BackHandler(PayNav.searching) { closeSearch() }
 
     Box(modifier.fillMaxSize().testTag("payments").semantics { paneTitle = "Payments" }) {
-        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 136.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 136.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
             item(key = "head") {
                 Column(Modifier.padding(horizontal = 16.dp).riseIn(0, arriving)) {
                     Spacer(Modifier.height(16.dp))
@@ -209,6 +210,8 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     if (periodOpen) HomePeriodSheet(numbers, period, title = "Show payments for", onPick = { periodOpen = false; s.showOnHome(it) }) { periodOpen = false }
     if (filterOpen) PayFilters(inPeriod, pick, accounts, people, onApply = { filterOpen = false; PayNav.pick = it }) { filterOpen = false }
 }
+
+private const val TOP = "top"
 
 private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.copy(query = "") }
 

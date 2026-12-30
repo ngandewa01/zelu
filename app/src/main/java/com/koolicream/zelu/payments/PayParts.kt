@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -109,7 +110,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         when {
             i.type == PayType.IN -> LineIcon(LineIcons.MONEY_IN, c.page, size = icon)
             i.type == PayType.MOVE -> LineIcon(LineIcons.SWAP, c.ink2, size = icon)
-            else -> Text(if (i.unnamed) "?" else tileLetters(name), color = if (i.unnamed) c.onAccent else c.ink, style = Look.text(letters, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
+            else -> Text(if (i.unnamed) "?" else tileLetters(name), color = if (!i.unnamed) c.ink else if (ZTheme.dark) c.onAccent else c.ink2, style = Look.text(letters, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
         }
     }
 }
@@ -237,7 +238,7 @@ internal fun Modifier.lineBottom(color: Color): Modifier = drawBehind { drawLine
 /** A name with a pencil in a small circle beside it. */
 @Composable internal fun NameButton(name: String, detail: String? = null, centered: Boolean = false, onClick: () -> Unit) {
     val c = Look.colors
-    Column(Modifier.offset(x = if (centered) 0.dp else (-8).dp).pressable(0.98f, label = "Rename", onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+    Column(Modifier.offset(x = if (centered) 0.dp else (-8).dp).pressable(0.98f, label = "Rename", onClick = onClick).testTag("pay-name").heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = if (centered) TextAlign.Center else TextAlign.Start, modifier = Modifier.weight(1f, fill = false))
