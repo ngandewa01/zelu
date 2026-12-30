@@ -16,11 +16,12 @@ class SmsReceiver : BroadcastReceiver() {
         // A multipart SMS arrives as several parts of the same message; join them.
         val body = StringBuilder()
         var address = ""
-        var date = System.currentTimeMillis()
+        // The phone's own clock, as the inbox stores it: the network's time can fall on the other side of midnight, and the
+        // same alert read again from the inbox would then be a second payment on another day.
+        val date = System.currentTimeMillis()
         for (p in parts) {
             body.append(p.messageBody ?: "")
             p.originatingAddress?.let { address = it }
-            date = p.timestampMillis
         }
 
         val raw = RawSms(address, body.toString(), date)

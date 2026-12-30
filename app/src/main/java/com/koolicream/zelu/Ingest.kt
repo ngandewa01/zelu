@@ -63,6 +63,9 @@ object Ingest {
         val txnBalances = p.txnBalances
         val limits = p.limits
         val balanceHits = p.balanceHits
+        // The same alert delivered twice (it happens, also either side of midnight) is one payment; the same words a
+        // minute or more apart with no reference (two ₹20 parking tickets) are two payments.
+        val seenText = HashMap<String, MutableList<Long>>()
         for ((i, msg) in raw.withIndex()) {
             if (onProgress != null && i % PROGRESS_STEP == 0) onProgress(i, raw.size, rows.size)
             // 1) Trust the sender first: accept only bank/financial sender IDs
@@ -119,10 +122,14 @@ object Ingest {
                     if (cur == null || msg.date >= cur.second) limits[txn.account] = l to msg.date
                 }
             }
+            val prior = seenText.getOrPut(msg.address.uppercase() + "|" + txn.raw) { mutableListOf() }
+            if (prior.any { kotlin.math.abs(it - msg.date) <= REPEAT_WINDOW_MS }) continue
+            val rowId = if (prior.isNotEmpty() && txn.ref == null) txn.id + "~" + (msg.date / 60_000L) else txn.id
+            prior.add(msg.date)
             val c = if (upSender in Parser.walletSenders) Classifier.Result(Kind.IGNORE, "Wallet") else Classifier.classify(txn, own)
             rows.add(
                 Row(
-                    id = txn.id,
+                    id = rowId,
                     date = txn.date,
                     paise = txn.paise,
                     direction = txn.direction,
@@ -140,6 +147,8 @@ object Ingest {
         return p
     }
 
+    // Two copies of one alert arrive within seconds of each other.
+    private const val REPEAT_WINDOW_MS = 45_000L
     private val MONEYISH = Regex("""(?i)(rs\.?|inr|₹)\s*[\d,]+""")
     // "Credit Card" / "Debit Card" alone is the card's name, not money moving.
     private val ACTIONISH = Regex("""(?i)\b(debit(ed)?(?!\s*card)|credit(ed)?(?!\s*card)|paid|sent|spent|withdraw(n|al)?|received|deposit(ed)?|transferred|purchase|txn|upi)\b""")

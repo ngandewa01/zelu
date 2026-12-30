@@ -258,4 +258,16 @@ class ReconcileTest {
         assertEquals(false, Reconcile.paysBill(ott, row("x", "2026-12-20", 199.0, "debit", "expense", "Food", payee = "Chai Point")))
         assertEquals(true, Reconcile.paysBill(ott, row("y", "2026-12-20", 199.0, "debit", "expense", "Entertainment", payee = "NETFLIX")))
     }
+
+    @Test
+    fun aSalaryToldByTheBankAndThePayrollAppCountsOnce() {
+        val bank = row("sal-1", "2026-12-01", 85000.0, "credit", "income", "Income", payee = "Sample Tech Pvt Ltd",
+            raw = "Rs.85,000.00 credited to HDFC Bank A/c XX5997 on 01-12-26 by NEFT from SAMPLE TECH PVT LTD SALARY DEC")
+        val app = row("sal-2", "2026-12-01", 85000.0, "credit", "income", "Income", source = "VM-PAYRBK-S",
+            raw = "Hi, your December salary of Rs.85,000.00 is credited to HDFC Bank a/c ending 5997.")
+        assertEquals(listOf("sal-1"), Reconcile.dedupEchoes(listOf(bank, app)).map { it.id })
+        // Two salaries from two banks' own messages are both kept.
+        val other = row("sal-3", "2026-12-01", 85000.0, "credit", "income", "Income", source = "AX-ICICIB-S", account = "ICICI 5997")
+        assertEquals(2, Reconcile.dedupEchoes(listOf(bank, other)).size)
+    }
 }

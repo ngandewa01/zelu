@@ -253,7 +253,12 @@ fun SpendCalendarScreen(
             }
         }
             if (embedded) androidx.compose.ui.window.Dialog({ close() }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false)) { ui() } else ui()
+                decorFitsSystemWindows = false)) {
+                // The pop-up draws its own 28% dimming; the window's own (much darker) dimming is switched off.
+                val dv = androidx.compose.ui.platform.LocalView.current
+                LaunchedEffect(dv) { (dv.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f) }
+                ui()
+            } else ui()
         }
     }
 }

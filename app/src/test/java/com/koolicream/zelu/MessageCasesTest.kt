@@ -13,6 +13,7 @@ class MessageCasesTest {
 
     private fun read(c: SmsCases.Case): Pair<Double, Double> {
         val rows = LinkedHashMap<String, Row>()
+        val seen = HashMap<String, MutableList<Long>>()
         c.msgs.forEachIndexed { i, (sender, body) ->
             val at = base + i * 60_000L
             if (!Parser.isFinancialSender(sender)) return@forEachIndexed
@@ -21,10 +22,15 @@ class MessageCasesTest {
             val side = up in Parser.walletSenders || up in Parser.otherSenders
             val t = Parser.parseSms(body, at, sender)?.let { if (side) it.copy(account = "") else it } ?: return@forEachIndexed
             val k = if (up in Parser.walletSenders) Classifier.Result(Kind.IGNORE, "Wallet") else Classifier.classify(t, emptyList())
-            if (t.id !in rows) rows[t.id] = Row(t.id, t.date, t.paise, t.direction, t.counterparty, t.ref, t.raw, t.source, t.account, k.kind, k.category, t.ms)
+            // As Ingest does: the same alert twice within 45 seconds is one payment; the same words later are another.
+            val prior = seen.getOrPut(up + "|" + t.raw) { mutableListOf() }
+            if (prior.any { kotlin.math.abs(it - at) <= 45_000L }) return@forEachIndexed
+            val rid = if (prior.isNotEmpty() && t.ref == null) t.id + "~" + (at / 60_000L) else t.id
+            prior.add(at)
+            if (rid !in rows) rows[rid] = Row(rid, t.date, t.paise, t.direction, t.counterparty, t.ref, t.raw, t.source, t.account, k.kind, k.category, t.ms)
         }
         val canon = Reconcile.dedupCrossBank(Reconcile.canonicalizeAccounts(rows.values.toList()))
-        val done = Reconcile.pairRefunds(Reconcile.detectSelfTransfers(Reconcile.dedupEchoes(Reconcile.dedupBillers(Reconcile.inferEmiSeries(canon, emptySet())))), emptyMap()).rows
+        val done = Reconcile.pairRefunds(Reconcile.detectSelfTransfers(Reconcile.walletSpends(Reconcile.dedupEchoes(Reconcile.dedupBillers(Reconcile.inferEmiSeries(canon, emptySet()))))), emptyMap()).rows
         val s = Analytics.summarize(done)
         return s.spent to s.income
     }
@@ -52,14 +58,11 @@ class MessageCasesTest {
         // The cases still open (bugs in later batches, and the non-English alerts Zelu does not read). A fix that makes one
         // of them right should take it off this list; any other case that goes wrong fails the build.
         const val REPORT_ONLY = false
+        // Still open: a merchant's full refund is asked about first (by design), Hindi and Marathi messages (English only
+        // for now), a gift from a person, and a sender id ending in "-P" (a promotional header).
         val KNOWN_OPEN = setOf(
-            "card-3", "shop-1", "shop-4", "scam-9", "scam-11", "scam-13", "scam-14", "bet-4", "req-3", "auto-5",
-            "auto-6", "auto-9", "bal-5", "bal-8", "bal-9", "dup-2", "two-9", "own-2", "own-7", "wal-2", "ref-2",
-            "ref-3", "ref-4", "ref-5", "ref-6", "inc-3", "inc-6", "emi-2", "amt-9", "amt-14", "lang-4", "lang-5",
-            "lang-6", "lang-8", "lang-9", "lang-10", "lang-11", "lang-12", "lang-13", "word-15", "word-20", "word-22",
-            "word-23", "odd-13", "odd-19", "odd-22", "odd-24", "odd-25", "odd-26", "odd-27", "odd-28", "note-1",
-            "note-8", "note-14", "bank-14", "bank-16", "bank-20", "bank-21", "bank-22", "bank-23", "in-2", "in-4",
-            "in-7", "out-9",
+            "ref-4", "ref-5", "ref-6", "inc-6", "lang-4", "lang-6", "lang-8", "lang-9", "lang-10", "lang-11", "lang-12",
+            "lang-13", "odd-22",
         )
     }
 }

@@ -264,7 +264,9 @@ object Analytics {
             .format(java.util.Date(limit.second))
         var net = 0.0
         for (r in rows) {
-            if (r.account != account || r.date <= anchor) continue
+            if (r.account != account || r.date < anchor) continue
+            // A spend later on the anchor's own day ("Avl Limit" stated at 10:00, a plain spend at 14:00) counts too.
+            if (r.date == anchor && (r.ms == 0L || r.ms <= limit.second)) continue
             if (Parser.limitFromTxn(r.raw) != null) continue
             net += if (r.direction == Dir.DEBIT) r.amount else -r.amount
         }
