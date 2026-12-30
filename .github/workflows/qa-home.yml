@@ -7,6 +7,20 @@ on:
 permissions:
   contents: read
 jobs:
+  mock:
+    if: contains(github.event.head_commit.message, '[mock]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pictures of the mock
+        working-directory: qa
+        run: |
+          npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
+          timeout 600 node bills-mock.js ../design/mock/final.html out 360; timeout 200 node bills-mock.js ../design/mock/final.html out 320
+      - name: Results
+        if: always()
+        run: bash qa/emit.sh qa/out
   unit:
     if: contains(github.event.head_commit.message, '[unit]')
     runs-on: ubuntu-latest
