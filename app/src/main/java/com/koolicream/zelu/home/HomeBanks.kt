@@ -116,7 +116,8 @@ import kotlinx.coroutines.withContext
     val trace = if (hero) c.onHero.copy(alpha = 0.16f) else c.ink.copy(alpha = 0.10f)
     val shape = RoundedCornerShape(24.dp)
     val name = b?.name ?: "Add a bank"; val sub = b?.sub ?: "Savings or current"; val foot = b?.foot ?: ADD_BANK_FOOT
-    val sum = if (b?.balance == null) "₹ —" else if (Privacy.hideBalance) HOME_MASK else money(b.balance)
+    val turn = rememberEyeTurn(if (first) 6 else 7)
+    val sum = if (b?.balance == null) "₹ —" else if (turn.hidden) HOME_MASK else money(b.balance)
     val big = (LocalConfiguration.current.screenWidthDp * 0.076f).coerceIn(26f, 30f)
     Box(modifier.pressable(0.98f, onClick = onClick).semantics(mergeDescendants = true) {
             contentDescription = "$name, $sub, " + (if (blank) "balance not known yet" else if (Privacy.hideBalance) "balance hidden" else sum) + ", $foot" }
@@ -146,7 +147,7 @@ import kotlinx.coroutines.withContext
                 }
             }
             Spacer(Modifier.height(24.dp))
-            FitText(sum, if (blank) c.ink3 else ink, big.sp, style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f)
+            FitText(sum, if (blank) c.ink3 else ink, big.sp, style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f, modifier = turn.modifier)
             Text(foot, color = soft, style = Look.text(13f), maxLines = 2, modifier = Modifier.padding(top = 12.dp))
         }
     }

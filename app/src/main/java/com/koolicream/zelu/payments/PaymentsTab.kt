@@ -169,10 +169,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     Spacer(Modifier.height(16.dp))
                     PayPeriodButton(v) { periodOpen = true }
                     PayFigure(totals.spent, v) { s.showOnHome(numbers.step(period, it)) }
-                    Text(buildAnnotatedString {
-                        withStyle(SpanStyle(color = c.moneyIn, fontWeight = FontWeight.SemiBold)) { append(paidTotal(totals.into, plus = true)) }
-                        append(" in, " + plural(totals.count, "payment", "payments"))
-                    }, color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 8.dp))
+                    Row(Modifier.padding(top = 8.dp)) {
+                        val turn = payTurn()
+                        Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = turn.modifier)
+                        Text(" in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f), maxLines = 1, softWrap = false)
+                    }
                     if (nothingYet) NoPayments(s.smsOk, onAdd = { s.addNew = true }, onSms = { askSms() })
                 }
             }
@@ -236,7 +237,7 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 
 /** What was spent, counting up to its value (900 ms the first time, 600 after), with the arrows for the period before and after. */
 @Composable private fun PayFigure(paise: Long, v: HomeView, onStep: (Int) -> Unit) {
-    val c = Look.colors; val still = noMotion(); val hidden = Privacy.hideBalance
+    val c = Look.colors; val still = noMotion(); val turn = rememberEyeTurn(0); val hidden = turn.hidden
     val total = Math.round(paise / 100.0).toFloat()
     val shown = remember { Animatable(if (still) total else 0f) }; val first = remember { booleanArrayOf(true) }
     LaunchedEffect(total) { if (still) shown.snapTo(total) else shown.animateTo(total, tween(if (first[0]) 900 else 600, easing = Look.easeCount)); first[0] = false }
@@ -249,7 +250,7 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
             val wish = if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else (screen * 0.145f).coerceIn(44f, 56f)
             val size = remember(final, room, style, density, wish) { measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.let { if (it <= room) wish else wish * room / it * 0.99f } }
             Text(if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = Modifier.testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+                modifier = turn.modifier.testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
         }
         RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
         Spacer(Modifier.width(8.dp))
@@ -288,7 +289,8 @@ private const val STUB = 80; private const val BITE = 9f
             Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationY = -12.dp.toPx() * e; alpha = 1f - e }.drawBehind { drawPath(chitPiece(size, left = true, density), c.card) }
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp)) {
                 Text((if (upi) "UPI payment" else "Payment") + (if (n == 1) " needs" else "s need") + " a name", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-                Text(paidTotal(list.sumOf { it.paise }), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp))
+                val turn = payTurn()
+                Text(paidTotal(list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
                 Spacer(Modifier.weight(1f))
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)

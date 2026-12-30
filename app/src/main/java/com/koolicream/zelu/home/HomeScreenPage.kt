@@ -139,12 +139,14 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
 
 /** The total, counting up to its value, drawn smaller rather than cut when it is long or the phone is narrow. */
 @Composable private fun Figure(v: HomeView, onStep: (Int) -> Unit) {
-    val c = Look.colors; val still = noMotion(); val hidden = Privacy.hideBalance
+    val c = Look.colors; val still = noMotion(); val turn = rememberEyeTurn(0); val hidden = turn.hidden
     val shown = remember { Animatable(if (still) v.total.toFloat() else 0f) }
     val first = remember { booleanArrayOf(true) }
+    // The total the count has reached. Until then the running figure is drawn, from the very first frame, so the end never flashes up first.
+    var reached by remember { mutableStateOf(if (still) v.total else null) }
     LaunchedEffect(v.total) {
         if (still) shown.snapTo(v.total.toFloat()) else shown.animateTo(v.total.toFloat(), tween(if (first[0]) 1000 else 700, easing = Look.easeCount))
-        first[0] = false
+        first[0] = false; reached = v.total
     }
     val screen = LocalConfiguration.current.screenWidthDp
     val final = if (hidden) HOME_MASK else money(v.total)
@@ -158,10 +160,10 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
             val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
             if (w <= room) wish else wish * room / w * 0.995f
         }
-        val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
+        val now = if (hidden) HOME_MASK else if (still || reached == v.total) final else money(shown.value.toDouble())
         Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
             Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).then(turn.modifier).clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
         }
         // The arrows stand at the margin, or just after a figure that reaches them.
         val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
@@ -228,7 +230,7 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
         else {
             val lines = remember(list, today) { recentLines(list, today) }
             lines.forEachIndexed { i, l -> when (l) {
-                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex) { s.detailRow = l.row }
+                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex, order = i + 2) { s.detailRow = l.row }
                 is RecentLine.Day -> GapRow(day = l.label, words = null)
                 is RecentLine.Quiet -> GapRow(day = null, words = "${l.hours} h quiet")
             } }

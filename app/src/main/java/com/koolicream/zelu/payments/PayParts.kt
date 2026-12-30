@@ -43,7 +43,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -67,9 +69,16 @@ internal val payEaseIn = androidx.compose.animation.core.CubicBezierEasing(0.55f
 
 private val hidden get() = Privacy.hideBalance
 /** An amount as shown: hidden ones always have the same width of dots, so they never hint at their size. */
-internal fun paid(paise: Long, plus: Boolean = false): String = (if (plus) "+" else "") + if (hidden) HOME_MASK else payMoney(paise)
+internal fun paid(paise: Long, plus: Boolean = false, hide: Boolean = hidden): String = (if (plus) "+" else "") + if (hide) HOME_MASK else payMoney(paise)
 /** Totals are whole rupees. */
-internal fun paidTotal(paise: Long, plus: Boolean = false): String = (if (plus) "+" else "") + if (hidden) HOME_MASK else money(paise / 100.0)
+internal fun paidTotal(paise: Long, plus: Boolean = false, hide: Boolean = hidden): String = (if (plus) "+" else "") + if (hide) HOME_MASK else money(paise / 100.0)
+
+/** An amount that turns over with the eye, in its place down the screen: the higher ones first. */
+@Composable internal fun payTurn(): EyeTurn {
+    val y = remember { FloatArray(1) }; val row = with(LocalDensity.current) { 56.dp.toPx() }
+    val turn = rememberEyeTurn((y[0] / row).toInt())
+    return EyeTurn(turn.hidden, Modifier.onGloballyPositioned { y[0] = it.positionInWindow().y }.then(turn.modifier))
+}
 
 /** Every payment as Payments shows it, worked out again only when something it rests on changes. The tab and both pages share it. */
 private object PayMemo { var rows: List<Row>? = null; var facts: PayFacts? = null; var out: List<PayItem> = emptyList() }
@@ -126,7 +135,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 @Composable internal fun PayLine(i: PayItem, accounts: PayAccounts, up: Boolean, down: Boolean, date: String? = null, onClick: (Rect?) -> Unit) {
     val c = Look.colors; val r = i.row
     val time = TxnTime.label(r); val name = payName(i, accounts); val meta = payMeta(i, accounts); val tag = payTagWords(i)
-    val into = i.type == PayType.IN; val sum = paid(i.paise, into)
+    val into = i.type == PayType.IN; val turn = payTurn(); val sum = paid(i.paise, into, turn.hidden)
     val quiet = i.type == PayType.MOVE || i.tag == PayTag.DUPLICATE || i.tag == PayTag.NOT_COUNTED || i.tag == PayTag.OUT_OF_BUDGET
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).onGloballyPositioned { place[0] = it }
@@ -157,19 +166,20 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         }
         Spacer(Modifier.width(8.dp))
         Text(sum, color = if (quiet) c.ink3 else if (into) c.moneyIn else c.ink,
-            style = Look.text(16f, FontWeight.SemiBold).copy(textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+            style = Look.text(16f, FontWeight.SemiBold).copy(textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
     }
 }
 
 /** The heading over a day or a month: its name, then what was spent, or came in when nothing was spent. */
 @Composable internal fun PayHeading(title: String, spent: Long, into: Long, whole: Boolean = false) {
     val c = Look.colors
-    fun say(p: Long, plus: Boolean = false) = if (whole) paidTotal(p, plus) else paid(p, plus)
+    val turn = payTurn()
+    fun say(p: Long, plus: Boolean = false) = if (whole) paidTotal(p, plus, turn.hidden) else paid(p, plus, turn.hidden)
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 28.dp)) {
         Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
         Spacer(Modifier.width(12.dp))
-        if (spent > 0) Text(say(spent), color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
-        else if (into > 0) Text(say(into, true), color = c.moneyIn, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+        if (spent > 0) Text(say(spent), color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
+        else if (into > 0) Text(say(into, true), color = c.moneyIn, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
     }
 }
 
