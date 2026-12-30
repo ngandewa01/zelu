@@ -225,7 +225,7 @@ internal class QaKit(val tag: String) {
     fun swipeRow(w: String, part: Float, hold: Boolean, whileHeld: () -> Unit) { val n = find(w) ?: run { log("NO ROW '$w'"); return }; val W = app.resources.displayMetrics.widthPixels; swipe(W * 0.85f, W * (0.85f - part * 0.9f), n.positionOnScreen.y + n.size.height / 2f, hold, whileHeld) }
     fun swipeOn(w: String): Boolean { val n = find(w) ?: return false; val W = app.resources.displayMetrics.widthPixels; swipe(W * 0.85f, W * 0.12f, n.positionOnScreen.y + n.size.height / 2f, false); return true }
     private fun scrollers() = nodes().filter { n -> n.config.contains(SemanticsActions.ScrollBy) && (n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.maxValue() > 0f } ?: false) }
-    private fun scroll(by: Float) { scrollers().maxByOrNull { it.size.height * it.size.width }?.let { n -> onUi { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, by) } } }
+    fun scroll(by: Float) { scrollers().maxByOrNull { it.size.height * it.size.width }?.let { n -> onUi { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, by) } } }
     fun relaunchTop() { scroll(-200_000f); settle(350) }
     /** Scrolls down until something with one of these words sits in the middle part of the screen. */
     fun reveal(vararg w: String): Boolean { val H = app.resources.displayMetrics.heightPixels

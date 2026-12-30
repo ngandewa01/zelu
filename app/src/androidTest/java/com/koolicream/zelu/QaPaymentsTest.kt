@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -71,11 +72,47 @@ class QaPaymentsTest {
             if (part == "move") {
                 if (dark) continue
                 st("grow") { k.relaunchTop(); k.reveal("Swiggy"); k.ui { }; val n = k.nodes().first { k.words(it).startsWith("Swiggy") && it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) }
-                    k.onUi { n.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke() }; k.burst("move_grow", 8); k.settle(900); k.shot("move_page"); press("Back", wait = false); k.burst("move_close", 6); gone() }
+                    k.onUi { n.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke() }; k.burst("move_grow", 14); k.settle(900); k.shot("move_page"); press("Back", wait = false); k.burst("move_close", 6); gone() }
                 st("stamp") { k.relaunchTop(); k.ui { k.s.namePayments() }; k.settle(1500); press("Food", wait = false); k.burst("move_stamp", 10); k.settle(900)
-                    for (i in 1..5) { press("Shopping", wait = false); if (i == 5) k.burst("move_last", 12) else k.settle(1700) }; k.settle(500); k.shot("move_done") }
-                st("eye") { press("Close"); k.settle(1500); k.ui { }; k.onUi { Privacy.setBalance(k.app, true) }; k.burst("move_eye", 6); k.ui { Privacy.setBalance(k.app, false) } }
+                    for (i in 1..5) { press("Shopping", wait = false); if (i == 5) k.burst("move_last", 12) else k.settle(1700) }; k.settle(500); k.shot("move_done"); press("Close", wait = false); k.burst("move_tear", 16) }
+                st("eye") { k.settle(1500); k.ui { }; k.onUi { Privacy.setBalance(k.app, true) }; k.burst("move_eye", 6); k.ui { Privacy.setBalance(k.app, false) } }
                 st("away list") { k.settle(700); openRow(one("Blinkit", "2026-12-20")); k.reveal("Delete"); press("Delete"); k.settle(900); press("Delete", wait = false); k.burst("move_delete", 12) }
+            } else if (part == "bars") {
+                // The strips behind the clock and under the bottom bar must have the page's colour whatever was opened and closed.
+                fun bars(n: String) {
+                    val b = k.inst.uiAutomation.takeScreenshot()?.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return
+                    fun near(a: Int, c: Int) = (0..2).all { kotlin.math.abs((a shr (8 * it) and 255) - (c shr (8 * it) and 255)) < 6 }
+                    val page = ZColor.Paper.toArgb()
+                    val up = b.getPixel(4, 4); val down = b.getPixel(4, b.height - 4); val ok = near(up, page) && near(down, page)
+                    k.log((if (ok) "BARS ok   " else "BARS WRONG") + " $n $t clock " + Integer.toHexString(up) + " bottom " + Integer.toHexString(down) + " page " + Integer.toHexString(page)); if (!ok || n.startsWith("start")) k.picture("bars_${n.replace(' ', '_')}_$t", 540) }
+                fun window(n: String) = k.scenario!!.onActivity { a -> val w = a.window
+                    fun f(x: String) = try { w.javaClass.getDeclaredField(x).apply { isAccessible = true }.get(w).toString() } catch (e: Throwable) { "?" }
+                    k.log("WINDOW $n fits " + f("mDecorFitsSystemWindows") + " enforced " + f("mEdgeToEdgeEnforced"))
+                    var v: android.view.View? = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+                    while (v != null) { k.log("  " + v.javaClass.simpleName + " top ${v.top} h ${v.height} pad ${v.paddingTop}/${v.paddingBottom} fits ${v.fitsSystemWindows}"); v = v.parent as? android.view.View } }
+                fun round(n: String) {
+                    bars("start$n")
+                    fun open(w: String, close: () -> Unit = { gone() }, doIt: () -> Unit) { try { doIt(); k.settle(900); k.back(); k.settle(700) } catch (e: Throwable) { k.log("BARS step $w: $e") }; close(); k.settle(500); bars("$w$n") }
+                    fun clean() { gone(); PayNav.searching = false; k.ui { PayNav.clear(); PayNav.searching = false } }
+                    open("search", { clean() }) { k.tap("Search payments"); k.settle(900); k.type("", "swiggy"); k.back() }
+                    open("cancel", { k.settle(100) }) { k.tap("Search payments"); k.settle(900); k.type("", "swiggy"); k.tap("Cancel"); k.settle(700); k.ui { k.s.openPayment(one("Uber")) }; k.settle(900) }
+                    open("page") { openRow(one("Uber")) }
+                    open("shop") { openRow(one("Uber")); k.tapTag("pay-shop"); k.settle(1200); k.back() }
+                    open("category") { openRow(one("Uber")); k.tapTag("pay-category"); k.settle(900); k.back() }
+                    open("rename") { openRow(one("Uber")); k.tapTag("pay-name"); k.settle(900); k.back() }
+                    open("split") { openRow(one("Uber")); press("Split"); k.settle(900); k.back() }
+                    open("note") { openRow(one("Uber")); press("Note"); k.settle(900) }
+                    open("delete") { openRow(one("Uber")); k.reveal("Delete"); press("Delete"); k.settle(900); k.back() }
+                    open("naming") { k.ui { k.s.namePayments() } }
+                    open("filter") { k.tap("Filter") }
+                    open("period") { k.relaunchTop(); k.tapTag("pay-period") }
+                    open("menu") { k.tap("Menu") }
+                    open("add") { k.ui { k.s.addNew = true }; k.settle(900) }
+                }
+                st("bars") { window("new"); round("") }
+                st("bars anew") { k.nav(Tab.PAYEES); k.settle(900); k.scenario!!.recreate(); k.settle(4000); window("made anew"); round(" anew") }
+                st("bars cure") { k.scenario!!.onActivity { androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it.window, false) }; k.settle(900); window("asked again"); bars("asked")
+                    k.scenario!!.onActivity { a -> a.window.decorView.requestApplyInsets() }; k.settle(900); window("insets again"); bars("insets") }
             } else if (part == "keys") {
                 // With the phone's own keyboard up.
                 fun point(tag: String) { val n = k.nodes().firstOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == tag } ?: run { k.log("NO FIELD '$tag'"); return }
@@ -91,7 +128,7 @@ class QaPaymentsTest {
                 st("chip") { k.ui { PayNav.pick = PayPick(chip = "Food") }; k.settle(700); k.shot("chip_$t", 2); k.ui { PayNav.clear() }; k.relaunchTop() }
                 st("filter") { k.tap("Filter"); k.settle(800); k.shot("filter_$t"); k.back() }
                 st("filtered") { k.ui { PayNav.pick = PayPick(largestFirst = true, accounts = setOf(one("Amazon").account)) }; k.settle(700); k.shot("filtered_$t", 2); k.ui { PayNav.clear() }; k.relaunchTop() }
-                st("day") { k.ui { PayNav.day = "2026-12-15" }; k.settle(1500); k.shot("day_$t"); k.relaunchTop() }
+                st("day") { k.onUi { PayNav.day = "2026-12-15" }; k.burst("day_tapped_$t", 5); k.settle(1500); k.shot("day_$t"); k.relaunchTop() }
                 st("naming") { k.ui { k.s.namePayments() }; k.settle(1000); k.shot("naming_$t"); k.back() }
                 for ((n, r) in listOf("dmart" to { one("DMart", "2026-12-20") }, "twin" to { one("Swiggy", "2026-12-19", "19:44") }, "unnamed" to { one("RK Traders") }, "amazon" to { one("Amazon", "2026-12-09") }, "refund" to { one("Amazon refund") },
                     "loan" to { one("Home loan EMI", "2026-12") }, "meera" to { one("Meera K") }, "cash" to { one("Ramesh auto", "2026-12-20") }, "move" to { k.s.rows.first { it.kind == Kind.TRANSFER && it.direction == Dir.DEBIT } }))
@@ -116,6 +153,10 @@ class QaPaymentsTest {
                 st("twin list") { openRow(one("Swiggy", "2026-12-19", "19:44")); press("Mark duplicate"); k.settle(900); k.shot("duplicate_$t", 2); gone() }
                 st("delete") { openRow(one("Blinkit", "2026-12-20")); k.reveal("Delete"); press("Delete"); k.settle(900); k.shot("delete_$t"); press("Delete"); k.settle(2200); k.shot("deleted_$t"); press("Undo"); k.settle(1200); k.log("back again " + k.s.rows.any { it.counterparty == "Blinkit" && it.date == "2026-12-20" }) }
                 st("tags") { k.relaunchTop(); k.ui { PayNav.day = "2026-12-20" }; k.settle(1800); k.shot("tags_$t", 2) }
+                st("half two") { k.relaunchTop(); k.ui { PayNav.pick = PayPick(chip = "Travel") }; k.settle(700); val n = k.nodes().filter { it.config.contains(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) }.maxBy { it.size.height }
+                    val y = k.nodes().filter { k.words(it).startsWith("Yesterday") }.minByOrNull { it.size.height }?.positionOnScreen?.y ?: 0f; k.log("yesterday at $y"); k.onUi { n.config[androidx.compose.ui.semantics.SemanticsActions.ScrollBy].action?.invoke(0f, 330f * k.app.resources.displayMetrics.density) }; k.settle(700); k.shot("half_two_$t"); k.ui { PayNav.clear() } }
+                st("end") { k.relaunchTop(); for (x in 1..60) { k.scroll(1_600f); Thread.sleep(120) }; k.settle(700); k.shot("list_end_$t"); k.relaunchTop() }
+                st("name one") { openRow(one("RK Traders")); k.reveal("Shopping"); press("Shopping", wait = false); k.settle(700); k.shot("page_named_$t"); press("Undo"); k.settle(1500); gone() }
                 st("rows done") { k.relaunchTop(); k.ui { PayNav.day = "2026-12-09" }; k.settle(1800); k.shot("rows_refunded_$t"); k.ui { PayNav.day = "2026-12-19" }; k.settle(1800); k.shot("rows_duplicate_$t") }
                 st("note kept") { openRow(one("Uber")); press("Note"); k.settle(900); k.type("pay-note", "Airport, with Meera"); k.settle(500); press("Back"); k.settle(2500); gone(); openRow(one("Uber")); k.reveal("Airport"); k.settle(800); k.shot("page_notekept_$t"); gone() }
                 st("undo") { gone(); val r = one("Rapido", "2026-12-20"); openRow(r); press("Leave out"); up("Count it"); k.shot("undo_before_$t"); press("Undo"); up("Leave out"); k.settle(2500); k.shot("undo_after_$t"); gone() }
