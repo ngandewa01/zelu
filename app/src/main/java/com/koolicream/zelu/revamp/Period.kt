@@ -114,6 +114,7 @@ internal fun kMoney(v: Double) = when {
 // a small bar, red when the month is over your usual, and a "Now" tag on the running month. Any month of any year is one
 // tap away (before, last March took nine presses of the arrow). A range always ends with the running month, so the range
 // bars offer that one range, with its total.
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable private fun PeriodSheet(s: AppState, p: String, close: () -> Unit) {
     val now = Dates.todayMonth()
     val first = remember(s.rows) { s.rows.minOfOrNull { it.date }?.let { MonthCycle.monthOf(it) } ?: now }
