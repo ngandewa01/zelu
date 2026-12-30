@@ -109,10 +109,11 @@ import kotlin.math.sin
 
 private object Fl {
     val dark get() = ZTheme.dark
-    val page get() = if (dark) Color.Black else Color.White
+    // The same page colour as the launch screen and Home, so the background doesn't change on the way in.
+    val page get() = if (dark) Color(0xFF0B0B0B) else Color(0xFFF5F5F5)
     val ink get() = if (dark) Color(0xFFF5F5F5) else Color(0xFF111111)
     val soft get() = if (dark) Color(0xFFA1A1A6) else Color(0xFF6B6B6B)
-    val bubble get() = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F2)
+    val bubble get() = if (dark) Color(0xFF1A1A1A) else Color.White
     val card get() = if (dark) Color(0xFF2C2C2E) else Color.White
     val income get() = if (dark) Color(0xFF4CC38A) else Color(0xFF16A34A)
 }
@@ -458,7 +459,7 @@ private fun wdLabel(i: Int) = listOf("3rd last", "2nd last", "Last", "1st", "2nd
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.fl_sat_working), color = Fl.ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 Switch(sat, null, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFFC98E3F), checkedThumbColor = Color.White,
-                    uncheckedTrackColor = Fl.bubble, uncheckedBorderColor = Color.Transparent, uncheckedThumbColor = Color.White))
+                    uncheckedTrackColor = if (Fl.dark) Color(0xFF3A3A3C) else Color(0xFFD9D9D9), uncheckedBorderColor = Color.Transparent, uncheckedThumbColor = Color.White))
             }
         }
         Spacer(Modifier.weight(1f))

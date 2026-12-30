@@ -68,9 +68,12 @@ internal fun exportRanges(today: String, earliest: String): List<ExportRange> {
     val fy = if (m >= 4) y else y - 1
     val first3 = Dates.shiftMonth(thisM, -3)
     return listOf(
-        ExportRange("This month", "1 – ${today.substring(8).toInt()} ${ab(thisM)}", "$thisM-01", today),
-        ExportRange("Last month", "${ab(lastM)} ${lastM.take(4)}", "$lastM-01", end(lastM)),
-        ExportRange("Last 3 months", "${ab(first3)} – ${ab(lastM)}", "$first3-01", end(lastM)),
+        // Your months as the app counts them: from payday when you set one.
+        MonthCycle.monthOf(today).let { cm -> val (a, _) = MonthCycle.range(cm)
+            ExportRange("This month", "${niceDay(a).substringBeforeLast(' ')} – ${niceDay(today).substringBeforeLast(' ')}", a, today) },
+        MonthCycle.shiftedRange(today, -1).let { (a, b) -> ExportRange("Last month", "${niceDay(a).substringBeforeLast(' ')} – ${niceDay(b).substringBeforeLast(' ')}", a, b) },
+        MonthCycle.shiftedRange(today, -3).first.let { a -> MonthCycle.shiftedRange(today, -1).second.let { b ->
+            ExportRange("Last 3 months", "${niceDay(a).substringBeforeLast(' ')} – ${niceDay(b).substringBeforeLast(' ')}", a, b) } },
         ExportRange("This financial year", "Apr $fy – now", "$fy-04-01", today),
         ExportRange("Last financial year", "Apr ${fy - 1} – Mar $fy", "${fy - 1}-04-01", "$fy-03-31"),
         ExportRange("Everything", if (earliest.isNotEmpty()) "Since ${ab(earliest.take(7))} ${earliest.take(4)}" else "All payments", "", today),
@@ -152,7 +155,9 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
                         // Two per row; "Pick dates" sits before "Everything", which takes a full row.
                         val cells = ranges.dropLast(1).mapIndexed { i, r -> Triple(i, r.label, r.sub) } +
                             Triple(-1, "Pick dates", "Any range")
-                        cells.chunked(2).forEach { pair ->
+                        // At large text each choice gets the full width, so "Last 3 months" keeps all its words.
+                        val perRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 1 else 2
+                        cells.chunked(perRow).forEach { pair ->
                             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 pair.forEach { (i, l, sub) -> RangeCell(l, sub, sel == i, Modifier.weight(1f)) { sel = i; if (i < 0) cal = true } }
                             }
@@ -236,7 +241,8 @@ private fun inr(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Lo
                 Text("Downloads › Zelu", color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Text("File name", color = ZColor.Muted, fontSize = 12.sp)
-                Text(name, color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                // One line, drawn smaller if it must, so ".csv" never breaks in two.
+                FitText(name, ZColor.Ink, 14.sp, fontWeight = FontWeight.SemiBold, minScale = 0.5f)
             }
             Spacer(Modifier.height(16.dp))
             val uri = res.uri

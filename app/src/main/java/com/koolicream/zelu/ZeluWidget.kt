@@ -58,10 +58,11 @@ class ZeluWidget : AppWidgetProvider() {
             }
 
             MonthCycle.load(context)   // the app may not be open, so the month rule is not loaded yet
-            val month = Dates.todayMonth()
-            val prevMonth = Dates.shiftMonth(month, -1)
+            // Your month as the app counts it (from payday when you set one): the line and "vs last month" use the same days.
             val today = Dates.today()
-            val day = today.substring(8, 10).toInt()
+            val month = MonthCycle.monthOf(today)
+            val prevMonth = Dates.shiftMonth(month, -1)
+            val day = MonthCycle.dayIndex(month, today)
             val rows = Storage.loadRows(context)
             // Same totals as the app's screens: expenses less refunds, transfers excluded.
             val cats = Analytics.categoryTotals(rows, month, "All")
@@ -71,7 +72,9 @@ class ZeluWidget : AppWidgetProvider() {
 
             // Running totals by day, this month and last, for the chart and the comparison.
             fun running(m: String): DoubleArray {
-                val d = Analytics.dailyTotals(rows, m, "All")
+                val d = DoubleArray(MonthCycle.length(m) + 1)
+                val (a, b) = MonthCycle.range(m)
+                rows.filter { it.kind == Kind.EXPENSE && it.date.take(10) in a..b }.forEach { val i = MonthCycle.dayIndex(m, it.date); if (i in 1 until d.size) d[i] += it.amount }
                 for (i in 1 until d.size) d[i] += d[i - 1]
                 return d
             }
@@ -85,34 +88,36 @@ class ZeluWidget : AppWidgetProvider() {
 
             v.setTextViewText(R.id.w_label, Dates.monthLong(month))
             v.setTextColor(R.id.w_label, set.muted.toInt())
-            if (prevSameDay > 0 && cur[day] > 0) {
-                val pct = Math.round((cur[day] - prevSameDay) / prevSameDay * 100).toInt()
+            val hide = Notifier.hidden(context)
+            fun m(x: Double) = if (hide) Privacy.MASK else money(x)
+            if (prevSameDay > 0 && cur[day.coerceAtMost(cur.size - 1)] > 0) {
+                val pct = Math.round((cur[day.coerceAtMost(cur.size - 1)] - prevSameDay) / prevSameDay * 100).toInt()
                 val prevName = Dates.monthLong(prevMonth).take(3)
                 v.setTextViewText(R.id.w_delta, (if (pct > 0) "▲ $pct%" else "▼ ${-pct}%") + " vs $prevName")
                 v.setTextColor(R.id.w_delta, (if (pct > 0) set.warn else set.income).toInt())
                 v.setViewVisibility(R.id.w_delta, View.VISIBLE)
             } else v.setViewVisibility(R.id.w_delta, View.GONE)
 
-            v.setTextViewText(R.id.w_amount, money(spent))
+            v.setTextViewText(R.id.w_amount, m(spent))
             v.setTextColor(R.id.w_amount, set.ink.toInt())
             v.setImageViewBitmap(R.id.w_chart, chart(cur, prev, day, budget, set))
 
             // Line 1: today, and the budget left or the top category.
             val top = cats.filter { it.value > 0 }.maxByOrNull { it.value }
             val second = when {
-                budget > 0 && spent <= budget -> money(budget - spent) + " left of " + money(budget)
-                budget > 0 -> money(spent - budget) + " over budget"
-                top != null -> "Most on " + top.key + " " + money(top.value)
+                budget > 0 && spent <= budget -> m(budget - spent) + " left of " + m(budget)
+                budget > 0 -> m(spent - budget) + " over budget"
+                top != null -> "Most on " + catName(top.key) + " " + m(top.value)
                 else -> ""
             }
-            v.setTextViewText(R.id.w_line1, listOf("Today " + money(todaySpent), second).filter { it.isNotBlank() }.joinToString("  ·  "))
+            v.setTextViewText(R.id.w_line1, listOf("Today " + m(todaySpent), second).filter { it.isNotBlank() }.joinToString("  ·  "))
             v.setTextColor(R.id.w_line1, set.ink.toInt())
 
             // Line 2: the next bill not yet paid.
             val next = nextDue(context, rows, today)
             if (next != null) {
                 val name = next.counterparty?.takeIf { it.isNotBlank() } ?: next.account
-                v.setTextViewText(R.id.w_line2, "Next due  " + name + "  " + money(next.amount) + "  ·  " + shortDate(next.dueDate))
+                v.setTextViewText(R.id.w_line2, "Next due  " + name + "  " + m(next.amount) + "  ·  " + shortDate(next.dueDate))
                 v.setTextColor(R.id.w_line2, (if (next.dueDate <= Dates.shiftDays(today, 3)) set.warn else set.muted).toInt())
                 v.setViewVisibility(R.id.w_line2, View.VISIBLE)
             } else v.setViewVisibility(R.id.w_line2, View.GONE)

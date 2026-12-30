@@ -13,18 +13,21 @@ object Recap {
 
     fun maybe(context: Context) {
         if (!NotifyPrefs.recapOn(context)) return
-        val month = Dates.todayMonth()
+        // Your month, from payday when you set one: the recap comes in its first days, and spending and money in cover the same days.
+        runCatching { MonthCycle.load(context) }
+        val month = MonthCycle.monthOf(Dates.today())
         val sp = context.getSharedPreferences("zelu_recap", Context.MODE_PRIVATE)
-        if (Dates.dayOfMonth() > 3 || sp.getString("last", "") == month) return
+        if (MonthCycle.dayIndex(month, Dates.today()) > 3 || sp.getString("last", "") == month) return
         val prev = Dates.shiftMonth(month, -1)
         val rows = Storage.loadRows(context)
         val totals = Analytics.categoryTotals(rows, prev, "All")
         val spent = totals.values.sum()
-        val income = rows.filter { it.kind == Kind.INCOME && it.date.startsWith(prev) }.rupees()
+        val (pa, pb) = MonthCycle.range(prev)
+        val income = rows.filter { it.kind == Kind.INCOME && it.date.take(10) in pa..pb }.rupees()
         if (spent <= 0) return
         sp.edit().putString("last", month).apply()
 
-        fun inr(v: Double) = money(v)
+        fun inr(v: Double) = Notifier.amt(context, v)
         val before = Analytics.categoryTotals(rows, Dates.shiftMonth(prev, -1), "All").values.sum()
         val top = totals.entries.filter { it.value > 0 }.sortedByDescending { it.value }.take(2)
             .joinToString(" · ") { it.key + " " + inr(it.value) }
@@ -42,7 +45,7 @@ object Recap {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(context)
-        b.setSmallIcon(R.drawable.ic_stat_zelu)
+        b.setSmallIcon(R.drawable.ic_stat_zelu).setColor(Notifier.BRAND_COLOR)
             .setContentTitle(Dates.monthLong(prev) + ": you spent " + inr(spent))
             .setContentText(text.substringBefore('\n'))
             .setStyle(Notification.BigTextStyle().bigText(text))

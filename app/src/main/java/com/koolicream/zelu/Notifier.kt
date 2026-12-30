@@ -126,12 +126,12 @@ object Notifier {
     }
 
     // The theme accent (as chosen in the app), for tinting the status-bar icon.
-    private fun accentInt(context: Context): Int = try {
-        val sp = context.getSharedPreferences("zelu_theme", Context.MODE_PRIVATE)
-        val pal = PALETTES[paletteIndex(sp)]
-        val dark = sp.getBoolean("dark", false)
-        (if (dark) pal.dark else pal.light).accent.toInt()
-    } catch (_: Exception) { 0xFF5C7057.toInt() }
+    // One colour for every Zelu notification (payments, bills, summaries, recap): the design's gold.
+    const val BRAND_COLOR = 0xFFC8A04E.toInt()
+    @Suppress("UNUSED_PARAMETER") private fun accentInt(context: Context): Int = BRAND_COLOR
+    // "Hide amounts" covers alerts too: amounts and balances show as ₹ ••••.
+    fun hidden(context: Context): Boolean = try { context.getSharedPreferences("zelu_security", Context.MODE_PRIVATE).getBoolean("hide_balance", false) } catch (_: Exception) { false }
+    fun amt(context: Context, v: Double): String = if (hidden(context)) Privacy.MASK else money(v)
 
     // "HDFC 5997" -> "HDFC (5997)", "HDFC CC 9065" -> "HDFC CC (9065)"
     private fun prettyAcct(account: String): String = account.trim().let { a ->
@@ -165,13 +165,17 @@ object Notifier {
         if (r.kind != Kind.EXPENSE || r.direction != Dir.DEBIT) return null
         val budget = Storage.loadBudgets(context)[r.category] ?: return null
         if (budget <= 0.0) return null
-        val month = r.date.take(7).ifBlank { Dates.todayMonth() }
-        val spent = Storage.loadRows(context)
-            .filter { it.kind == Kind.EXPENSE && it.category == r.category && it.date.startsWith(month) }.rupees()
+        // Your month, as the app counts it (from payday when you set one), with refunds taken off.
+        runCatching { MonthCycle.load(context) }
+        val month = MonthCycle.monthOf(r.date.ifBlank { Dates.today() })
+        val (from, to) = MonthCycle.range(month)
+        val inMonth = Storage.loadRows(context).filter { it.category == r.category && it.date.take(10) in from..to }
+        val spent = inMonth.filter { it.kind == Kind.EXPENSE && it.direction == Dir.DEBIT }.rupees() -
+            inMonth.filter { it.direction == Dir.CREDIT && Analytics.isPairedRefund(it) }.rupees()
         val left = budget - spent
-        val short = if (left >= 0) money(left) + " left" else money(-left) + " over"
-        val full = if (left >= 0) money(left) + " left of your " + money(budget) + " " + r.category + " budget"
-        else money(-left) + " over your " + money(budget) + " " + r.category + " budget"
+        val short = if (left >= 0) amt(context, left) + " left" else amt(context, -left) + " over"
+        val full = if (left >= 0) amt(context, left) + " left of your " + amt(context, budget) + " " + catName(r.category) + " limit"
+        else amt(context, -left) + " over your " + amt(context, budget) + " " + catName(r.category) + " limit"
         return short to full
     }
 
@@ -198,7 +202,7 @@ object Notifier {
             builder.setSmallIcon(R.drawable.ic_stat_zelu)
                 .setColor(accentInt(context))
                 .setSubText(shown)
-                .setContentTitle(moneyPaise(balance))
+                .setContentTitle(if (hidden(context)) Privacy.MASK else moneyPaise(balance))
                 .setContentText("Current balance")
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
@@ -229,7 +233,7 @@ object Notifier {
             val pi = PendingIntent.getActivity(context, 100 + (r.id.hashCode() and 0xffff), launch, flags)
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 Notification.Builder(context, "zelu_txn_hi") else @Suppress("DEPRECATION") Notification.Builder(context).setPriority(Notification.PRIORITY_HIGH)
-            val amt = money(r.amount)
+            val amt = amt(context, r.amount)
             val credit = r.direction == Dir.CREDIT
             val who = r.counterparty?.takeIf { it.isNotBlank() } ?: ""
             val unknown = r.category == "Unknown" && r.direction == Dir.DEBIT
@@ -243,8 +247,14 @@ object Notifier {
                 builder.addAction(Notification.Action.Builder(null, "Not spending",
                     PendingIntent.getBroadcast(context, nid * 4 + 3, skip, flags)).build())
             }
-            val title = if (credit) amt + " received" + (if (who.isNotEmpty()) " from $who" else "")
-            else amt + " spent" + (if (who.isNotEmpty()) " at $who" else "")
+            // Moving money to yourself or lending isn't spending. The shop comes first, so a short line still says where it went.
+            val title = when {
+                credit -> if (who.isNotEmpty()) "$who · $amt received" else "$amt received"
+                r.kind == Kind.TRANSFER -> "$amt moved" + if (who.isNotEmpty()) " to $who" else " between your accounts"
+                r.kind == Kind.LENT -> "$amt lent" + if (who.isNotEmpty()) " to $who" else ""
+                who.isNotEmpty() -> "$who · $amt"
+                else -> "$amt spent"
+            }
             val bud = budgetLine(context, r)
             val line2 = when {
                 unknown -> "Unknown payee. Tag it so Zelu remembers."
@@ -261,7 +271,6 @@ object Notifier {
                     (if (bud != null) r.category + " · " + bud.second else line2) + (if (acct.isNotEmpty()) "\n$acct" else "")))
                 .setAutoCancel(true)
                 .setContentIntent(pi)
-            if (acct.isNotEmpty()) builder.setSubText(acct)
             nm.notify(nid, hideOnLockScreen(context, builder, "zelu_txn_hi").build())
         } catch (e: Exception) {
             CrashLog.warn("Notifier.notifyTxn", e)

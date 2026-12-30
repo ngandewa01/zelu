@@ -63,7 +63,7 @@ object DailySummary {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(context)
-        b.setSmallIcon(R.drawable.ic_stat_zelu)
+        b.setSmallIcon(R.drawable.ic_stat_zelu).setColor(Notifier.BRAND_COLOR)
             .setContentTitle(inr(spent) + " spent today")
             .setContentText(monthLine)
             .setStyle(Notification.BigTextStyle().bigText(listOf(monthLine, top).filter { it.isNotBlank() }.joinToString("\n")))

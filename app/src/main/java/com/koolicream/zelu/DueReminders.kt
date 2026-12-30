@@ -80,9 +80,9 @@ object DueReminders {
             val who = r.counterparty?.takeIf { it.isNotBlank() } ?: "Bill"
             val amt = money(r.amount)
             val whenTxt = when { d < -1 -> "was due ${-d} days ago"; d == -1 -> "was due yesterday"; d == 0 -> "due today"; d == 1 -> "due tomorrow"; else -> "due in $d days" }
-            b.setSmallIcon(R.drawable.ic_stat_zelu)
+            b.setSmallIcon(R.drawable.ic_stat_zelu).setColor(Notifier.BRAND_COLOR)
                 .setContentTitle("$who $amt $whenTxt")
-                .setContentText(if (r.minAmount != null) "Minimum due " + money(r.minAmount) else "Tap to open Dues")
+                .setContentText(if (r.minAmount != null) "Minimum due " + money(r.minAmount) else "Tap to open Bills")
                 .setAutoCancel(true)
                 .setContentIntent(open)
                 .addAction(Notification.Action.Builder(null, "Mark paid", pay).build())

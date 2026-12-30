@@ -2,6 +2,7 @@ package com.koolicream.zelu
 
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.res.stringResource
 
@@ -94,7 +95,7 @@ import java.util.Locale
                 Text(stringResource(R.string.balance_today), color = ZColor.Muted, fontSize = 12.sp)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.estimate_tag), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(zRound(6.dp)).border(1.dp, ZColor.Line, zRound(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    modifier = Modifier.clip(zRound(6.dp)).border(1.dp, ZColor.Line, zRound(6.dp)).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(horizontal = 5.dp, vertical = 1.dp))
                 Spacer(Modifier.width(4.dp))
                 Box(Modifier.size(26.dp).clip(zRound(13.dp)).clickable { why = true }, contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Info, stringResource(R.string.balance_how),
@@ -164,7 +165,7 @@ import java.util.Locale
     Box(Modifier.fillMaxSize().zPage()) {
         // A lazy list, so a long cycle draws only the payments on screen.
         androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 18.dp, end = 18.dp, top = 46.dp, bottom = if (due != null) 130.dp else if (Picking.active) 150.dp else 40.dp)) {
+            start = 18.dp, end = 18.dp, top = 10.dp, bottom = if (due != null) 130.dp else if (Picking.active) 150.dp else 40.dp)) {
           item { Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }

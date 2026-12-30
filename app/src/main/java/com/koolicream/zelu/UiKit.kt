@@ -145,10 +145,11 @@ import androidx.compose.ui.semantics.semantics
 }
 
 @Composable internal fun Cta(text: String, onClick: () -> Unit) {
+    // The design's main button: black, 52 tall, 16 corners.
     Box(
-        Modifier.zFill(zRound(26.dp), ZColor.Accent)
-            .clickable { onClick() }.padding(horizontal = 30.dp, vertical = 13.dp),
-    ) { Text(text, color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+        Modifier.heightIn(min = 52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(RvPrimary)
+            .clickable { onClick() }.padding(horizontal = 30.dp), contentAlignment = Alignment.Center,
+    ) { Text(text, color = RvOnPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
 }
 
 @Composable internal fun OnbPoint(title: String, sub: String) {
@@ -282,8 +283,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 // label names the button for TalkBack; dotLabel says what the dot means when it shows.
 @Composable internal fun TopIcon(label: String, onClick: () -> Unit, dot: Boolean = false, dotLabel: String = "", content: @Composable () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(zIconShape()).background(ZColor.Tile)
-            .border(1.dp, ZColor.Line, CircleShape).clickable { onClick() }
+        // The design's one round button: 48, white, a soft shadow, no outline.
+        Modifier.size(48.dp).shadow(if (ZTheme.dark) 0.dp else 2.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .clip(CircleShape).background(ZColor.Card).clickable { onClick() }
             .buttonLabel(if (dot && dotLabel.isNotEmpty()) "$label, $dotLabel" else label),
         contentAlignment = Alignment.Center,
     ) {
@@ -352,7 +354,8 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
 
 @Composable internal fun PickChip(label: String, selected: Boolean, lead: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     // The one chip look (see ZChip), with room for a small picture before the label.
-    Box(Modifier.heightIn(min = 48.dp).clip(zRound(20.dp)).clickable { onClick() }, contentAlignment = Alignment.Center) {
+    // Read as on or off by TalkBack, not only shown by its colour.
+    Box(Modifier.heightIn(min = 48.dp).clip(zRound(20.dp)).toggleable(value = selected, role = androidx.compose.ui.semantics.Role.Checkbox) { onClick() }, contentAlignment = Alignment.Center) {
         Row(Modifier.clip(zRound(20.dp)).background(if (selected) ZColor.Accent else ZColor.Paper)
             .border(1.dp, if (selected) ZColor.Accent else ZColor.Line, zRound(20.dp))
             .padding(start = if (lead != null) 8.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -394,7 +397,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     val dark = ZTheme.dark
     // Frosted glass: on Android 12+ the page behind is blurred and shows through; older phones get a 90% solid bar.
     val blur = glass != null && android.os.Build.VERSION.SDK_INT >= 31
-    val bar = (if (dark) Color(0xFF262626) else Color.White).copy(alpha = if (blur) 0.62f else 0.90f)
+    val bar = (if (dark) Color(0xFF262626) else Color.White).copy(alpha = if (blur) 0.72f else 0.90f)
     val paper = if (dark) Color(0xFF141414) else Color(0xFFF5F5F5)
     var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val onInk = Color(if (dark) 0xFFF5F5F5 else 0xFF141414)
@@ -437,7 +440,7 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
             // A soft grey pill behind the open tab; it slides and stretches between tabs.
             val pw = w + stretch
             Box(Modifier.offset(x = w * slotOf(pos.value) + w / 2 - pw / 2).width(pw).fillMaxHeight()
-                .clip(RoundedCornerShape(30.dp)).background(pill))
+                .clip(RoundedCornerShape(24.dp)).background(pill))
         }
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, (key, label) ->
@@ -452,7 +455,9 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     NavGlyph(i, on, if (on) gold else offInk, tc, solid, Modifier.size(26.dp).graphicsLayer { scaleX = dip; scaleY = dip })
-                    Text(label, color = tc, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Unspoken.padding(top = 2.dp))
+                    // One tight line under the icon that shrinks to fit at large text, never cut or run into its neighbour.
+                    FitText(label, tc, 11.sp, fontWeight = FontWeight.SemiBold, minScale = 0.45f,
+                        style = androidx.compose.ui.text.TextStyle(lineHeight = 13.sp), modifier = Unspoken.padding(horizontal = 2.dp))
                 }
             }
         }
@@ -469,7 +474,10 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.graphicsLayer { val s = if (pressed) 0.94f else 1f; scaleX = s; scaleY = s }
-                .size(56.dp).clip(CircleShape).background(circle)
+                // Lifted with two soft shadows, as in the design.
+                .size(56.dp).shadow(2.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+                .shadow(9.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
+                .clip(CircleShape).background(circle)
                 .combinedClickable(interactionSource = src, indication = null, onClick = onAdd, onLongClickLabel = "Say a payment",
                     onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onHold() })
                 .testTag("add-transaction").buttonLabel(label),
@@ -536,8 +544,9 @@ private val navCalBody by lazy { androidx.compose.ui.graphics.vector.PathParser(
 
 @Composable internal fun NavButton(symbol: String, label: String = if (symbol == "‹") "Previous" else "Next", onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(zIconShape()).background(ZColor.Tile)
-            .border(1.dp, ZColor.Line, CircleShape).clickable { onClick() }.buttonLabel(label),
+        // The design's one round button: 48, white, a soft shadow, no outline.
+        Modifier.size(48.dp).shadow(if (ZTheme.dark) 0.dp else 2.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .clip(CircleShape).background(ZColor.Card).clickable { onClick() }.buttonLabel(label),
         contentAlignment = Alignment.Center,
     ) { Text(symbol, color = ZColor.Ink, fontSize = 20.sp, modifier = Unspoken) }
 }

@@ -173,7 +173,9 @@ private fun spentIn(rows: List<Row>, from: String, to: String): Double =
             return out
         }
         val past = (1..3).map { running(Dates.shiftMonth(month, -it)) }
-        running(month) to DoubleArray(33) { i -> past.sumOf { it[i] } / 3 }
+        // Only the months that had spending count, so a first month isn't averaged with empty ones.
+        val had = past.filter { it[32] > 0 }.ifEmpty { past.take(1) }
+        running(month) to DoubleArray(33) { i -> had.sumOf { it[i] } / had.size }
     }
     val now = mine[day]; val usualNow = usual[day]
     val ahead = now - usualNow

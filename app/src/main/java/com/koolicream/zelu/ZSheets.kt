@@ -1,5 +1,7 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.selection.toggleable
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -35,17 +37,18 @@ import androidx.compose.ui.unit.sp
 @Composable internal fun ZSheet(onDismiss: () -> Unit, state: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                                 color: Color = ZColor.Card, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = color, tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), contentWindowInsets = { WindowInsets(0) }) {
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), contentWindowInsets = { WindowInsets(0) }) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding(), content = content)
     }
 }
 
 /** The one main action of a sheet or page: full width, accent, 52dp. Faded and inert until [enabled]. */
 @Composable internal fun PrimaryButton(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().height(52.dp).zPress().graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-        .zFill(zRound(16.dp), ZColor.Accent).clickable(enabled = enabled) { onClick() }, contentAlignment = Alignment.Center) {
-        Text(text, color = ZColor.AccentInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 16.dp))
+    // The one main button everywhere: black (the design's ink, never the theme accent), 52 tall, 16 corners. Its words shrink
+    // to fit at large text rather than end in "…".
+    Box(modifier.fillMaxWidth().heightIn(min = 52.dp).zPress().graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+        .clip(RoundedCornerShape(16.dp)).background(RvPrimary).clickable(enabled = enabled) { onClick() }, contentAlignment = Alignment.Center) {
+        FitText(text, RvOnPrimary, 16.sp, fontWeight = FontWeight.SemiBold, minScale = 0.6f, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }
 
@@ -68,7 +71,7 @@ import androidx.compose.ui.unit.sp
 
 /** The one chip: a small pill inside a 48dp tap area. Picked = the theme colour; otherwise the page colour with a thin line. */
 @Composable internal fun ZChip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.heightIn(min = 48.dp).clip(zRound(20.dp)).clickable { onClick() }, contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = 48.dp).clip(zRound(20.dp)).toggleable(value = on, role = androidx.compose.ui.semantics.Role.Checkbox) { onClick() }, contentAlignment = Alignment.Center) {
         Text(text, color = if (on) ZColor.AccentInk else ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
             modifier = Modifier.clip(zRound(20.dp)).background(if (on) ZColor.Accent else ZColor.Paper)
                 .border(1.dp, if (on) ZColor.Accent else ZColor.Line, zRound(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp))

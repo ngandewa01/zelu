@@ -72,6 +72,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -205,6 +206,11 @@ class MainActivity : FragmentActivity() {
                 val c = androidx.core.view.WindowCompat.getInsetsController(window, view)
                 c.isAppearanceLightStatusBars = !ZTheme.dark
                 c.isAppearanceLightNavigationBars = !ZTheme.dark
+                // Android 14 and older paint the clock strip themselves (grey by default): give it the page colour.
+                if (android.os.Build.VERSION.SDK_INT < 35) {
+                    @Suppress("DEPRECATION") window.statusBarColor = ZColor.Paper.toArgb()
+                    @Suppress("DEPRECATION") window.navigationBarColor = ZColor.Paper.toArgb()
+                }
             }
             // Android 13+: the next launch screen follows Zelu's own dark/light switch, not the phone's.
             androidx.compose.runtime.LaunchedEffect(ZTheme.dark) {
@@ -520,7 +526,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER || view == Tab.SPEND) 16.dp else 18.dp, end = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER || view == Tab.SPEND) 16.dp else 18.dp, top = 46.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
+                    // The top follows the phone's real status bar (zero where Android already keeps the page below it),
+                    // then the design's 10dp gap, so no empty strip on older phones and no camera cut-out over the logo.
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(start = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER || view == Tab.SPEND) 16.dp else 18.dp, end = if (view == Tab.PAYEES || view == Tab.DUES || view == Tab.LEDGER || view == Tab.SPEND) 16.dp else 18.dp, top = 10.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 var calcOpen by remember { mutableStateOf(false) }

@@ -375,6 +375,11 @@ object Reconcile {
         // not turn an account that keeps reporting balances into a credit card.
         val ccRows = HashMap<String, Int>()
         val balRows = HashMap<String, Int>()
+        // A card and a savings account can end in the same four digits. Rows on each side are counted, so a real card
+        // (it reports a limit, or keeps coming) and a real savings account (it reports a balance, or has many payments)
+        // stay two accounts instead of the card swallowing the savings account.
+        val plainRows = HashMap<String, Int>()
+        val ccLimitRows = HashMap<String, Int>()
         for (r in rows) {
             if (isDc(r.account)) continue
             val (bank, cc, last4) = parse(r.account)
@@ -382,10 +387,19 @@ object Reconcile {
                 val m = bankCount.getOrPut(last4) { HashMap() }
                 m[bank] = (m[bank] ?: 0) + 1
                 val k = "$bank|$last4"
-                if (cc) ccRows[k] = (ccRows[k] ?: 0) + 1
-                else if (Parser.balanceFromTxn(r.raw) != null && Parser.limitFromTxn(r.raw) == null) balRows[k] = (balRows[k] ?: 0) + 1
+                if (cc) {
+                    ccRows[k] = (ccRows[k] ?: 0) + 1
+                    if (Parser.limitFromTxn(r.raw) != null) ccLimitRows[k] = (ccLimitRows[k] ?: 0) + 1
+                } else {
+                    plainRows[k] = (plainRows[k] ?: 0) + 1
+                    if (Parser.balanceFromTxn(r.raw) != null && Parser.limitFromTxn(r.raw) == null) balRows[k] = (balRows[k] ?: 0) + 1
+                }
             }
         }
+        val cardAndSavings = ccRows.filter { (k, n) ->
+            val plain = plainRows[k] ?: 0
+            plain > 0 && ((balRows[k] ?: 0) > 0 || plain >= 3) && ((ccLimitRows[k] ?: 0) > 0 || n >= 2)
+        }.keys
         for ((k, n) in ccRows) ccForBankLast4[k] = n > 0 && (balRows[k] ?: 0) < n * 2
         for (k in balRows.keys) if (!ccForBankLast4.containsKey(k)) ccForBankLast4[k] = false
         // Savings accounts per bank (last4 not seen as a card) with their row counts, so a
@@ -394,7 +408,10 @@ object Reconcile {
         val cardCount = HashMap<String, HashMap<String, Int>>()
         for ((l4, banks) in bankCount) {
             for ((bk, cnt) in banks) {
-                if (ccForBankLast4["$bk|$l4"] == true) cardCount.getOrPut(bk) { HashMap() }[l4] = cnt
+                if ("$bk|$l4" in cardAndSavings) {
+                    cardCount.getOrPut(bk) { HashMap() }[l4] = ccRows["$bk|$l4"] ?: 0
+                    savingsCount.getOrPut(bk) { HashMap() }[l4] = plainRows["$bk|$l4"] ?: 0
+                } else if (ccForBankLast4["$bk|$l4"] == true) cardCount.getOrPut(bk) { HashMap() }[l4] = cnt
                 else savingsCount.getOrPut(bk) { HashMap() }[l4] = cnt
             }
         }
@@ -418,7 +435,7 @@ object Reconcile {
             }
             val bank = bankCount[last4]?.maxByOrNull { it.value }?.key ?: bank0
             if (bank.isEmpty()) return acct
-            val anyCC = ccForBankLast4["$bank|$last4"] ?: cc0
+            val anyCC = if ("$bank|$last4" in cardAndSavings) cc0 else ccForBankLast4["$bank|$last4"] ?: cc0
             return (bank + " " + (if (anyCC) "CC " else "") + last4).trim()
         }
         return rows.map { it.copy(account = canonical(it.account)) }

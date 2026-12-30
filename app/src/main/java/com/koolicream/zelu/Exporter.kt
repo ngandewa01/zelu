@@ -27,15 +27,21 @@ object Exporter {
 
     /** Saves the CSV; null if it failed. The Uri inside is set on Android 10+, where other apps can open or share it. */
     fun saveCsv(context: Context, rows: List<Row>, filename: String): Saved? {
-        val sb = StringBuilder("Date,Amount,Direction,Kind,Category,Payee,Account\n")
+        // A byte-order mark first, so Excel on Windows reads Hindi names and the ₹ sign as Unicode.
+        val sb = StringBuilder("\uFEFFDate,Time,Amount,Direction,Kind,Category,Payee,Title,Account,Note,Reference\n")
         rows.sortedBy { it.date }.forEach { r ->
-            sb.append(r.date).append(',')
-                .append(r.amount).append(',')
+            sb.append(r.date.take(10)).append(',')
+                .append(esc(runCatching { TxnTime.label(r) }.getOrDefault(""))).append(',')
+                // Exact rupees from paise: 10000000.00, never 1.0E7.
+                .append(java.math.BigDecimal.valueOf(r.paise).movePointLeft(2).toPlainString()).append(',')
                 .append(r.direction.key).append(',')
                 .append(r.kind.key).append(',')
-                .append(esc(r.category)).append(',')
+                .append(esc(catName(r.category))).append(',')
                 .append(esc(r.counterparty ?: "")).append(',')
-                .append(esc(r.account)).append('\n')
+                .append(esc(runCatching { rowTitle(r) }.getOrDefault(""))).append(',')
+                .append(esc(r.account)).append(',')
+                .append(esc(runCatching { Notes.of(r) }.getOrNull() ?: "")).append(',')
+                .append(esc(r.ref ?: "")).append('\n')
         }
         return write(context, filename, "text/csv", sb.toString())
     }

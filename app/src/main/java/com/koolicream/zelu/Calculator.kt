@@ -273,7 +273,7 @@ private fun showNum(v: Double): String = when {
                             }
                             // Title, then three small controls: scientific keys, how see-through, and close.
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Text(stringResource(R.string.calculator), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                 CalcPill("f(x)", sci, stringResource(R.string.scientific_keys)) { sci = !sci }
                                 val level = SEE_LEVELS.indexOfFirst { it == opacity }.coerceAtLeast(0)
                                 CalcPill("◐ " + stringResource(SEE_NAMES[level]), level > 0, stringResource(R.string.see_through)) {

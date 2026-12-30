@@ -60,8 +60,8 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun EraseDialog(s: AppState) {
     with(s) {
-        if (eraseOpen) Dialog(onDismissRequest = { eraseOpen = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
+        if (eraseOpen) ZSheet(onDismiss = { eraseOpen = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(20.dp)) {
                 Text(stringResource(R.string.erase_everything), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 MutedText(stringResource(R.string.deletes_all_zelu_data_on), 13)
@@ -90,7 +90,7 @@ internal fun HelpDialog(s: AppState) {
             // Four fix-it tiles with numbered steps, small chips for everything else, and one answer shown at the top.
             class Fix(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val steps: List<String>)
             val fixes = listOf(
-                Fix("pay", Icons.Rounded.Receipt, "A payment is wrong", listOf("Open the payment from Home or Spend.", "Tap its category.",
+                Fix("pay", Icons.Rounded.Receipt, "A payment is wrong", listOf("Open the payment from Home or Payments.", "Tap its category.",
                     "Pick a category, or Transfer, Lent, Borrowed, Ignore.", "Zelu remembers it for the same payee.")),
                 Fix("bank", Icons.Rounded.AccountBalance, "A bank is not read", listOf("Open Menu, then Bank messages.", "Tap Banks Zelu doesn't know.",
                     "Say whether the sender is a bank, a wallet or other.", "Its old and new messages are read from then on.")),
@@ -105,7 +105,7 @@ internal fun HelpDialog(s: AppState) {
                 "Missed messages" to "Money messages Zelu could not read. Menu, Bank messages, Missed messages lets you add one by hand.",
                 "Messages stop" to "Android may switch off permissions for an app you open rarely. In Settings, Apps, Zelu, Permissions, turn off 'Remove permissions if app isn't used'.",
                 "Duplicates" to "If one payment was reported twice, hide the extra one. Keep both if you really paid twice.",
-                "Dues" to "Bills, EMIs and card dues. Tap the circle when paid. Autopays are listed under To pay, each with an End button.",
+                "Bills" to "Bills, EMIs and card dues. Tap the circle when paid. Autopays are listed under To pay, each with an End button.",
                 "Split a payment" to "Open the payment and tap Split.",
                 "Leave a category out" to "Menu, Money, Categories. It stops counting as spending.",
                 "Not covered" to "Zelu reads SMS only. Chat apps, RCS bank chats and bank apps are not visible to it.",
@@ -190,8 +190,8 @@ internal fun ReportAddressDialog(s: AppState) {
     with(s) {
         if (emailOpen) {
             var addr by remember { mutableStateOf(Storage.reportEmail(context)) }
-            Dialog(onDismissRequest = { emailOpen = false }) {
-                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
+            ZSheet(onDismiss = { emailOpen = false }) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(20.dp)) {
                     Text(stringResource(R.string.report_address), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     MutedText(stringResource(R.string.problem_reports_are_emailed_here), 12)
@@ -216,8 +216,8 @@ internal fun ReportAddressDialog(s: AppState) {
 @Composable
 internal fun PrivacyDialog(s: AppState) {
     with(s) {
-        if (privacyOpen) Dialog(onDismissRequest = { privacyOpen = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = popMax(620.dp))) {
+        if (privacyOpen) ZSheet(onDismiss = { privacyOpen = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(20.dp).heightIn(max = popMax(620.dp))) {
                 Text(stringResource(R.string.privacy_policy), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 MutedText(stringResource(R.string.last_updated) + PrivacyText.UPDATED, 12)
@@ -264,8 +264,8 @@ internal fun CrashDialog(s: AppState) {
         // After a crash, offer once to send the details. The email opens as a draft; nothing goes out unless the user sends it.
         if (crashAsk) {
             fun seen() { crashAsk = false; scope.launch(Dispatchers.IO) { CrashLog.markSeen(context) } }
-            Dialog(onDismissRequest = { seen() }) {
-                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
+            ZSheet(onDismiss = { seen() }) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(20.dp)) {
                     Text(stringResource(R.string.zelu_closed_unexpectedly), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     MutedText(stringResource(R.string.sorry_sending_the_error_details), 13)
@@ -295,8 +295,8 @@ internal fun ReportDialog(s: AppState) {
             val crash = remember { CrashLog.last(context) }
             var withCrash by remember { mutableStateOf(crash != null) }
             val to = remember { Storage.reportEmail(context) }
-            Dialog(onDismissRequest = { reportOpen = false }) {
-                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)
+            ZSheet(onDismiss = { reportOpen = false }) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(20.dp)
                     .heightIn(max = popMax(620.dp)).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.report_a_problem), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
@@ -388,8 +388,8 @@ internal fun RestoreDialog(s: AppState) {
             var pw by remember(uri) { mutableStateOf("") }
             var wrong by remember(uri) { mutableStateOf(false) }
             var restoring by remember(uri) { mutableStateOf(false) }
-            Dialog(onDismissRequest = { restoreUri = null }) {
-                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp)) {
+            ZSheet(onDismiss = { restoreUri = null }) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(20.dp)) {
                     Text(stringResource(R.string.restore_this_backup), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
                     MutedText(stringResource(R.string.replaces_everything_on_this_phone), 13)
@@ -445,8 +445,8 @@ internal fun RestoreDialog(s: AppState) {
 @Composable
 internal fun ThemeDialog(s: AppState) {
     with(s) {
-        if (themeOpen) Dialog(onDismissRequest = { themeOpen = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)
+        if (themeOpen) ZSheet(onDismiss = { themeOpen = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(vertical = 10.dp)
                 .heightIn(max = popMax(620.dp)).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.theme), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))

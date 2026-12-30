@@ -118,7 +118,7 @@ internal object LoanExtras {
                 TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(stringResource(R.string.loans), color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.loans), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     MutedText(stringResource(R.string.loans_sub), 13)
                 }
             }

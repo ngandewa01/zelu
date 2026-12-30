@@ -320,24 +320,27 @@ val BRANDS = listOf(
 private fun buildCatColors(): Map<String, Color> {
     val d = ZTheme.dark
     fun c(light: Long, dark: Long) = Color(if (d) dark else light)
+    // The design's own colours, shown as they are; in dark mode a quarter lighter so they read on the dark tile.
+    val exact = mutableSetOf<Color>()
+    fun d(hex: Long) = Color(hex).let { if (d) mix(it, Color.White, 0.25f) else it }.also { exact += it }
     return mapOf(
         // Nothing sorted it yet: a soft, dusty red (the app's warning tone), not an alarm. It shows on the unsorted payee,
         // its bar on Payees and Spend, and its tile.
         "Unknown" to c(0xFFB5645E, 0xFFD2807A),
-        "Food" to c(0xFFFF6B1A, 0xFFFF8A3D),
-        "Groceries" to c(0xFF22B455, 0xFF3DD171),
-        "Shopping" to c(0xFF06B6D4, 0xFF22D3EE),
-        "Health" to c(0xFFEC4899, 0xFFF472B6),
-        "Travel" to c(0xFF8B5CF6, 0xFFA78BFA),
-        "Entertainment" to c(0xFF6366F1, 0xFF818CF8),
-        "Bills" to c(0xFF0D9488, 0xFF2DD4BF),
+        "Food" to d(0xFFE8772E),
+        "Groceries" to d(0xFF2F9E58),
+        "Shopping" to d(0xFFC24FA0),
+        "Health" to d(0xFFE0484D),
+        "Travel" to d(0xFF2F7FD8),
+        "Entertainment" to d(0xFF6B4FD0),
+        "Bills" to d(0xFFE8A317),
         "Insurance" to c(0xFF2563EB, 0xFF60A5FA),
         "Fuel" to c(0xFFEAB308, 0xFFFACC15),
         "Transport" to c(0xFF3B82F6, 0xFF60A5FA),
         "Home services" to c(0xFFF59E0B, 0xFFFBBF24),
-        "Rent" to c(0xFF9A3412, 0xFFD2875A),
+        "Rent" to d(0xFF4E7BB8),
         "EMI" to c(0xFF64748B, 0xFF94A3B8),
-        "Subscriptions" to c(0xFFC026D3, 0xFFE879F9),
+        "Subscriptions" to d(0xFF5560D6),
         "Gym" to c(0xFF65A30D, 0xFFA3E635),
         "Fitness" to c(0xFF65A30D, 0xFFA3E635),
         "Milk & Dairy" to c(0xFF0EA5E9, 0xFF7DD3FC),
@@ -349,7 +352,7 @@ private fun buildCatColors(): Map<String, Color> {
         "Donation" to c(0xFFF43F5E, 0xFFFB7185),
         "Investment" to c(0xFF16A34A, 0xFF4ADE80),
         "FASTag" to c(0xFF475569, 0xFFA8B3C2),
-        "Education" to c(0xFF4F46E5, 0xFFA5B4FC),
+        "Education" to d(0xFF3A63C9),
         "Personal care" to c(0xFFDB2777, 0xFFF9A8D4),
         "ATM / Cash" to c(0xFF15803D, 0xFF86EFAC),
         "Bank charges" to c(0xFFB45309, 0xFFF59E0B),
@@ -358,7 +361,7 @@ private fun buildCatColors(): Map<String, Color> {
         "Refund" to ZColor.Income,
         "Transfer" to ZColor.Muted,
         "Card bill" to ZColor.Muted,
-    ).mapValues { (_, col) -> calm(col) }
+    ).mapValues { (_, col) -> if (col in exact) col else calm(col) }
 }
 
 // Every category colour is pulled a third of the way toward a warm grey: still easy to tell apart, but no longer loud next
@@ -638,7 +641,16 @@ object Privacy {
 
 /** Material type scale in the theme's text family (IBM Plex Sans in Passbook; the system font otherwise). */
 fun zTypography(): androidx.compose.material3.Typography {
-    val t = androidx.compose.material3.Typography()
+    // The design's text: slightly tight letters (-0.011em, not Material's +0.5sp) and lines 1.4 times the size, so a 13sp
+    // caption doesn't sit on a 24sp line. Text that sets its own spacing or line height keeps it.
+    val base = androidx.compose.material3.Typography()
+    fun d(x: androidx.compose.ui.text.TextStyle) = x.copy(letterSpacing = (-0.011f).em, lineHeight = 1.4.em)
+    val t = androidx.compose.material3.Typography(
+        displayLarge = base.displayLarge.copy(letterSpacing = (-0.011f).em), displayMedium = base.displayMedium.copy(letterSpacing = (-0.011f).em), displaySmall = base.displaySmall.copy(letterSpacing = (-0.011f).em),
+        headlineLarge = base.headlineLarge.copy(letterSpacing = (-0.011f).em), headlineMedium = base.headlineMedium.copy(letterSpacing = (-0.011f).em), headlineSmall = base.headlineSmall.copy(letterSpacing = (-0.011f).em),
+        titleLarge = d(base.titleLarge), titleMedium = d(base.titleMedium), titleSmall = d(base.titleSmall),
+        bodyLarge = d(base.bodyLarge), bodyMedium = d(base.bodyMedium), bodySmall = d(base.bodySmall),
+        labelLarge = d(base.labelLarge), labelMedium = d(base.labelMedium), labelSmall = d(base.labelSmall))
     if (ZStyle.apple) {
         // Apple type: big text tighter, body text at normal spacing.
         val tight = (-0.02f).em

@@ -163,6 +163,23 @@ class ReconcileTest {
     }
 
     @Test
+    fun aCardWithTheSameLastFourAsASavingsAccountStaysApart() {
+        // A savings account ending 1234 with its salary and spends, and one credit card message for a card also ending 1234.
+        val sav = listOf(
+            row("s1", "2026-10-01", 50000.0, "credit", "income", "Income", account = "HDFC 1234", raw = "Credited to A/c XX1234. Avl bal INR 61,000.00"),
+            row("s2", "2026-10-03", 400.0, "debit", "expense", "Food", account = "HDFC 1234", raw = "Debited from A/c XX1234. Avl bal INR 60,600.00"),
+            row("s3", "2026-10-05", 900.0, "debit", "expense", "Shopping", account = "HDFC 1234", raw = "Debited from A/c XX1234"))
+        val card = row("c1", "2026-10-06", 1200.0, "debit", "expense", "Shopping", account = "HDFC CC 1234",
+            raw = "Spent INR 1,200 on HDFC Bank Credit Card XX1234. Avl Lmt INR 88,800")
+        val out = Reconcile.canonicalizeAccounts(sav + card).associate { it.id to it.account }
+        assertEquals("HDFC 1234", out["s1"]); assertEquals("HDFC 1234", out["s2"]); assertEquals("HDFC 1234", out["s3"])
+        assertEquals("HDFC CC 1234", out["c1"])
+        // One stray "card" word in a savings account's message, with no limit, still doesn't make a second account.
+        val stray = row("x", "2026-10-07", 100.0, "debit", "expense", "Food", account = "HDFC CC 1234", raw = "Debited from A/c XX1234 using card")
+        assertEquals(setOf("HDFC 1234"), Reconcile.canonicalizeAccounts(sav + stray).map { it.account }.toSet())
+    }
+
+    @Test
     fun aDebitCardJoinsItsOnlySavingsAccountAndOtherwiseStaysACard() {
         fun ex(id: String, account: String) = row(id, "2026-10-0${id.length}", 10.0, "debit", "expense", "ATM / Cash", account = account)
         // HDFC has one savings account: the ATM cash taken with its card is that account's.

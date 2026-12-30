@@ -263,14 +263,14 @@ private fun nextDue(day: Int): String {
                         items(31) { i ->
                             val d = i + 1
                             // The picked day in the text colour with the page colour on it: near-black in light, near-white in dark.
-                            Box(Modifier.size(48.dp).clip(CircleShape).background(if (d == day) ZColor.Ink else ZColor.Card).clickable { day = d; edit = null },
+                            Box(Modifier.size(48.dp).clip(CircleShape).background(if (d == day) ZColor.Ink else ZColor.Card).choice(d == day) { day = d; edit = null },
                                 contentAlignment = Alignment.Center) { Text("$d", color = if (d == day) ZColor.Paper else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }
                 'a' -> Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Card)) {
                     accounts.forEach { a ->
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { from = a; edit = null }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).choice(a == from) { from = a; edit = null }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(a, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (a == from) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
                             if (a == from) Box(Modifier.size(8.dp).clip(CircleShape).background(InGold))
                         }
@@ -303,7 +303,7 @@ private fun nextDue(day: Int): String {
 @Composable private fun PkSeg(opts: List<Pair<String, String>>, on: String, pick: (String) -> Unit) =
     Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Ink.copy(alpha = 0.06f)).padding(4.dp)) {
         opts.forEach { (k, v) ->
-            Box(Modifier.weight(1f).height(48.dp).clip(zRound(10.dp)).background(if (k == on) ZColor.Card else Color.Transparent).clickable { pick(k) },
+            Box(Modifier.weight(1f).height(48.dp).clip(zRound(10.dp)).background(if (k == on) ZColor.Card else Color.Transparent).choice(k == on) { pick(k) },
                 contentAlignment = Alignment.Center) { Text(v, color = if (k == on) ZColor.Ink else ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
         }
     }

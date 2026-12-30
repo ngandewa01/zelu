@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,13 +46,13 @@ internal object Period {
     fun name(p: String, month: String): String = months(p, month).let { m ->
         if (isRange(p)) short(m.first()) + " – " + short(m.last()) else Dates.monthLong(month)
     }
-    fun title(p: String, month: String) = when (p) {
-        "3m" -> "Last 3 months"
-        "6m" -> "Last 6 months"
-        "year" -> "This year"
-        else -> Dates.monthLong(month) + " " + month.take(4)
-    }
-    fun subtitle(p: String, month: String): String = if (isRange(p)) name(p, month) + " " + Dates.todayMonth().take(4)
+    // A range says its months on top ("Jul – Dec 2026", with both years when it crosses New Year) and how long it is under them.
+    fun title(p: String, month: String) = if (isRange(p)) months(p, month).let { m ->
+        if (m.size == 1) Dates.monthLong(m.first()) + " " + m.first().take(4)
+        else if (m.first().take(4) == m.last().take(4)) short(m.first()) + " – " + short(m.last()) + " " + m.last().take(4)
+        else short(m.first()) + " " + m.first().take(4) + " – " + short(m.last()) + " " + m.last().take(4)
+    } else Dates.monthLong(month) + " " + month.take(4)
+    fun subtitle(p: String, month: String): String = if (isRange(p)) months(p, month).size.let { n -> if (n == 1) "1 month, up to today" else "$n months, up to today" }
     else MonthCycle.range(month).let { (a, b) ->
         val end = if (month == Dates.todayMonth()) Dates.today() else b
         if (short(a) == short(end)) "${a.substring(8).toInt()} – ${end.substring(8).toInt()} ${short(end)}"
@@ -81,9 +83,11 @@ internal fun kMoney(v: Double) = when {
 }
 
 @Composable internal fun RoundIconButton(icon: PhIcon, label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).alpha(if (enabled) 1f else 0.4f).clip(CircleShape).background(ZColor.Card)
+    Box(Modifier.size(48.dp).alpha(if (enabled) 1f else 0.4f)
+        .shadow(if (ZTheme.dark) 0.dp else 2.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+        .clip(CircleShape).background(ZColor.Card)
         .clickable(enabled = enabled, role = Role.Button) { onClick() }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Icon(icon.line, null, tint = RevInk, modifier = Modifier.size(18.dp))
+        Icon(icon.line, null, tint = RevInk, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -102,9 +106,9 @@ internal fun kMoney(v: Double) = when {
                 .semantics { contentDescription = "Change period, " + Period.title(p, s.month) }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 FitText(label, ZColor.Ink, 17.sp, fontWeight = FontWeight.SemiBold, minScale = 0.6f)
                 Spacer(Modifier.width(4.dp))
-                Box(Modifier.size(12.dp)) {
-                    Icon(PerIc.CaretDown.tone, null, tint = InGold.copy(alpha = 0.6f), modifier = Modifier.size(12.dp))
-                    Icon(PerIc.CaretDown.line, null, tint = ZColor.Muted, modifier = Modifier.size(12.dp))
+                Box(Modifier.size(14.dp)) {
+                    Icon(PerIc.CaretDown.tone, null, tint = InGold.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
+                    Icon(PerIc.CaretDown.line, null, tint = ZColor.Muted, modifier = Modifier.size(14.dp))
                 }
             }
             RoundIconButton(PhMore.CaretRight, if (p == "month") "Next month" else "Next month, not available for ranges", p == "month" && s.month < now) { s.month = Dates.shiftMonth(s.month, 1); s.daySel = 0 }
@@ -120,9 +124,9 @@ internal fun kMoney(v: Double) = when {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(Period.subtitle(p, s.month), color = ZColor.Muted, fontSize = 13.sp)
                 Spacer(Modifier.width(4.dp))
-                Box(Modifier.size(12.dp)) {
-                    Icon(PerIc.CaretDown.tone, null, tint = InGold.copy(alpha = 0.6f), modifier = Modifier.size(12.dp))
-                    Icon(PerIc.CaretDown.line, null, tint = ZColor.Muted, modifier = Modifier.size(12.dp))
+                Box(Modifier.size(14.dp)) {
+                    Icon(PerIc.CaretDown.tone, null, tint = InGold.copy(alpha = 0.6f), modifier = Modifier.size(14.dp))
+                    Icon(PerIc.CaretDown.line, null, tint = ZColor.Muted, modifier = Modifier.size(14.dp))
                 }
             }
         }
@@ -152,7 +156,7 @@ internal fun kMoney(v: Double) = when {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(PhMore.CaretLeft, "Previous year", range == "month" && year > firstYear) { year-- }
-                Text(year.toString(), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                Text(year.toString(), color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
                 RoundIconButton(PhMore.CaretRight, "Next year", range == "month" && year < nowYear) { year++ }
             }
@@ -163,8 +167,7 @@ internal fun kMoney(v: Double) = when {
                     val on = k == range
                     Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp))
                         .background(if (on) ZColor.Card else Color.Transparent)
-                        .clickable(role = Role.RadioButton) { range = k; if (k != "month") year = nowYear }
-                        .semantics { contentDescription = v + if (on) ", selected" else "" }, contentAlignment = Alignment.Center) {
+                        .choice(on) { range = k; if (k != "month") year = nowYear }, contentAlignment = Alignment.Center) {
                         Text(v, color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
@@ -191,7 +194,7 @@ internal fun kMoney(v: Double) = when {
                             .clip(RoundedCornerShape(16.dp))
                             .background(when { t.selected -> ZColor.Ink.copy(alpha = 0.10f); range != "month" && inRange -> InGold.copy(alpha = 0.14f)
                                 else -> ZColor.Ink.copy(alpha = 0.04f) })
-                            .clickable(enabled = t.enabled, role = Role.Button) {
+                            .selectable(selected = t.selected, enabled = t.enabled, role = Role.RadioButton) {
                                 if (range == "month") { s.period = "month"; s.month = t.month } else { s.period = range; s.month = now }
                                 s.daySel = 0; close()
                             }

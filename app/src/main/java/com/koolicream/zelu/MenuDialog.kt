@@ -165,7 +165,7 @@ private const val ALERTS = "Alerts"
 private const val BACKUP = "Backup and privacy"
 private const val LOOK = "Look"
 private const val HELP = "Help"
-private val START_PAGES = listOf("ledger" to "Home", "spend" to "Spend", "payees" to "Payees", "dues" to "Dues")
+private val START_PAGES = listOf("ledger" to "Home", "payees" to "Payments", "spend" to "Insights", "dues" to "Bills")
 
 @Composable
 private fun MenuPage(s: AppState, v: Filtered) {
@@ -250,7 +250,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 if (lastRead == 0L) "Look for anything new in your messages"
                 else "Last checked " + agoText(lastRead) + (if (newest > 0) " · newest bank SMS " + agoText(newest) else ""),
                 Icons.Rounded.Sync, if (stale) ZColor.Warn else ZColor.Accent, "rescan refresh sync update",
-                value = if (lastRead > 0) agoText(lastRead) else null, warn = stale) { shut(); rescan(notify = true) })
+                // The time is already in the line under the title, so it isn't repeated beside it.
+                value = if (stale) "Check now" else null, warn = stale) { shut(); rescan(notify = true) })
             add(Entry(MESSAGES, "Missed messages",
                 if (missedCount > 0) "$missedCount waiting · add by hand or teach Zelu" else "Money messages Zelu couldn't read",
                 Icons.Rounded.MarkEmailUnread, ZColor.Warn, "unread sms add manually teach",
@@ -379,7 +380,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                         Icon(Icons.Rounded.ChevronLeft, null, tint = ZColor.Ink)
                     }
                 } else Spacer(Modifier.width(12.dp))
-                Text(if (page != null && tokens.isEmpty()) page else "Menu", color = ZColor.Ink, fontSize = 24.sp,
+                Text(if (page != null && tokens.isEmpty()) page else "Menu", color = ZColor.Ink, fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { shut() }.buttonLabel("Close menu"), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Close, null, tint = ZColor.Ink)
@@ -585,9 +586,15 @@ private fun MenuPage(s: AppState, v: Filtered) {
                                     Icon(icon, null, tint = ZColor.Ink, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(Modifier.width(14.dp))
-                                Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                if (status.first.isNotEmpty()) Text(status.first, color = if (status.second) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
-                                    fontWeight = if (status.second) FontWeight.SemiBold else FontWeight.Normal)
+                                // A long status, or large text, goes under the name so the name never breaks mid-word.
+                                val under = status.first.length > 12 || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    if (under && status.first.isNotEmpty()) Text(status.first, color = if (status.second) ZColor.Ink else ZColor.Muted, fontSize = 13.sp,
+                                        fontWeight = if (status.second) FontWeight.SemiBold else FontWeight.Normal)
+                                }
+                                if (!under && status.first.isNotEmpty()) Text(status.first, color = if (status.second) ZColor.Ink else ZColor.Muted, fontSize = 12.sp,
+                                    fontWeight = if (status.second) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                                 Icon(Icons.Rounded.ChevronRight, null, tint = ZColor.Muted, modifier = Modifier.size(20.dp))
                             }
                         }
@@ -604,21 +611,23 @@ private fun MenuPage(s: AppState, v: Filtered) {
             // Only when the switch really changed: a switch that needed a password or a screen lock first stays as it was.
             undo?.takeIf { (t, v) -> all.firstOrNull { it.title == t }?.on == v }?.let { (title, nowOn) ->
                 LaunchedEffect(undo) { kotlinx.coroutines.delay(4000); undo = null }
+                // The same Undo bar as Home's: ink bar, light bold "Undo" with a full tap area.
                 Row(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().clip(zRound(14.dp))
-                    .background(ZColor.Ink).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title + if (nowOn) " turned on" else " turned off", color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.undo), color = ZColor.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(zRound(8.dp)).clickable {
+                    .background(ZColor.Ink).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title + if (nowOn) " turned on" else " turned off", color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 2)
+                    Text(stringResource(R.string.undo), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(zRound(10.dp)).clickable {
                             all.firstOrNull { it.title == title && it.on != null }?.act()
                             undo = null
-                        }.padding(horizontal = 8.dp, vertical = 4.dp))
+                        }.padding(horizontal = 14.dp, vertical = 12.dp))
                 }
             }
         }
 
-        if (leadPick) Dialog(onDismissRequest = { leadPick = false }) {
+        // Choices rise from the bottom, like every newer choice in the app.
+        if (leadPick) ZSheet(onDismiss = { leadPick = false }) {
             val cur = NotifyPrefs.leadIndex(context)
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                 Text(stringResource(R.string.remind_me), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 NotifyPrefs.LEAD_PRESETS.forEachIndexed { i, (label, _) ->
@@ -632,8 +641,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
             }
         }
 
-        if (heroPick) Dialog(onDismissRequest = { heroPick = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
+        if (heroPick) ZSheet(onDismiss = { heroPick = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(vertical = 10.dp)) {
                 Text("Home chart", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 HeroStyle.options.forEach { (key, label) ->
@@ -647,8 +656,8 @@ private fun MenuPage(s: AppState, v: Filtered) {
                 }
             }
         }
-        if (startPick) Dialog(onDismissRequest = { startPick = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(vertical = 10.dp)) {
+        if (startPick) ZSheet(onDismiss = { startPick = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).padding(vertical = 10.dp)) {
                 Text(stringResource(R.string.open_zelu_on), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                 START_PAGES.forEach { (key, label) ->

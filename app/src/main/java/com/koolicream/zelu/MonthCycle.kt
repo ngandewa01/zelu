@@ -95,6 +95,8 @@ object MonthCycle {
     }
 
     fun range(month: String) = rangeFor(rule, month)
+    /** The range of the month [by] months before or after the one that holds [date] (by -1 is last month). */
+    fun shiftedRange(date: String, by: Int): Pair<String, String> = range(Dates.shiftMonth(monthOf(date), by))
     fun monthOf(date: String) = monthOfFor(rule, date)
     fun todayMonth(): String = monthOf(Dates.today())
     fun length(month: String): Int = if (!rule.payday) Dates.daysInMonth(month) else range(month).let { (epochDay(it.second) - epochDay(it.first)).toInt() + 1 }

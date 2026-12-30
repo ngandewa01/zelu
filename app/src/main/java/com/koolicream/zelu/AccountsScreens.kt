@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -190,10 +191,10 @@ import java.util.Locale
     val flInk = if (ZTheme.dark) Color(0xFFF5F5F5) else Color(0xFF111111)
     Box(Modifier.fillMaxSize().then(if (firstRun) Modifier.background(flPage) else Modifier.zPage())) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = if (firstRun) 24.dp else 18.dp, end = if (firstRun) 24.dp else 18.dp, top = 46.dp, bottom = 16.dp)) {
+            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(start = if (firstRun) 24.dp else 18.dp, end = if (firstRun) 24.dp else 18.dp, top = 10.dp, bottom = 16.dp)) {
             if (firstRun) Text(stringResource(R.string.linked_accounts), color = flInk, fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = ZStyle.text,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 24.dp))
-            else Text(stringResource(R.string.linked_accounts), color = ZColor.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+            else Text(stringResource(R.string.linked_accounts), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 @Composable fun card(a: AccountBook.Acct, faded: Boolean = false) {

@@ -466,7 +466,8 @@ internal fun AddTransactionDialog(s: AppState) {
             stringResource(R.string.discard), { askDiscard = false; addFull = false }, onOutside = { askDiscard = false; scope.launch { sheet.show() } })
         ZSheet(onDismiss = { if (dirty) askDiscard = true else addFull = false }, state = sheet) {
           Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            val formScroll = rememberScrollState()
+            Column(Modifier.weight(1f).verticalScroll(formScroll).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.add_a_payment), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     QuietButton(stringResource(R.string.clear), Modifier.testTag("add-reset")) { clearAll() }
@@ -650,6 +651,8 @@ internal fun AddTransactionDialog(s: AppState) {
             val total = amtText.toDoubleOrNull() ?: 0.0
             val owe = !isIn && byOther
             val canSave = total > 0 && (!owe || (friend.isNotBlank() && myShare(total) > 0))
+            // When the form goes on below, a line over Save shows there's more to scroll to.
+            if (formScroll.canScrollForward) Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 PrimaryButton(when {
                     total <= 0 -> stringResource(R.string.save)
@@ -703,7 +706,8 @@ private fun AccountRow(account: String, cash: String, modifier: Modifier, arrow:
 // One row of a list on a sheet: a muted label, its value on the right and a ›, 56dp tall.
 @Composable private fun ListLine(label: String, modifier: Modifier, value: @Composable () -> Unit) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = ZColor.Muted, fontSize = 15.sp, modifier = Modifier.width(80.dp))
+        // At least 80dp so the rows line up, wider when large text needs it, so "Account" is never cut.
+        Text(label, color = ZColor.Muted, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 80.dp).padding(end = 8.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() }
         Spacer(Modifier.width(8.dp))
         ZGlyph("›", color = ZColor.Muted, fontSize = 18.sp, modifier = Unspoken)
