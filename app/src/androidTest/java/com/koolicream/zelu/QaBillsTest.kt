@@ -92,7 +92,7 @@ class QaBillsTest {
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
         fun fresh(skin: Skin, dark: Boolean) { theme(skin, dark); k.ui { BillsUi.off = 0; BillsUi.open = null; BillsUi.add = null; BillsUi.pay = null; BillsUi.remove = null; BillsUi.message = null }; k.launch(); k.settle(1200); k.nav(Tab.DUES); k.settle(2200) }
-        val kinds = when (part) { "acts", "more" -> emptyList(); "flick", "narrow" -> listOf(Skin.FLICKBOOK to false, Skin.FLICKBOOK to true); "chit" -> listOf(Skin.CHIT_BOARD to false, Skin.CHIT_BOARD to true); else -> Skin.entries.flatMap { listOf(it to false, it to true) } }
+        val kinds = when (part) { "acts", "more", "motion" -> emptyList(); "flick", "narrow" -> listOf(Skin.FLICKBOOK to false, Skin.FLICKBOOK to true); "chit" -> listOf(Skin.CHIT_BOARD to false, Skin.CHIT_BOARD to true); else -> Skin.entries.flatMap { listOf(it to false, it to true) } }
         for ((skin, dark) in kinds) {
             val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
             k.step("bills $t") { fresh(skin, dark); top("DECEMBER"); k.shot("bills_${mode}_$t", 6) }
@@ -125,6 +125,12 @@ class QaBillsTest {
             k.step("count it") { fresh(); press("Home loan"); k.tap("Count it"); k.settle(900); k.shot("counted") }
             k.step("all paid") { k.ui { val b = k.s.reminders.map { it.id }; b.filter { it.contains("2026-12") }.forEach { Storage.setReminderDone(k.app, it, true) } }; k.launch(); k.settle(900); fresh(); top("ALL PAID"); k.shot("all_paid", 4) }
             k.step("back") { fresh(); k.tap("Previous month"); k.settle(900); k.back(); k.settle(900); top("BACK"); k.log("TAB ${k.s.view} off ${BillsUi.off}") }
+        }
+        if (part == "motion") {
+            k.step("rise") { theme(L.first, L.second); k.launch(); k.settle(1500); k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("rise", 8) }
+            k.step("grow") { fresh(); val n = k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains("House help") && it.size.height > 60 * den }.minByOrNull { it.size.width * it.size.height }; n?.let { k.onUi { it.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("grow", 6); k.settle(700); k.back(); k.burst("shrink", 4) }
+            k.step("tear") { fresh(); ticket("House help", "Yes, it’s paid"); k.burst("tear", 14) }
+            k.step("month") { fresh(); k.nodes().firstOrNull { k.words(it) == "Next month" && it.config.contains(SemanticsActions.OnClick) }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("month", 5) }
         }
         if (mode == "hand") k.step("hand paid") { fresh(); ticket("House help", "Yes, it’s paid"); k.settle(2200); top("HAND PAID"); k.shot("hand_paid", 3) }
         if (mode == "new") k.step("new add") { fresh(); k.tap("Gym"); k.settle(900); k.shot("new_gym"); for (x in listOf("9", "00")) k.tap(x); k.tap("Add Gym"); k.settle(2000); top("NEW ADDED"); k.shot("new_added", 2) }

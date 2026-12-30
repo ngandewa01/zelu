@@ -24,6 +24,7 @@ case $what in
    if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
    adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m | tee out/home-$m.txt; done ;;
  bills) for m in $1; do
+   [ $m = motion ] && for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done
    if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
    adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaBillsTest#bills -e v $m -e mode $m | tee out/bills-$m.txt; done ;;
  motion) adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
