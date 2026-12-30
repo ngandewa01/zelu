@@ -207,17 +207,6 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
     }
 }
 
-@Composable internal fun SectionHeading(title: String, link: String?, gap: Int = 12, onLink: () -> Unit) {
-    val c = Look.colors
-    Row(Modifier.fillMaxWidth().padding(top = 40.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.weight(1f).semantics { heading() })
-        if (link != null) Box(Modifier.offset(x = 8.dp).heightIn(min = 48.dp).pressable(onClick = onLink).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            Text(link, color = c.ink, style = Look.text(14f, FontWeight.SemiBold))
-        }
-    }
-    Spacer(Modifier.height(gap.dp))
-}
-
 // ---- Recent: the last three payments on a time line ----
 
 @Composable private fun Recent(s: AppState) {
@@ -233,59 +222,11 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
         else {
             val lines = remember(list, today) { recentLines(list, today) }
             lines.forEachIndexed { i, l -> when (l) {
-                is RecentLine.Pay -> PayRow(l, topLine = i > 0, bottomLine = i < lines.lastIndex) { s.detailRow = l.row }
+                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex) { s.detailRow = l.row }
                 is RecentLine.Day -> GapRow(day = l.label, words = null)
                 is RecentLine.Quiet -> GapRow(day = null, words = "${l.hours} h quiet")
             } }
         }
-    }
-}
-
-/** The time line's own column: a thin line that joins one row to the next. [solid] false draws the dashes of a gap. */
-@Composable private fun Rail(modifier: Modifier, up: Boolean, down: Boolean, solid: Boolean = true, dot: Boolean = true, hollow: Boolean = false) {
-    val c = Look.colors
-    Box(modifier.width(16.dp).fillMaxHeight().drawBehind {
-        val x = size.width / 2; val mid = size.height / 2; val w = 2.dp.toPx()
-        val dash = if (solid) null else PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-        if (up || down) drawLine(c.line, Offset(x, if (up) 0f else mid), Offset(x, if (down) size.height else mid), w, pathEffect = dash)
-        if (dot) { drawCircle(if (hollow) c.ink3 else c.ink, 5.dp.toPx(), Offset(x, mid)); if (hollow) drawCircle(c.card, 3.dp.toPx(), Offset(x, mid)) }
-    })
-}
-
-@Composable private fun PayRow(l: RecentLine.Pay, topLine: Boolean, bottomLine: Boolean, onClick: () -> Unit) {
-    val c = Look.colors; val r = l.row; val into = r.direction == Dir.CREDIT
-    val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
-    val what = if (r.kind == Kind.REFUND) "Refund" else if (into) "Received" else catName(r.category)
-    val sum = if (Privacy.hideBalance) (if (into) "+" else "") + HOME_MASK else (if (into) "+" else "") + moneyExact(r.amount)
-    // On a narrow phone a long name takes a second line instead of being cut.
-    val lines = if (LocalConfiguration.current.screenWidthDp < 350) 2 else 1
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).pressable(0.985f, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = "$name, $what, ${l.time}, " + (if (Privacy.hideBalance) "amount hidden" else sum) }, verticalAlignment = Alignment.CenterVertically) {
-        Text(l.time, color = c.ink2, style = Look.text(13f), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp).clearAndSetSemantics { })
-        Spacer(Modifier.width(8.dp))
-        Rail(Modifier, up = topLine, down = bottomLine)
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.size(44.dp).background(if (into) c.ink else c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            if (into) LineIcon(LineIcons.MONEY_IN, c.page, size = 16.dp)
-            else Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
-            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = lines, overflow = TextOverflow.Ellipsis)
-            Text(what, color = c.ink2, style = Look.text(14f), maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
-    }
-}
-
-@Composable private fun GapRow(day: String?, words: String?) {
-    val c = Look.colors
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (day != null) Text(day, color = c.ink2, style = Look.text(13f, FontWeight.Medium), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
-        else Text(words.orEmpty(), color = c.ink3, style = Look.text(13f), maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
-        Spacer(Modifier.width(8.dp))
-        Rail(Modifier, up = true, down = true, solid = false, dot = false)
     }
 }
 

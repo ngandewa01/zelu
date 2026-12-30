@@ -57,14 +57,14 @@ import androidx.compose.ui.unit.em
 
 private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
 
-@Composable internal fun HomePeriodSheet(n: HomeNumbers, now: HomePeriod, onPick: (HomePeriod) -> Unit, onDismiss: () -> Unit) {
+@Composable internal fun HomePeriodSheet(n: HomeNumbers, now: HomePeriod, title: String = "Show spending for", onPick: (HomePeriod) -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors; val ctx = LocalContext.current; val today = Dates.today()
     var custom by remember { mutableStateOf(now.kind == "cus") }
     var from by remember { mutableStateOf(if (now.kind == "cus") now.from else maxOf(n.earliest, Dates.shiftDays(today, -29))) }
     var to by remember { mutableStateOf(if (now.kind == "cus") now.to else today) }
     val choices = listOf("This month" to HomePeriod(), "Last month" to HomePeriod("m", 1), "Last 3 months" to HomePeriod("3"), "Last 6 months" to HomePeriod("6"),
         "Last 12 months" to HomePeriod("12"), "All time" to HomePeriod("all"))
-    LookSheet("Show spending for", if (MonthCycle.rule.payday) "Months run payday to payday" else "Months run from the 1st", onDismiss = onDismiss) {
+    LookSheet(title, if (MonthCycle.rule.payday) "Months run payday to payday" else "Months run from the 1st", onDismiss = onDismiss) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         choices.forEach { (name, p) ->
             val off = n.onlyThisMonth && !p.isNow

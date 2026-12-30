@@ -45,6 +45,69 @@ internal object LineIcons {
     const val SMS = "M4 5h16v11H9l-5 4z"
     const val FILE = "M6 3h8l4 4v14H6zM14 3v4h4"
     const val LIST = "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
+    // Everything else the mock draws, on any screen.
+    const val CAT_FOOD = "M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"
+    const val CAT_GROCERIES = "M3 9h18l-2 11H5zM8 9l4-6 4 6"
+    const val CAT_TRANSPORT = "M5 16V9l2-4h10l2 4v7zM5 16v3M19 16v3M5 11h14M8 13.5h.01M16 13.5h.01"
+    const val CAT_SHOPPING = "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"
+    const val CAT_BILLS = "M13 3L5 14h6l-1 7 8-11h-6z"
+    const val CAT_HEALTH = "M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"
+    const val CAT_FAMILY = "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"
+    const val CAT_OTHER = "M6 12h.01M12 12h.01M18 12h.01"
+    const val LOCK = "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"
+    const val CARD = "M3 6h18v12H3zM3 10h18M7 15h3"
+    const val CASH = "M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM6 12h.01M18 12h.01"
+    const val UPI = "M7 3h10v18H7zM11 18h2"
+    const val SORT = "M3 12V4h8l10 10-8 8zM7.5 7.5h.01"
+    const val BACKSPACE = "M9 5h11v14H9l-6-7zM12 9l6 6M18 9l-6 6"
+    const val ARROW = "M5 12h14M13 6l6 6-6 6"
+    const val SEARCH = "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.5 16.5L21 21"
+    const val FILTER = "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"
+    const val ORDER = "M4 6h16M4 12h11M4 18h6"
+    const val SWAP = "M7 7h12l-3-3M17 17H5l3 3"
+    const val PEOPLE = "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3 6"
+    const val UNDO = "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"
+    const val LINK = "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+    const val COPY = "M8 8h11v12H8zM5 16V4h11"
+    const val BIN = "M5 7h14M10 4h4M7 7l1 13h8l1-13"
+    const val EYE_OFF = "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 6 10 6a9.6 9.6 0 0 0 4.4-1"
+    const val PENCIL = "M4 20h4L19 9l-4-4L4 16zM13 7l4 4"
+    const val RECEIPT = "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"
+    const val NOTE = "M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h4"
+    const val DOTS = "M5 12h.01M12 12h.01M19 12h.01"
+    const val STORE = "M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"
+    const val BELL = "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"
+    const val WIFI = "M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"
+    const val GYM = "M3 10v4M6.5 7v10M17.5 7v10M21 10v4M6.5 12h11"
+    const val PLAY = "M3 5h18v12H3zM10 8.5l5 2.5-5 2.5zM8 21h8"
+    const val DROP = "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"
+    const val FLAME = "M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 0 2 1 3 2 3 0-3 .5-6 .5-9z"
+    const val BUILDING = "M5 21V5h9v16M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3"
+    const val BANK = "M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"
+    const val SHIELD = "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"
+    const val MUSIC = "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"
+    const val PHONE = "M7 3h10v18H7zM11 18h2"
+    const val PERSON = "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"
+    const val SCHOOL = "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"
+    const val WATER = "M7 3h10l-1 18H8zM7.5 9h9"
+    const val CLOUD = "M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"
+    const val NEWS = "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"
+    const val TV = "M3 6h18v12H3zM8 21h8M9 2l3 3 3-3"
+    const val PILL = "M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7zM7 10l7 7"
+    const val PAY = "M4 12h12M11 6l6 6-6 6M20 5v14"
+    const val HOUSE = "M4 11l8-7 8 7v9H4zM10 20v-5h4v5"
+
+    /** The icon of a category, the app's own ones included. The mock draws eight; the others take the nearest of its icons. */
+    fun ofCategory(c: String): String = when (c) {
+        "Food" -> CAT_FOOD; "Groceries", "Milk & Dairy" -> CAT_GROCERIES; "Travel", "Transport", "FASTag" -> CAT_TRANSPORT
+        "Shopping", "Personal care" -> CAT_SHOPPING; "Bills" -> CAT_BILLS; "Health" -> CAT_HEALTH; "Family" -> CAT_FAMILY
+        "Entertainment" -> TV; "Insurance" -> SHIELD; "Fuel" -> FLAME; "Home services" -> BUILDING; "Rent" -> HOUSE; "EMI", "Bank charges" -> BANK
+        "Subscriptions" -> PLAY; "Gym", "Fitness" -> GYM; "Internet" -> WIFI; "Mobile" -> PHONE; "Laundry" -> WATER; "Maid", "Domestic help" -> PERSON
+        "Donation" -> PEOPLE; "Investment" -> TREND; "Education" -> SCHOOL; "ATM / Cash" -> CASH; "Wallet" -> CARD
+        "Income", "Salary", "Refund", "Received" -> MONEY_IN; "Transfer" -> SWAP
+        else -> CAT_OTHER
+    }
+
     internal const val LID = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"
     internal const val PUPIL = "M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"
     internal const val SLASH = "M4 4l16 16"

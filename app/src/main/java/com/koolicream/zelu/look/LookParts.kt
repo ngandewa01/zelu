@@ -208,11 +208,11 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
 }
 
 /** A full-width button: solid ink for the main one, words alone for the other. */
-@Composable internal fun WideButton(text: String, solid: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+@Composable internal fun WideButton(text: String, solid: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color = Look.colors.ink, onClick: () -> Unit) {
     val c = Look.colors
     Box(modifier.fillMaxWidth().heightIn(min = 48.dp).pressable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f)
         .clip(RoundedCornerShape(24.dp)).background(if (solid) c.ink else Color.Transparent), contentAlignment = Alignment.Center) {
-        Text(text, color = if (solid) c.page else c.ink, style = Look.text(16f, FontWeight.SemiBold))
+        Text(text, color = if (solid) c.page else color, style = Look.text(16f, FontWeight.SemiBold))
     }
 }
 
