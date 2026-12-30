@@ -7,11 +7,14 @@ import kotlinx.coroutines.withContext
 
 // Every change made from a payment's page. Each is one edit with the mock's own words in the message bar and one Undo.
 
-private fun AppState.payEdit(words: String?, change: (Context) -> Unit) {
+/** [atOnce]: what the list shows straight away, before everything is read again. */
+private fun AppState.payEdit(words: String?, atOnce: ((List<Row>) -> List<Row>)? = null, change: (Context) -> Unit) {
     scope.launch {
         val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
         withContext(Dispatchers.IO) { change(context) }
+        if (atOnce != null) { rows = atOnce(rows); message = null; if (words != null) undo = words to snap }
         refreshRows()
+        if (atOnce != null) return@launch
         message = null
         if (words != null) undo = words to snap
     }
@@ -82,6 +85,6 @@ internal fun AppState.paySplit(i: PayItem, shares: List<Pair<String, Long>>) {
 }
 internal fun AppState.payUnsplit(i: PayItem) { payEdit("Split removed") { c -> Storage.setSplit(c, i.baseId, null); Storage.setGroupOfSplit(c, i.baseId, null) }; loadGroups() }
 
-internal fun AppState.payDelete(i: PayItem) = payEdit("Deleted " + payName(i)) { c ->
+internal fun AppState.payDelete(i: PayItem) = payEdit("Deleted " + payName(i), atOnce = { l -> l.filter { it.id.substringBefore('#') != i.baseId } }) { c ->
     Storage.setSplit(c, i.baseId, null); Storage.setGroupOfSplit(c, i.baseId, null); Storage.setOverride(c, i.baseId, Kind.IGNORE, Storage.DELETED)
 }

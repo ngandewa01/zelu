@@ -134,7 +134,9 @@ import androidx.compose.ui.unit.sp
         if (here) { val o = 8.dp.toPx(); drawRoundRect(c.accent.copy(alpha = 0.18f), Offset(-o, 0f), Size(size.width + 2 * o, size.height), CornerRadius(12.dp.toPx())) }
         else if (line) drawLine(c.line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
     }.pressable(1f, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-        Text(weekday(i.date) + " " + i.date.substring(8, 10).toInt(), color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.width(76.dp))
+        // With months from payday to payday, a day can belong to the month before the one it stands under: then it says which.
+        val elsewhere = i.date.take(7) != MonthCycle.monthOf(i.date)
+        Text(if (elsewhere) dayMonth(i.date) else weekday(i.date) + " " + i.date.substring(8, 10).toInt(), color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.width(76.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(TxnTime.label(i.row), color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false)
             payTagWords(i)?.let { Spacer(Modifier.width(8.dp)); PayTagPill(it) }
