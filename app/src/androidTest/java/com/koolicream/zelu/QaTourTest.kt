@@ -78,6 +78,10 @@ class QaTourTest {
         k.step("add transfer") { k.ui { k.s.addNew = true }; k.settle(900); k.tap("Transfer"); k.shot("add_tr"); k.ui { k.s.addNew = false } }
         k.step("voice") { k.ui { k.s.voiceOpen = true }; k.settle(900); k.shot("voice"); k.tap("Chai 30, samosa 40, auto 60"); k.settle(700); k.shot("voice_review"); k.ui { k.s.voiceOpen = false } }
         k.step("payee page") { val r = row { it.kind == Kind.EXPENSE && !it.counterparty.isNullOrBlank() }!!; k.ui { k.go(Tab.LEDGER); k.s.open(Page.Payee(r.counterparty!!)) }; k.settle(900); k.shot("payee_page", 2); k.ui { while (k.s.back()) { } } }
+        k.step("settings") { tab(Tab.LEDGER); k.ui { k.s.settingsOpen = true }; k.settle(900); k.shot("settings", 2); k.ui { k.s.settingsOpen = false } }
+        k.step("insights day") { tab(Tab.SPEND); k.tap("28 December"); k.settle(900); k.shot("ins_day"); k.back() }
+        k.step("category page") { k.ui { k.go(Tab.SPEND); k.s.open(Page.Category("Food")) }; k.settle(900); k.shot("cat_page", 2); k.ui { while (k.s.back()) { } } }
+        k.step("see that day") { k.ui { k.s.period = "month"; k.s.payFilter = PayFilter(day = Dates.shiftDays(Dates.today(), -2)); k.go(Tab.PAYEES) }; k.settle(900); k.shot("pay_day"); k.ui { k.s.payFilter = PayFilter() } }
         k.step("add bill") { tab(Tab.DUES); k.tap("Add bill"); k.settle(700); k.shot("add_bill", 2); k.back() }
         k.step("pay sheet") { tab(Tab.DUES); k.tap("Pay ₹"); k.settle(700); k.shot("pay_sheet"); k.back() }
         k.step("calculator") { tab(Tab.LEDGER); k.tap("Calculator"); k.settle(600); k.shot("calculator"); k.back() }
