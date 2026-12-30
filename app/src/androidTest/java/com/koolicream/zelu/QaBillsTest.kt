@@ -33,6 +33,11 @@ class QaBillsTest {
         Storage.addManualReminder(c, who, hist[4], "2026-10-$day", false); Thread.sleep(3); Storage.addManualReminder(c, who, now, "2026-12-$day", true); Thread.sleep(3)
     }
     private fun six(a: Double) = List(6) { a }
+    private var twice = false
+    /** The payday in the mock's months, as in the Insights check: each month up to November from the 27th to the 26th. */
+    private fun mockMonths() { val f = MonthCycle::class.java.getDeclaredField("cache"); f.isAccessible = true
+        @Suppress("UNCHECKED_CAST") val m = f.get(MonthCycle) as MutableMap<String, Pair<String, String>>
+        var x = "2025-11"; while (x <= "2026-11") { val p = Dates.shiftMonth(x, -1); m["${MonthCycle.rule}|$x"] = "$p-27" to "$x-26"; x = Dates.shiftMonth(x, 1) } }
 
     private fun fill(c: android.content.Context) {
         MonthCycle.save(c, MonthCycle.Rule(payday = true, fromEnd = true, n = 2)); Storage.saveMonthlyBudget(c, 60000.0)
@@ -41,14 +46,19 @@ class QaBillsTest {
         if (mode == "sms") {
             bill(c, out, "Music class", 1, six(1200.0), YB, 5); bill(c, out, "Netflix", 5, six(649.0), CC, 5, "Card", "Subscriptions"); bill(c, out, "Airtel postpaid", 9, six(999.0), YB, 4); out += row("2026-12-08", "Airtel postpaid", "Bills", 999.0, YB)
             bill(c, out, "Cooking gas", 14, listOf(885.0, 885.0, 905.0, 905.0, 905.0, 905.0), JA, 5); bill(c, out, "House help", 15, six(4000.0), "Cash", 4, "cash"); bill(c, out, "Gym membership", 20, six(1500.0), YB, 4)
-            bill(c, out, "Electricity", 24, listOf(1880.0, 2310.0, 2640.0, 2420.0, 1960.0, 2140.0), SA, 4); bill(c, out, "Jio fiber", 26, six(1178.0), YB, 4); ends(c, out, "Milk, monthly", 28, listOf(1800.0, 1800.0, 1860.0, 1860.0, 1860.0), 1860.0, JA); ends(c, out, "Society maintenance", 29, List(5) { 3500.0 }, 3500.0, YB)
+            bill(c, out, "Electricity", 24, listOf(1880.0, 2310.0, 2640.0, 2420.0, 1960.0, 2140.0), SA, 4); bill(c, out, "Jio fiber", 26, six(1178.0), YB, 4); 
+            if (twice) { bill(c, out, "Milk, monthly", 28, listOf(1800.0, 1860.0, 1860.0, 1860.0, 1860.0, 1860.0), JA, 4); bill(c, out, "Society maintenance", 29, six(3500.0), YB, 4) }
+            else { ends(c, out, "Milk, monthly", 28, listOf(1800.0, 1800.0, 1860.0, 1860.0, 1860.0), 1860.0, JA); ends(c, out, "Society maintenance", 29, List(5) { 3500.0 }, 3500.0, YB) }
             Storage.addManualReminder(c, "Prime Video", 1499.0, "2027-01-02", true, "year").let { BillNotes.setFrom(c, it, CC) }
             for (m in months) out += row("$m-11", "Home loan", "EMI", 32400.0, SA, via = "NACH")
             val cards = ArrayList<Reminder>()
             fun card(acc: String, day: Int, hist: List<Double>, min: Double, paidTo: Int) = hist.forEachIndexed { i, a -> val due = "${months[i]}-" + day.toString().padStart(2, '0'); cards += Reminder("$acc-$due", due, a, min, null, acc, false, "Statement", "S")
                 if (i <= paidTo) out += row(Dates.shiftDays(due, -1), acc.substringBefore(' ') + " card " + acc.takeLast(4), "Card bill", a, YB, Kind.TRANSFER).also { r -> out += r.copy(id = r.id + "c", direction = Dir.CREDIT, account = acc, counterparty = "Payment received") } }
             card(CC, 23, listOf(14200.0, 16880.0, 12950.0, 21400.0, 15730.0, 18240.0), 910.0, 4); card(C2, 7, listOf(2100.0, 3400.0, 2860.0, 5120.0, 4410.0, 3980.0), 200.0, 5)
+            // The Second card's statement for January came on 18 December, as in the mock; the Credit card's hasn't.
+            cards += Reminder("$C2-2027-01-07", "2027-01-07", 4320.0, 200.0, null, C2, false, "Statement", "S")
             Storage.saveReminders(c, cards)
+            LoanBook.put(c, "Home loan", LoanBook.Terms("Your bank", "0002", "Home loan", 32400.0, "2024-01", 3500000.0, 8.5, 240))
             out += listOf(row("2026-12-02", "Lifestyle", "Shopping", 2240.0, CC, via = "Card"), row("2026-12-09", "Amazon", "Shopping", 649.0, CC, via = "Card"), row("2026-12-14", "Myntra", "Shopping", 1890.0, CC, via = "Card"),
                 row("2026-12-17", "Petrol pump", "Fuel", 1460.0, C2, via = "Card"), row("2026-12-12", "Decathlon", "Shopping", 2180.0, C2, via = "Card"), row("2026-12-09", "Uber", "Transport", 680.0, C2, via = "Card"))
             Storage.saveMandates(c, listOf(Mandate("jio", "Jio fiber", 1178.0, YB, "active", null, 0L, 0L, "", "")))
@@ -95,14 +105,14 @@ class QaBillsTest {
         k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
-        fun fresh(skin: Skin, dark: Boolean) { theme(skin, dark); k.ui { BillsUi.off = 0; BillsUi.open = null; BillsUi.add = null; BillsUi.pay = null; BillsUi.remove = null; BillsUi.message = null }; k.launch(); k.settle(1200); k.nav(Tab.DUES); k.settle(2200) }
-        val kinds = when (part) { "acts", "more", "motion" -> emptyList(); "flick", "narrow" -> listOf(Skin.FLICKBOOK to false, Skin.FLICKBOOK to true); "chit" -> listOf(Skin.CHIT_BOARD to false, Skin.CHIT_BOARD to true); else -> Skin.entries.flatMap { listOf(it to false, it to true) } }
+        fun fresh(skin: Skin, dark: Boolean) { theme(skin, dark); k.ui { BillsUi.off = 0; BillsUi.open = null; BillsUi.add = null; BillsUi.pay = null; BillsUi.remove = null; BillsUi.message = null }; k.launch(); k.settle(1200); k.onUi { mockMonths(); BillNotes.setAsked(k.app, "again", null) }; k.settle(900); k.nav(Tab.DUES); k.settle(2200) }
+        val kinds = when (part) { "acts", "more", "motion", "states" -> emptyList(); "flick", "narrow" -> listOf(Skin.FLICKBOOK to false, Skin.FLICKBOOK to true); "chit" -> listOf(Skin.CHIT_BOARD to false, Skin.CHIT_BOARD to true); else -> Skin.entries.flatMap { listOf(it to false, it to true) } }
         for ((skin, dark) in kinds) {
             val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
             k.step("bills $t") { fresh(skin, dark); top("DECEMBER"); k.shot("bills_${mode}_$t", 6) }
             if (mode == "sms" && !(part == "narrow" && dark)) {
-                k.step("november $t") { fresh(skin, dark); k.tap("Previous month"); k.settle(1100); top("NOVEMBER"); k.shot("nov_$t", 5) }
-                k.step("january $t") { fresh(skin, dark); k.tap("Next month"); k.settle(1100); top("JANUARY"); k.shot("jan_$t", 5) }
+                k.step("november $t") { fresh(skin, dark); k.tap("Previous month"); k.waitFor(6000) { k.allText().contains("Paid in November") }; k.settle(1500); top("NOVEMBER"); k.shot("nov_$t", 5) }
+                k.step("january $t") { fresh(skin, dark); k.tap("Next month"); k.waitFor(6000) { k.allText().contains("Due in January") }; k.settle(1500); top("JANUARY"); k.shot("jan_$t", 5) }
                 k.step("gym $t") { fresh(skin, dark); press("Gym membership"); k.settle(1500); page("page_gym_$t") }
                 k.step("late $t") { fresh(skin, dark); press("House help"); page("page_late_$t") }
                 k.step("paid $t") { fresh(skin, dark); press("Netflix"); page("page_paid_$t") }
@@ -119,7 +129,7 @@ class QaBillsTest {
             k.step("mark paid undone") { fresh(); ticket("Gym membership", "Mark paid"); k.settle(1600); top("PAID"); k.tap("Undo"); k.settle(1500); top("UNDO"); k.shot("undone") }
             k.step("bar tap") { fresh(); k.tap("Society maintenance"); k.settle(500); k.picture("bar_tap"); k.settle(1500); k.shot("bar_tapped") }
             k.step("pay") { fresh(); ticket("Gym membership", "Pay"); k.settle(900); k.shot("pay") }
-            k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); k.settle(1200); top("REMOVED"); k.picture("removed"); k.tap("Undo"); k.settle(1500); top("UNDO") }
+            k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); k.waitFor(6000) { k.allText().contains("5 bills left") || k.allText().contains("6 bills left") }; k.settle(1500); top("REMOVED"); k.shot("removed", 2); k.tap("Undo"); k.settle(1500); top("UNDO") }
         }
         if (part == "more") {
             k.step("edit") { fresh(); press("Gym membership"); hit("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) hit(x); hit("Save"); for (i in 1..12) { k.log("AFTER SAVE $i " + System.currentTimeMillis() % 100000 + " list ${k.s.reminders.firstOrNull { it.counterparty == "Gym membership" && it.dueDate == "2026-12-20" }?.amount} page ${k.nodes().any { k.words(it) == "₹1,600" }} bar ${k.nodes().any { k.words(it).contains("saved") }}"); k.settle(500) }; top("EDITED"); k.shot("edited", 2) }
@@ -130,14 +140,37 @@ class QaBillsTest {
             k.step("all paid") { k.ui { val b = k.s.reminders.map { it.id }; b.filter { it.contains("2026-12") }.forEach { Storage.setReminderDone(k.app, it, true) } }; k.launch(); k.settle(900); fresh(); top("ALL PAID"); k.shot("all_paid", 4) }
             k.step("back") { fresh(); hit("Previous month"); k.settle(900); k.back(); k.settle(900); top("BACK"); k.log("TAB ${k.s.view} off ${BillsUi.off}") }
         }
+        if (part == "states") {
+            k.step("other bills") {
+                k.seed(emptyList()) { c -> fill(c)
+                    fun one(who: String, due: String, a: Double, from: String) = Storage.addManualReminder(c, who, a, due, true).also { BillNotes.setFrom(c, it, from); Thread.sleep(3) }
+                    one("Newspaper", "2026-12-21", 310.0, YB); one("Broadband", "2026-12-19", 899.0, SA); one("Cook", "2026-12-22", 3000.0, CASH)
+                    Storage.saveReminders(c, Storage.loadReminders(c).filter { it.source != "manual" }.map { if (it.dueDate == "2026-12-23") it.copy(dueDate = "2026-12-21") else it })
+                }
+                fresh(); top("OTHERS"); k.shot("others", 6) }
+            k.step("twice") { twice = true; k.seed(emptyList()) { c -> fill(c) }; twice = false; fresh(); top("TWICE"); k.shot("twice", 6); press("Milk"); page("twice_page"); k.back(); k.settle(800); k.tap("Previous month"); k.settle(2500); k.shot("twice_nov", 5) }
+            k.step("again") { k.seed(emptyList()) { c -> fill(c) } }
+            k.step("second card") { fresh(); press("Second card"); page("page_second") }
+            k.step("guess page") { fresh(); k.tap("Next month"); k.settle(2500); press("Credit card"); page("jan_page_estimate"); k.back(); k.settle(900); press("Second card"); page("jan_page_card"); k.back(); k.settle(900); k.back(); k.settle(1500); top("BACK"); k.shot("back_from_january") }
+            k.step("home") { fresh(); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_before", 2); k.nav(Tab.DUES); k.settle(1500); ticket("House help", "Yes, it’s paid"); k.picture("still_paid"); k.settle(2500); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_after", 2); k.nav(Tab.DUES); k.settle(1200); press("House help"); hit("Not paid"); k.settle(900) }
+            k.step("menu") { fresh(); k.tap("Menu"); k.settle(1200); k.shot("menu"); k.back() }
+            k.step("add year") { fresh(); k.tapTag("bill-add"); k.settle(900); k.type("Rent, gym", "ren"); k.settle(500); hit("Rent"); k.settle(700); for (x in listOf("5", "00")) hit(x); k.tapTag("bill-every"); k.settle(300); k.tapTag("bill-every"); k.settle(400); k.shot("add_every_2"); k.tapTag("bill-every"); k.settle(400); k.shot("add_every_3") }
+            k.step("alerts off") { fresh(); k.ui { k.s.notifBlocked = true }; k.settle(700); k.shot("notice_alerts"); k.ui { k.s.notifBlocked = false } }
+            k.step("new account") { k.seed(emptyList()) { c -> fill(c); Storage.saveRows(c, Storage.loadRows(c) + listOf(row("2026-12-10", "Bakery", "Food", 220.0, "New bank 0007"), row("2026-12-12", "Bakery", "Food", 180.0, "New bank 0007"))) }; fresh(); k.shot("notice_account") }
+        }
         if (part == "motion") {
-            k.step("speed") { fresh(); for (i in 1..3) { val t0 = System.nanoTime(); val d = loadBillData(k.app, k.s.reminders, k.s.rows, k.s.reminderState, Dates.today()); val t1 = System.nanoTime(); val (a, z) = MonthCycle.range(Dates.todayMonth()); val m = billsBetween(d, a, z); val t2 = System.nanoTime(); val b = BillBook(d, m); b.face(k.app, 0, true); val t3 = System.nanoTime(); val r = Storage.loadReminders(k.app); val t4 = System.nanoTime()
-                k.log("SPEED read ${(t1 - t0) / 1000000} month ${(t2 - t1) / 1000000} face ${(t3 - t2) / 1000000} reminders ${(t4 - t3) / 1000000} rows ${k.s.rows.size} n ${r.size}") }
-                ticket("Gym membership", "Mark paid"); for (i in 1..14) { k.log("TICK $i ${System.currentTimeMillis() % 100000} " + k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { k.words(it) } + " left " + k.nodes().any { k.words(it).contains("Gym membership, ₹1,500, paid") }); k.settle(150) }; k.tap("Undo"); k.settle(2500) }
-            k.step("rise") { theme(L.first, L.second); k.launch(); k.settle(1500); k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("rise", 8) }
-            k.step("grow") { fresh(); val n = k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains("House help") && it.size.height > 60 * den }.minByOrNull { it.size.width * it.size.height }; n?.let { k.onUi { it.config[SemanticsActions.OnClick].action?.invoke() } }; k.log("GROW " + System.currentTimeMillis() % 100000); k.burst("grow", 16); k.log("GREW " + System.currentTimeMillis() % 100000); k.settle(700); k.back(); k.burst("shrink", 4) }
-            k.step("tear") { fresh(); ticket("House help", "Yes, it’s paid"); k.burst("tear", 18) }
-            k.step("month") { fresh(); k.nodes().firstOrNull { k.words(it).contains("Next month") && it.config.contains(SemanticsActions.OnClick) }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("month", 8) }
+            fun speed(x: Int) { for (a in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) k.sh("settings put global $a $x"); k.settle(400) }
+            fun press1(w: String) { k.nodes().firstOrNull { k.words(it).contains(w) && it.config.contains(SemanticsActions.OnClick) }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } } ?: k.log("NO '$w'") }
+            fun chit(w: String) { k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains(w) && it.size.height > 60 * den }.minByOrNull { it.size.width * it.size.height }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } } }
+            // The slow test phone skips frames, so these run five times slower than in real life.
+            k.step("rise") { theme(L.first, L.second); speed(5); k.ui { BillsUi.played = false }; k.launch(); k.settle(1500); k.onUi { mockMonths() }; k.settle(1500); k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } }; k.burst("rise", 24) }
+            k.step("grow") { speed(1); fresh(); speed(5); chit("House help"); k.burst("grow", 16); k.settle(2500); k.back(); k.burst("shrink", 10) }
+            k.step("month") { speed(1); fresh(); speed(5); press1("Next month"); k.burst("month", 16) }
+            k.step("flash") { speed(1); fresh(); speed(5); press1("Society maintenance"); k.burst("flash", 26) }
+            k.step("tear") { speed(1); fresh()
+                val film = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("screenrecord --time-limit 9 --size 540x1200 --bit-rate 4000000 /sdcard/Android/data/${k.app.packageName}/files/qa/$v/tear.mp4")
+                k.settle(1500); ticket("House help", "Yes, it’s paid"); k.settle(4000); ticket("Gym membership", "Mark paid"); k.settle(5500); film.close() }
+            speed(1)
         }
         if (mode == "hand") k.step("hand paid") { fresh(); ticket("House help", "Yes, it’s paid"); k.settle(2200); top("HAND PAID"); k.shot("hand_paid", 3) }
         if (mode == "new") k.step("new add") { fresh(); k.tap("Gym"); k.settle(900); k.shot("new_gym"); for (x in listOf("9", "00")) k.tap(x); k.tap("Add Gym"); k.settle(2000); top("NEW ADDED"); k.shot("new_added", 2) }
