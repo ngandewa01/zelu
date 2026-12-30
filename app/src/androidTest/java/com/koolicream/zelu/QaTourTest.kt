@@ -71,6 +71,13 @@ class QaTourTest {
         k.step("split") { val r = row { it.kind == Kind.EXPENSE && it.amount > 300 && !it.id.contains('#') }!!; k.ui { k.s.splitChoice = r }; k.shot("split_choice"); k.ui { k.s.splitChoice = null; k.s.peopleSplitFor = r }; k.settle(700); k.shot("split_people", 2); k.ui { k.s.peopleSplitFor = null; k.s.splitFor = r }; k.shot("split_categories"); k.ui { k.s.splitFor = null } }
         k.step("events") { k.ui { k.s.eventsOpen = true }; k.shot("events", 2); k.ui { k.s.eventsOpen = false; k.s.newEventOpen = true }; k.shot("event_new", 2); k.ui { k.s.newEventOpen = false } }
         k.step("filters") { tab(Tab.PAYEES); k.ui { k.s.controlsOpen = true }; k.shot("filters", 2); k.ui { k.s.controlsOpen = false; k.s.query = "zzzz" }; k.shot("search_none"); k.ui { k.s.query = "" } }
+        k.step("pay search") { tab(Tab.PAYEES); k.ui { k.s.searchOpen = true }; k.settle(900); k.shot("pay_search"); k.ui { k.s.searchOpen = false } }
+        k.step("pay people") { tab(Tab.PAYEES); k.ui { k.s.payeesOpen = true }; k.settle(900); k.shot("pay_people", 2); k.ui { k.s.payeesOpen = false } }
+        k.step("pay sort") { tab(Tab.PAYEES); k.tap("to sort"); k.settle(900); k.shot("pay_sort", 2); k.back() }
+        k.step("pay filter on") { tab(Tab.PAYEES); k.ui { k.s.payFilter = PayFilter(type = "Spent", min = 500.0) }; k.settle(900); k.shot("pay_filtered", 2); k.ui { k.s.payFilter = PayFilter(min = 99999999.0) }; k.settle(700); k.shot("pay_nomatch"); k.ui { k.s.payFilter = PayFilter() } }
+        k.step("add transfer") { k.ui { k.s.addNew = true }; k.settle(900); k.tap("Transfer"); k.shot("add_tr"); k.ui { k.s.addNew = false } }
+        k.step("voice") { k.ui { k.s.voiceOpen = true }; k.settle(900); k.shot("voice"); k.tap("Chai 30, samosa 40, auto 60"); k.settle(700); k.shot("voice_review"); k.ui { k.s.voiceOpen = false } }
+        k.step("payee page") { val r = row { it.kind == Kind.EXPENSE && !it.counterparty.isNullOrBlank() }!!; k.ui { k.go(Tab.LEDGER); k.s.open(Page.Payee(r.counterparty!!)) }; k.settle(900); k.shot("payee_page", 2); k.ui { while (k.s.back()) { } } }
         k.step("add bill") { tab(Tab.DUES); k.tap("Add bill"); k.settle(700); k.shot("add_bill", 2); k.back() }
         k.step("pay sheet") { tab(Tab.DUES); k.tap("Pay ₹"); k.settle(700); k.shot("pay_sheet"); k.back() }
         k.step("calculator") { tab(Tab.LEDGER); k.tap("Calculator"); k.settle(600); k.shot("calculator"); k.back() }
