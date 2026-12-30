@@ -212,14 +212,15 @@ private fun lerp(a: Double, b: Double, t: Float) = a + (b - a) * t
             drawLine(budgetLine ?: muted, Offset(left, by), Offset(left + pw + 4.dp.toPx(), by), strokeWidth = (if (budgetLine != null) 3.dp else 1.5.dp).toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 9f)))
             // On the left, just above the line, so the right side is free for the month-end estimate.
-            val tag = measurer.measure("$budgetWord ", tagStyle, softWrap = false)
+            // Home reads as the design does: "₹1L budget", the amount first and bold.
+            val tag = measurer.measure(if (revamp) " " + budgetWord.lowercase() else "$budgetWord ", tagStyle, softWrap = false)
             val amt = measurer.measure(if (revamp) shortMoney(budget) else money(budget), bold, softWrap = false)
             val bw = tag.size.width + amt.size.width; val bh = maxOf(tag.size.height, amt.size.height).toFloat()
             val bo = placeLabel(bw.toFloat(), bh, listOf(
                 Offset(left, by - bh - 2.dp.toPx()), Offset(left + pw - bw, by - bh - 2.dp.toPx()),
                 Offset(left, by + 3.dp.toPx()), Offset(left + pw - bw, by + 3.dp.toPx())))
-            drawText(tag, topLeft = bo)
-            drawText(amt, topLeft = Offset(bo.x + tag.size.width, bo.y))
+            if (revamp) { drawText(amt, topLeft = bo); drawText(tag, topLeft = Offset(bo.x + amt.size.width, bo.y)) }
+            else { drawText(tag, topLeft = bo); drawText(amt, topLeft = Offset(bo.x + tag.size.width, bo.y)) }
         }
         // The steady pace from ₹0 on day 1 to the month-end estimate, drawn first so your real spending sits on top:
         // above the dots is ahead of pace, below is behind.

@@ -38,6 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -176,7 +179,15 @@ private val SmsBlue = Color(0xFF2F7FD8)
                 openBills.mapNotNull { it.counterparty })?.let { Forecast.round(it.estimate, Forecast.step(it)) } ?: 0.0
         }
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(topTint).padding(horizontal = 4.dp, vertical = 8.dp)) {
+    // As in the design: no card. The pace colour washes the top of the page edge to edge, behind the buttons above,
+    // and fades into the page colour under the chart.
+    val paper = ZColor.Paper
+    // Drawn first, so the wash sits under the buttons above it.
+    Column(Modifier.fillMaxWidth().zIndex(-1f).drawBehind {
+        val side = 16.dp.toPx(); val up = 140.dp.toPx()
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to topTint, 0.55f to topTint, 1f to paper, startY = -up, endY = size.height),
+            topLeft = Offset(-side, -up), size = androidx.compose.ui.geometry.Size(size.width + 2 * side, size.height + up))
+    }.padding(vertical = 8.dp)) {
     PeriodPicker(s)
     if (!live) BackToNow(s)
     // Spent so far, and the month as one line: spent (solid), heading (dotted), budget (dashed), today's dot in gold.
