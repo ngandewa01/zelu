@@ -109,9 +109,11 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
                 }
                 if (word != null) { val y = h - high(usual)
                     drawLine(c.ink2, Offset(0f, y), Offset(size.width, y), 1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 4 * px)))
-                    val at = Offset(size.width - word.size.width, y - 6 * px - word.firstBaseline)
+                    // The mock's place, 6 above the line; a little higher when this month's bar would end in the middle of the letters.
+                    val bar = h - high(bars.last().value); val foot = (y - 6 * px).let { if (bar > it - 9 * px && bar < it + 2.5f * px) bar - 2.5f * px else it }
+                    val at = Offset(size.width - word.size.width, foot - word.firstBaseline)
                     // The outline of where this month is heading may pass behind the word: it stops there, so the word can be read. The bar itself stays whole.
-                    val gap = at.y + word.firstBaseline - 9 * px; val low = min(gap + 11 * px, h - high(bars.last().value))
+                    val gap = foot - 9 * px; val low = min(gap + 11 * px, bar - px)
                     if (low > gap) drawRect(c.page, Offset(at.x - 3 * px, gap), Size(word.size.width + 3 * px, low - gap))
                     drawText(word, c.ink2, at) }
             }
