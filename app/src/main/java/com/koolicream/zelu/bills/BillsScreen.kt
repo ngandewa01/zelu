@@ -167,6 +167,7 @@ import kotlinx.coroutines.withContext
         if (turned) { way[0] = if (m.off > last[0]) 1 else -1; last[0] = m.off; sum.snapTo(0f); launch { drop.snapTo(1f); drop.animateTo(0f, tween(280, easing = Look.easeOut)) } }
         sum.animateTo(h.sum.toFloat(), tween(if (play && !turned && sum.value == 0f) 900 else 600, easing = Look.easeCount))
     }
+    val unturned = !still && last[0] != m.off   // the frame before the count starts would show the new sum whole
     val screen = LocalConfiguration.current.screenWidthDp
     val final = billAmount(h.sum)
     Column(Modifier.fillMaxWidth()) {
@@ -180,7 +181,7 @@ import kotlinx.coroutines.withContext
             val room = maxWidth - 96.dp - between - gap; val size = if (wide <= room) wish else wish * (room / wide) * 0.99f
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (hidden) HOME_MASK else if (sum.isRunning) money(sum.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                    modifier = Modifier.weight(1f).padding(top = 8.dp, end = gap).lineHigh(wish).graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = 1f - drop.value }
+                    modifier = Modifier.weight(1f).padding(top = 8.dp, end = gap).lineHigh(wish).graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = if (unturned) 0f else 1f - drop.value }
                         .clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
                 RoundButton(LineIcons.LEFT, "Previous month", canBack) { BillsUi.off = (m.off - 1).coerceAtLeast(-1) }
                 Spacer(Modifier.width(between))
