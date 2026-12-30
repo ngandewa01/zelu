@@ -1,0 +1,57 @@
+package com.koolicream.zelu
+
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// The strip behind the clock (and the one at the bottom) after everything that opens over Home has closed again: is it the page's colour, and can the clock be read?
+@RunWith(AndroidJUnit4::class)
+class QaStripTest {
+    private val v = InstrumentationRegistry.getArguments().getString("v") ?: "strip"
+
+    @Test fun strip() {
+        val k = QaKit(v); k.png = true; val d = k.app.resources.displayMetrics.density; var bad = 0; var seen = 0
+        fun hex(c: Int) = String.format("%06X", c and 0xFFFFFF)
+        fun lum(c: Int): Double { fun f(x: Int) = (x / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c shr 16 and 255) + 0.7152 * f(c shr 8 and 255) + 0.0722 * f(c and 255) }
+        fun far(a: Int, b: Int) = maxOf(Math.abs((a shr 16 and 255) - (b shr 16 and 255)), Math.abs((a shr 8 and 255) - (b shr 8 and 255)), Math.abs((a and 255) - (b and 255)))
+        fun look(at: String) {
+            for (wait in listOf(300L, 1800L)) { Thread.sleep(wait); val b = k.inst.uiAutomation.takeScreenshot()?.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return
+                val h = ViewCompat.getRootWindowInsets(k.act!!.window.decorView)?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())?.top ?: (24 * d).toInt()
+                val page = ZColor.Paper.toArgb(); val y = h / 2
+                val strip = listOf(0.42f, 0.46f, 0.54f, 0.58f).map { b.getPixel((b.width * it).toInt(), y) }.groupingBy { it }.eachCount().maxBy { it.value }.key; val under = b.getPixel((3 * d).toInt(), h + (3 * d).toInt()); val foot = b.getPixel((3 * d).toInt(), b.height - (4 * d).toInt())
+                var most = 1.0; for (x in (b.width * 0.03f).toInt()..(b.width * 0.16f).toInt() step 1) for (yy in h / 4..h * 3 / 4 step 2) { val a = lum(b.getPixel(x, yy)); val s = lum(strip); most = maxOf(most, (maxOf(a, s) + 0.05) / (minOf(a, s) + 0.05)) }
+                val wrong = far(strip, page) > 3 || most < 4.5 || far(foot, page) > 3; seen++; if (wrong) bad++
+                k.log((if (wrong) "BAD " else "ok ") + "$at +$wait strip ${hex(strip)} page ${hex(page)} under ${hex(under)} foot ${hex(foot)} clock contrast ${"%.1f".format(most)}")
+                if (wrong) k.picture("bad_" + at.replace(" ", "_") + "_$wait") } }
+        k.step("seed") { QaHomeTest().seedFor(k) }
+        for ((t, skin, dark) in listOf(Triple("flick_dark", Skin.FLICKBOOK, true), Triple("flick_light", Skin.FLICKBOOK, false), Triple("chit_dark", Skin.CHIT_BOARD, true), Triple("chit_light", Skin.CHIT_BOARD, false))) {
+            fun st(n: String, f: () -> Unit) = k.step("$t $n") { f(); k.nav(Tab.LEDGER); look("$t $n") }
+            k.step("$t start") { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); k.launch(); k.settle(2500); look("$t start"); k.picture("start_$t") }
+            st("add closed") { k.tapTag("add-transaction"); k.settle(1000); k.tap("Close"); k.settle(500) }
+            st("add back") { k.tapTag("add-transaction"); k.settle(1000); k.back(); k.settle(500) }
+            st("add typed and back") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.picture("typing_$t"); k.back(); k.settle(900); look("$t keyboard put away"); k.back(); k.settle(700) }
+            st("add closed with keyboard") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.tap("Close"); k.settle(900) }
+            st("add saved with keyboard") { k.tapTag("add-transaction"); k.settle(1000); k.tap("5"); k.touchTag("add-note"); k.settle(2200); k.tap("Save payment"); k.settle(1800) }
+            st("add discarded") { k.tapTag("add-transaction"); k.settle(1000); k.tap("5"); k.tap("Close"); k.settle(700); k.tap("Discard"); k.settle(900) }
+            st("menu") { k.tap("Menu"); k.settle(900); k.back(); k.settle(500) }
+            st("menu closed") { k.tap("Menu"); k.settle(900); k.tap("Close"); k.settle(500) }
+            st("period") { k.tapTag("home-period"); k.settle(900); k.back(); k.settle(500) }
+            st("period picked") { k.tapTag("home-period"); k.settle(900); k.tap("Last month"); k.settle(900); k.ui { k.s.showOnHome(HomePeriod()) } }
+            st("safe sheet") { k.tapTag("home-safe"); k.settle(900); k.tap("Got it"); k.settle(500) }
+            st("bank page") { k.ui { k.s.open(Page.Account(k.s.balances.keys.first())) }; k.settle(1500); k.picture("bankpage_$t"); k.back(); k.settle(700) }
+            st("bank typed") { k.toEnd("home-banks"); k.tap("Add a bank"); k.settle(1200); k.touchTag("bank-name"); k.settle(2200); k.back(); k.settle(900); if (k.nodes().any { k.words(it).startsWith("Save balance") }) k.back(); k.settle(700) }
+            st("payment page") { k.tap("DMart"); k.settle(1500); k.back(); k.settle(700) }
+            st("theme there and back") { k.tap(if (dark) "Light theme" else "Dark theme"); k.settle(1500); look("$t other side"); k.tap(if (dark) "Dark theme" else "Light theme"); k.settle(1500) }
+            st("tabs") { for (x in listOf(Tab.PAYEES, Tab.SPEND, Tab.DUES)) { k.nav(x); k.settle(700); look("$t tab ${x.key}") } }
+            st("payments search") { k.nav(Tab.PAYEES); k.settle(700); if (k.nodes().any { k.words(it).startsWith("Search") }) { k.tap("Search"); k.settle(2000); k.back(); k.settle(900); look("$t search back"); k.back(); k.settle(700) } }
+            st("home button") { k.sh("input keyevent 3"); k.settle(1500); k.sh("am start -n ${k.app.packageName}/com.koolicream.zelu.MainActivity"); k.settle(2500) }
+            st("made again") { k.scenario!!.recreate(); k.scenario!!.onActivity { k.act = it }; k.settle(4000) }
+            st("made again then typed") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.back(); k.settle(900); look("$t again keyboard away"); k.back(); k.settle(700) }
+        }
+        k.log("STRIPS seen $seen bad $bad"); k.log("END")
+    }
+}

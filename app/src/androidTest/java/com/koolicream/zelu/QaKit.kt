@@ -114,6 +114,7 @@ internal class QaKit(val tag: String) {
     fun press(x: Float, y: Float) { val d = android.os.SystemClock.uptimeMillis(); send(0, x, y, d); Thread.sleep(60); send(1, x, y, d) }
     /** A slow pull up or down with one finger, stopped before it lets go. */
     fun drag(x: Float, y1: Float, y2: Float) { val d = android.os.SystemClock.uptimeMillis(); send(0, x, y1, d); for (i in 1..20) { Thread.sleep(20); send(2, x, y1 + (y2 - y1) * i / 20, d) }; Thread.sleep(250); send(1, x, y2, d) }
+    fun touchTag(t: String) { val n = nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == t } ?: run { log("NO TAG '$t'"); return }; press(n.positionOnScreen.x + n.size.width / 2f, n.positionOnScreen.y + n.size.height / 2f); settle() }
     fun onUi(f: () -> Unit) { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) f() else inst.runOnMainSync(f) }
 
     private fun windows(): List<android.view.View> = if (android.os.Build.VERSION.SDK_INT >= 29) android.view.inspector.WindowInspector.getGlobalWindowViews() else {
