@@ -248,11 +248,11 @@ private class Share(val name: String, val text: String)
             byAmount = k == 1
         }
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (ZTheme.dark) c.key else c.card, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp)) {
-            ShareRow("You", true, { Text(paid(mine ?: 0), color = if (bad) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false) }, null)
+            ShareRow("You", true, { Text(paid(mine ?: 0), color = if (bad) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false) }, null)
             list.forEachIndexed { n, x -> key(x.name) {
                 ShareRow(x.name, false, {
                     if (byAmount) AmountBox(x.text, x.name) { t -> list[n] = Share(x.name, t) }
-                    else Text(paid(shares[n]), color = c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                    else Text(paid(shares[n]), color = c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
                 }) { list.removeAt(n) }
             } }
         }

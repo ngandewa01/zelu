@@ -190,7 +190,7 @@ import kotlinx.coroutines.withContext
                 RoundButton(LineIcons.RIGHT, "Next month", canGo) { BillsUi.off = (m.off + 1).coerceAtMost(1) }
             }
         }
-        if (h.sub.isNotEmpty()) Text(h.sub, color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 8.dp))
+        if (h.sub.isNotEmpty()) Text(evenAmounts(h.sub), color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -276,7 +276,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Fl
     m.all.groupBy { it.bill.dueDate }.forEach { (day, list) ->
         Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp).heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(homeDay(day), color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.weight(1f).alignByBaseline().semantics { heading() })
-            Text(billAmount(list.sumOf { it.bill.amount }), color = c.ink2, style = Look.text(14f), maxLines = 1, modifier = Modifier.alignByBaseline())
+            Text(billAmount(list.sumOf { it.bill.amount }), color = c.ink2, style = Look.text(14f, even = true), maxLines = 1, modifier = Modifier.alignByBaseline())
         }
         Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp), c.low, c.card).padding(horizontal = 12.dp, vertical = 4.dp)) {
             list.forEachIndexed { i, f -> BillRow(f, today, divider = i > 0) { onOpen(f, it) } }

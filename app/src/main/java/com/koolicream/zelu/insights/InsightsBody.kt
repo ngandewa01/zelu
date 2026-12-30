@@ -162,7 +162,7 @@ private const val ARRIVED = 700f
     list.forEachIndexed { i, e ->
         val line = e.dates + ", " + plural(e.payments, "payment", "payments")
         LineRow(i > 0, InsightsNumbers.eventIcon(e), e.name, line, e.name + ", " + line + ", " + (if (Privacy.hideBalance) "amount hidden" else money(e.spent)), { onOpen(e, it) }) {
-            EyeText(10 + i, money(e.spent), Look.colors.ink, Look.text(16f, FontWeight.SemiBold))
+            EyeText(10 + i, money(e.spent), Look.colors.ink, Look.text(16f, FontWeight.SemiBold, even = true))
         }
     }
 }
@@ -175,7 +175,7 @@ private const val ARRIVED = 700f
     RowCard {
         listOfNotNull(up, down).forEachIndexed { i, o ->
             LineRow(i > 0, LineIcons.ofCategory(o.name), catName(o.name), null, catName(o.name) + ", " + (if (Privacy.hideBalance) "amount hidden" else money(o.spent) + ", " + money(o.changeShown)) + (if (o === up) " more " else " less ") + "than " + if (against.long == "Usual") "usual" else "in " + against.long,
-                { a.category(o.name) }, { EyeText(12 + i, money(o.spent), c.ink2, Look.text(14f)) }) { Change(o.changeShown, o === up, if (o === up) c.warn else c.moneyIn, 12 + i) }
+                { a.category(o.name) }, { EyeText(12 + i, money(o.spent), c.ink2, Look.text(14f, even = true)) }) { Change(o.changeShown, o === up, if (o === up) c.warn else c.moneyIn, 12 + i) }
         }
     }
 }
@@ -245,7 +245,7 @@ private const val ARRIVED = 700f
                 }
             }
         }
-        Text("Insights start with your payments", color = c.ink, style = Look.text(22f, FontWeight.SemiBold), modifier = Modifier.padding(top = 24.dp, bottom = 12.dp).semantics { heading() })
+        Text("Insights start with your payments", color = c.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.head), modifier = Modifier.padding(top = 24.dp, bottom = 12.dp).semantics { heading() })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.height(44.dp).pressable(onClick = a.add).clip(RoundedCornerShape(22.dp)).background(c.ink).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Add a payment", color = c.page, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1) }
             if (!later) Box(Modifier.height(44.dp).pressable(onClick = a.readSms).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) { Text("Read bank SMS", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1) }
@@ -275,7 +275,7 @@ private const val ARRIVED = 700f
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).growsFrom(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "$name, $what, $day $time, " + if (Privacy.hideBalance) "amount hidden" else sum }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.width(64.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.End) {
             Text(day, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.25.em), maxLines = 1, softWrap = false)
-            Text(time, color = c.ink2, style = Look.text(13f, line = 1.25.em), maxLines = 1, softWrap = false)
+            Text(time, color = c.ink2, style = Look.text(13f, line = 1.25.em, even = true), maxLines = 1, softWrap = false)
         }
         Rail(Modifier, up, down)
         Box(Modifier.size(44.dp).background(if (into) c.ink else if (unknown) c.accent else c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
@@ -286,6 +286,6 @@ private const val ARRIVED = 700f
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(what, color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }
-        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
     }
 }

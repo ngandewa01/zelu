@@ -133,13 +133,13 @@ private class Plot(val chart: HomeChart) {
             val planY = high - (if (chit) 0.dp else 4.dp) - (high - (if (chit) 0.dp else 8.dp)) * (if (maxV > 0) (plot.plan / maxV).toFloat() else 0f)
             Canvas(Modifier.fillMaxSize()) { if (chit) bars(plot, maxV, clock.value, on, at) else pace(plot, maxV, clock.value, on, at) }
             // Chit Board's own month says its allowance on the axis; every other chart names the plan on its line.
-            if (plot.plan > 0 && !(chit && plot.day != null)) Text((if (Privacy.hideBalance) MASK_SHORT else chartMoney(plot.plan)) + " plan", color = c.ink2, style = Look.text(12f), maxLines = 1, softWrap = false,
+            if (plot.plan > 0 && !(chit && plot.day != null)) Text((if (Privacy.hideBalance) MASK_SHORT else chartMoney(plot.plan)) + " plan", color = c.ink2, style = Look.text(12f, even = true), maxLines = 1, softWrap = false,
                 modifier = Modifier.align(if (plot.mon != null) Alignment.TopEnd else Alignment.TopStart).layout { m, k ->
                     val p = m.measure(k); layout(p.width, 0) { p.place(0, (planY - 24.dp).roundToPx()) } })
         }
         Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 24.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.fillMaxWidth().alpha(1f - on)) { Axis(plot, chit) }
-            if (on > 0f) Text(readOut(plot, at, chit), color = c.ink, style = Look.text(13f), maxLines = 1, softWrap = false, modifier = Modifier.alpha(on))
+            if (on > 0f) Text(readOut(plot, at, chit), color = c.ink, style = Look.text(13f, even = true), maxLines = 1, softWrap = false, modifier = Modifier.alpha(on))
         }
     }
 }
@@ -220,7 +220,7 @@ private fun DrawScope.bars(p: Plot, top: Double, clock: Float, on: Float, at: In
 }
 
 @Composable private fun Axis(p: Plot, chit: Boolean) {
-    val c = Look.colors; val style = Look.text(12f)
+    val c = Look.colors; val style = Look.text(12f, even = true)
     val d = p.day
     if (d != null) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(dayMonth(d.start), color = c.ink3, style = style, maxLines = 1)

@@ -78,7 +78,7 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
                 val tight = lineFits && high + textHigh(12f) + 2f > b.h && 2 * TIGHT_PAD + nameHigh(s.name1) + (s.amount * 1.1f + 12f * 1.2f) * font + 1f <= b.h
                 val withLine = tight || lineFits && high + textHigh(12f) + 2f <= b.h
                 val pill = if (e.rise == null) Pill.NONE else {
-                    val w = wide(money(e.rise), 13f) + 24f
+                    val w = wide(money(e.rise), 13f) + 26f
                     if (s.pad + wide(e.name, s.name1) + 6f + w + 8f <= b.w) Pill.CORNER
                     else if (w <= room(s) && high + textHigh(12f) + 2f + textHigh(13f) + 4f + 12f <= b.h) Pill.UNDER else Pill.NONE
                 }

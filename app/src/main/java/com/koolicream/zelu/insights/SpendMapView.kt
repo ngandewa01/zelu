@@ -155,7 +155,7 @@ private const val SETTLED = 1200f
             p.close(); drawPath(p, color)
         }
         Spacer(Modifier.width(3.dp))
-        EyeText(order, money(amount), color, Look.text(13f, FontWeight.SemiBold), Modifier.clearAndSetSemantics { })
+        EyeText(order, money(amount), color, Look.text(13f, FontWeight.SemiBold, even = true), Modifier.clearAndSetSemantics { })
     }
 }
 

@@ -203,7 +203,7 @@ private fun spokenDay(d: DeskDay, weekday: Int): String {
     val spoken = spokenDay(d, weekday)
     Box(Modifier.fillMaxWidth().height(44.dp).then(if (d.opens) Modifier.pressable(0.92f, onClick = onClick) else Modifier).semantics { contentDescription = spoken; if (d.opens) selected = on }, contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().then(if (x.shade > 0) Modifier.background(c.ink.part(SHADES[x.shade], c.card), shape) else Modifier).then(if (x.today || on) Modifier.border(2.dp, c.ink, shape) else Modifier))
-        Text(x.number, color = if (x.shade > 0) c.ink else if (x.future) c.ink3 else c.ink2, style = Look.text(14f, if (x.today) FontWeight.Bold else if (x.shade == 4) FontWeight.SemiBold else FontWeight.Medium), modifier = Modifier.clearAndSetSemantics { })
+        Text(x.number, color = if (x.shade > 0) c.ink else if (x.future) c.ink3 else c.ink2, style = Look.text(14f, if (x.today) FontWeight.Bold else if (x.shade == 4) FontWeight.SemiBold else FontWeight.Medium, even = true), modifier = Modifier.clearAndSetSemantics { })
         // The mark casts its shadow from behind an edge of card colour, so it stands clear of the day under it.
         if (todo != null) Box(Modifier.align(Alignment.TopEnd).offset(7.5.dp, (-7.5).dp).size(21.dp), contentAlignment = Alignment.Center) {
             if (!ZTheme.dark) Box(Modifier.size(18.dp).raised(RoundedCornerShape(5.dp), MARK_LOW, c.card))
@@ -231,7 +231,7 @@ private fun spokenDay(d: DeskDay, weekday: Int): String {
                     Text(p.billWords, color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
                     Row(Modifier.padding(top = 2.dp)) {
                         Text(if (left.isEmpty()) "All paid" else "${left.size} to pay, ", color = c.ink2, style = Look.text(13f), maxLines = 1, softWrap = false)
-                        if (left.isNotEmpty()) EyeText(9, money(left.sumOf { it.amount }), c.ink2, Look.text(13f))
+                        if (left.isNotEmpty()) EyeText(9, money(left.sumOf { it.amount }), c.ink2, Look.text(13f, even = true))
                     }
                 }
                 Spacer(Modifier.width(12.dp))
@@ -243,8 +243,8 @@ private fun spokenDay(d: DeskDay, weekday: Int): String {
                 val i = p.days.indexOfFirst { it === d } % 7
                 Text(if (d.day.today) "Today" else WEEK_LONG[i.coerceAtLeast(0)] + " " + dayMonth(d.day.date!!), color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
                 FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(6.dp)) {
-                    if (d.day.spent > 0) { EyeText(9, money(d.day.spent), c.ink, Look.text(13f, FontWeight.SemiBold)); Text(plural(d.day.payments, "payment", "payments"), color = c.ink2, style = Look.text(13f)) }
-                    d.bills.forEach { b -> Text(b.name + when (b.state) { BillMarkState.PAID -> " paid"; BillMarkState.LATE -> " not paid"; else -> " " + (if (hidden) HOME_MASK else money(b.amount)) + " due" }, color = c.ink2, style = Look.text(13f)) }
+                    if (d.day.spent > 0) { EyeText(9, money(d.day.spent), c.ink, Look.text(13f, FontWeight.SemiBold, even = true)); Text(plural(d.day.payments, "payment", "payments"), color = c.ink2, style = Look.text(13f)) }
+                    d.bills.forEach { b -> Text(evenAmounts(b.name + when (b.state) { BillMarkState.PAID -> " paid"; BillMarkState.LATE -> " not paid"; else -> " " + (if (hidden) HOME_MASK else money(b.amount)) + " due" }), color = c.ink2, style = Look.text(13f)) }
                     if (d.event != null) Text(d.event, color = c.ink2, style = Look.text(13f))
                 }
             }

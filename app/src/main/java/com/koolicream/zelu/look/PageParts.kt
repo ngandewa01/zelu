@@ -70,7 +70,7 @@ import kotlin.math.min
             Column((if (even || i == 1) Modifier.weight(1f) else Modifier).semantics(mergeDescendants = true) { }) {
                 Text(name, color = c.ink2, style = Look.text(13f), maxLines = 1)
                 FitText(value, c.ink, androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.SemiBold,
-                    style = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f, modifier = Modifier.padding(top = 4.dp))
+                    style = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em, even = value.startsWith("₹")), minScale = 0.5f, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -90,7 +90,7 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
     val pick by rememberUpdatedState(onPick)
     val seen = bars.mapIndexed { i, b -> animateFloatAsState(if (b.value <= 0.0) 0.18f else if (picked == i) 1f else if (picked != null) 0.22f else if (b.current) 1f else 0.82f, tween(180), label = "bar") }
     Column(modifier.fillMaxWidth()) {
-        Text(caption, color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).heightIn(min = 20.dp))
+        Text(evenAmounts(caption), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).heightIn(min = 20.dp))
         val measurer = rememberTextMeasurer(); val word = if (usual > 0) measurer.measure("Usual", Look.text(11f, FontWeight.Medium)) else null
         Box(Modifier.fillMaxWidth()) {
             Canvas(Modifier.fillMaxWidth().height(122.dp).pointerInput(bars.size) { detectTapGestures { pick((it.x / size.width * bars.size).toInt().coerceIn(0, bars.size - 1)) } }) {

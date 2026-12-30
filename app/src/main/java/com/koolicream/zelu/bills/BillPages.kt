@@ -153,7 +153,7 @@ private fun rise(place: Int, on: Boolean) = Modifier.billRiseIn(place, on, wait 
         Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
         Text(whenText, color = if (warn) c.warn else c.ink2, style = Look.text(14f, if (warn) FontWeight.SemiBold else FontWeight.Normal), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
         FitText(billAmount(b.amount), if (paid) c.ink3 else c.ink, big.sp, Modifier.padding(top = 16.dp).lineHigh(big), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
-        if (under != null) Text(under, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        if (under != null) Text(evenAmounts(under), color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -217,12 +217,12 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
         val part = (used / limit).coerceIn(0.0, 1.0).toFloat(); val still = noMotion(); val grown = remember { Animatable(if (still) 1f else 0f) }
         LaunchedEffect(Unit) { grown.animateTo(1f, tween(700, 260, Look.easeOut)) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            Text(buildAnnotatedString { withStyle(SpanStyle(color = c.ink2, fontSize = 14.sp)) { append(billAmount(used)) }; append(" used") }, color = c.ink, style = Look.text(17f, FontWeight.SemiBold), modifier = Modifier.weight(1f).alignByBaseline())
-            Text(billAmount((limit - used).coerceAtLeast(0.0)) + " available", color = c.ink2, style = Look.text(14f), modifier = Modifier.alignByBaseline())
+            Text(buildAnnotatedString { withStyle(SpanStyle(color = c.ink2, fontSize = 14.sp)) { append(billAmount(used)) }; append(" used") }.let(::evenAmounts), color = c.ink, style = Look.text(17f, FontWeight.SemiBold), modifier = Modifier.weight(1f).alignByBaseline())
+            Text(evenAmounts(billAmount((limit - used).coerceAtLeast(0.0)) + " available"), color = c.ink2, style = Look.text(14f), modifier = Modifier.alignByBaseline())
         }
         Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.ink.copy(alpha = 0.12f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(part * grown.value).background(c.ink, RoundedCornerShape(5.dp))) }
-        Text("${Math.round(part * 100)}% of " + billAmount(limit) + " limit", color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 8.dp))
+        Text(evenAmounts("${Math.round(part * 100)}% of " + billAmount(limit) + " limit"), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 8.dp))
     }
     f.from?.let { PageFacts(listOf("Paid from" to payAccountFull(it))) }
     val spent = w.recent.filter { it.direction == Dir.DEBIT }
@@ -238,7 +238,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
                         Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(dayMonth(r.date), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     }
-                    Text(billAmount(r.amount), color = c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                    Text(billAmount(r.amount), color = c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -273,7 +273,7 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
             facts.forEach { (big, small) -> Column(Modifier.weight(1f)) {
                 // As in the mock: a count or a day is the big one, money beside it stays small.
                 if (big.startsWith("₹")) Text(big, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold, Look.fonts.figure, line = 1.3.em, spacing = (-0.01f).em), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
-                else FitText(big, c.ink2, 20.sp, style = Look.text(20f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.01f).em), minScale = 0.6f)
+                else FitText(big, c.ink2, 20.sp, style = Look.text(20f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.01f).em, even = false), minScale = 0.6f)
                 Text(small, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
             } }
         }
@@ -304,7 +304,7 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
         rows.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 Text(k, color = c.ink2, style = Look.text(14f))
-                Text(v.replace("•• ", "••\u00A0"), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
+                Text(evenAmounts(v.replace("•• ", "••\u00A0")), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         }

@@ -261,7 +261,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
 @Composable private fun SplitCard(s: AppState, i: PayItem, modifier: Modifier, onEdit: () -> Unit) {
     val c = Look.colors; val shares = remember(s.rows, i) { sharesOf(s, i) }
     @Composable fun line(who: String, paise: Long) = Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(who, color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f)); Text(paid(paise), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, softWrap = false) }
+        Text(who, color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f)); Text(paid(paise), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false) }
     Column(modifier.padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(24.dp), c.low, c.card).padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Split " + i.ways + " ways", color = c.ink, style = Look.text(15f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
@@ -306,7 +306,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     val here = MonthCycle.monthOf(i.date)
     // As the mock shows it: the counts at 20, the money at 13 and a little lower.
     @Composable fun fact(big: String, small: String, money: Boolean = false) = Column { val s = if (money) 13f else 20f
-        FitText(big, c.ink2, s.sp, if (money) Modifier.padding(top = 4.dp) else Modifier, fontWeight = FontWeight.SemiBold, style = Look.text(s, FontWeight.SemiBold, Look.fonts.figure, line = if (money) 1.3.em else 1.1.em, spacing = (-0.01f).em), minScale = 0.6f); Text(small, color = c.ink2, style = Look.text(13f, line = 1.3.em), modifier = Modifier.padding(top = 2.dp)) }
+        FitText(big, c.ink2, s.sp, if (money) Modifier.padding(top = 4.dp) else Modifier, fontWeight = FontWeight.SemiBold, style = Look.text(s, FontWeight.SemiBold, Look.fonts.figure, line = if (money) 1.3.em else 1.1.em, spacing = (-0.01f).em, even = money), minScale = 0.6f); Text(small, color = c.ink2, style = Look.text(13f, line = 1.3.em), modifier = Modifier.padding(top = 2.dp)) }
     Column(modifier.padding(top = 24.dp).fillMaxWidth().onGloballyPositioned { place[0] = it }.pressable(0.985f) { onOpen(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }.testTag("pay-shop")
         .raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text(name, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)); LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp) }
@@ -359,7 +359,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
                     Text(listOf(payDayName(r.date, today), TxnTime.label(r)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(13f), maxLines = 1, modifier = Modifier.padding(top = 4.dp))
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(paid(r.paise, i.type == PayType.IN), color = if (i.type == PayType.IN) c.moneyIn else c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                Text(paid(r.paise, i.type == PayType.IN), color = if (i.type == PayType.IN) c.moneyIn else c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
             }
         }
     }
