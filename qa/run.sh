@@ -2,8 +2,8 @@
 # Runs one set of checks on the emulator: run.sh tour|crawl name [options]
 P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; mkdir -p out; what=$1; shift
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
-adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell service call alarm 3 s16 Asia/Kolkata >/dev/null 2>&1
-adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1
+adb shell settings put global hide_error_dialogs 1; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
 adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1
 [ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
 [ -n "$FONT" ] && adb shell settings put system font_scale $FONT
@@ -11,7 +11,7 @@ adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-a
 # With animations off the first screen can stay on the logo for ever, so they are on where the first questions show.
 [ -n "$NOSMS" ] && adb shell settings put global animator_duration_scale 1
 [ -n "$DATE" ] && adb shell settings put global auto_time 0 && adb shell date $DATE
-sleep 3; adb shell date
+sleep 3; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell date
 adb logcat -c; adb logcat -v time ActivityManager:I AndroidRuntime:E ZQA:I ZeluCrash:W StrictMode:W '*:S' > out/logcat-$1.txt & L=$!
 ins() { timeout ${T:-1500} adb shell am instrument -w -r "$@" $R 2>&1 | grep -vE 'INSTRUMENTATION_STATUS: (id|numtests|current|stream|test|class)' | tail -40; }
 Q=/sdcard/Android/data/$P/files/qa
@@ -21,8 +21,11 @@ case $what in
  tour) n=$1; shift; rep $n 40 -e class com.koolicream.zelu.QaTourTest#tour -e v $n "$@" | tee out/tour-$n.txt; ;;
  first) n=$1; shift; rep $n-first 10 -e class com.koolicream.zelu.QaTourTest#firstRun -e v $n "$@" | tee out/first-$n.txt; ;;
  home) for m in $1; do
-   if [ $m = sms ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
-   adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m | tee out/home-$m.txt; done ;;
+   if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m ${2:+-e look $2} | tee out/home-$m.txt; done ;;
+ motion) adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
+   adb shell date $DATE; ins -e class com.koolicream.zelu.QaMotionTest#ready | tail -3
+   (adb shell screenrecord --time-limit 60 --bit-rate 12000000 /sdcard/m.mp4 &) ; sleep 1; T=120 ins -e class com.koolicream.zelu.QaMotionTest#play | tee out/motion.txt; sleep 3; adb shell pkill -INT screenrecord; sleep 3; adb pull /sdcard/m.mp4 out/motion.mp4 ;;
  insights) part=$1; shift; [ $part = move ] && adb shell settings put global animator_duration_scale ${SLOW:-12}; for m in $1; do
    if [ $m = sms -o $m = new ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
    adb shell date $DATE; rep $part-$m 12 -e class com.koolicream.zelu.QaInsightsTest#insights -e v $part-$m -e mode $m -e part $part | tee out/$part-$m.txt; done ;;
@@ -35,8 +38,16 @@ case $what in
  live) bash qa/live.sh 2>&1 | tail -80 ;;
  up) adb uninstall $P.test; adb uninstall $P; adb install -g apk/old.apk | tail -1; adb install -r -g apk/old-test.apk | tail -1; adb shell dumpsys package $P | grep versionName
   ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 8; adb exec-out screencap -p > out/up_old.png; adb shell input keyevent HOME; sleep 2; ins -e class com.koolicream.zelu.QaUpTest#write -e name before | tail -4
-  adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1; adb shell dumpsys package $P | grep versionName
+  adb install -r -g apk/app-debug.apk 2>&1 | tail -1 | tee out/up_install.txt; adb install -r -g apk/app-debug-androidTest.apk 2>&1 | tail -1 | tee -a out/up_install.txt; adb shell dumpsys package $P | grep versionName | tee -a out/up_install.txt
   ins -e class com.koolicream.zelu.QaUpTest#write -e name after | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 12; adb exec-out screencap -p > out/up_new.png; adb shell input keyevent HOME; sleep 2
   ins -e class com.koolicream.zelu.QaUpTest#write -e name opened | tail -4; rep after 6 -e class com.koolicream.zelu.QaLiveTest#after ;;
+ rel) O=com.koolicream.zelu; ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am force-stop $P; adb install -g apk/release.apk 2>&1 | tail -1; adb shell dumpsys package $O | grep versionName
+  # The made-up data of the test build, copied into the build that goes to Google Play.
+  U=$(adb shell stat -c %u /data/data/$O | tr -d '\r'); for d in databases shared_prefs files; do adb shell "rm -rf /data/data/$O/$d; cp -r /data/data/$P/$d /data/data/$O/$d"; done; adb shell "chown -R $U:$U /data/data/$O; restorecon -R /data/data/$O"
+  adb shell am start -W -n $O/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 15; adb exec-out screencap -p > out/rel_home.png
+  W=${SIZE%x*}; H=${SIZE#*x}; Y=$((H-160)); n=0
+  for x in 31 74 88 13; do n=$((n+1)); adb shell input tap $((W*x/100)) $Y; sleep 6; adb exec-out screencap -p > out/rel_tab$n.png; done
+  adb shell input tap $((W/2)) $Y; sleep 4; adb exec-out screencap -p > out/rel_add.png; adb shell input keyevent BACK; sleep 2; adb shell input tap $((W*90/100)) 170; sleep 4; adb exec-out screencap -p > out/rel_menu.png
+  adb logcat -d -v time | grep -E "FATAL|AndroidRuntime|has died" | head -40 | tee out/rel_crash.txt; adb shell pidof $O | tee out/rel_pid.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0

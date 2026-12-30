@@ -31,7 +31,7 @@ class QaInsightsTest {
                 if (f[0] == "2026-12-19" && f[1] == "7:44 PM") f[1] = "1:44 PM" // two equal payments two minutes apart: the app takes the second for a message sent twice
                 if (mode == "new" && f[0] < "2026-11-27") continue
                 val kind = if (f[5] == "in") Kind.INCOME else if (f[5] == "tr") Kind.TRANSFER else if (f[7] == "0") Kind.IGNORE else Kind.EXPENSE
-                val r = row(f[0], f[1], f[2], if (f[3] == "?") "Unknown" else f[3], f[4].toDouble(), acc[f[9]] ?: f[9], kind = kind); out += r
+                val r = row(f[0], f[1], f[2], if (f[3] == "?") "Unknown" else if (f[3] == "Transport") "Travel" else f[3], f[4].toDouble(), acc[f[9]] ?: f[9], kind = kind); out += r
                 if (mode == "sms" && f[8] != "") events += r.id to f[8] }
             Storage.saveRows(c, out); events.forEach { (id, e) -> Storage.setEvent(c, id, e) }
             for (f in lines("ins_bills.tsv")) if (mode == "sms" || f[0] == "0") {
@@ -41,7 +41,7 @@ class QaInsightsTest {
         }
         if (mode == "hand") {
             fun add(d: String, t: String, who: String, cat: String, a: Double, acc: String) = Storage.addManualTxn(c, row(d, t, who, cat, a, acc, "manual"), null)
-            add("2026-12-20", "10:30 AM", "Sri Sai Vegetables", "Groceries", 160.0, "Your bank 0000"); add("2026-12-20", "8:40 AM", "Ramesh auto", "Transport", 140.0, "Cash"); add("2026-12-20", "8:10 AM", "Anna Tea Stall", "Food", 30.0, "Cash")
+            add("2026-12-20", "10:30 AM", "Sri Sai Vegetables", "Groceries", 160.0, "Your bank 0000"); add("2026-12-20", "8:40 AM", "Ramesh auto", "Travel", 140.0, "Cash"); add("2026-12-20", "8:10 AM", "Anna Tea Stall", "Food", 30.0, "Cash")
             add("2026-12-19", "7:45 PM", "MedPlus", "Health", 420.0, "Your bank 0000"); add("2026-12-19", "1:20 PM", "Hotel Sitara", "Food", 650.0, "Cash"); add("2026-12-18", "6:30 PM", "Electricity bill", "Bills", 1700.0, "Your bank 0000")
             bill(c, "House help", 4000.0, "2026-12-15", false); bill(c, "Electricity bill", 1700.0, "2026-12-18", true); bill(c, "Mobile recharge", 299.0, "2026-12-24", false); bill(c, "Rent", 15000.0, "2026-12-29", false)
         }
@@ -53,7 +53,7 @@ class QaInsightsTest {
         var k = "2025-11"; while (k <= "2026-11") { val p = Dates.shiftMonth(k, -1); m["${MonthCycle.rule}|$k"] = "$p-27" to "$k-26"; k = Dates.shiftMonth(k, 1) } }
 
     @Test fun insights() {
-        val k = QaKit(v); k.skipIntro = mode == "hand" || mode == "empty"
+        val k = QaKit(v); k.png = part == "still" || part == "few" || part == "phone"; k.skipIntro = mode == "hand" || mode == "empty"
         k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
@@ -79,13 +79,15 @@ class QaInsightsTest {
                         val h = t("home numbers") { HomeNumbers(spendByDay(spend), 0.0, today, rows.minOf { it.date }, true) }
                         t("all numbers ${p.kind}${p.off}") { InsightsNumbers.of(InsightsInput(rows, spend, p, h, b, today, { Events.byId[it.id] }, true)) } } } }
             k.step("top") { open(Skin.FLICKBOOK, false); k.shot("phone", 3) }
-            k.step("event") { ready(); k.reveal("Birthday party"); k.tap("Birthday party"); k.settle(1500); k.shot("event", 2); k.back(); k.settle(800); k.picture("event_back") }
+            k.step("event") { ready(); k.reveal("Birthday party"); k.tap("Birthday party"); k.settle(1500); k.shot("event", 2); k.tap("DMart"); k.settle(1500); k.picture("event_payment"); k.back(); k.settle(900); k.back(); k.settle(800); k.picture("event_back") }
             k.step("events") { ready(); k.reveal("All 4", "All 3", "All 5"); k.tap("All 4") || k.tap("All 5") || k.tap("All 3"); k.settle(1500); k.shot("events"); k.tap("Diwali"); k.settle(1000); k.shot("events_diwali"); k.back(); k.settle(600); k.picture("events_back"); k.back(); k.settle(600) }
             k.step("dark event") { open(Skin.CHIT_BOARD, true); k.reveal("Birthday party"); k.tap("Birthday party"); k.settle(1500); k.shot("event_chit_dark", 2); k.back() }
             k.step("period sheet") { open(Skin.FLICKBOOK, false); k.tapTag("insights-period"); k.settle(900); k.shot("sheet"); k.back() }
             k.step("not named") { ready(); k.tap("Not named"); k.settle(1200); k.shot("not_named"); k.back(); k.settle(700); k.picture("not_named_back") }
             k.step("shop") { ready(); k.tap("Groceries"); k.settle(1500); k.tap("BigBasket"); k.settle(1500); k.shot("shop"); k.back(); k.settle(900); k.picture("shop_back"); k.back(); k.settle(900); k.picture("shop_back2") }
             k.step("payments of a day") { ready(); k.reveal("Friday 18 Dec"); k.tap("Friday 18 Dec"); k.settle(700); k.tap("See payments"); k.settle(1500); k.shot("day_payments"); k.nav(Tab.SPEND); k.settle(900); k.picture("day_payments_back") }
+            k.step("bill page") { ready(); k.nav(Tab.SPEND); k.reveal("Thursday 24 Dec"); k.tap("Thursday 24 Dec"); k.settle(700); k.tap("Open bill"); k.settle(1500); k.shot("bill_page"); k.back(); k.settle(900); k.picture("bill_back"); k.nav(Tab.SPEND); k.back() }
+            k.step("category payments") { open(Skin.FLICKBOOK, false); k.tap("Groceries"); k.settle(1500); k.reveal("See Groceries payments"); k.shot("open_groceries_foot"); k.tap("See Groceries payments"); k.settle(1500); k.picture("groceries_payments"); k.nav(Tab.SPEND) }
             k.step("bills") { ready(); k.reveal("bills this month"); k.tap("bills this month"); k.settle(1200); k.picture("to_bills"); k.nav(Tab.SPEND) }
             k.step("words") { open(Skin.FLICKBOOK, false); java.io.File(k.dir, "words.txt").writeText(k.nodes().filter { it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) }.joinToString("\n") { k.words(it) }) }
         }
