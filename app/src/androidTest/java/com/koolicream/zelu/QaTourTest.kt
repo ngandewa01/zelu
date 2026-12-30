@@ -52,7 +52,7 @@ class QaTourTest {
             k.step("year $n") { k.ui { k.s.period = "year" }; k.settle(1100); k.shot("ry_$n", if (n == "insights") 6 else 1); k.ui { k.s.period = "month" } }
         }
         k.step("period sheet") { tab(Tab.LEDGER); k.tap("Change period"); k.shot("period_sheet"); k.back() }
-        k.step("home menu account") { tab(Tab.LEDGER); k.tap("More for this account"); k.shot("account_menu"); k.back() }
+        k.step("home again") { tab(Tab.LEDGER) }
         k.step("hide amounts") { k.ui { Privacy.setBalance(k.app, true) }; k.shot("hidden_home", 4); tab(Tab.PAYEES); k.shot("hidden_payments"); tab(Tab.DUES); k.shot("hidden_bills"); k.ui { Privacy.setBalance(k.app, false) } }
         val rows = k.s.rows
         fun row(f: (Row) -> Boolean) = rows.newestFirst().firstOrNull(f)

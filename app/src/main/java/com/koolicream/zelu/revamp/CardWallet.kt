@@ -388,7 +388,7 @@ internal const val CARD_H = 194  // dp
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(r.counterparty ?: r.category, color = ZColor.Ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${r.category} · ${dayMonth(r.date)}", color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
+                        Text("${catName(r.category)} · ${dayMonth(r.date)}", color = ZColor.Muted, fontSize = 12.sp, maxLines = 1)
                     }
                     val out = r.direction == Dir.DEBIT
                     Text((if (out) "−" else "+") + money(r.amount), color = if (out) ZColor.Ink else WGood, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)

@@ -48,7 +48,9 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -89,8 +91,8 @@ private class Plot(val chart: HomeChart) {
     val plot = remember(chart) { Plot(chart) }
     val c = Look.colors; val chit = Look.skin == Skin.CHIT_BOARD; val still = noMotion()
     // One clock in milliseconds; each part starts at its own moment on it.
-    val clock = remember { Animatable(0f) }
-    LaunchedEffect(playKey) { if (still) clock.snapTo(DONE) else { clock.snapTo(0f); clock.animateTo(DONE, tween(DONE.toInt(), easing = LinearEasing)) } }
+    val clock = remember(playKey) { Animatable(if (still) DONE else 0f) }
+    LaunchedEffect(clock) { clock.animateTo(DONE, tween(if (still) 0 else DONE.toInt(), easing = LinearEasing)) }
     var held by remember(playKey) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     var letGo by remember { androidx.compose.runtime.mutableStateOf<Job?>(null) }
@@ -223,16 +225,30 @@ private fun DrawScope.bars(p: Plot, top: Double, clock: Float, on: Float, at: In
     if (d != null) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(dayMonth(d.start), color = c.ink3, style = style, maxLines = 1)
         if (chit && d.allowance > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.width(16.dp).height(1.dp)) { drawLine(c.ink2, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))) }
+            // Four dashes that end where the mark ends.
+            Canvas(Modifier.width(16.dp).height(1.dp)) { drawLine(c.ink2, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.8.dp.toPx(), 1.6.dp.toPx()))) }
             Spacer(Modifier.width(4.dp))
-            Text(amount(Math.round(d.allowance).toDouble()) + " a day", color = c.ink3, style = style, maxLines = 1)
+            Text(amount(Math.round(d.allowance).toDouble()), color = c.ink3, style = style, maxLines = 1)
+            Spacer(Modifier.width(4.dp))
+            Text("a day", color = c.ink3, style = style, maxLines = 1)
         }
         Text(dayMonth(d.end), color = c.ink3, style = style, maxLines = 1)
     } else BoxWithConstraints(Modifier.fillMaxWidth().height(24.dp)) {
         val pts = p.mon!!.points; val step = maxWidth / pts.size
         // Names sit under their month; with many months only every second (or third…) is named, always the newest.
         val every = if (step >= 28.dp) 1 else max(2, ceil(24.dp / step).toInt())
-        pts.forEachIndexed { i, q -> if ((pts.size - 1 - i) % every == 0) Text(q.label, color = c.ink3, style = style, maxLines = 1, softWrap = false,
+        // A name that would touch the next one, such as two with a year in them, is left out.
+        val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+        val named = remember(pts, every, maxWidth, style) {
+            val kept = mutableSetOf<Int>(); var next = Dp.Infinity
+            for (i in pts.indices.reversed()) if ((pts.size - 1 - i) % every == 0) {
+                val w = with(density) { measurer.measure(pts[i].label, style, softWrap = false, maxLines = 1).size.width.toDp() }
+                val left = (step * (i + 0.5f) - w / 2).coerceIn(0.dp, (maxWidth - w).coerceAtLeast(0.dp))
+                if (left + w + 4.dp <= next) { kept += i; next = left }
+            }
+            kept
+        }
+        pts.forEachIndexed { i, q -> if (i in named) Text(q.label, color = c.ink3, style = style, maxLines = 1, softWrap = false,
             modifier = Modifier.align(Alignment.CenterStart).centredAt(step * (i + 0.5f), maxWidth)) }
     }
 }

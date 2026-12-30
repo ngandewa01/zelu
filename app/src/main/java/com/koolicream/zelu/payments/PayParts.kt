@@ -1,0 +1,288 @@
+package com.koolicream.zelu
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// Small parts that Payments, the payment page and the shop page draw alike.
+
+/** The mock's curve for things that leave: slow, then gone. */
+internal val payEaseIn = androidx.compose.animation.core.CubicBezierEasing(0.55f, 0f, 1f, 0.45f)
+
+private val hidden get() = Privacy.hideBalance
+/** An amount as shown: hidden ones always have the same width of dots, so they never hint at their size. */
+internal fun paid(paise: Long, plus: Boolean = false, hide: Boolean = hidden): String = (if (plus) "+" else "") + if (hide) HOME_MASK else payMoney(paise)
+/** Totals are whole rupees. */
+internal fun paidTotal(paise: Long, plus: Boolean = false, hide: Boolean = hidden): String = (if (plus) "+" else "") + if (hide) HOME_MASK else money(paise / 100.0)
+
+/** An amount that turns over with the eye, in its place down the screen: the higher ones first. */
+@Composable internal fun payTurn(): EyeTurn {
+    val y = remember { FloatArray(1) }; val row = with(LocalDensity.current) { 56.dp.toPx() }
+    val turn = rememberEyeTurn((y[0] / row).toInt())
+    return EyeTurn(turn.hidden, Modifier.onGloballyPositioned { y[0] = it.positionInWindow().y }.then(turn.modifier))
+}
+
+/** Every payment as Payments shows it, worked out again only when something it rests on changes. The tab and both pages share it. */
+private object PayMemo { var rows: List<Row>? = null; var facts: PayFacts? = null; var out: List<PayItem> = emptyList() }
+/** Which payments you gave a name of their own: a move between your accounts keeps it instead of "Moved to ...". */
+private object PayTitles { var rows: List<Row>? = null; var given by mutableStateOf<Set<String>>(emptySet()) }
+private fun titlesGiven(c: android.content.Context): Set<String> = try {
+    Storage.snapshot(c)["title_overrides.json"]?.let { t -> org.json.JSONObject(t).let { o -> o.keys().asSequence().filterNot { o.optString(it).startsWith("|") }.toSet() } } ?: emptySet()
+} catch (e: Exception) { CrashLog.warn("titlesGiven", e); emptySet() }
+
+@Composable internal fun rememberPayItems(s: AppState): List<PayItem> {
+    val rows = s.rows; val context = LocalContext.current.applicationContext
+    LaunchedEffect(rows) { if (PayTitles.rows !== rows) { PayTitles.rows = rows; PayTitles.given = withContext(Dispatchers.IO) { titlesGiven(context) } } }
+    val facts = PayFacts(Analytics.notCounted, s.catOff, s.excludeEmi, RefundFor.byId, PayTitles.given)
+    return remember(rows, facts) {
+        if (PayMemo.rows !== rows || PayMemo.facts != facts) { PayMemo.out = payItems(rows, facts); PayMemo.rows = rows; PayMemo.facts = facts }
+        PayMemo.out
+    }
+}
+@Composable internal fun rememberPayAccounts(s: AppState): PayAccounts =
+    remember(s.rows, s.registry) { PayAccounts(s.rows.mapTo(LinkedHashSet()) { it.account }) { k -> s.registry[k]?.second?.takeIf { it.isNotBlank() && s.registry[k]?.first == "accepted" } ?: AccountBook.guessType(k) } }
+@Composable internal fun rememberPeople(s: AppState): Set<String> = remember(s.rows, s.groups) { knownPeople(s.rows, s.groups.values) }
+
+/** Things rise into place one after the other, 8 up and fading in. */
+internal fun Modifier.riseIn(order: Int, on: Boolean = true, wait: Int = 0, step: Int = 45, time: Int = 320): Modifier = composed {
+    val still = noMotion()
+    val k = remember { Animatable(if (on && !still) 0f else 1f) }
+    LaunchedEffect(Unit) { if (k.value < 1f) k.animateTo(1f, tween(time, wait + order * step, Look.easeOut)) }
+    graphicsLayer { alpha = k.value; translationY = (1f - k.value) * 8.dp.toPx() }
+}
+
+/** A button of the mock: solid ink, a quiet tint, or words alone. */
+internal enum class PayButtonLook { INK, TINT, TEXT }
+@Composable internal fun PayButton(text: String, look: PayButtonLook, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color? = null, onClick: () -> Unit) {
+    val c = Look.colors
+    Box(modifier.height(44.dp).pressable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(24.dp))
+        .background(when (look) { PayButtonLook.INK -> c.ink; PayButtonLook.TINT -> c.chip; PayButtonLook.TEXT -> Color.Transparent }).padding(horizontal = if (look == PayButtonLook.TEXT) 12.dp else 16.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = color ?: if (look == PayButtonLook.INK) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+    }
+}
+
+/** What stands for a payment: its letters, an arrow for money in, two arrows for a move, "?" for one to name. */
+@Composable internal fun PayTile(i: PayItem, name: String, size: Dp, corner: Dp, letters: Float, icon: Dp) {
+    val c = Look.colors
+    val fill = when { i.unnamed -> c.accent; i.type == PayType.IN -> c.ink; else -> c.chip }
+    Box(Modifier.size(size).background(fill, RoundedCornerShape(corner)).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        when {
+            i.type == PayType.IN -> LineIcon(LineIcons.MONEY_IN, c.page, size = icon)
+            i.type == PayType.MOVE -> LineIcon(LineIcons.SWAP, c.ink2, size = icon)
+            else -> Text(if (i.unnamed) "?" else tileLetters(name), color = if (!i.unnamed) c.ink else if (ZTheme.dark) c.onAccent else c.ink2, style = Look.text(letters, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+@Composable internal fun PayTagPill(words: String, modifier: Modifier = Modifier) {
+    val c = Look.colors
+    Box(modifier.height(20.dp).background(c.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+        Text(words, color = c.ink2, style = Look.text(12f, FontWeight.Medium), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** One payment on the time line. [date] is the short day over the time when the list is by size. */
+@Composable internal fun PayLine(i: PayItem, accounts: PayAccounts, up: Boolean, down: Boolean, date: String? = null, onClick: (Rect?) -> Unit) {
+    val c = Look.colors; val r = i.row
+    val time = TxnTime.label(r); val name = payName(i, accounts); val meta = payMeta(i, accounts); val tag = payTagWords(i)
+    val into = i.type == PayType.IN; val turn = payTurn(); val sum = paid(i.paise, into, turn.hidden)
+    val quiet = i.type == PayType.MOVE || i.tag == PayTag.DUPLICATE || i.tag == PayTag.NOT_COUNTED || i.tag == PayTag.OUT_OF_BUDGET
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).onGloballyPositioned { place[0] = it }
+        .pressable(0.985f) { onClick(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }
+        .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, if (into) "money in" else meta ?: "not named yet", listOfNotNull(date, time).joinToString(" "), if (hidden) "amount hidden" else sum, tag).filter { it.isNotEmpty() }.joinToString(", ") },
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(64.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.End) {
+            if (date != null) Text(date, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.25.em), maxLines = 1, softWrap = false)
+            Text(time, color = c.ink2, style = Look.text(13f, line = if (date != null) 1.25.em else 1.4.em), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
+        }
+        Spacer(Modifier.width(8.dp))
+        Rail(if (!i.unnamed) Modifier else Modifier.drawWithContent {
+            drawContent()
+            val at = Offset(size.width / 2, size.height / 2)
+            if (c.dotRing != Color.Transparent) drawCircle(c.dotRing, 6.5.dp.toPx(), at)
+            drawCircle(c.accent, 5.dp.toPx(), at)
+        }, up = up, down = down, dot = !i.unnamed)
+        Spacer(Modifier.width(8.dp))
+        PayTile(i, name, 44.dp, 14.dp, 15f, 16.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
+            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = if (tag == null) Modifier.weight(1f, fill = false) else Modifier)
+                if (tag != null) PayTagPill(tag, Modifier.weight(1f, fill = false))
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(sum, color = if (quiet) c.ink3 else if (into) c.moneyIn else c.ink,
+            style = Look.text(16f, FontWeight.SemiBold).copy(textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
+    }
+}
+
+/** The heading over a day or a month: its name, then what was spent, or came in when nothing was spent. */
+@Composable internal fun PayHeading(title: String, spent: Long, into: Long, whole: Boolean = false) {
+    val c = Look.colors
+    val turn = payTurn()
+    fun say(p: Long, plus: Boolean = false) = if (whole) paidTotal(p, plus, turn.hidden) else paid(p, plus, turn.hidden)
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 28.dp)) {
+        Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
+        Spacer(Modifier.width(12.dp))
+        if (spent > 0) Text(say(spent), color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
+        else if (into > 0) Text(say(into, true), color = c.moneyIn, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
+    }
+}
+
+/** Two choices with an ink spot that glides between them. */
+@Composable internal fun PaySeg(options: List<String>, picked: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+    val c = Look.colors
+    BoxWithConstraints(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(c.chip).padding(4.dp)) {
+        val w = maxWidth / options.size
+        val x by animateDpAsState(w * picked, tween(300, easing = Look.easeOut), label = "seg")
+        Box(Modifier.offset(x).size(w, 40.dp).background(c.ink, RoundedCornerShape(20.dp)))
+        Row {
+            options.forEachIndexed { i, o ->
+                Box(Modifier.width(w).height(40.dp).pressable(1f, role = Role.RadioButton) { onPick(i) }.semantics { selected = i == picked }, contentAlignment = Alignment.Center) {
+                    Text(o, color = if (i == picked) c.page else c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                }
+            }
+        }
+    }
+}
+
+/** A category to pick: its icon over its name. */
+@Composable internal fun CategoryButton(label: String, icon: String, on: Boolean, height: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = Look.colors; val ink = if (on) c.page else c.ink
+    Column(modifier.fillMaxWidth().height(height).pressable(0.96f, onClick = onClick).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        LineIcon(icon, ink)
+        Spacer(Modifier.height(4.dp))
+        FitText(label, ink, 13.sp, fontWeight = FontWeight.SemiBold, style = Look.text(13f, FontWeight.SemiBold), minScale = 0.7f)
+    }
+}
+
+/** The six answers offered for a payment nothing could sort, as the mock draws them: the word shown, and the category it is saved as. */
+internal val NAMING = listOf("Food" to "Food", "Groceries" to "Groceries", "Transport" to "Travel", "Shopping" to "Shopping", "Bills" to "Bills", "Health" to "Health")
+
+@Composable internal fun NamingGrid(on: String?, onPick: (label: String, category: String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NAMING.chunked(3).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            line.forEach { (label, cat) -> CategoryButton(label, LineIcons.ofCategory(label), on == label, 72.dp, Modifier.weight(1f)) { onPick(label, cat) } }
+        } }
+    }
+}
+
+/** A rubber stamp that lands on a card, turned a little. */
+@Composable internal fun Stamp(word: String, modifier: Modifier = Modifier) {
+    val c = Look.colors; val still = noMotion()
+    val k = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!still) k.animateTo(1f, tween(240, easing = Look.easeOut)) }
+    Box(modifier.rotate(-12f).scale(1.4f - 0.4f * k.value).alpha(k.value).background(c.card, RoundedCornerShape(8.dp)).border(2.dp, c.ink, RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 6.dp).clearAndSetSemantics { }) {
+        Text(word, color = c.ink, style = Look.text(20f, FontWeight.SemiBold, Look.fonts.word, spacing = 0.06.em), maxLines = 1, softWrap = false)
+    }
+}
+
+/** Dashes across the width, 1.5 thick. */
+internal fun Modifier.dashedTop(color: Color, thick: Dp = 1.5.dp): Modifier = drawBehind {
+    val w = thick.toPx(); drawLine(color, Offset(0f, w / 2), Offset(size.width, w / 2), w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 3 * w)))
+}
+internal fun Modifier.dashedBottom(color: Color): Modifier = drawBehind {
+    val w = 1.dp.toPx(); drawLine(color, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 3 * w)))
+}
+internal fun Modifier.lineTop(color: Color): Modifier = drawBehind { drawLine(color, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx()) }
+internal fun Modifier.lineBottom(color: Color): Modifier = drawBehind { drawLine(color, Offset(0f, size.height - 0.5.dp.toPx()), Offset(size.width, size.height - 0.5.dp.toPx()), 1.dp.toPx()) }
+
+/** A small label over a group: 13, quiet. */
+@Composable internal fun PayLabel(text: String, modifier: Modifier = Modifier) = Text(text, color = Look.colors.ink3, style = Look.text(13f, FontWeight.Medium), modifier = modifier.padding(bottom = 8.dp))
+
+/** Keeps a line of text exactly [h] high, as the mock's big figures are, though the letters' own box is taller. */
+internal fun Modifier.lineBox(h: Dp): Modifier = height(h).wrapContentHeight(Alignment.CenterVertically, unbounded = true)
+
+/** A name with a pencil in a small circle beside it. */
+@Composable internal fun NameButton(name: String, detail: String? = null, centered: Boolean = false, onClick: () -> Unit) {
+    val c = Look.colors
+    Column(Modifier.offset(x = if (centered) 0.dp else (-8).dp).pressable(0.98f, label = "Rename", onClick = onClick).testTag("pay-name").heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.Center) {
+        Row(Modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = if (centered) TextAlign.Center else TextAlign.Start, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(28.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.PENCIL, c.ink2, size = 14.dp) }
+        }
+        if (detail != null) Text(detail, color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** The style of a bank message: typewriter letters. */
+internal fun smsStyle(size: Float, line: Float): TextStyle = Look.text(size, line = line.em).copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+
+/** One rounded bar standing on [base], growing from nothing when [grow] is below 1. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.payBar(x: Float, w: Float, h: Float, base: Float, radius: Float, fill: Color, ring: Color? = null, grow: Float = 1f) {
+    val tall = h * grow; if (tall <= 0f) return
+    val r = CornerRadius(minOf(radius, tall / 2))
+    if (ring != null && ring != Color.Transparent) { val o = 0.75.dp.toPx(); drawRoundRect(ring, Offset(x - o, base - tall - o), Size(w + 2 * o, tall + 2 * o), CornerRadius(r.x + o)) ; drawRoundRect(fill, Offset(x + o, base - tall + o), Size(w - 2 * o, (tall - 2 * o).coerceAtLeast(0f)), CornerRadius((r.x - o).coerceAtLeast(0f))) }
+    else drawRoundRect(fill, Offset(x, base - tall), Size(w, tall), r)
+}

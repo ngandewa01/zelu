@@ -1,0 +1,296 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package com.koolicream.zelu
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import kotlinx.coroutines.delay
+
+// The sheets of Payments and the payment page: filter, naming, rename, category and split.
+
+/** Order, account and people. Nothing changes until "Show N payments". */
+@Composable internal fun PayFilters(items: List<PayItem>, start: PayPick, accounts: PayAccounts, people: Set<String>, onApply: (PayPick) -> Unit, onDismiss: () -> Unit) {
+    val c = Look.colors
+    var d by remember { mutableStateOf(start) }
+    val n = remember(items, d) { payTotals(payPicked(items, d, people) { id -> Notes.byId[id] }).count }
+    val used = remember(items, start) { (items.flatMap { listOfNotNull(it.row.account, it.otherSide?.account) } + start.accounts).filter { it.isNotBlank() }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
+    LookSheet("Filter", onDismiss = onDismiss) {
+        PayLabel("Order")
+        PaySeg(listOf("Newest first", "Largest first"), if (d.largestFirst) 1 else 0, Modifier.padding(bottom = 16.dp)) { d = d.copy(largestFirst = it == 1) }
+        if (used.isNotEmpty()) {
+            PayLabel("Paid from")
+            FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                used.forEach { a -> SheetChip(accounts.short(a), a in d.accounts) { d = d.copy(accounts = if (a in d.accounts) d.accounts - a else d.accounts + a) } }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 64.dp).toggleable(d.peopleOnly, role = Role.Switch) { d = d.copy(peopleOnly = it) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(c.chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.PEOPLE, c.ink, size = 20.dp) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Only people", color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
+                Text("Money sent to or got from a person", color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            LookSwitch(d.peopleOnly)
+        }
+        val any = d.largestFirst || d.peopleOnly || d.accounts.isNotEmpty()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PayButton("Clear all", PayButtonLook.TEXT, enabled = any) { d = d.copy(largestFirst = false, peopleOnly = false, accounts = emptySet()) }
+            PayButton("Show " + plural(n, "payment", "payments"), PayButtonLook.INK, Modifier.weight(1f).height(48.dp).testTag("pay-show")) { onApply(d) }
+        }
+    }
+}
+
+@Composable private fun SheetChip(text: String, on: Boolean, icon: String? = null, onClick: () -> Unit) {
+    val c = Look.colors; val ink = if (on) c.page else c.ink
+    Row(Modifier.height(44.dp).pressable(0.96f, onClick = onClick).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { LineIcon(icon, ink, size = 16.dp); Spacer(Modifier.width(8.dp)) }
+        Text(text, color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+    }
+}
+
+// ---- naming ----
+
+/** Names the payments nothing could sort, one by one. A choice also names the others to the same place, so those are passed over. */
+@Composable internal fun NamingSheet(s: AppState, ids: List<String>, onDismiss: () -> Unit) {
+    val c = Look.colors; val still = noMotion(); val today = Dates.today()
+    val all = rememberPayItems(s)
+    val list = remember(ids) { all.filter { it.id in ids }.let { l -> ids.mapNotNull { id -> l.firstOrNull { it.id == id } } } }
+    val named = remember(ids) { mutableStateListOf<String>() }
+    fun left() = list.filter { i -> i.id !in named }
+    var now by remember(ids) { mutableStateOf(list.firstOrNull()) }
+    var picked by remember(ids) { mutableStateOf<String?>(null) }
+    val fly = remember { Animatable(0f) }; val first = remember(ids) { list.firstOrNull()?.id }
+    // Each card after the first comes in as it takes its place. It has its own effect: the one below ends as soon as nothing is picked.
+    val enter = remember(now?.id) { Animatable(if (still || now?.id == first) 1f else 0f) }
+    LaunchedEffect(enter) { enter.animateTo(1f, tween(300, easing = Look.easeOut)) }
+    LaunchedEffect(picked) {
+        val label = picked ?: return@LaunchedEffect; val i = now ?: return@LaunchedEffect
+        s.payCategory(i, NAMING.first { it.first == label }.second, quiet = true)
+        if (!still) { delay(320); fly.animateTo(1f, tween(320, easing = payEaseIn)); delay(40) }
+        val name = i.row.counterparty?.trim()?.lowercase()
+        list.forEach { if (it.id == i.id || (!name.isNullOrEmpty() && it.row.counterparty?.trim()?.lowercase() == name)) named += it.id }
+        fly.snapTo(0f); now = left().firstOrNull(); picked = null
+    }
+    val i = now
+    val sub = if (i == null) "All done" else (list.indexOf(i) + 1).toString() + " of " + list.size + ", " + paidTotal(left().sumOf { it.paise }) + " left to name"
+    LookSheet("What were these?", sub, onDismiss = onDismiss) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            list.forEach { x -> val k by animateFloatAsState(if (x.id in named) 1f else 0f, tween(300, easing = Look.easeOut), label = "pip")
+                Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(c.line)) { Box(Modifier.fillMaxWidth(k).height(4.dp).background(c.ink)) } }
+        }
+        if (i == null) { AllNamed(list.size, onDismiss); return@LookSheet }
+        Box(Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("naming-card")) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 184.dp).graphicsLayer {
+                translationX = size.width * 1.1f * fly.value; rotationZ = 8f * fly.value; alpha = (1f - fly.value) * enter.value; translationY = (1f - enter.value) * 8.dp.toPx(); val k = 0.98f + 0.02f * enter.value; scaleX = k; scaleY = k
+            }.background(c.key, RoundedCornerShape(24.dp)).padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).background(c.chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text("?", color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure)) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(payName(i), color = c.ink, style = Look.text(18f, FontWeight.SemiBold))
+                        Text(listOf(homeDay(i.date) + (if (i.date.take(4) != today.take(4)) " " + i.date.take(4) else ""), TxnTime.label(i.row), payMethod(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(13f))
+                    }
+                }
+                Text(paid(i.paise), color = c.ink, style = Look.text(40f, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.02f).em), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+                Spacer(Modifier.weight(1f))
+                val words = if (i.row.source == "manual") "Added by you" else i.row.raw.trim()
+                if (words.isNotEmpty()) Text(if (Privacy.hideBalance) withoutAmounts(words) else words, color = c.ink2, style = smsStyle(12f, 1.5f), maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().dashedTop(c.line).padding(top = 8.dp))
+            }
+            picked?.let { Stamp(it.uppercase(), Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
+        }
+        NamingGrid(picked) { label, _ -> if (picked == null) picked = label }
+    }
+}
+
+@Composable private fun AllNamed(n: Int, onDone: () -> Unit) {
+    val c = Look.colors; val still = noMotion()
+    val pen = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!still) pen.animateTo(1f, tween(500, 150, Look.easeOut)) }
+    val tick = remember { PathMeasure().apply { setPath(LineIcons.path(LineIcons.CHECK), false) } }
+    Column(Modifier.fillMaxWidth().height(280.dp).riseIn(0), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        Box(Modifier.padding(bottom = 8.dp).size(72.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(36.dp)) { scale(size.width / 24f, Offset.Zero) { drawPath(Path().also { tick.getSegment(0f, tick.length * pen.value, it, true) }, c.onAccent, style = Stroke(2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
+        }
+        Text(if (n == 1) "1 named" else "All $n named", color = c.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title))
+        Text("Zelu will name these shops by itself next time.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center)
+        WideButton("Back to Home", solid = true, Modifier.padding(top = 8.dp), onClick = onDone)
+    }
+}
+
+// ---- rename ----
+
+@Composable internal fun RenameSheet(shown: String, same: Int, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
+    val c = Look.colors; val name = shown
+    var v by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
+    var everywhere by remember { mutableStateOf(same > 1) }; var wrong by remember { mutableStateOf(false) }
+    val here = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(160); runCatching { here.requestFocus() } }
+    fun save() { val t = v.text.trim().replace(Regex("\\s+"), " "); if (t.isEmpty()) wrong = true else { onSave(t, everywhere && same > 1); onDismiss() } }
+    LookSheet("Rename", onDismiss = onDismiss) {
+        InkField(v, { if (it.text.length <= 40) { v = it; wrong = false } }, "", c.key, Modifier.focusRequester(here).testTag("rename"), size = 17f, onDone = { save() })
+        Spacer(Modifier.height(16.dp))
+        if (same > 1) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).lineTop(c.line)) {
+            PickLine("All $same payments to $name", everywhere) { everywhere = true }
+            PickLine("Only this payment", !everywhere) { everywhere = false }
+        }
+        Text(if (wrong) "Type a name." else "", color = c.warn, style = Look.text(13f), modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 20.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        WideButton("Save name", solid = true) { save() }
+    }
+}
+
+@Composable private fun PickLine(text: String, on: Boolean, onClick: () -> Unit) {
+    val c = Look.colors; val k by animateFloatAsState(if (on) 1f else 0f, tween(200, easing = Look.easeOut), label = "pick")
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).lineBottom(c.line).pressable(1f, role = Role.RadioButton, onClick = onClick).semantics { selected = on }, verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = c.ink, style = Look.text(16f, if (on) FontWeight.SemiBold else FontWeight.Medium), modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(24.dp).scale(0.6f + 0.4f * k).graphicsLayer { alpha = k }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.CHECK, c.ink, size = 20.dp, stroke = 2.4f) }
+    }
+}
+
+/** The mock's plain text field: 48 high, a thin outline that turns to ink while typing. */
+@Composable internal fun InkField(v: TextFieldValue, onChange: (TextFieldValue) -> Unit, hint: String, fill: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, size: Float = 16f, onDone: () -> Unit) {
+    val c = Look.colors; val src = remember { MutableInteractionSource() }; val on by src.collectIsFocusedAsState()
+    BasicTextField(v, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint.ifEmpty { "Name" } }, singleLine = true, interactionSource = src, textStyle = Look.text(size).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }), decorationBox = { field ->
+            Box(Modifier.fillMaxWidth().height(48.dp).background(fill, RoundedCornerShape(12.dp)).border(1.5.dp, if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                if (v.text.isEmpty()) Text(hint, color = c.ink3, style = Look.text(size), maxLines = 1)
+                field()
+            }
+        })
+}
+
+// ---- category ----
+
+/** Every category payments can have: the app's own, then yours. Four to a row, the one in use in ink. */
+@Composable internal fun CategorySheet(i: PayItem, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val all = remember(CustomCats.map) { (payCategories() + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
+    LookSheet("Category", payName(i), onDismiss = onDismiss) {
+        Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            all.chunked(4).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.category, 76.dp, Modifier.weight(1f)) { onDismiss(); if (k != i.category) onPick(k) } }
+                repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
+            } }
+        }
+    }
+}
+/** The app's spending categories, the mock's own first and in its order. */
+internal fun payCategories(): List<String> = (listOf("Food", "Groceries", "Travel", "Shopping", "Bills", "Health") + Classifier.CATEGORIES.keys).distinct()
+
+// ---- split ----
+
+private class Share(val name: String, val text: String)
+
+/** Shares a payment with people: equally in whole rupees, or by the amounts typed. Yours is what is left. */
+@Composable internal fun SplitSheet(i: PayItem, now: List<Pair<String, Long>>, people: List<String>, onSave: (List<Pair<String, Long>>) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
+    val c = Look.colors
+    fun words(p: Long) = if (p % 100 == 0L) (p / 100).toString() else String.format(java.util.Locale.US, "%.2f", p / 100.0)
+    val list = remember { mutableStateListOf<Share>().apply { now.forEach { add(Share(it.first, words(it.second))) } } }
+    var byAmount by remember { mutableStateOf(now.isNotEmpty() && equalShares(i.paise, now.size).second != now.map { it.second }) }
+    var typing by remember { mutableStateOf(false) }; var other by remember { mutableStateOf(TextFieldValue()) }
+    val equal = equalShares(i.paise, list.size)
+    val shares = if (byAmount) list.map { paiseOf(it.text.toDoubleOrNull() ?: 0.0) } else equal.second
+    val mine = yourShare(i.paise, shares); val bad = mine == null
+    fun add(n: String) { if (n.isNotBlank() && list.none { it.name.equals(n.trim(), ignoreCase = true) }) list += Share(n.trim(), "") }
+    LookSheet("Split " + paid(i.paise), payName(i), onDismiss = onDismiss) {
+        PaySeg(listOf("Equally", "By amount"), if (byAmount) 1 else 0, Modifier.padding(bottom = 16.dp)) { k ->
+            if (k == 1 && !byAmount) list.forEachIndexed { n, x -> list[n] = Share(x.name, words(equal.second[n])) }
+            byAmount = k == 1
+        }
+        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (ZTheme.dark) c.key else c.card, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp)) {
+            ShareRow("You", true, { Text(paid(mine ?: 0), color = if (bad) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false) }, null)
+            list.forEachIndexed { n, x -> key(x.name) {
+                ShareRow(x.name, false, {
+                    if (byAmount) AmountBox(x.text, x.name) { t -> list[n] = Share(x.name, t) }
+                    else Text(paid(shares[n]), color = c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                }) { list.removeAt(n) }
+            } }
+        }
+        val rest = people.filter { p -> list.none { it.name.equals(p, ignoreCase = true) } }.take(12)
+        PayLabel("Add people")
+        FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            rest.forEach { p -> SheetChip(p, false, LineIcons.PLUS) { add(p) } }
+            SheetChip("New name", typing, LineIcons.PLUS) { typing = !typing }
+        }
+        if (typing) {
+            val here = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
+            InkField(other, { if (it.text.length <= 40) other = it }, "New name", c.key, Modifier.padding(bottom = 16.dp).focusRequester(here).testTag("split-name")) { add(other.text); other = TextFieldValue(); typing = false }
+        }
+        Text(when { bad -> "The shares add up to more than " + paid(i.paise) + "."; list.isEmpty() -> "Add the people you shared this with."
+            else -> "Your " + paid(mine!!) + " counts in totals. The other " + paid(shares.sum()) + " is owed to you." }, color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onRemove != null) PayButton("Remove split", PayButtonLook.TEXT, color = c.warn) { onRemove(); onDismiss() }
+            PayButton("Save split", PayButtonLook.INK, Modifier.weight(1f).height(48.dp), enabled = !bad && list.isNotEmpty() && shares.any { it > 0 }) { onSave(list.mapIndexed { n, x -> x.name to shares[n] }.filter { it.second > 0 }); onDismiss() }
+        }
+    }
+}
+
+@Composable private fun ShareRow(name: String, you: Boolean, amount: @Composable () -> Unit, onRemove: (() -> Unit)?) {
+    val c = Look.colors
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).then(if (you) Modifier else Modifier.lineTop(c.line)), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).background(if (you) c.ink else c.chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Text(if (you) "You" else tileLetters(name), color = if (you) c.page else c.ink, style = Look.text(if (you) 12f else 13f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false) }
+        Spacer(Modifier.width(12.dp))
+        Text(name, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        amount()
+        Spacer(Modifier.width(12.dp))
+        if (onRemove == null) Spacer(Modifier.width(40.dp)) else Box(Modifier.size(40.dp).pressable(onClick = onRemove).semantics { contentDescription = "Remove $name" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.CLOSE, c.ink3, size = 16.dp) }
+    }
+}
+
+@Composable private fun AmountBox(v: String, who: String, onChange: (String) -> Unit) {
+    val c = Look.colors; val src = remember { MutableInteractionSource() }; val on by src.collectIsFocusedAsState()
+    BasicTextField(v, { t -> if (t.isEmpty() || Regex("""\d{0,8}(\.\d{0,2})?""").matches(t)) onChange(t) }, Modifier.width(96.dp).semantics { contentDescription = "$who’s share" }, singleLine = true, interactionSource = src,
+        textStyle = Look.text(16f, FontWeight.SemiBold).copy(color = c.ink, textAlign = TextAlign.End), cursorBrush = SolidColor(c.ink), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), decorationBox = { field ->
+            Row(Modifier.height(44.dp).background(c.page, RoundedCornerShape(12.dp)).border(if (on) 2.dp else 1.5.dp, if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("₹", color = c.ink, style = Look.text(15f, FontWeight.SemiBold)); Spacer(Modifier.width(2.dp)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { field() }
+            }
+        })
+}

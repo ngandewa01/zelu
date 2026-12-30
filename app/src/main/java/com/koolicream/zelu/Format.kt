@@ -101,7 +101,7 @@ internal fun prettyDay(ymd: String): String {
 
 /** The name shown for a category: "Unknown" (what nothing could sort) reads as "Uncategorised"; set from strings at start. */
 internal object CatNames { var uncategorised = "Uncategorised" }
-internal fun catName(c: String): String = if (c == "Unknown") CatNames.uncategorised else c
+internal fun catName(c: String): String = when (c) { "Unknown" -> CatNames.uncategorised; "Travel" -> "Transport"; else -> c }   // saved as Travel, shown as the mock names it
 
 internal fun subtitleFor(t: Row): String = when (t.kind) {
     Kind.EXPENSE -> catName(t.category)

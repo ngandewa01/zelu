@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -165,7 +166,9 @@ private class PageAct(val icon: String, val label: String, val on: Boolean? = nu
                 Column(Modifier.weight(1f).heightIn(min = 76.dp).then(if (a.on == null) Modifier.pressable(0.94f, onClick = a.run)
                     else Modifier.toggleable(a.on, remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Switch) { a.run() }), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(52.dp).raised(CircleShape, c.low, if (a.on == true) c.ink else c.card), contentAlignment = Alignment.Center) { LineIcon(a.icon, if (a.on == true) c.page else c.ink) }
-                    Text(a.label, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                    Text(a.label, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold), textAlign = TextAlign.Center,
+                        // Four in a row on a narrow phone: "Reminder" may stand out a little, never split.
+                        modifier = Modifier.padding(top = 8.dp).then(if (acts.size == 4) Modifier.wrapContentWidth(unbounded = true).widthIn(max = 66.dp) else Modifier))
                 }
             }
         }

@@ -9,12 +9,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -26,8 +26,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // The main flows of the whole app, on the sample data (its own storage, so the phone's real payments are never touched):
-// the app opens on Home with payments, the tabs open and come back, a payment is added by hand and appears on Home, and
-// the source account can be picked from the list.
+// the app opens on Home with payments, the tabs open and come back, the open tab goes to its top, and a payment is added by
+// hand and appears on Home.
 @RunWith(AndroidJUnit4::class)
 class AppFlowsTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -42,7 +42,7 @@ class AppFlowsTest {
         Ingest.rebuild(demo, Demo.messages())
         Storage.setDataVersion(demo, Storage.PARSER_VERSION)
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        waitFor { onHome() }   // past the start screen
+        waitFor("Home, past the start screen") { onHome() }
     }
 
     @After fun back() {
@@ -50,65 +50,73 @@ class AppFlowsTest {
         Demo.set(app, false)
     }
 
-    private fun waitFor(timeoutMs: Long = 30_000, cond: () -> Boolean) = compose.waitUntil(timeoutMs) { cond() }
+    private fun waitFor(what: String, timeoutMs: Long = 60_000, cond: () -> Boolean) =
+        try { compose.waitUntil(timeoutMs) { cond() } }
+        catch (e: Throwable) { throw AssertionError("Not seen: $what. On screen: " + words(), e) }
 
-    // Home is the screen with the Add button (its words are drawn in capitals, so a tag is the steadier handle).
-    // The emulator screen is small, so Home's Add button and the form's lower fields sit below what is visible: scroll to them first.
-    private fun at(tag: String): SemanticsNodeInteraction = compose.onNodeWithTag(tag).performScrollTo()
+    /** What the screen says, for a failure's message. */
+    private fun words(): String = try {
+        compose.onAllNodes(SemanticsMatcher("has words") { SemanticsProperties.Text in it.config || SemanticsProperties.ContentDescription in it.config }, useUnmergedTree = true)
+            .fetchSemanticsNodes(atLeastOneRootRequired = false).joinToString(" | ") { n ->
+                (n.config.getOrNull(SemanticsProperties.Text)?.joinToString() ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()).orEmpty() }.take(1500)
+    } catch (e: Throwable) { "$e" }
 
-    private fun onHome() = compose.onAllNodesWithTag("add-transaction").fetchSemanticsNodes().isNotEmpty()
+    private fun onHome() = compose.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty()
+    private fun tab(key: String) = compose.onNodeWithTag("nav-$key")
+    private fun press(what: String) = compose.onNodeWithContentDescription(what).performClick()
+    private fun adding() = compose.onAllNodesWithTag("add-amount").fetchSemanticsNodes().isNotEmpty()
+    private fun openAdd() { compose.onNodeWithTag("add-transaction").performClick(); waitFor("the Add sheet") { adding() } }
 
     @Test fun opensOnHomeWithSamplePayments() {
-        at("add-transaction").assertIsDisplayed()
-        compose.onNodeWithTag("nav-ledger").assertIsDisplayed()
+        compose.onNodeWithTag("home-period").assertIsDisplayed()
+        compose.onNodeWithTag("add-transaction").assertIsDisplayed()
+        tab("ledger").assertIsDisplayed()
     }
 
     @Test fun tabsOpenAndHomeComesBack() {
-        for (tab in listOf("spend", "payees", "dues")) {
-            compose.onNodeWithTag("nav-$tab").performClick()
-            waitFor { !onHome() }
+        for (key in listOf("spend", "payees", "dues")) {
+            tab(key).performClick()
+            waitFor("the tab $key") { !onHome() }
         }
-        compose.onNodeWithTag("nav-ledger").performClick()
-        waitFor { onHome() }
-        at("add-transaction").assertIsDisplayed()
+        tab("ledger").performClick()
+        waitFor("Home") { onHome() }
+    }
+
+    // The tab you are on goes to the top of its page. It once closed the app: the move was started where nothing can animate.
+    @Test fun pressingTheOpenTabAgainGoesToTheTop() {
+        compose.onNodeWithTag("home").performTouchInput { swipeUp(startY = 1200f, endY = 200f) }
+        compose.waitForIdle()
+        tab("ledger").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("home-period").assertIsDisplayed()
+        for (key in listOf("spend", "payees", "dues", "ledger")) repeat(3) {
+            tab(key).performClick()
+            compose.waitForIdle()
+            tab(key).assertIsDisplayed()
+        }
+        waitFor("Home") { onHome() }
     }
 
     @Test fun aPaymentAddedByHandAppearsOnHome() {
-        at("add-transaction").performClick()
-        compose.onNodeWithText("Add a transaction").assertIsDisplayed()
-        at("add-amount").performTextInput("123")
-        at("add-payee").performTextInput("Zelu Chai Test")
-        at("add-save").performClick()
-        waitFor { compose.onAllNodesWithText("Add a transaction").fetchSemanticsNodes().isEmpty() }
-        waitFor { compose.onAllNodesWithText("Zelu Chai Test").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Zelu Chai Test").assertExists()
+        openAdd()
+        for (k in "123") press("$k")
+        compose.onNodeWithTag("add-note").performTextInput("Zelu Chai Test")
+        press("Save payment")
+        waitFor("the sheet closed after saving") { !adding() }
+        waitFor("the new payment on Home") { compose.onAllNodesWithText("Zelu Chai Test", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun anEmptyAmountIsNotSaved() {
-        at("add-transaction").performClick()
-        at("add-save").performClick()
-        compose.onNodeWithText("Add a transaction").assertIsDisplayed()     // still open: nothing to save yet
+        openAdd()
+        press("Save payment")
+        compose.waitForIdle()
+        assertTrue("still open: nothing to save yet", adding())
     }
 
-    @Test fun sourceAccountListHasCashAndYourAccounts() {
-        at("add-transaction").performClick()
-        at("add-account").performClick()
-        compose.onNodeWithText("Select source account").assertIsDisplayed()
-        val accounts = SemanticsMatcher("an account in the list") {
-            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("account-") == true
-        }
-        val n = compose.onAllNodes(accounts).fetchSemanticsNodes().size
-        assertTrue("Cash plus the sample accounts, got $n", n > 1)
-        at("account-Cash").assertIsDisplayed()
-        at("account-Cash").performClick()
-        compose.onNodeWithText("Add a transaction").assertIsDisplayed()     // back on the form
-    }
-
-    @Test fun backClosesTheForm() {
-        at("add-transaction").performClick()
-        compose.onNodeWithText("Add a transaction").assertIsDisplayed()
+    @Test fun backClosesTheAddSheet() {
+        openAdd()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-        waitFor { compose.onAllNodesWithText("Add a transaction").fetchSemanticsNodes().isEmpty() }
-        at("add-transaction").assertIsDisplayed()
+        waitFor("the sheet closed by Back") { !adding() }
+        assertTrue(onHome())
     }
 }

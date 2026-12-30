@@ -1,0 +1,204 @@
+package com.koolicream.zelu
+
+// The Payments tab's rules: which payments it lists, what each one counts for, how they are filtered, searched and grouped.
+// Plain sums over the app's own rows, no screen code. Amounts are whole paise, so everything here adds up exactly.
+
+internal enum class PayType { OUT, IN, MOVE }
+
+/** The mark on a payment, in the order they win when several apply. */
+internal enum class PayTag { DUPLICATE, SPLIT, REFUNDED, REFUND_LINKED, OUT_OF_BUDGET, NOT_COUNTED }
+
+/** What the rules need to know besides the rows themselves. [refundFor]: refund id -> purchase id. */
+internal data class PayFacts(
+    val notCounted: Set<String> = emptySet(), val categoriesOff: Set<String> = emptySet(), val leaveOutEmi: Boolean = false,
+    val refundFor: Map<String, String> = emptyMap(), val titled: Set<String> = emptySet(),
+)
+
+/**
+ * One line of Payments. [paise] is the amount shown; [out] is what it adds to Spent (a linked refund takes some off) and
+ * [into] what it adds to money in. [ways] is above 1 for a payment split with people; [refunded] is what came back for it.
+ */
+internal class PayItem(
+    val row: Row, val type: PayType, val paise: Long, val out: Long, val into: Long, val tag: PayTag?,
+    val ways: Int = 1, val refunded: Long = 0, val otherSide: Row? = null,
+    /** What it was paid for. A duplicate shows its shop's usual one: its own was written over when it was marked. */
+    val category: String = row.category,
+    /** You gave this one its name yourself. */
+    val titled: Boolean = false,
+) {
+    val id: String get() = row.id
+    val date: String get() = row.date
+    val baseId: String get() = row.id.substringBefore('#')
+    /** Zelu could not tell what it was: the "What was this?" ones. */
+    val unnamed: Boolean get() = isUnnamed(row)
+    val counts: Boolean get() = out != 0L || into != 0L
+    /** The account the money left and the one it reached, for a move between your own accounts. */
+    val from: String get() = if (row.direction == Dir.DEBIT) row.account else otherSide?.account.orEmpty()
+    val to: String get() = if (row.direction == Dir.DEBIT) otherSide?.account.orEmpty() else row.account
+}
+
+internal fun isUnnamed(r: Row): Boolean = r.kind == Kind.EXPENSE && r.category == "Unknown"
+
+private const val DUPLICATE = "Duplicate"
+
+/** Listed: everything but the rows Zelu hides by itself. One you switched off, marked as a duplicate or budgeted out stays, marked. */
+internal fun isListed(r: Row, f: PayFacts): Boolean =
+    r.kind != Kind.IGNORE || r.id in f.notCounted || r.category == DUPLICATE || r.category in f.categoriesOff
+
+/** Every payment as Payments shows it, newest first: a split with people is one line, so is a move between your accounts. */
+internal fun payItems(rows: List<Row>, facts: PayFacts): List<PayItem> {
+    val listed = rows.filter { isListed(it, facts) }
+    val shares = listed.filter { it.id.contains('#') }.groupBy { it.id.substringBefore('#') }
+    val withPeople = shares.filterValues { ps -> ps.any { it.kind == Kind.LENT } && ps.any { it.kind != Kind.LENT } }
+    val back = HashMap<String, Long>()
+    val byId = rows.associateBy { it.id }
+    for ((refund, purchase) in facts.refundFor) byId[refund]?.takeIf { Analytics.isPairedRefund(it) }?.let { back[purchase] = (back[purchase] ?: 0) + it.paise }
+    val otherSide = pairMoves(listed.filter { it.kind == Kind.TRANSFER })
+    val out = ArrayList<PayItem>()
+    for (r in listed) {
+        val parts = withPeople[r.id.substringBefore('#')]
+        if (parts != null && r.kind == Kind.LENT) continue
+        val move = otherSide[r.id]
+        if (move != null && r.direction == Dir.CREDIT) continue
+        out += payItem(r, parts, back[r.id] ?: back[r.id.substringBefore('#')] ?: 0, move, facts, if (r.kind == Kind.IGNORE && r.category == DUPLICATE) usualCategory(r, rows) else r.category)
+    }
+    return out.sortedWith(compareBy(NEWEST_FIRST) { it.row })
+}
+
+private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFacts, category: String): PayItem {
+    val type = when (r.kind) {
+        Kind.TRANSFER -> PayType.MOVE
+        Kind.INCOME, Kind.REFUND, Kind.BORROWED -> PayType.IN
+        Kind.EXPENSE, Kind.LENT, Kind.INVEST -> PayType.OUT
+        Kind.IGNORE -> if (r.direction == Dir.DEBIT) PayType.OUT else PayType.IN
+    }
+    val switchedOff = r.id in f.notCounted
+    val emiOff = f.leaveOutEmi && r.kind == Kind.EXPENSE && r.category == "EMI"
+    val paired = Analytics.isPairedRefund(r)
+    val out = when { emiOff || switchedOff -> 0L; r.kind == Kind.EXPENSE -> r.paise; paired -> -r.paise; else -> 0L }
+    val into = if (!switchedOff && (r.kind == Kind.INCOME || (r.kind == Kind.REFUND && !paired))) r.paise else 0L
+    val tag = when {
+        r.kind == Kind.IGNORE && r.category == DUPLICATE -> PayTag.DUPLICATE
+        parts != null -> PayTag.SPLIT
+        back > 0 -> PayTag.REFUNDED
+        paired && !switchedOff -> PayTag.REFUND_LINKED
+        emiOff || (r.kind == Kind.IGNORE && !switchedOff) -> PayTag.OUT_OF_BUDGET
+        type != PayType.MOVE && out == 0L && into == 0L -> PayTag.NOT_COUNTED
+        else -> null
+    }
+    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move, category, r.id.substringBefore('#') in f.titled)
+}
+
+/** Marking a duplicate writes over what the payment was. The newest other payment to the same name still tells; empty when there is none. */
+private fun usualCategory(r: Row, rows: List<Row>): String {
+    val name = r.counterparty?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return ""
+    return rows.filter { it.kind == Kind.EXPENSE && it.category != "Unknown" && it.counterparty?.trim()?.lowercase() == name }.maxByOrNull { it.date }?.category ?: ""
+}
+
+/** The two messages of one move between your own accounts: the same amount out of one and into another, a day apart at most. */
+internal fun pairMoves(moves: List<Row>): Map<String, Row> {
+    val pairs = HashMap<String, Row>()
+    val arrivals = moves.filter { it.direction == Dir.CREDIT }.groupBy { it.paise }
+    for (o in moves.filter { it.direction == Dir.DEBIT }.newestFirst()) {
+        val i = arrivals[o.paise].orEmpty().filter { it.id !in pairs && it.account.isNotBlank() && it.account != o.account && kotlin.math.abs(Dates.daysBetween(o.date, it.date)) <= 1 }
+            .minByOrNull { kotlin.math.abs(Dates.daysBetween(o.date, it.date)) * 86_400L + kotlin.math.abs(TxnTime.secondsOf(o) - TxnTime.secondsOf(it)) } ?: continue
+        pairs[o.id] = i; pairs[i.id] = o
+    }
+    return pairs
+}
+
+/** What the top of the screen says of a period: Spent, money in, and how many payments (moves between your accounts aside). */
+internal class PayTotals(val spent: Long, val into: Long, val count: Int)
+internal fun payTotals(items: List<PayItem>) = PayTotals(items.sumOf { it.out }.coerceAtLeast(0), items.sumOf { it.into }, items.count { it.type != PayType.MOVE })
+
+// ---- chips, search and filters ----
+
+/** What is picked on Payments. [chip]: a category, [MONEY_IN], or null for All. */
+internal data class PayPick(
+    val chip: String? = null, val query: String = "", val unnamedOnly: Boolean = false, val peopleOnly: Boolean = false,
+    val accounts: Set<String> = emptySet(), val largestFirst: Boolean = false,
+) {
+    /** Anything that can hide a payment. */
+    val narrows: Boolean get() = chip != null || query.isNotBlank() || unnamedOnly || peopleOnly || accounts.isNotEmpty()
+    /** The filters shown as removable words under the chips. */
+    val words: Int get() = (if (unnamedOnly) 1 else 0) + (if (peopleOnly) 1 else 0) + accounts.size + (if (largestFirst) 1 else 0)
+}
+internal const val MONEY_IN = "Money in"
+
+/** The category chips: what the period was spent on, biggest first, then money in when there was some. */
+internal fun payChips(items: List<PayItem>): List<String> {
+    val sums = LinkedHashMap<String, Long>()
+    for (i in items) if (i.out != 0L && !i.unnamed) sums[i.row.category] = (sums[i.row.category] ?: 0) + i.out
+    return sums.entries.filter { it.value > 0 }.sortedByDescending { it.value }.map { it.key } + (if (items.any { it.type == PayType.IN }) listOf(MONEY_IN) else emptyList())
+}
+
+/** [people]: names of those you split with, lend to or borrow from. [note]: the note on a payment, by its id. */
+internal fun payPicked(items: List<PayItem>, p: PayPick, people: Set<String> = emptySet(), note: (String) -> String? = { null }): List<PayItem> {
+    val q = p.query.trim().lowercase()
+    val kept = items.filter { i ->
+        (p.chip == null || (if (p.chip == MONEY_IN) i.type == PayType.IN else i.type != PayType.MOVE && i.row.category == p.chip && (i.type == PayType.OUT || i.tag == PayTag.REFUND_LINKED))) &&
+            (!p.unnamedOnly || i.unnamed) && (!p.peopleOnly || isWithPerson(i, people)) &&
+            (p.accounts.isEmpty() || i.row.account in p.accounts || i.otherSide?.account in p.accounts) &&
+            (q.isEmpty() || paySearch(i, q, note(i.baseId)))
+    }
+    return if (p.largestFirst) kept.sortedByDescending { it.paise } else kept
+}
+
+internal fun isWithPerson(i: PayItem, people: Set<String>): Boolean =
+    i.ways > 1 || i.row.kind == Kind.LENT || i.row.kind == Kind.BORROWED || isPerson(i, people)
+/** The name on it is a person's, not a shop's: one makes payments to a person and visits to a shop. */
+internal fun isPerson(i: PayItem, people: Set<String>): Boolean = i.row.counterparty?.trim()?.lowercase() in people
+
+/** People Zelu knows by name, in small letters: everyone you lent to, borrowed from or split with, and your groups. */
+internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>> = emptyList()): Set<String> =
+    (rows.asSequence().filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty } + groups.asSequence().flatten())
+        .map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+
+/** [q] in small letters: part of the name, category, account, note or way of paying, or the start of the amount. */
+internal fun paySearch(i: PayItem, q: String, note: String?): Boolean {
+    val r = i.row
+    val words = listOf(r.counterparty.orEmpty(), if (r.counterparty.isNullOrBlank()) r.category else "", catName(r.category), note.orEmpty(), r.account, AccountBook.displayName(r.account),
+        i.otherSide?.account.orEmpty(), payMethod(r), if (r.source == "manual") r.raw else "")
+    return words.any { it.lowercase().contains(q) } || amountStarts(i.paise, q) || (i.paise != r.paise && amountStarts(r.paise, q))
+}
+
+/** "375", "1,2" and "₹60.5" find amounts that start so. */
+internal fun amountStarts(paise: Long, q: String): Boolean {
+    val num = q.replace(",", "").replace("₹", "").replace("rs.", "").replace("rs", "").trim()
+    if (num.isEmpty() || !num.all { it.isDigit() || it == '.' } || num.count { it == '.' } > 1) return false
+    val whole = (paise / 100).toString()
+    return if ('.' in num) (whole + "." + (paise % 100).toString().padStart(2, '0')).startsWith(num) else whole.startsWith(num)
+}
+
+// ---- days ----
+
+/** A day of the list. Its heading shows [spent], or [into] on a day with nothing spent, or nothing. */
+internal class PayDay(val date: String, val items: List<PayItem>) {
+    val spent: Long = items.sumOf { it.out }.coerceAtLeast(0)
+    val into: Long = items.sumOf { it.into }
+}
+internal fun payDays(newestFirst: List<PayItem>): List<PayDay> = newestFirst.groupBy { it.date }.map { (d, l) -> PayDay(d, l) }
+
+/** "Today", "Yesterday", "Wed 16 Dec", and the year when it isn't this one. */
+internal fun payDayName(date: String, today: String): String = when (date) {
+    today -> "Today"
+    Dates.shiftDays(today, -1) -> "Yesterday"
+    else -> weekday(date) + " " + dayMonth(date) + (if (date.take(4) != today.take(4)) " " + date.take(4) else "")
+}
+/** The short form over the time when the list is by size: "Today", "Yest.", "18 Dec". */
+internal fun payDayShort(date: String, today: String): String = when (date) { today -> "Today"; Dates.shiftDays(today, -1) -> "Yest."; else -> dayMonth(date) }
+
+internal fun weekday(date: String): String = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[Dates.parse(date).get(java.util.Calendar.DAY_OF_WEEK) - 1]
+
+/** One bar of the day strip. [level] is 0 to 1 of the tallest day, 0 with nothing that day. */
+internal class StripDay(val date: String, val paise: Long, val level: Float, val future: Boolean)
+internal fun stripDays(from: String, to: String, picked: List<PayItem>, moneyIn: Boolean, today: String): List<StripDay> {
+    val sums = HashMap<String, Long>()
+    for (i in picked) sums[i.date] = (sums[i.date] ?: 0) + (if (moneyIn) i.into else i.out)
+    val top = sums.filterKeys { it in from..to }.values.maxOrNull()?.coerceAtLeast(1) ?: 1
+    return (0..Dates.daysBetween(from, to)).map { n ->
+        val d = Dates.shiftDays(from, n)
+        val v = (sums[d] ?: 0).coerceAtLeast(0)
+        StripDay(d, v, v.toFloat() / top, d > today)
+    }
+}

@@ -1,12 +1,7 @@
 package com.koolicream.zelu
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -114,9 +111,12 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     val c = Look.colors
     Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = onClick).testTag("home-period").semantics(mergeDescendants = true) { contentDescription = v.title + ", " + v.range + ", change period" },
         verticalAlignment = Alignment.CenterVertically) {
-        AnimatedContent(v.title, transitionSpec = { (fadeIn(tween(240, easing = Look.easeOut)) + slideInVertically(tween(240, easing = Look.easeOut)) { it / 5 }) togetherWith fadeOut(tween(90)) }, label = "period") {
-            Text(it, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { })
-        }
+        // A new title fades in as it rises a little; the words are always the ones that go with the figure under them.
+        val still = noMotion(); val was = remember { arrayOf(v.title) }
+        val come = remember(v.title) { Animatable(if (still || was[0] == v.title) 1f else 0f) }
+        LaunchedEffect(come) { was[0] = v.title; come.animateTo(1f, tween(240, easing = Look.easeOut)) }
+        Text(v.title, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = come.value; translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
         Spacer(Modifier.width(6.dp))
         LineIcon(LineIcons.DOWN, c.ink2, size = 16.dp)
     }
@@ -124,32 +124,39 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
 
 /** The total, counting up to its value, drawn smaller rather than cut when it is long or the phone is narrow. */
 @Composable private fun Figure(v: HomeView, onStep: (Int) -> Unit) {
-    val c = Look.colors; val still = noMotion(); val hidden = Privacy.hideBalance
+    val c = Look.colors; val still = noMotion(); val turn = rememberEyeTurn(0); val hidden = turn.hidden
     val shown = remember { Animatable(if (still) v.total.toFloat() else 0f) }
     val first = remember { booleanArrayOf(true) }
+    // The total the count has reached. Until then the running figure is drawn, from the very first frame, so the end never flashes up first.
+    var reached by remember { mutableStateOf(if (still) v.total else null) }
     LaunchedEffect(v.total) {
         if (still) shown.snapTo(v.total.toFloat()) else shown.animateTo(v.total.toFloat(), tween(if (first[0]) 1000 else 700, easing = Look.easeCount))
-        first[0] = false
+        first[0] = false; reached = v.total
     }
     val screen = LocalConfiguration.current.screenWidthDp
     val final = if (hidden) HOME_MASK else money(v.total)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
-            val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
-            val measurer = rememberTextMeasurer(); val density = LocalDensity.current
-            val room = with(density) { maxWidth.toPx() }
-            val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
-            val size = remember(final, room, style, density, wish) {
-                val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
-                if (w <= room) wish else wish * room / w * 0.99f
-            }
-            val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
-            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+    val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
+        // As in the mock the arrows follow a wide figure a little past the margin, but never nearer the edge of the phone than 6.
+        val room = with(density) { (maxWidth + 10.dp - 116.dp).toPx() }
+        val size = remember(final, room, style, density, wish) {
+            val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
+            if (w <= room) wish else wish * room / w * 0.995f
         }
-        RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
-        Spacer(Modifier.width(8.dp))
-        RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        val now = if (hidden) HOME_MASK else if (still || reached == v.total) final else money(shown.value.toDouble())
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).then(turn.modifier).clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+        }
+        // The arrows stand at the margin, or just after a figure that reaches them.
+        val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
+        Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
+            RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        }
     }
 }
 
@@ -157,7 +164,8 @@ private val payday get() = if (MonthCycle.rule.payday) "payday" else "month end"
 private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.graphics.Color) = withStyle(SpanStyle(color = c, fontWeight = FontWeight.SemiBold)) { append(t) }
 
 @Composable private fun SafeLine(s: AppState, safe: SafeToSpend?, onOpen: () -> Unit) {
-    val c = Look.colors
+    val c = Look.colors; val turn = rememberEyeTurn(1)
+    fun amount(v: Double) = if (turn.hidden) HOME_MASK else money(v)       // with the figure over it, not before it
     // Its place is kept while the bills are being read, so nothing below it jumps.
     val words: AnnotatedString? = when {
         s.monthlyBudget <= 0 -> buildAnnotatedString { append("Set a monthly plan to see what’s safe a day") }
@@ -208,7 +216,7 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
         else {
             val lines = remember(list, today) { recentLines(list, today) }
             lines.forEachIndexed { i, l -> when (l) {
-                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex) { s.detailRow = l.row }
+                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex, order = i + 2) { s.detailRow = l.row }
                 is RecentLine.Day -> GapRow(day = l.label, words = null)
                 is RecentLine.Quiet -> GapRow(day = null, words = "${l.hours} h quiet")
             } }
