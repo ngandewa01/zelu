@@ -1308,6 +1308,17 @@ object Parser {
     private val VPA = Regex("""\b([A-Za-z][\w.\-]{2,})@[A-Za-z][\w.\-]*\b""")
 
     // Names that could be the payee, read out of the SMS, best guesses first. Offered when a title looks wrong.
+    /** A word from the bank's own wording, not a name for whoever was paid: the bank itself ("Hdfc") or a line like "To Block & Reissue Call". */
+    fun isBankWord(s: String, source: String): Boolean {
+        val w = s.trim().lowercase()
+        if (w in SUG_JUNK || w in BANK_WORDS) return true
+        val bank = bankOfSender(source)?.lowercase()
+        if (bank != null && (w == bank || w.startsWith("$bank ") || bank.startsWith(w))) return true
+        return IndianBanks.forAccount(s)?.let { true } ?: false
+    }
+    private val BANK_WORDS = setOf("reissue", "re-issue", "blocked", "unblock", "helpline", "customer care", "contact", "report", "fraud", "immediately",
+        "otp", "never", "statement", "credit card", "debit card", "netbanking", "net banking", "mobile banking", "bank card", "your card", "kindly", "please")
+
     fun suggestTitles(body: String, current: String?): List<String> {
         val text = WS.replace(body, " ").trim()
         val found = ArrayList<String>()

@@ -58,6 +58,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -245,7 +248,8 @@ private fun openMonth(values: List<Double>): Int = values.indexOfLast { it > 0 }
 
 private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.date.take(7) } ?: "", Dates.todayMonth())
 
-/** Everything about one payee: how often, how much, and the chart of every month, with the chosen month's payments below. */
+/** Everything about one payee: how often, how much, six months of bars, the chosen month's payments in a card, then
+ *  "Always use category" and "Rename" as rows, as in the design. */
 @Composable internal fun PayeePage(
     name: String, history: List<Row>, others: List<String>,
     onBack: () -> Unit, onRowClick: (Row) -> Unit,
@@ -254,7 +258,7 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
     income: Boolean = false,
 ) {
     OfferForPicking(history)
-    val months = remember(history) { Analytics.monthsUpTo(lastMonthOf(history), CHART_MONTHS) }
+    val months = remember(history) { Analytics.monthsUpTo(lastMonthOf(history), 6) }
     // The chart counts what counts: a payment switched off is in the list below but not in the bars.
     val values = remember(history) { Analytics.monthlyTotals(history.filter { it.kind != Kind.IGNORE }, months) }
     var sel by remember(name) { mutableStateOf(openMonth(values)) }
@@ -267,13 +271,13 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
     var renaming by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var newName by remember(name) { mutableStateOf(name) }
-    val total = history.sumOf { it.amount }
     Box(Modifier.fillMaxSize().zPage()) {
-        LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
+        LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (Picking.active) 150.dp else 40.dp)) {
             item {
-                PageBar(niceName(name), primary + " · " + (if (income) stringResource(R.string.usually_on_day) + " " + usualDays(history) else history.size.toString() + " " + stringResource(if (history.size == 1) R.string.visit else R.string.visits)), onBack, onEditTitle = { renaming = true; editing = false }) {
+                // The payment page's buttons: white circles with two-tone icons.
+                RvTopBar(niceName(name), onBack) {
                     Box {
-                        TopIcon(stringResource(R.string.more), onClick = { menu = true }) { ZGlyph("⋯", color = ZColor.Ink, fontSize = 20.sp, modifier = Unspoken) }
+                        RvCircle(DIc.DotsThreeVertical, stringResource(R.string.more)) { menu = true }
                         ZMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             if (withPayee != null && !income) DropdownMenuItem(text = { Text(stringResource(R.string.change_category)) },
                                 onClick = { menu = false; editing = true; renaming = false })
@@ -281,11 +285,12 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                         }
                     }
                 }
-                // Money in keeps to the chart and its list; the usual day is in the line under the name.
-                if (!income) Spacer(Modifier.height(14.dp))
+                MutedText(catName(primary) + " · " + (if (income) stringResource(R.string.usually_on_day) + " " + usualDays(history) else history.size.toString() + " " +
+                    (if (history.size == 1) "payment" else "payments")), 13)
                 // The design's dark card: spent here this year, how many payments and about how much each.
                 // What counts only: switched-off payments are left out, a refund comes off.
                 if (!income) {
+                    Spacer(Modifier.height(16.dp))
                     val year = Dates.today().take(4)
                     val counted = history.filter { it.kind != Kind.IGNORE && it.date.startsWith(year) }
                     val spentYear = counted.sumOf { if (it.kind == Kind.REFUND) -it.amount else it.amount }.coerceAtLeast(0.0)
@@ -293,62 +298,122 @@ private fun lastMonthOf(rows: List<Row>): String = maxOf(rows.maxOfOrNull { it.d
                     val hero = if (ZTheme.dark) Color(0xFF262626) else Color(0xFF141414)
                     Column(Modifier.fillMaxWidth().clip(zRound(24.dp)).background(hero).padding(20.dp)) {
                         Text("Spent here this year", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
-                        FitText(money(spentYear), Color.White, 40.sp, fontWeight = FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                        FitText(if (Privacy.hideBalance) Privacy.MASK else money(spentYear), Color.White, 40.sp, fontWeight = FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                         Text(if (visits == 0) "No payments this year" else (if (visits == 1) "1 payment" else "$visits payments") +
-                            (if (visits > 1) " · about " + money(spentYear / visits) + " each" else ""),
+                            (if (visits > 1 && !Privacy.hideBalance) " · about " + money(spentYear / visits) + " each" else ""),
                             color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
                 if (renaming) {
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().rvCard().padding(16.dp)) {
                         MutedText(stringResource(R.string.rename_it_or_type_another), 12)
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedTextField(value = newName, onValueChange = { newName = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.foundation.text.BasicTextField(newName, { newName = it }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 16.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Ink),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(zRound(14.dp)).background(ZColor.Tile).padding(horizontal = 16.dp).wrapContentHeight())
                         if (others.isNotEmpty()) {
-                            Spacer(Modifier.height(6.dp))
-                            MutedText(stringResource(R.string.merge_into), 11)
+                            Spacer(Modifier.height(8.dp))
+                            MutedText(stringResource(R.string.merge_into), 12)
                             Spacer(Modifier.height(4.dp))
                             ChipScroll { others.forEach { o -> Chip(o, false) { newName = o } } }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clickable { renaming = false }.padding(10.dp))
-                            Box(Modifier.zFill(zRound(24.dp), ZColor.Accent)
-                                .clickable { if (newName.isNotBlank()) { renaming = false; onRename(newName) } }.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                                Text(stringResource(R.string.save_name), color = ZColor.AccentInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            }
+                        Spacer(Modifier.height(12.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RvSecondaryButton(stringResource(R.string.cancel), modifier = Modifier.weight(1f)) { renaming = false }
+                            RvPrimaryButton(stringResource(R.string.save_name), newName.isNotBlank(), Modifier.weight(1f)) { renaming = false; onRename(newName) }
                         }
                     }
                 }
                 if (editing && withPayee != null) {
                     fun pick(kind: Kind, cat: String) { editing = false; onRecategorize(withPayee.counterparty, withPayee.id, kind, cat) }
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().rvCard().padding(14.dp)) {
                         MutedText(stringResource(R.string.applies_to_every_payment_to, name), 12)
                         Spacer(Modifier.height(6.dp))
                         CategoryGrid(withPayee.category, { k, c -> pick(k, c) }, { onNewCat { c -> pick(Kind.EXPENSE, c) } }, scroll = false)
                     }
                 }
-                Spacer(Modifier.height(14.dp))
-                Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)) {
-                    MonthHeadline(values, sel)
-                    MonthChart(months, values, catColor(primary), sel, { sel = it })
+                Spacer(Modifier.height(16.dp))
+                // The design's chart: six bars, grey, the chosen month in black. The chosen month's amount sits above, so no
+                // figure or line runs over the bars.
+                Column(Modifier.fillMaxWidth().rvCard(24.dp).padding(16.dp)) {
+                    Text(monthName(months[sel]), color = ZColor.Muted, fontSize = 13.sp)
+                    Text(if (Privacy.hideBalance) Privacy.MASK else money(values.getOrElse(sel) { 0.0 }), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                    PayeeBars(months, values, sel) { sel = it }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Eyebrow(monthName(months[sel]))
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
                 if (inMonth.isEmpty()) MutedText(stringResource(R.string.nothing_in_month, monthName(months[sel])))
-            }
-            items(inMonth, key = { it.id }) { r -> TxnRow(r, false, onRowClick) }
-            // Every visit stays reachable, even ones older than the chart: the rest fold under one heading.
-            if (rest.isNotEmpty()) {
-                item {
-                    Spacer(Modifier.height(10.dp))
+                else PayeeRows(inMonth, onRowClick)
+                // Every visit stays reachable, even ones older than the chart: the rest fold under one heading.
+                if (rest.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
                     FoldHeading(stringResource(R.string.other_months), rest.size, showRest) { showRest = !showRest }
+                    if (showRest) { Spacer(Modifier.height(8.dp)); PayeeRows(rest, onRowClick) }
                 }
-                if (showRest) items(rest, key = { "o" + it.id }) { r -> TxnRow(r, false, onRowClick) }
+                // The design ends the page with these two as rows.
+                Spacer(Modifier.height(16.dp))
+                Column(Modifier.fillMaxWidth().rvCard().padding(vertical = 4.dp)) {
+                    if (withPayee != null && !income) {
+                        RvLine("Always use category", onClick = { editing = true; renaming = false }) { RvValue(catName(withPayee.category), strong = true) }
+                        RvDivider()
+                    }
+                    RvLine(stringResource(R.string.rename_word), onClick = { renaming = true; editing = false }) { RvValue(niceName(name)) }
+                }
+            }
+        }
+    }
+}
+
+/** Six months as grey bars, the chosen one black, the month under each. Tap a bar to choose its month. */
+@Composable private fun PayeeBars(months: List<String>, values: List<Double>, selected: Int, onSelect: (Int) -> Unit) {
+    val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
+    Row(Modifier.fillMaxWidth().padding(top = 20.dp).height(130.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+        months.forEachIndexed { i, m ->
+            val on = i == selected
+            val v = values.getOrElse(i) { 0.0 }
+            val shown by androidx.compose.animation.core.animateFloatAsState((v / max).toFloat(), tween(320, easing = ZEaseOut), label = "pbar")
+            Column(Modifier.weight(1f).fillMaxHeight().clip(zRound(8.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button,
+                onClickLabel = monthName(m)) { onSelect(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.fillMaxWidth().fillMaxHeight(shown.coerceIn(0.04f, 1f)).clip(zRound(8.dp))
+                        .background(if (on) ZColor.Ink else ZColor.Ink.copy(alpha = if (ZTheme.dark) 0.18f else 0.10f)))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(MONTH_ABBR[m.substring(5, 7).toInt() - 1], color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 11.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The payee's payments in a white card: each leads with its category (the payee's name is the page title), with the date
+ *  and the account under it, a 40dp rounded icon and the amount. Hold one to pick several. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable private fun PayeeRows(rows: List<Row>, onRowClick: (Row) -> Unit) {
+    Column(Modifier.fillMaxWidth().rvCard(24.dp).padding(horizontal = 12.dp, vertical = 4.dp)) {
+        rows.forEachIndexed { i, r ->
+            if (i > 0) Box(Modifier.padding(start = 52.dp)) { RvDivider() }
+            val unsorted = r.kind == Kind.EXPENSE && r.category == "Unknown"
+            val moneyIn = r.direction == Dir.CREDIT
+            val (ic, tint) = payIcon(unsorted, moneyIn, r.category)
+            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).combinedClickable(onLongClick = { Picking.toggle(r) }, onLongClickLabel = "Pick several") {
+                if (Picking.active) Picking.toggle(r) else onRowClick(r)
+            }, verticalAlignment = Alignment.CenterVertically) {
+                if (Picking.active) PickBox(Picking.has(r)) else PhTile(ic, tint, PhMove.RISE, play = "pp" + r.id, tileSize = 40.dp, iconSize = 20.dp, corner = 12.dp, once = true)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    val note = Notes.of(r)
+                    Text(if (unsorted) "What was this?" else note?.takeIf { it.isNotBlank() } ?: catName(r.category), color = if (unsorted) AskGold else ZColor.Ink,
+                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOf(prettyDate(r.date), if (r.account.isNotBlank()) accountLabel(r.account) else "").filter { it.isNotBlank() }.joinToString(" · "),
+                        color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(8.dp))
+                FitText(if (Privacy.hideBalance) Privacy.MASK else (if (moneyIn) "+" else "") + moneyExact(r.amount), if (moneyIn) InGreen else if (r.kind == Kind.IGNORE) ZColor.Muted else ZColor.Ink,
+                    14.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.widthIn(max = 120.dp))
             }
         }
     }

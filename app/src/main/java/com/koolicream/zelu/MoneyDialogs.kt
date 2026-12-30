@@ -169,7 +169,7 @@ internal fun SplitDialog(s: AppState) {
             val cats = remember(t.id) { mutableStateListOf(t.category, t.category) }
             val assigned = amts.sumOf { it.toDoubleOrNull() ?: 0.0 }
             val left = t.amount - assigned
-            val ok = amts.size >= 2 && amts.all { (it.toDoubleOrNull() ?: 0.0) > 0 } && Math.abs(left) < 0.5
+            val ok = amts.size >= 2 && amts.all { (it.toDoubleOrNull() ?: 0.0) > 0 } && Math.abs(left) < 0.005
             // Split into categories, a page like Split with people: each part a category and an amount, one black Save.
             Dialog(onDismissRequest = { splitFor = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                 Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
@@ -310,6 +310,8 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                 }),
                 onNotSame = { other -> if (payee != null) markNotSame(payee, other) },
                 visits = visits, income = incoming || other,
+                visitsYear = samePayee.count { it.date.take(4) == Dates.today().take(4) && it.kind != Kind.REFUND },
+                totalYear = samePayee.filter { it.date.take(4) == Dates.today().take(4) && it.kind != Kind.REFUND }.sumOf { it.amount },
                 onOpenPayee = if (payee != null && visits >= 1) ({
                     detailRow = null
                     if (other) drill = niceName(payee) to samePayee
@@ -326,7 +328,7 @@ internal fun PaymentDialogs(s: AppState, v: Filtered) {
                 onRenameAll = r.counterparty?.let { cp -> { to: String -> renamePayee(cp, to) } },
                 onSplit = if (r.kind == Kind.EXPENSE || r.id.contains('#')) ({
                     // The payment page stays open: it shows the split (or the whole payment again) once saved.
-                    if (r.id.contains('#')) removeSplit(r) else splitChoice = r
+                    if (r.id.contains('#')) removeSplit(r) else peopleSplitFor = r
                 }) else null,
                 onDelete = { detailRow = null; deletePayment(r) },
                 onLink = { what -> detailRow = null; linkFor = r to what },

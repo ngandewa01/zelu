@@ -15,6 +15,9 @@ fun money(n: Double): String = (if (n < 0) "−₹" else "₹") + groupIndian(Ma
 /** Short money for tight labels: "₹1.2K". */
 internal fun shortMoney(v: Double): String = (if (v < 0) "−₹" else "₹") + shortAmt(kotlin.math.abs(v))
 
+/** One payment's own amount: with paise when it has some ("₹60.50"), whole rupees when not ("₹60"). */
+fun moneyExact(n: Double): String = if (Math.round(kotlin.math.abs(n) * 100) % 100 == 0L) money(n) else moneyPaise(n)
+
 /** With paise: "₹1,76,217.50". */
 fun moneyPaise(n: Double): String {
     val p = Math.round(kotlin.math.abs(n) * 100)

@@ -64,6 +64,12 @@ internal object DIc {
 }
 
 
+/** The list's two-tone style: a black outline over the colour fill. */
+@Composable internal fun InkDuo(ic: PhIcon, size: Dp, fill: Color) = Box(Modifier.size(size)) {
+    Icon(ic.tone, null, Modifier.fillMaxSize(), tint = fill)
+    Icon(ic.line, null, Modifier.fillMaxSize(), tint = ZColor.Ink)
+}
+
 // ---------- Revamp pieces for the Payment page, Split and Events: black, gold and greys, never the theme accent ----------
 
 /** The filled black button colour (light grey in dark mode) and the text on it. */

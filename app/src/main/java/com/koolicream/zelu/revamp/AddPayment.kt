@@ -125,7 +125,7 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
                 Spacer(Modifier.width(8.dp))
                 Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(4.dp)) {
                     listOf("Spent", "Received", "Transfer").forEachIndexed { i, k ->
-                        Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(if (t == i) ZColor.Ink else Color.Transparent)
+                        Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).background(if (t == i) ZColor.Ink else Color.Transparent)
                             .clickable(role = Role.Tab) { t = i; cat = null }, contentAlignment = Alignment.Center) {
                             Text(k, color = if (t == i) ZColor.Paper else ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
@@ -135,8 +135,8 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
             }
             // The amount, and what it adds up to while a sum is typed.
             Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                FitText("₹" + (if (v.isEmpty()) "0" else v), if (v.isEmpty()) ZColor.Muted else if (t == 1 && !hasOp) AddGreen else ZColor.Ink, 52.sp,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, style = TextStyle(fontFeatureSettings = "tnum"), minScale = 0.4f)
+                FitText("₹" + (if (v.isEmpty()) "0" else v), if (v.isEmpty()) ZColor.Muted else if (t == 1 && !hasOp) InGreen else ZColor.Ink, 60.sp,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, style = TextStyle(fontFeatureSettings = "tnum"), minScale = 0.4f)
                 if (hasOp) Text("= " + money(n), color = ZColor.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -368,12 +368,30 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
     fun close() { s.payeesOpen = false }
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
+            var tab by remember { mutableIntStateOf(0) }   // 0 who you paid, 1 money lent and borrowed
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(PhMore.CaretLeft, "Back", true) { close() }
             }
+            // Money you lent or borrowed has its page again: what each person owes you, and what you owe.
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(4.dp)) {
+                listOf("Who you paid", "Lent and borrowed").forEachIndexed { i, k ->
+                    Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).background(if (tab == i) ZColor.Ink else Color.Transparent)
+                        .clickable(role = Role.Tab) { tab = i }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                        FitText(k, if (tab == i) ZColor.Paper else ZColor.Muted, 14.sp, fontWeight = FontWeight.SemiBold, minScale = 0.6f)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-                PayeesView(v.list, onDrill = { t, r -> s.drill = t to r }, fixedSet = fixedSet, allRows = s.rows,
+                if (tab == 0) PayeesView(v.list, onDrill = { t, r -> s.drill = t to r }, fixedSet = fixedSet, allRows = s.rows,
                     onOpenPayee = { close(); s.open(Page.Payee(it)) }, onMerge = { a, b -> s.renamePayee(a, b) })
+                else {
+                    fun rowsOf(name: String, kind: Kind) = s.rows.filter { it.kind == kind && (it.counterparty ?: "Someone").trim().equals(name.trim(), ignoreCase = true) }
+                    PeopleTab(s.rows, s.repaid, s.groups, s.groupOf,
+                        onOpenLend = { n -> s.drill = niceName(n) to rowsOf(n, Kind.LENT) },
+                        onOpenBorrow = { n -> s.drill = niceName(n) to rowsOf(n, Kind.BORROWED) },
+                        onDrill = { t, r -> s.drill = t to r })
+                }
             }
         }
     }

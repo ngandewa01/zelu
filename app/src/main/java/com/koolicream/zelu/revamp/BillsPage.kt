@@ -129,7 +129,14 @@ private object PhP2 {
     val t = dueType(r)
     if (t == DueType.CARD || t == DueType.EMI) {
         BrandLogos.forName(name)?.let { BrandTile(it, size.dp); return }
-        val logo = (if (t == DueType.EMI) bankLogoRes(name) else null) ?: bankLogoRes(r.account)
+        // A loan shows its lender's logo, or the same letter tile as on its Loans card; never the paying account's bank.
+        val logo = if (t == DueType.EMI) bankLogoRes(name) else bankLogoRes(r.account)
+        if (logo == null && t == DueType.EMI) {
+            Box(Modifier.size(size.dp).clip(tile).background(Color(IndianBanks.forAccount(name)?.color ?: 0xFF2F80ED)), contentAlignment = Alignment.Center) {
+                Text(name.trim().take(1).uppercase(), color = Color.White, fontSize = (size * 0.4f).sp, fontWeight = FontWeight.SemiBold)
+            }
+            return
+        }
         if (logo != null) {
             Box(Modifier.size(size.dp).clip(tile).background(Color.White).then(edge), contentAlignment = Alignment.Center) {
                 androidx.compose.foundation.Image(painterResource(logo), null, Modifier.size((size * 0.8f).dp))
@@ -583,15 +590,17 @@ private fun nextEmiDate(last: String, today: String): String {
             val next = nextEmiDate(debits.first().date, today)
             val t = LoanBook.get(ctx, name)
             val paid = t?.let { (LoanBook.monthsBetween(it.startMonth, Dates.todayMonth()) + 1).coerceIn(0, it.months) }
-            val lender = t?.lender?.takeIf { it.isNotBlank() } ?: fullBankName(niceName(name.trim().split(" ").first()))
+            val first = name.trim().split(" ").first()
+            // The lender under the kind of loan; "Loan" again is no lender, so then it says where Zelu found it.
+            val lender = t?.lender?.takeIf { it.isNotBlank() } ?: if (first.equals("loan", true)) "From your EMI SMS" else fullBankName(niceName(first))
             Column(Modifier.width(w).zCard(zRound(20.dp)).clickable { onOpen() }.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // The same mark as the loan's EMI in Next 30 days: the bank's logo, else the lender's letter on its colour.
-                    val logo = bankLogoRes(name) ?: payLogoFor(lender)
+                    val logo = bankLogoRes(name)
                     val bc = Color(IndianBanks.forAccount(name)?.color ?: 0xFF2F80ED)
                     Box(Modifier.size(40.dp).clip(zRound(12.dp)).background(if (logo != null) Color.White else bc), contentAlignment = Alignment.Center) {
                         if (logo != null) androidx.compose.foundation.Image(painterResource(logo), null, Modifier.size(32.dp))
-                        else Text(lender.take(1).uppercase(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        else Text(name.trim().take(1).uppercase(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         // The kind of loan on top, the lender under it (never the same name twice).

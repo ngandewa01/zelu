@@ -29,6 +29,8 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -727,7 +729,7 @@ import androidx.compose.ui.window.Dialog
     refundOf: Row? = null, onRefundAnswer: (Boolean) -> Unit = {},
     refunds: List<Row> = emptyList(), refundFor: Row? = null, onUnlinkRefund: () -> Unit = {}, onOpenRow: (Row) -> Unit = {},
     copyOf: Row? = null, onSameCopy: () -> Unit = {}, onTwoPayments: () -> Unit = {},
-    visits: Int = 0, onOpenPayee: (() -> Unit)? = null, income: Boolean = false,
+    visits: Int = 0, onOpenPayee: (() -> Unit)? = null, income: Boolean = false, visitsYear: Int = 0, totalYear: Double = 0.0,
     sameSuggest: String? = null, sameAlso: List<String> = emptyList(), samePickList: List<Pair<String, Int>> = emptyList(), closeCount: Int = 0,
     onSame: ((String) -> Unit)? = null, onNotSame: (String) -> Unit = {},
     onDelete: (() -> Unit)? = null, onRemoveSplit: (() -> Unit)? = null,
@@ -736,7 +738,7 @@ import androidx.compose.ui.window.Dialog
     note: String? = null, onNote: (String) -> Unit = {},
     event: String? = null, onEvent: (String) -> Unit = {}, onOpenEvent: (String) -> Unit = {},
     onDismiss: () -> Unit) {
-    val titleIdeas = remember(t.id) { Parser.suggestTitles(t.raw, t.counterparty) }
+    val titleIdeas = remember(t.id) { Parser.suggestTitles(t.raw, t.counterparty).filter { !Parser.isBankWord(it, t.source) } }
     val moneyIn = t.kind == Kind.INCOME || t.kind == Kind.REFUND || t.kind == Kind.BORROWED
     val unsorted = t.kind == Kind.EXPENSE && t.category == "Unknown"
     var samePicking by remember { mutableStateOf(false) }
@@ -793,21 +795,26 @@ import androidx.compose.ui.window.Dialog
                 }
                 // Who, how much and when.
                 Column(Modifier.fillMaxWidth().staggerIn().padding(top = 16.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    MerchantTile(t.counterparty ?: t.category, if (unsorted) "" else t.category, 64.dp, kind = t.kind)
+                    // The same picture as in the list: the shop's logo, or the category's icon, in a 64dp circle.
+                    val (pic, picTint) = payIcon(unsorted, moneyIn, t.category)
+                    PayMark(t.counterparty?.takeIf { it.isNotBlank() } ?: "", pic, picTint, 64.dp, 30.dp, circle = true, play = "page" + t.id)
                     Spacer(Modifier.height(16.dp))
-                    // A split with people shows the whole payment; your share is in the split card below.
+                    // A split with people shows the whole payment; your share is in the split card below. Paise as the SMS has them.
                     val back = refunds.sumOf { it.amount }
-                    Text((if (moneyIn) "+" else "−") + money((SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount) - back),
-                        color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) ZColor.Income else ZColor.Ink, fontSize = 40.sp, fontWeight = FontWeight.SemiBold,
+                    Text((if (moneyIn) "+" else "−") + moneyExact((SplitMarks.wholeOf(t)?.let { it / 100.0 } ?: t.amount) - back),
+                        color = if (t.kind == Kind.IGNORE) ZColor.Muted else if (moneyIn) InGreen else ZColor.Ink, fontSize = 38.sp, fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-1.2).sp,
                         style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                         // Not counted: the amount is struck through.
                         textDecoration = if (t.kind == Kind.IGNORE) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
                     if (back > 0) Text(money(t.amount) + " paid", color = ZColor.Muted, fontSize = 14.sp,
                         textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
                     // The name: tap it to rename, like the pencil.
-                    Text(rowTitle(t) + " · " + prettyDate(t.date) + (TxnTime.label(t).let { if (it.isNotEmpty()) ", $it" else "" }),
+                    val whenText = when (t.date) { Dates.today() -> "Today"; Dates.shiftDays(Dates.today(), -1) -> "Yesterday"; else -> prettyDate(t.date) }
+                    Text(rowTitle(t) + " · " + whenText + (TxnTime.label(t).let { if (it.isNotEmpty()) ", $it" else "" }),
                         color = ZColor.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clip(zRound(12.dp)).clickable { retitling = true }.heightIn(min = 32.dp).padding(horizontal = 8.dp, vertical = 6.dp))
+                        modifier = Modifier.clip(zRound(12.dp)).clickable(onClickLabel = stringResource(R.string.edit_title)) { retitling = true }
+                            .heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 8.dp, vertical = 6.dp))
                     if (back > 0) {
                         Spacer(Modifier.height(8.dp))
                         Text("↩ " + money(back) + " refunded", color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -833,18 +840,21 @@ import androidx.compose.ui.window.Dialog
                 val catLabel = if ((t.kind == Kind.EXPENSE || t.kind == Kind.IGNORE) && t.category in CustomCats.names) customLabel(t.category) else if (t.kind == Kind.IGNORE) t.category else subtitleFor(t)
                 Column(Modifier.fillMaxWidth().staggerIn().rvCard().padding(vertical = 4.dp)) {
                     RvLine(stringResource(R.string.category_label), onClick = { editing = true }) {
-                        Row(Modifier.clip(zRound(16.dp)).background(if (unsorted) ZColor.WarnSoft else ZColor.Tile).padding(horizontal = 12.dp, vertical = 6.dp),
+                        // Not sorted yet reads as a question in gold, as in the list, not as a fault in red.
+                        Row(Modifier.clip(zRound(16.dp)).background(if (unsorted) ZColor.AmberSoft else ZColor.Tile).padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            val ph = PhMore.forCategory(t.category)
-                            if (!unsorted && ph != null) { DuoIcon(ph, 16.dp, catColor(t.category)); Spacer(Modifier.width(8.dp)) }
-                            Text(if (unsorted) stringResource(R.string.unknown_label) else catLabel, color = if (unsorted) ZColor.Warn else ZColor.Ink,
-                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val ph = if (unsorted) PhMore.Question else PhMore.forCategory(t.category)
+                            // The list's style: a black outline over the category's colour.
+                            if (ph != null) { InkDuo(ph, 16.dp, if (unsorted) AskGold else catColor(t.category)); Spacer(Modifier.width(8.dp)) }
+                            Text(if (unsorted) "What was this?" else catLabel, color = if (unsorted) AskGold else ZColor.Ink,
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (t.account.isNotBlank()) {
                         RvDivider()
                         RvLine(stringResource(if (moneyIn) R.string.into_label else R.string.paid_from_label)) {
-                            Text(t.account, color = ZColor.Ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // Wraps rather than cut, so the last four digits that tell cards apart always show.
+                            Text(accountLabel(t.account), color = ZColor.Ink, fontSize = 15.sp, textAlign = TextAlign.End)
                         }
                     }
                     RvDivider()
@@ -886,9 +896,10 @@ import androidx.compose.ui.window.Dialog
                 if (onOpenPayee != null && visits >= 1) {
                     Spacer(Modifier.height(8.dp))
                     val who = niceName(t.counterparty ?: rowTitle(t))
+                    // "14 this year · ₹6,920": the same words for a shop, a person, rent or an app.
                     RvLinkCard(stringResource(R.string.all_payments_to, who),
-                        if (income) (if (visits == 1) stringResource(R.string.one_time) else stringResource(R.string.n_times, visits))
-                        else if (visits == 1) stringResource(R.string.one_visit) else stringResource(R.string.n_visits, visits)) { onOpenPayee() }
+                        if (visitsYear > 0) "$visitsYear this year · " + (if (Privacy.hideBalance) Privacy.MASK else money(totalYear))
+                        else if (visits == 1) "Once before this year" else "$visits before this year") { onOpenPayee() }
                 }
                 if (event != null) {
                     Spacer(Modifier.height(8.dp))
@@ -899,14 +910,22 @@ import androidx.compose.ui.window.Dialog
                     var open by remember(t.id) { mutableStateOf(false) }
                     Spacer(Modifier.height(8.dp))
                     Column(Modifier.fillMaxWidth().rvCard().clickable { open = !open }.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            DuoIcon(DIc.ChatText, 16.dp, ZColor.Muted)
-                            Spacer(Modifier.width(8.dp))
-                            Text(Parser.senderCore(t.source), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
-                            Text(stringResource(if (open) R.string.show_less else R.string.show_all), color = ZColor.Muted, fontSize = 12.sp)
+                        // The design's card: an icon, "From SMS:" and the message in quotes; the sender and "Show all" go under it.
+                        Row(verticalAlignment = Alignment.Top) {
+                            DuoIcon(DIc.ChatText, 18.dp, ZColor.Muted)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(androidx.compose.ui.text.buildAnnotatedString {
+                                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = ZColor.Ink)) { append("From SMS: ") }
+                                    append("\u201C" + t.raw.trim() + "\u201D")
+                                }, color = ZColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(6.dp))
+                                Row {
+                                    Text(Parser.senderCore(t.source), color = ZColor.Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                    Text(stringResource(if (open) R.string.show_less else R.string.show_all), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Text(t.raw, color = ZColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
                         if (open) {
                             val clip = androidx.compose.ui.platform.LocalClipboardManager.current
                             QuietButton(stringResource(R.string.copy_word), color = ZColor.Ink) { clip.setText(androidx.compose.ui.text.AnnotatedString(t.raw)) }
@@ -1049,9 +1068,9 @@ import androidx.compose.ui.window.Dialog
         }
         if (editing) {
             // Picking a category saves it, closes the sheet and says so. The switch under the grid moves this payee's other
-            // payments too; it starts off, so the choice is yours every time.
+            // payments too; it starts on, as in the design, and you can switch it off for a one-off.
             val payee = t.counterparty?.takeIf { it.isNotBlank() }
-            var all by remember(t.id) { mutableStateOf(false) }
+            var all by remember(t.id) { mutableStateOf(true) }
             fun pick(kind: Kind, c: String) {
                 val canAll = payee != null && onReclassifyOnly != null && visits > 1 && kind != Kind.INCOME && kind != Kind.IGNORE
                 val every = canAll && all
@@ -1142,14 +1161,17 @@ private fun fullDate(iso: String): String = try {
 @Composable private fun RenameSheet(current: String, payee: String?, value: String, onValue: (String) -> Unit, ideas: List<String>,
                                     onDismiss: () -> Unit, onSave: (Boolean) -> Unit) {
     var all by remember { mutableStateOf(payee != null) }
+    // The payment page's own look: a soft grey field, black ticks, a black button with 16dp corners. No theme purple.
     ZSheet(onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.edit_title), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(value = value, onValueChange = onValue, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(current) })
+            Text(stringResource(R.string.edit_title), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.foundation.text.BasicTextField(value, onValue, singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = ZColor.Ink, fontSize = 16.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(ZColor.Ink),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(zRound(14.dp)).background(ZColor.Tile).padding(horizontal = 16.dp).wrapContentHeight(),
+                decorationBox = { inner -> if (value.isEmpty()) Text(current, color = ZColor.Muted, fontSize = 16.sp); inner() })
             if (ideas.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 ChipScroll { ideas.forEach { n -> Chip(n, value.equals(n, ignoreCase = true)) { onValue(n) } } }
             }
             if (payee != null) {
@@ -1159,18 +1181,21 @@ private fun fullDate(iso: String): String = try {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuietButton(stringResource(R.string.cancel), Modifier.weight(1f)) { onDismiss() }
-                PrimaryButton(stringResource(R.string.save), value.isNotBlank(), Modifier.weight(1f)) { onSave(all) }
+                RvSecondaryButton(stringResource(R.string.cancel), modifier = Modifier.weight(1f)) { onDismiss() }
+                RvPrimaryButton(stringResource(R.string.save), value.isNotBlank(), Modifier.weight(1f)) { onSave(all) }
             }
         }
     }
 }
 
 @Composable private fun RenameChoice(on: Boolean, title: String, sub: String?, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(14.dp)).clickable { onClick() }.padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.RadioButton(selected = on, onClick = onClick,
-            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = ZColor.Accent))
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(zRound(14.dp)).clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { onClick() }
+        .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) ZColor.Ink else androidx.compose.ui.graphics.Color.Transparent)
+            .border(2.dp, if (on) ZColor.Ink else ZColor.Line, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            if (on) DuoIcon(DIc.Check, 14.dp, ZColor.Card)
+        }
+        Spacer(Modifier.width(12.dp))
         Column {
             Text(title, color = ZColor.Ink, fontSize = 15.sp)
             if (sub != null) Text(sub, color = ZColor.Muted, fontSize = 13.sp)

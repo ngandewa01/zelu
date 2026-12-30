@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 /** The one main action of a sheet or page: full width, accent, 52dp. Faded and inert until [enabled]. */
 @Composable internal fun PrimaryButton(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(modifier.fillMaxWidth().height(52.dp).zPress().graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-        .zFill(zRound(26.dp), ZColor.Accent).clickable(enabled = enabled) { onClick() }, contentAlignment = Alignment.Center) {
+        .zFill(zRound(16.dp), ZColor.Accent).clickable(enabled = enabled) { onClick() }, contentAlignment = Alignment.Center) {
         Text(text, color = ZColor.AccentInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 16.dp))
     }

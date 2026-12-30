@@ -230,18 +230,28 @@ private fun niceTop(v: Double): Double {
     }
 }
 
+/**
+ * Does this payment match what was typed? Names, categories, notes, the account or card ("HDFC", "4821") and amounts typed
+ * the way the app shows them: 2499, 2,499, ₹2,499 or 60.50.
+ */
+internal fun payMatches(r: Row, f: String, method: String): Boolean {
+    val words = listOf(r.counterparty ?: "", rowTitle(r), catName(r.category), Notes.of(r) ?: "", r.account, AccountBook.displayName(r.account), method,
+        if (r.source == "manual") r.raw else "")
+    if (words.any { it.lowercase().contains(f) }) return true
+    val num = f.replace(",", "").replace("₹", "").replace("rs.", "").replace("rs", "").trim()
+    if (num.isEmpty() || !num.all { it.isDigit() || it == '.' } || num.count { it == '.' } > 1) return false
+    val whole = r.amount.toLong().toString()
+    val exact = String.format(java.util.Locale.US, "%.2f", r.amount)
+    return if ('.' in num) exact.startsWith(num) || exact.removeSuffix("0").startsWith(num) else whole.startsWith(num)
+}
+
 /** Search: its own page, keyboard open, results as you type. Names, amounts like 375, categories or notes. */
 @Composable internal fun PaySearchPage(s: AppState, rows: List<Row>, method: (Row) -> String, onClose: () -> Unit) {
     var q by remember { mutableStateOf(s.query) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val f = q.trim().lowercase()
-    val hits = remember(rows, f) {
-        if (f.isEmpty()) emptyList() else rows.filter { r ->
-            (r.counterparty ?: "").lowercase().contains(f) || catName(r.category).lowercase().contains(f) ||
-                r.amount.toLong().toString().startsWith(f.replace(",", "").removePrefix("₹")) || (r.source == "manual" && r.raw.lowercase().contains(f))
-        }.newestFirst().take(200)
-    }
+    val hits = remember(rows, f, Notes.byId) { if (f.isEmpty()) emptyList() else rows.filter { payMatches(it, f, method(it)) }.newestFirst().take(200) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -254,16 +264,16 @@ private fun niceTop(v: Double): Double {
                 Spacer(Modifier.width(10.dp))
                 BasicTextField(q, { q = it.take(40) }, singleLine = true, textStyle = TextStyle(color = ZColor.Ink, fontSize = 16.sp), cursorBrush = SolidColor(ZColor.Ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.weight(1f).focusRequester(focus),
-                    decorationBox = { inner -> if (q.isEmpty()) Text("Swiggy, 375, groceries", color = ZColor.Muted, fontSize = 16.sp); inner() })
+                    decorationBox = { inner -> if (q.isEmpty()) Text("Swiggy, 2,499, groceries, a note", color = ZColor.Muted, fontSize = 16.sp); inner() })
                 if (q.isNotEmpty()) RvCircle(DIc.X, "Clear search") { q = "" }
             }
-            Text(if (f.isEmpty()) "Names, amounts like 375, or notes" else if (hits.isEmpty()) "Nothing found for \u201C${q.trim()}\u201D" else
+            Text(if (f.isEmpty()) "Names, amounts like 2,499, notes or a card" else if (hits.isEmpty()) "Nothing found for \u201C${q.trim()}\u201D" else
                 (if (hits.size == 1) "1 payment" else "${hits.size} payments"), color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.padding(4.dp, 10.dp))
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(hits.groupBy { it.date }.toList(), key = { it.first }) { (day, list) ->
                     Column {
                         Text(prettyDate(day), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(4.dp, 12.dp, 4.dp, 8.dp))
-                        RecentCard(list.map { r -> payToRecent(r, method(r)) }) { p -> s.detailRow = list.firstOrNull { it.id.hashCode().toLong() == p.id } }
+                        RecentCard(list.map { r -> payToRecent(r, method(r)) }, { p -> s.detailRow = list.firstOrNull { it.id.hashCode().toLong() == p.id } }, quiet = false, compact = true)
                     }
                 }
             }
@@ -271,13 +281,16 @@ private fun niceTop(v: Double): Double {
     }
 }
 
-/** One payment as a row of the time-rail card. */
+/** One payment as a row of the time-rail card. The name is written as on the payment's own page ("Krishna Stores", or
+ *  "Card payment" when the message names no one); the method is short ("HDFC", "UPI") so the category keeps its room. */
 internal fun payToRecent(r: Row, method: String): RecentPay {
     val sec = TxnTime.secondsOf(r)
-    return RecentPay(r.id.hashCode().toLong(), r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category), catName(r.category), r.amount,
-        TxnTime.label(r), if (sec < 0) 0 else sec / 60,
-        unsorted = r.kind == Kind.EXPENSE && r.category == "Unknown", received = r.direction == Dir.CREDIT, method = method,
-        off = r.id in Analytics.notCounted)
+    val unsorted = r.kind == Kind.EXPENSE && r.category == "Unknown"
+    val named = r.counterparty?.takeIf { it.isNotBlank() }
+    return RecentPay(r.id.hashCode().toLong(), if (unsorted || named != null) rowTitle(r) else catName(r.category), catName(r.category), r.amount,
+        TxnTime.label(r), if (sec < 0) -1 else sec / 60,
+        unsorted = unsorted, received = r.direction == Dir.CREDIT, method = method.removeSuffix(" card"),
+        off = r.id in Analytics.notCounted, brand = named ?: "", picked = Picking.has(r))
 }
 
 internal val PaySearchIcon by lazy { PhIcon(phVec("SrT2", "M192,112a80,80,0,1,1-80-80A80,80,0,0,1,192,112Z"),

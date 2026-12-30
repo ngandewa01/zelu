@@ -31,13 +31,17 @@ internal enum class PhMove { RISE, DROP, POP }
  */
 @Composable internal fun PhTile(
     icon: PhIcon, color: Color, move: PhMove, play: Any?, delayMs: Int = 0,
-    tileSize: Dp = 52.dp, iconSize: Dp = 24.dp, corner: Dp = 18.dp, tileColor: Color? = null,
+    tileSize: Dp = 52.dp, iconSize: Dp = 24.dp, corner: Dp = 18.dp, tileColor: Color? = null, once: Boolean = false,
 ) {
-    val p = remember { Animatable(0f) }
+    // [once]: the fill plays the first time this [play] shows in this run of the app, not again each time a list
+    // scrolls it back into view.
+    val seen = once && play != null && play in PhPlayed.keys
+    val p = remember { Animatable(if (seen) 1f else 0f) }
     val still = rememberReduceMotion()
     LaunchedEffect(play) {
-        if (still) { p.snapTo(1f); return@LaunchedEffect }
+        if (still || (once && play != null && play in PhPlayed.keys)) { p.snapTo(1f); return@LaunchedEffect }
         p.snapTo(0f); delay(delayMs.toLong()); p.animateTo(1f, tween(500, easing = ZEaseOut))
+        if (once && play != null) PhPlayed.keys.add(play)
     }
     Box(Modifier.size(tileSize).clip(RoundedCornerShape(corner)).background(tileColor ?: color.copy(alpha = 0.16f).compositeOver(ZColor.Card)),
         contentAlignment = Alignment.Center) {
@@ -56,6 +60,9 @@ internal enum class PhMove { RISE, DROP, POP }
         }
     }
 }
+
+/** The [PhTile] fills that have already played, for [PhTile]'s once. */
+internal object PhPlayed { val keys: MutableSet<Any> = java.util.Collections.synchronizedSet(HashSet()) }
 
 private fun Color.compositeOver(bg: Color): Color {
     val a = alpha

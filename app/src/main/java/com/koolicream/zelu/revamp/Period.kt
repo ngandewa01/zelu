@@ -86,11 +86,30 @@ internal fun kMoney(v: Double) = when {
 }
 
 /** Arrows step the month; the title opens the period sheet. */
-@Composable internal fun PeriodPicker(s: AppState) {
+@Composable internal fun PeriodPicker(s: AppState, compact: Boolean = false) {
     val p = if (Period.isRange(s.period)) s.period else "month"
     val now = Dates.todayMonth()
     val first = remember(s.rows) { s.rows.minOfOrNull { it.date }?.let { MonthCycle.monthOf(it) } ?: now }
     var open by remember { mutableStateOf(false) }
+    // Payments' one-row header: "‹ December ›" on the left, the page's buttons beside it. The year shows only when it isn't this one.
+    if (compact) {
+        Row(Modifier.fillMaxWidth().offset(x = (-4).dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundIconButton(PhMore.CaretLeft, if (p == "month") "Previous month" else "Previous month, not available for ranges", p == "month" && s.month > first) { s.month = Dates.shiftMonth(s.month, -1); s.daySel = 0 }
+            val label = if (p == "month") Dates.monthLong(s.month) + (if (s.month.take(4) != now.take(4)) " " + s.month.take(4) else "") else Period.title(p, s.month)
+            Row(Modifier.weight(1f, fill = false).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }
+                .semantics { contentDescription = "Change period, " + Period.title(p, s.month) }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                FitText(label, ZColor.Ink, 17.sp, fontWeight = FontWeight.SemiBold, minScale = 0.6f)
+                Spacer(Modifier.width(4.dp))
+                Box(Modifier.size(12.dp)) {
+                    Icon(PerIc.CaretDown.tone, null, tint = InGold.copy(alpha = 0.6f), modifier = Modifier.size(12.dp))
+                    Icon(PerIc.CaretDown.line, null, tint = ZColor.Muted, modifier = Modifier.size(12.dp))
+                }
+            }
+            RoundIconButton(PhMore.CaretRight, if (p == "month") "Next month" else "Next month, not available for ranges", p == "month" && s.month < now) { s.month = Dates.shiftMonth(s.month, 1); s.daySel = 0 }
+        }
+        if (open) PeriodSheet(s, p) { open = false }
+        return
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RoundIconButton(PhMore.CaretLeft, if (p == "month") "Previous month" else "Previous month, not available for ranges", p == "month" && s.month > first) { s.month = Dates.shiftMonth(s.month, -1); s.daySel = 0 }
         Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }

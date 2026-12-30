@@ -17,6 +17,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,35 +82,40 @@ import androidx.compose.ui.window.PopupProperties
 
 private const val YOU = "\u0000you"
 
-/** Avatar colours, cycled by position; the first is always you. */
-private val AvColors = listOf(0xFF141414, 0xFFC8A04E, 0xFF8A8A8A, 0xFFD9C08A, 0xFF5E5E5E, 0xFFB5B5B5).map { Color(it) }
-private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % AvColors.size]
+/** Avatar colours: deep enough that a white letter reads at 4.5 to 1 or more, and each person keeps theirs (picked by
+ *  name), so the colour tells people apart before and after they are added. Index 0 is always you: black, or light grey
+ *  in dark mode, so your circle and your part of the bar never vanish into a dark card. */
+private val AvColors = listOf(0xFF8A6A1E, 0xFF3F5F80, 0xFF2F6B4F, 0xFF7A4E8A, 0xFF9A4A2E, 0xFF5E5E5E).map { Color(it) }
+private var avNames: List<String> = emptyList()
+private fun avColor(i: Int): Color = if (i == 0) RvPrimary else avNames.getOrNull(i)?.let { avColorOf(it) } ?: AvColors[((i % AvColors.size) + AvColors.size) % AvColors.size]
+private fun avColorOf(name: String): Color = AvColors[Math.floorMod(name.lowercase().trim().hashCode(), AvColors.size)]
 
-@Composable private fun Avatar(name: String, i: Int, size: androidx.compose.ui.unit.Dp = 36.dp, ring: Boolean = false) {
-    Box(Modifier.size(size).then(if (ring) Modifier.border(2.dp, ZColor.Card, CircleShape) else Modifier).clip(CircleShape).background(avColor(i)),
+@Composable private fun Avatar(name: String, i: Int, size: androidx.compose.ui.unit.Dp = 36.dp, ring: Boolean = false, byName: Boolean = false) {
+    val bg = if (i == 0 && !byName) RvPrimary else if (byName) avColorOf(name) else avColor(i)
+    Box(Modifier.size(size).then(if (ring) Modifier.border(2.dp, ZColor.Card, CircleShape) else Modifier).clip(CircleShape).background(bg),
         contentAlignment = Alignment.Center) {
-        Text(name.trim().firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold)
+        Text(name.trim().firstOrNull()?.uppercase() ?: "?", color = if (i == 0 && !byName) RvOnPrimary else Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 /** Overlapping avatars in one line. */
-@Composable private fun AvatarStack(names: List<Pair<String, Int>>, size: androidx.compose.ui.unit.Dp) {
+@Composable private fun AvatarStack(names: List<Pair<String, Int>>, size: androidx.compose.ui.unit.Dp, byName: Boolean = false) {
     Box {
-        names.forEachIndexed { k, (n, i) -> Box(Modifier.offset(x = (size.value * 0.72f * k).dp)) { Avatar(n, i, size, ring = true) } }
+        names.forEachIndexed { k, (n, i) -> Box(Modifier.offset(x = (size.value * 0.72f * k).dp)) { Avatar(n, i, size, ring = true, byName = byName && i != 0) } }
         Spacer(Modifier.width((size.value * (1 + 0.72f * (names.size - 1).coerceAtLeast(0))).dp))
     }
 }
 
-/** The stacked bar: one segment per person, widths animated; [rest] is an unassigned grey tail. */
+/** The stacked bar: one rounded part per person, 3dp apart, widths animated; [rest] is an unassigned grey tail. */
 @Composable private fun ShareBar(values: List<Double>, rest: Double) {
-    Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(ZColor.Tile), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         values.forEachIndexed { i, v ->
             val w by animateFloatAsState(v.coerceAtLeast(0.0001).toFloat(), tween(300, easing = FastOutSlowInEasing), label = "seg")
-            Box(Modifier.weight(w).fillMaxHeight().background(avColor(i)))
+            Box(Modifier.weight(w).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(avColor(i)))
         }
         if (rest > 0.5) {
             val w by animateFloatAsState(rest.toFloat(), tween(300, easing = FastOutSlowInEasing), label = "rest")
-            Box(Modifier.weight(w).fillMaxHeight().background(ZColor.Line))
+            Box(Modifier.weight(w).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(ZColor.Line))
         }
     }
 }
@@ -142,20 +148,30 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
     val extra = remember(t.id) { mutableStateListOf<String>() }
     fun reset() { amounts.clear(); shares.clear() }
     fun addPerson(name: String) { if (name !in people) { people.add(name); reset() }; if (name !in recent && name !in extra) extra.add(name) }
+    // Two friends with the same name are two people: the second becomes "Rahul 2", so neither is dropped from the bill.
+    fun addMany(names: List<String>) {
+        val seen = HashMap<String, Int>()
+        names.forEach { n ->
+            val k = seen.merge(n.trim().lowercase(), 1, Int::plus) ?: 1
+            addPerson(if (k == 1) n else "$n $k")
+        }
+    }
     fun toggle(name: String) { if (name in people) people.remove(name) else people.add(name); reset() }
     val contactsAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) showContacts = true }
     if (showContacts) ContactsDialog(onPick = { addPerson(it); showContacts = false }, onDismiss = { showContacts = false },
-        multi = true, recent = recent, onPickMany = { names -> names.forEach { addPerson(it) }; showContacts = false })
+        multi = true, recent = recent, onPickMany = { names -> addMany(names); showContacts = false })
 
     val n = people.size
-    // Equal split in whole paise; the odd paisa goes to the first person so it adds up exactly.
+    avNames = people.toList()
+    // Equal split in whole paise; the odd paise go to the first person so it adds up exactly (₹100 in three: 33.34, 33.33, 33.33).
     val eqBase = Math.floor(total * 100 / n) / 100
-    val eqFirst = eqBase + Math.round((total - eqBase * n) * 100) / 100.0
+    val eqFirst = Math.round((eqBase + (total - eqBase * n)) * 100) / 100.0
     fun shareOf(p: String): Int = shares[p] ?: 1
     val totalShares = people.sumOf { shareOf(it) }
     val part: Map<String, Double> = people.associateWith { p ->
         when (mode) {
-            "amt" -> amounts[p]?.toDoubleOrNull() ?: Math.round(total / n).toDouble()
+            // A box you emptied counts as nothing, not as an equal share you can't see; one never touched starts at the equal split.
+            "amt" -> if (p in amounts) amounts[p]?.toDoubleOrNull() ?: 0.0 else if (p == people.first()) eqFirst else eqBase
             "sh" -> Math.round(total * shareOf(p) / totalShares * 100) / 100.0
             else -> if (p == people.first()) eqFirst else eqBase
         }
@@ -164,7 +180,7 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
         if (mode == "sh") m + (YOU to (m.getValue(YOU) + Math.round((total - m.values.sum()) * 100) / 100.0)) else m
     }
     val left = total - part.values.sum()
-    val exact = kotlin.math.abs(left) < 0.5
+    val exact = kotlin.math.abs(left) < 0.005
     val ok = n >= 2 && part.values.all { it >= 0 } && (mode != "amt" || exact)
     val chosenGroup = s.groups.entries.firstOrNull { (_, m) -> m.isNotEmpty() && m.toSet() == people.filter { it != YOU }.toSet() }?.key
     fun label(p: String) = if (p == YOU) youLabel else niceName(p)
@@ -177,8 +193,8 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                 // Who
                 Column(Modifier.fillMaxWidth().rvCard().padding(16.dp)) {
                     CardHead {
-                        Text(stringResource(R.string.sb_split_with), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(stringResource(R.string.sb_n_people, n), color = ZColor.Muted, fontSize = 13.sp)
+                        Text(stringResource(R.string.sb_split_with), color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(if (n == 1) "Just you so far" else stringResource(R.string.sb_n_people, n), color = ZColor.Muted, fontSize = 13.sp)
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -196,7 +212,7 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                             }
                             AddPeoplePopover(pop, onClose = { pop = false },
                                 names = (extra + recent).distinct(), chosen = people,
-                                indexOf = { p -> people.indexOf(p).takeIf { it >= 0 } ?: n },
+                                indexOf = { p -> people.indexOf(p).takeIf { it >= 0 } ?: -1 },
                                 onToggle = { toggle(it) },
                                 onContacts = {
                                     pop = false
@@ -215,15 +231,16 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                         Text(if (t.date == Dates.today()) stringResource(R.string.sb_today_paid) else stringResource(R.string.sb_date_paid, prettyDate(t.date)),
                             color = ZColor.Muted, fontSize = 13.sp)
                     }
-                    Num(money(total), 24)
+                    Num(moneyExact(total), 28, weight = FontWeight.Bold)
                 }
                 // How
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ZColor.Tile).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("eq" to R.string.sb_equally, "amt" to R.string.sb_amounts, "sh" to R.string.sb_shares).forEach { (k, l) ->
                         val on = mode == k
-                        Box(Modifier.weight(1f).height(40.dp).then(if (on) Modifier.rvCard(8.dp) else Modifier.clip(RoundedCornerShape(8.dp)))
-                            .clickable(role = Role.Tab) { mode = k; reset() }, contentAlignment = Alignment.Center) {
-                            Text(stringResource(l), color = if (on) ZColor.Ink else ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Box(Modifier.weight(1f).heightIn(min = 40.dp).then(if (on) Modifier.rvCard(8.dp) else Modifier.clip(RoundedCornerShape(8.dp)))
+                            .clickable(role = Role.Tab) { mode = k; reset() }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                            // Drawn smaller at large text rather than losing its last letter.
+                            FitText(stringResource(l), if (on) ZColor.Ink else ZColor.Muted, 14.sp, fontWeight = FontWeight.SemiBold, minScale = 0.6f)
                         }
                     }
                 }
@@ -238,7 +255,7 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                                 Num(money(kotlin.math.abs(left)), color = if (exact) ZColor.Ink else RvGold)
                             }
                             else -> { Text(stringResource(R.string.sb_total_shares), color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                Num(stringResource(R.string.sb_n_shares, totalShares)) }
+                                Num(if (totalShares == 1) "1 share" else stringResource(R.string.sb_n_shares, totalShares)) }
                         }
                     }
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -246,6 +263,7 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                     }
                     people.forEachIndexed { i, p ->
                         val v = part.getValue(p)
+                        if (i > 0) Box(Modifier.padding(start = 64.dp)) { RvDivider() }
                         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Avatar(label(p), i)
                             Spacer(Modifier.width(12.dp))
@@ -256,7 +274,7 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                                 Text(sub, color = ZColor.Muted, fontSize = 12.sp, fontFamily = ZStyle.num)
                             }
                             when (mode) {
-                                "amt" -> AmountField(amounts[p] ?: fmtPlain(v), bad = !exact && i == n - 1) { amounts[p] = moneyInput(it) }
+                                "amt" -> AmountField(amounts[p] ?: fmtPlain(Math.round(v * 100) / 100.0), bad = !exact && i == n - 1) { amounts[p] = moneyInput(it) }
                                 "sh" -> Stepper(shareOf(p), onMinus = { shares[p] = (shareOf(p) - 1).coerceAtLeast(1) }, onPlus = { shares[p] = shareOf(p) + 1 })
                                 else -> Num(money(v))
                             }
@@ -264,6 +282,10 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                     }
                 }
             }
+            // Splitting into categories (the older split) is a link here, so Split goes straight to this page as in the design.
+            Text(stringResource(R.string.split_into_categories), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { s.peopleSplitFor = null; s.splitFor = t }.heightIn(min = 48.dp).wrapContentHeight())
             Box(Modifier.fillMaxWidth().padding(16.dp)) {
                 RvPrimaryButton(stringResource(R.string.sb_split_btn, money(total)), ok) {
                     val saved = t
@@ -281,11 +303,20 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
     val vis = remember { MutableTransitionState(false) }
     vis.targetState = open
     if (!vis.currentState && !vis.targetState) return
-    Popup(alignment = Alignment.TopStart, offset = IntOffset(0, 0), onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
+    // Opens under the +, kept 16dp inside the screen on both sides, however narrow the phone.
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
+    val place = remember(margin) { object : androidx.compose.ui.window.PopupPositionProvider {
+        override fun calculatePosition(anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+                                       layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize): IntOffset {
+            val x = anchorBounds.left.coerceAtMost(windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+            return IntOffset(x, anchorBounds.bottom + margin / 4)
+        }
+    } }
+    Popup(popupPositionProvider = place, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
         AnimatedVisibility(vis,
             enter = scaleIn(tween(200, easing = LinearOutSlowInEasing), initialScale = 0.85f, transformOrigin = TransformOrigin(0f, 0f)) + fadeIn(tween(200)),
             exit = scaleOut(tween(150), targetScale = 0.9f, transformOrigin = TransformOrigin(0f, 0f)) + fadeOut(tween(150))) {
-            Column(Modifier.padding(top = 52.dp).widthIn(min = 240.dp, max = 300.dp)
+            Column(Modifier.widthIn(min = 240.dp, max = 300.dp)
                 .shadow(if (ZTheme.dark) 0.dp else 12.dp, RoundedCornerShape(16.dp), ambientColor = Color(0x29141414), spotColor = Color(0x29141414))
                 .clip(RoundedCornerShape(16.dp)).background(if (ZTheme.dark) ZColor.Tile else ZColor.Card).padding(vertical = 8.dp)) {
                 Text(stringResource(R.string.sb_add_people), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
@@ -296,7 +327,7 @@ private fun avColor(i: Int) = AvColors[((i % AvColors.size) + AvColors.size) % A
                     names.forEach { p ->
                         val on = p in chosen
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(niceName(p), indexOf(p), 28.dp)
+                            Avatar(niceName(p), 1, 28.dp, byName = true)
                             Spacer(Modifier.width(12.dp))
                             Text(niceName(p), color = ZColor.Ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { onToggle(p) }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
@@ -394,11 +425,12 @@ private fun owedFor(s: AppState, base: String): Pair<List<Owed>, Double> {
                 RvTopBar(payee, { s.paidBackFor = null })
                 Column(Modifier.fillMaxWidth().rvCard().padding(16.dp)) {
                     CardHead {
-                        Text(stringResource(R.string.pb_title), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(stringResource(R.string.pb_n_of_m, paidN, owed.size), color = ZColor.Income, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.pb_title), color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        // Green only once someone has paid: "0 of 2 paid" is not done.
+                        Text(stringResource(R.string.pb_n_of_m, paidN, owed.size), color = if (paidN > 0) InGreen else ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Num(money(got), 28)
+                        Num(money(got), 36)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.pb_x_of_y, money(all)), color = ZColor.Muted, fontSize = 15.sp, fontFamily = ZStyle.num,
                             modifier = Modifier.padding(bottom = 4.dp))
@@ -410,7 +442,7 @@ private fun owedFor(s: AppState, base: String): Pair<List<Owed>, Double> {
                     }
                     Spacer(Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvatarStack(owed.mapIndexed { i, o -> niceName(o.name) to i + 1 }, 28.dp)
+                        AvatarStack(owed.mapIndexed { i, o -> niceName(o.name) to i + 1 }, 28.dp, byName = true)
                         Spacer(Modifier.width(12.dp))
                         val waiting = owed.filter { !it.paid }
                         Text(if (waiting.isEmpty()) stringResource(R.string.pb_all_paid) else stringResource(R.string.pb_waiting_on, waiting.joinToString(", ") { niceName(it.name) }),
@@ -423,7 +455,7 @@ private fun owedFor(s: AppState, base: String): Pair<List<Owed>, Double> {
                         Column {
                             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(enabled = !o.paid) { marking = if (marking == o.name) null else o.name }
                                 .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Avatar(name, i + 1)
+                                Avatar(name, i + 1, byName = true)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(name, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

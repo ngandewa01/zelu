@@ -150,7 +150,7 @@
     <string name="available_limit">Available limit ₹</string>
     <string name="income">Income</string>
     <string name="tap_to_count_a_category">Tap to count a category as spending or leave it out of totals.</string>
-    <string name="split_payment">Split payment</string>
+    <string name="split_payment">Split with someone</string>
     <string name="amount">Amount ₹</string>
     <string name="add_part">＋ Add part</string>
     <string name="split_into_parts">Split into %1$s parts</string>

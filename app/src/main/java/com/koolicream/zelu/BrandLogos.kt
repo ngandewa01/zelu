@@ -140,10 +140,10 @@ internal object BrandLogos {
     }
 }
 
-@Composable internal fun BrandTile(key: String, size: Dp) {
+@Composable internal fun BrandTile(key: String, size: Dp, shape: androidx.compose.ui.graphics.Shape = CircleShape) {
     val logo = BrandLogos.all[key] ?: return
     val path = remember(key) { PathParser().parsePathString(logo.path).toPath() }
-    Box(Modifier.size(size).clip(CircleShape).background(Color(logo.bg)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(shape).background(Color(logo.bg)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size * 0.58f)) {
             scale(this.size.minDimension / 24f, Offset.Zero) { drawPath(path, Color(logo.fg)) }
         }
