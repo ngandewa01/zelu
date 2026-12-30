@@ -19,7 +19,7 @@ internal enum class TileSize(val name1: Float, val amount: Float, val pad: Float
 
 internal enum class Pill { NONE, CORNER, UNDER }
 
-internal class TileFace(val entry: MapEntry, val box: MapTile, val size: TileSize, /** Lines the name takes. */ val lines: List<String>, val withLine: Boolean, val pill: Pill, /** The amount's text size. */ val amount: Float = size.amount)
+internal class TileFace(val entry: MapEntry, val box: MapTile, val size: TileSize, /** Lines the name takes. */ val lines: List<String>, val withLine: Boolean, val pill: Pill, /** The amount's text size. */ val amount: Float = size.amount, /** A big tile just high enough for its three lines: they stand closer together. */ val tight: Boolean = false)
 internal class TileMap(val faces: List<TileFace>, val height: Float)
 
 internal class TileMaker(private val measurer: TextMeasurer, density: Density, private val nameStyle: (Float) -> TextStyle, private val figureStyle: (Float) -> TextStyle) {
@@ -54,8 +54,8 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
         // On two lines: the narrowest place to break the name.
         val words = e.name.split(' ').filter { it.isNotEmpty() }
         val two = (1 until words.size).minOfOrNull { i -> max(wide(words.take(i).joinToString(" "), s.name1), wide(words.drop(i).joinToString(" "), s.name1)) }?.let { min(it, most) }
-        val across = max(one, amount) + 2 * s.pad
-        return if (two == null || two >= one) MapItem(e.key, e.value, across, h) else MapItem(e.key, e.value, across, h, max(two, amount) + 2 * s.pad, h + nameHigh(s.name1))
+        val side = s.pad + RIGHT; val across = max(one, amount) + side
+        return if (two == null || two >= one) MapItem(e.key, e.value, across, h) else MapItem(e.key, e.value, across, h, max(two, amount) + side, h + nameHigh(s.name1))
     }
 
     fun make(entries: List<MapEntry>, width: Float): TileMap {
@@ -65,20 +65,22 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
     }
 
     private fun face(e: MapEntry, b: MapTile): TileFace {
-        fun room(s: TileSize) = b.w - 2 * s.pad
+        fun room(s: TileSize) = b.w - s.pad - if (s == TileSize.SMALL) RIGHT else s.pad
         // Big, as the mock decides it, when the whole name and amount do fit.
-        if (b.w >= 96f && b.h >= 76f) TileSize.BIG.let { s ->
+        if (b.w >= SpendMap.BIG_W && b.h >= SpendMap.BIG_H) TileSize.BIG.let { s ->
             val high = 2 * s.pad + nameHigh(s.name1) + textHigh(s.amount)
             // An amount a little too wide for the tile is set a little smaller, never cut.
             val amount = s.amount * min(1f, room(s) / full(e.value, s.amount))
             if (wide(e.name, s.name1) <= room(s) && amount >= 17f && high <= b.h) {
-                val withLine = e.line.isNotEmpty() && high + textHigh(12f) + 2f <= b.h && wide(e.line, 12f) <= room(s)
+                val lineFits = e.line.isNotEmpty() && wide(e.line, 12f) <= room(s)
+                val tight = lineFits && high + textHigh(12f) + 2f > b.h && 2 * TIGHT_PAD + nameHigh(s.name1) + (s.amount * 1.1f + 12f * 1.2f) * font + 1f <= b.h
+                val withLine = tight || lineFits && high + textHigh(12f) + 2f <= b.h
                 val pill = if (e.rise == null) Pill.NONE else {
                     val w = wide(money(e.rise), 13f) + 24f
                     if (s.pad + wide(e.name, s.name1) + 6f + w + 8f <= b.w) Pill.CORNER
                     else if (w <= room(s) && high + textHigh(12f) + 2f + textHigh(13f) + 4f + 12f <= b.h) Pill.UNDER else Pill.NONE
                 }
-                return TileFace(e, b, s, listOf(e.name), withLine, pill, amount)
+                return TileFace(e, b, s, listOf(e.name), withLine, pill, amount, tight)
             }
         }
         for (s in listOf(TileSize.MID, TileSize.SMALL)) {
@@ -97,8 +99,11 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
     }
 
     companion object {
+        const val TIGHT_PAD = 8f
+        /** The least space right of a small tile's words. */
+        const val RIGHT = 2.5f
         fun nameText(size: Float): TextStyle = Look.text(size, FontWeight.SemiBold, line = 1.2.em)
-        fun figureText(size: Float): TextStyle = Look.text(size, FontWeight.SemiBold, Look.fonts.figure)
+        fun figureText(size: Float, tight: Boolean = false): TextStyle = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, line = if (tight) 1.1.em else 1.4.em)
     }
 }
 

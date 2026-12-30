@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -173,10 +174,10 @@ private const val ARRIVED = 700f
 @Composable private fun LineRow(divided: Boolean, icon: String, name: String, line: String?, spoken: String, onClick: (Rect) -> Unit, amount: @Composable () -> Unit = {}, end: @Composable () -> Unit) {
     val c = Look.colors
     Row(Modifier.fillMaxWidth().drawBehind { if (divided) drawRect(c.line, size = Size(size.width, 1.dp.toPx())) }.heightIn(min = 64.dp).growsFrom(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = spoken }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        PageTile(icon)
+        PageTile(icon); val large = LocalDensity.current.fontScale > 1.15f
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Box(Modifier.padding(top = 2.dp)) { if (line != null) Text(line, color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis) else amount() }
+            Box(Modifier.padding(top = 2.dp)) { if (line != null) Text(line, color = c.ink2, style = Look.text(14f), maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis) else amount() }
         }
         Box(Modifier.clearAndSetSemantics { }) { end() }
     }

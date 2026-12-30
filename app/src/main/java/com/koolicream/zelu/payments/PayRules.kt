@@ -11,7 +11,7 @@ internal enum class PayTag { DUPLICATE, SPLIT, REFUNDED, REFUND_LINKED, OUT_OF_B
 /** What the rules need to know besides the rows themselves. [refundFor]: refund id -> purchase id. */
 internal data class PayFacts(
     val notCounted: Set<String> = emptySet(), val categoriesOff: Set<String> = emptySet(), val leaveOutEmi: Boolean = false,
-    val refundFor: Map<String, String> = emptyMap(),
+    val refundFor: Map<String, String> = emptyMap(), val titled: Set<String> = emptySet(),
 )
 
 /**
@@ -21,6 +21,10 @@ internal data class PayFacts(
 internal class PayItem(
     val row: Row, val type: PayType, val paise: Long, val out: Long, val into: Long, val tag: PayTag?,
     val ways: Int = 1, val refunded: Long = 0, val otherSide: Row? = null,
+    /** What it was paid for. A duplicate shows its shop's usual one: its own was written over when it was marked. */
+    val category: String = row.category,
+    /** You gave this one its name yourself. */
+    val titled: Boolean = false,
 ) {
     val id: String get() = row.id
     val date: String get() = row.date
@@ -56,12 +60,12 @@ internal fun payItems(rows: List<Row>, facts: PayFacts): List<PayItem> {
         if (parts != null && r.kind == Kind.LENT) continue
         val move = otherSide[r.id]
         if (move != null && r.direction == Dir.CREDIT) continue
-        out += payItem(r, parts, back[r.id] ?: back[r.id.substringBefore('#')] ?: 0, move, facts)
+        out += payItem(r, parts, back[r.id] ?: back[r.id.substringBefore('#')] ?: 0, move, facts, if (r.kind == Kind.IGNORE && r.category == DUPLICATE) usualCategory(r, rows) else r.category)
     }
     return out.sortedWith(compareBy(NEWEST_FIRST) { it.row })
 }
 
-private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFacts): PayItem {
+private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFacts, category: String): PayItem {
     val type = when (r.kind) {
         Kind.TRANSFER -> PayType.MOVE
         Kind.INCOME, Kind.REFUND, Kind.BORROWED -> PayType.IN
@@ -82,7 +86,13 @@ private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFac
         type != PayType.MOVE && out == 0L && into == 0L -> PayTag.NOT_COUNTED
         else -> null
     }
-    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move)
+    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move, category, r.id.substringBefore('#') in f.titled)
+}
+
+/** Marking a duplicate writes over what the payment was. The newest other payment to the same name still tells; empty when there is none. */
+private fun usualCategory(r: Row, rows: List<Row>): String {
+    val name = r.counterparty?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return ""
+    return rows.filter { it.kind == Kind.EXPENSE && it.category != "Unknown" && it.counterparty?.trim()?.lowercase() == name }.maxByOrNull { it.date }?.category ?: ""
 }
 
 /** The two messages of one move between your own accounts: the same amount out of one and into another, a day apart at most. */
@@ -135,7 +145,9 @@ internal fun payPicked(items: List<PayItem>, p: PayPick, people: Set<String> = e
 }
 
 internal fun isWithPerson(i: PayItem, people: Set<String>): Boolean =
-    i.ways > 1 || i.row.kind == Kind.LENT || i.row.kind == Kind.BORROWED || i.row.counterparty?.trim()?.lowercase() in people
+    i.ways > 1 || i.row.kind == Kind.LENT || i.row.kind == Kind.BORROWED || isPerson(i, people)
+/** The name on it is a person's, not a shop's: one makes payments to a person and visits to a shop. */
+internal fun isPerson(i: PayItem, people: Set<String>): Boolean = i.row.counterparty?.trim()?.lowercase() in people
 
 /** People Zelu knows by name, in small letters: everyone you lent to, borrowed from or split with, and your groups. */
 internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>> = emptyList()): Set<String> =

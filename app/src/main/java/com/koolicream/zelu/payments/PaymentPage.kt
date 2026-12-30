@@ -30,11 +30,13 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,6 +78,17 @@ import kotlinx.coroutines.launch
     Dialog({ close { } }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         PageWindow()
         BackHandler { close { } }
+        // Before Android 15 this window's page ends above the phone's bottom bar: once open, the window itself is painted, so nothing
+        // of the screen behind shows there.
+        val view = LocalView.current; val open by remember { derivedStateOf { k.value >= 1f } }
+        SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.let { w ->
+                if (android.os.Build.VERSION.SDK_INT < 30) return@let
+                if (w.attributes.fitInsetsTypes != 0) w.attributes = w.attributes.apply { fitInsetsTypes = 0; layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+                w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT); w.setElevation(0f)
+                w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (open && !leaving) c.page.toArgb() else android.graphics.Color.TRANSPARENT))
+            }
+        }
         // The page starts under the clock; behind the clock is what was open before, dimmed.
         val clock = WindowInsets.statusBars.getTop(LocalDensity.current)
         Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.statusBarsPadding()) {
@@ -132,14 +146,13 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                 Column(Modifier.fillMaxWidth().rise(0).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PayTile(i, name, 64.dp, 20.dp, 22f, 24.dp)
                     Spacer(Modifier.height(8.dp))
-                    if (i.type == PayType.MOVE) Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 11.dp))
-                    else NameButton(name, centered = true) { over = Over.RENAME }
+                    NameButton(name, centered = true) { over = Over.RENAME }
                     Text(listOf(payDayName(i.date, today), TxnTime.label(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.height(16.dp))
                     BigAmount(paid(i.paise, into), off, into)
-                    if (out && !i.unnamed) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + (payMeta(i, accounts) ?: "") + ". Change" }
+                    if (out && !i.unnamed && i.category.isNotEmpty()) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + (payMeta(i, accounts) ?: "") + ". Change" }
                         .raised(RoundedCornerShape(20.dp), c.low, c.card).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LineIcon(LineIcons.ofCategory(i.row.category), c.ink, size = 16.dp); Spacer(Modifier.width(8.dp))
+                        LineIcon(LineIcons.ofCategory(i.category), c.ink, size = 16.dp); Spacer(Modifier.width(8.dp))
                         Text(payMeta(i, accounts) ?: "", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics { }); Spacer(Modifier.width(8.dp))
                         LineIcon(LineIcons.DOWN, c.ink3, size = 16.dp)
                     }
@@ -190,7 +203,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
         }
         if (PayNav.shop == null) PayToast(s, Modifier.align(Alignment.BottomCenter))
         when (over) {
-            Over.RENAME -> RenameSheet(i, if (i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
+            Over.RENAME -> RenameSheet(name, if (i.type == PayType.MOVE || i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
             Over.CATEGORY -> CategorySheet(i, onPick = { s.payCategory(i, it) }) { over = null }
             Over.SPLIT -> SplitSheet(i, remember { sharesOf(s, i) }, remember { splitPeople(s, i) }, onSave = { s.paySplit(i, it) }, onRemove = if (i.ways > 1) ({ s.payUnsplit(i) }) else null) { over = null }
             Over.DELETE -> ConfirmSheet("Delete this payment?", paid(i.paise, into) + (if (into) " from " else " to ") + name + " leaves Zelu. You can undo it right after.", "Keep payment", "Delete", onGo = {
@@ -227,7 +240,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     val style = Look.text(54f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em); val wish = (screen * 0.15f).coerceIn(48f, 60f)
     val room = with(density) { (screen - 40).dp.toPx() }
     val size = remember(text, room, style, density) { measurer.measure(text, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.let { if (it <= room) wish else wish * room / it * 0.99f } }
-    Text(text, color = ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, modifier = Modifier.testTag("pay-amount").drawWithContent {
+    Text(text, color = ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, modifier = Modifier.lineBox(size.dp * density.fontScale).testTag("pay-amount").drawWithContent {
         drawContent()
         if (line > 0f) { val h = 3.dp.toPx(); drawRoundRect(ink, Offset(-2.dp.toPx(), this.size.height * 0.52f), Size((this.size.width + 4.dp.toPx()) * line, h), CornerRadius(h / 2)) }
     })
@@ -274,7 +287,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
 /** The shop behind a payment: which visit this was, this month's, all of it, and the last six months. */
 @Composable private fun ShopFacts(i: PayItem, name: String, visits: List<PayItem>, today: String, people: Set<String>, modifier: Modifier, onOpen: (Rect?) -> Unit) {
     val c = Look.colors; val card = remember(i, visits, today, MonthCycle.rule) { shopCard(i, visits, today) }
-    val unit = if (i.type == PayType.IN || isWithPerson(i, people)) "payment" else "visit"; val into = i.type == PayType.IN
+    val unit = if (i.type == PayType.IN || isPerson(i, people)) "payment" else "visit"; val into = i.type == PayType.IN
     val place = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val still = noMotion(); val grow = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!still) grow.animateTo(1f, tween(720, 300, androidx.compose.animation.core.LinearEasing)) }
@@ -285,7 +298,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     Column(modifier.padding(top = 24.dp).fillMaxWidth().onGloballyPositioned { place[0] = it }.pressable(0.985f) { onOpen(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }.testTag("pay-shop")
         .raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text(name, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)); LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp) }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f)) { fact(nth(card.nth), unit) }
             Box(Modifier.weight(1f)) { fact("${card.inMonth}", if (here == MonthCycle.monthOf(today)) "this month" else "in " + payMonth(here, today)) }
             Box(Modifier.weight(1f)) { fact(paidTotal(card.total, into), "in all", money = true) }

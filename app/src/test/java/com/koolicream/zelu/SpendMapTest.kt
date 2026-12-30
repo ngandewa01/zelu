@@ -95,4 +95,11 @@ class SpendMapTest {
 
     @Test fun theSameMonthAlwaysLooksTheSame() =
         assertEquals(SpendMap.layout(december, 328f).tiles, SpendMap.layout(december, 328f).tiles)
+
+    /** Typed by hand: Health is a big tile in the mock, and stays one when the two smallest just fit under it. */
+    @Test fun aBigTileStaysBig() {
+        val hand = listOf(MapItem("Bills", 1700.0, 60f, 48f), MapItem("Food", 680.0, 48f, 48f), MapItem("Health", 420.0, 53f, 48f), MapItem("Groceries", 160.0, 67f, 48f), MapItem("Transport", 140.0, 65f, 48f))
+        val health = SpendMap.layout(hand, 328f).tiles.first { it.key == "Health" }
+        assertTrue(health.w >= SpendMap.BIG_W && health.h >= SpendMap.BIG_H)
+    }
 }

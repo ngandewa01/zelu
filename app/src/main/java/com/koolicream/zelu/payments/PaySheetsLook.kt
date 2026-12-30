@@ -80,9 +80,9 @@ import kotlinx.coroutines.delay
             LookSwitch(d.peopleOnly)
         }
         val any = d.largestFirst || d.peopleOnly || d.accounts.isNotEmpty()
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PayButton("Clear all", PayButtonLook.TEXT, enabled = any) { d = d.copy(largestFirst = false, peopleOnly = false, accounts = emptySet()) }
-            WideButton("Show " + plural(n, "payment", "payments"), solid = true, Modifier.weight(1f).testTag("pay-show")) { onApply(d) }
+            PayButton("Show " + plural(n, "payment", "payments"), PayButtonLook.INK, Modifier.weight(1f).height(48.dp).testTag("pay-show")) { onApply(d) }
         }
     }
 }
@@ -139,7 +139,7 @@ import kotlinx.coroutines.delay
                 Text(paid(i.paise), color = c.ink, style = Look.text(40f, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.02f).em), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.weight(1f))
                 val words = if (i.row.source == "manual") "Added by you" else i.row.raw.trim()
-                if (words.isNotEmpty()) Text(if (Privacy.hideBalance) withoutAmounts(words) else words, color = c.ink2, style = smsStyle(12f, 1.5f), maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).dashedTop(c.line).padding(top = 8.dp))
+                if (words.isNotEmpty()) Text(if (Privacy.hideBalance) withoutAmounts(words) else words, color = c.ink2, style = smsStyle(12f, 1.5f), maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().dashedTop(c.line).padding(top = 8.dp))
             }
             picked?.let { PayStamp(it.uppercase(), Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
         }
@@ -164,8 +164,8 @@ import kotlinx.coroutines.delay
 
 // ---- rename ----
 
-@Composable internal fun RenameSheet(i: PayItem, same: Int, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
-    val c = Look.colors; val name = payName(i)
+@Composable internal fun RenameSheet(shown: String, same: Int, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
+    val c = Look.colors; val name = shown
     var v by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
     var everywhere by remember { mutableStateOf(same > 1) }; var wrong by remember { mutableStateOf(false) }
     val here = remember { FocusRequester() }
@@ -178,7 +178,7 @@ import kotlinx.coroutines.delay
             PickLine("All $same payments to $name", everywhere) { everywhere = true }
             PickLine("Only this payment", !everywhere) { everywhere = false }
         }
-        Text(if (wrong) "Type a name." else "", color = c.warn, style = Look.text(13f), modifier = Modifier.padding(vertical = 8.dp).heightIn(min = 20.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        Text(if (wrong) "Type a name." else "", color = c.warn, style = Look.text(13f), modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 20.dp).semantics { liveRegion = LiveRegionMode.Polite })
         WideButton("Save name", solid = true) { save() }
     }
 }
@@ -208,11 +208,11 @@ import kotlinx.coroutines.delay
 
 /** Every category payments can have: the app's own, then yours. Four to a row, the one in use in ink. */
 @Composable internal fun CategorySheet(i: PayItem, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val all = remember(CustomCats.map) { (payCategories() + CustomCats.names + i.row.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
+    val all = remember(CustomCats.map) { (payCategories() + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
     LookSheet("Category", payName(i), onDismiss = onDismiss) {
         Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             all.chunked(4).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.row.category, 76.dp, Modifier.weight(1f)) { onDismiss(); if (k != i.row.category) onPick(k) } }
+                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.category, 76.dp, Modifier.weight(1f)) { onDismiss(); if (k != i.category) onPick(k) } }
                 repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
             } }
         }
@@ -261,10 +261,10 @@ private class Share(val name: String, val text: String)
             InkField(other, { if (it.text.length <= 40) other = it }, "New name", c.key, Modifier.padding(bottom = 16.dp).focusRequester(here).testTag("split-name")) { add(other.text); other = TextFieldValue(); typing = false }
         }
         Text(when { bad -> "The shares add up to more than " + paid(i.paise) + "."; list.isEmpty() -> "Add the people you shared this with."
-            else -> "Your " + paid(mine!!) + " counts in totals. The other " + paid(shares.sum()) + " is owed to you." }, color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            else -> "Your " + paid(mine!!) + " counts in totals. The other " + paid(shares.sum()) + " is owed to you." }, color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onRemove != null) PayButton("Remove split", PayButtonLook.TEXT, color = c.warn) { onRemove(); onDismiss() }
-            WideButton("Save split", solid = true, Modifier.weight(1f), enabled = !bad && list.isNotEmpty() && shares.any { it > 0 }) { onSave(list.mapIndexed { n, x -> x.name to shares[n] }.filter { it.second > 0 }); onDismiss() }
+            PayButton("Save split", PayButtonLook.INK, Modifier.weight(1f).height(48.dp), enabled = !bad && list.isNotEmpty() && shares.any { it > 0 }) { onSave(list.mapIndexed { n, x -> x.name to shares[n] }.filter { it.second > 0 }); onDismiss() }
         }
     }
 }

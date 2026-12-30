@@ -153,7 +153,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
             SheetRow(LineIcons.TREND, "Monthly plan", if (s.monthlyBudget > 0) amount(s.monthlyBudget) else "Not set") { go { s.budgetDlg = true } }
         }
         else -> LookSheet("Menu", onDismiss = onDismiss) {
-            Text("Theme", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(vertical = 8.dp))
+            Text("Theme", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 8.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
                 Skin.entries.forEach { k -> ThemeCard(k, k == Look.skin, Modifier.weight(1f).fillMaxHeight()) {
                     PALETTES.indexOfFirst { it.name == k.label }.takeIf { it >= 0 }?.let { i ->

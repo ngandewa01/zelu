@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -126,6 +127,8 @@ private const val DROPPED = 1100f
             val card = remember { floatArrayOf(0f) }
             Box(Modifier.fillMaxWidth().onSizeChanged { card[0] = it.height.toFloat() }.raised(RoundedCornerShape(22.dp), if (dark) emptyList() else DESK_LOW, c.card)) {
                 val back = old != null && !forward
+                // Going back, the page that was there stays until the earlier one, swinging down, has covered it.
+                if (back) Box(Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true)) { MonthPage(old!!, null, null, Modifier.clearAndSetSemantics { }, {}, {}, {}, {}, {}) }
                 MonthPage(page, picked, clock, if (back) Modifier.swings({ card[0] / 2 }) { 90f * (1f - flip.value) } else Modifier, onPick, go, onBills, onSeeDay, onOpenBill)
                 old?.takeIf { forward }?.let { MonthPage(it, null, null, Modifier.graphicsLayer {
                     val t = flip.value; alpha = if (t < .6f) 1f else 1f - (t - .6f) / .4f
@@ -156,7 +159,7 @@ private fun Modifier.swings(eye: () -> Float, angle: () -> Float) = drawWithCont
     Column(modifier.fillMaxWidth().background(c.card).padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 12.dp)) {
         Box(Modifier.fillMaxWidth().heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
             // A long title (your own dates) is drawn smaller, so it never reaches the arrows.
-            FitText(p.title, c.ink, 28.sp, Modifier.padding(horizontal = 64.dp).semantics { heading() }, FontWeight.SemiBold, Look.text(28f, FontWeight.SemiBold, Look.fonts.title, line = 1.1.em, spacing = (-0.02f).em), TextAlign.Center, 0.4f)
+            FitText(p.title, c.ink, 28.sp, Modifier.padding(horizontal = if (p.wholeMonth) 54.dp else 72.dp).semantics { heading() }, FontWeight.SemiBold, Look.text(28f, FontWeight.SemiBold, Look.fonts.title, line = 1.1.em, spacing = (-0.02f).em), TextAlign.Center, 0.4f)
             if (p.prev != null) Box(Modifier.align(Alignment.CenterStart)) { Arrow(p.prev, p.prevLabel, false) { onTurn(-1) } }
             if (p.next != null) Box(Modifier.align(Alignment.CenterEnd)) { Arrow(p.next, p.nextLabel, true) { onTurn(1) } }
         }

@@ -15,7 +15,10 @@ internal data class BillData(
     val loans: Map<String, List<Row>> = emptyMap(), val mandates: List<Mandate> = emptyList(),
     val markedOn: Map<String, String> = emptyMap(), val askedOn: Map<String, String> = emptyMap(),
     val extras: BillExtras = BillExtras(),  // what you said about a bill: its reminder, its account, a change, one removed
-)
+) {
+    /** Money out by who got it, so looking up a bill's payments compares names once each and not once a payment. */
+    val paidTo: Map<String, List<Row>> by lazy { rows.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE && !it.counterparty.isNullOrBlank() }.groupBy { it.counterparty!! } }
+}
 
 /**
  * The bills from [from] to [to], both days included, by due date. The days may be a payday month, a calendar month or several
@@ -27,7 +30,7 @@ internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
     if (from > d.today) return billsNextMonth(withYourChanges(src.next(from, to), d.extras).filter { it.dueDate in from..to }, emptySet(), from, to)
     val listed = src.upTo(from, to)
     val yours = if (d.extras.gone.isEmpty() && d.extras.edits.isEmpty()) listed else listed.mapNotNull { b -> withYourChanges(listOf(b.bill), d.extras).firstOrNull()?.let { b.copy(bill = it) } }
-    val f = BillFacts(yours, d.rows, d.marks, d.today, d.markedOn, d.askedOn)
+    val f = BillFacts(yours, d.rows, d.marks, d.today, d.markedOn, d.askedOn, src.bills)
     return if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to)
 }
 

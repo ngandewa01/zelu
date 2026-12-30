@@ -41,7 +41,7 @@ internal fun billsFace(d: BillData, off: Int, leaveOutEmis: Boolean, cardSwitch:
         val b = l.bill; val auto = goesByItself(b, d.mandates); val last = lastPaymentOf(b, d); val from = paidFrom(b, d, last)
         val tag = when {
             leaveOutEmis && dueType(b) == DueType.EMI -> OUT_OF_BUDGET
-            auto -> if (b.source == "loan") "Auto-debit" else "Autopay"
+            auto -> if (b.source == "loan" || isSpottedEmi(b)) "Auto-debit" else "Autopay"
             isSubscriptionBill(b) -> "Subscription"
             l.estimate -> "Estimate"
             else -> null
@@ -89,9 +89,9 @@ internal fun AppState.nudgeBill(f: BillFace) {
 }
 
 internal fun AppState.switchReminder(f: BillFace, on: Boolean) {
+    if (f.kind == BillKind.CARD) WalletPrefs.set(context, f.bill.account, WalletSettings(remind = on))
     BillNotes.setRemind(context, f.key, on)
     if (!on) BillNotes.setNudged(context, f.id, false)
-    if (f.kind == BillKind.CARD) WalletPrefs.set(context, f.bill.account, WalletSettings(remind = on))
 }
 
 internal fun AppState.toggleReminder(f: BillFace) {

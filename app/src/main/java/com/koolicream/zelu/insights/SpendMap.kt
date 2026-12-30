@@ -33,6 +33,10 @@ internal object SpendMap {
     private const val SLACK = 1.12
     /** What giving up one of the mock's own strips costs, so the big tiles stay where the mock has them if they can. */
     private const val LOSE_STRIP = 0.3
+    /** What it costs when a tile the mock writes big (amount in full, and its share) no longer has the room for that. */
+    private const val LOSE_BIG = 0.25
+    /** From this size the mock writes a tile big. */
+    const val BIG_W = 96f; const val BIG_H = 76f
 
     /** The mock's height for a map this wide: 92% of the width, from 300 to 380. */
     fun height(width: Float): Float = Math.round(min(380.0, max(300.0, width * 0.92))).toFloat()
@@ -116,19 +120,23 @@ internal object SpendMap {
         if (strips.all { s -> s.boxes.all { it.fits } }) return strips.flatMap { it.boxes }
         val total = cells.sumOf { it.v }
         fun ideal(c: Cell) = c.v / total * w * h
+        val big = strips.flatMap { it.boxes }.filter(::isBig).map { it.c }
         val readable = strips.takeWhile { s -> s.boxes.all { it.fits } }
         var best: List<Box>? = null; var bestCost = Double.MAX_VALUE
         // Keep as many of the mock's first strips as possible; dropping one has to earn its place.
         for (kept in readable.size downTo 0) {
             val head = readable.take(kept).flatMap { it.boxes }
             val room = if (kept == 0) Rect(0.0, 0.0, w, h) else readable[kept - 1].rest
-            val tail = tail(cells.drop(head.size), room, ::ideal) ?: continue
+            val tail = tail(cells.drop(head.size), room, big, ::ideal) ?: continue
             val all = head + tail
-            val c = all.sumOf { cost(it, ideal(it.c), w * h) } + upsideDown(all) + LOSE_STRIP * (readable.size - kept)
+            val c = all.sumOf { cost(it, ideal(it.c), w * h) } + upsideDown(all) + LOSE_STRIP * (readable.size - kept) + small(all, big)
             if (c < bestCost - 1e-9) { bestCost = c; best = all }
         }
         return best
     }
+
+    private fun isBig(b: Box) = b.w - 2 * GAP >= BIG_W && b.h - 2 * GAP >= BIG_H
+    private fun small(boxes: List<Box>, big: List<Cell>) = LOSE_BIG * boxes.count { it.c in big && !isBig(it) }
 
     /** How far a tile is from its true size, and how thin it is. */
     private fun cost(b: Box, ideal: Double, whole: Double): Double {
@@ -147,7 +155,7 @@ internal object SpendMap {
         return n
     }
 
-    private fun tail(cells: List<Cell>, room: Rect, ideal: (Cell) -> Double): List<Box>? {
+    private fun tail(cells: List<Cell>, room: Rect, big: List<Cell>, ideal: (Cell) -> Double): List<Box>? {
         if (cells.isEmpty()) return emptyList()
         val whole = room.w * room.h
         if (whole <= 0 || cells.sumOf { it.minArea } > whole) return null
@@ -177,7 +185,7 @@ internal object SpendMap {
                         val strip = strip(left.subList(0, n), s.rest, down, thick, last, needW[s.at + n], needH[s.at + n], needA[s.at + n]) ?: continue
                         val r = strip.rest
                         if (!last && (r.w < needW[s.at + n] - 0.01 || r.h < needH[s.at + n] - 0.01 || r.w * r.h < needA[s.at + n])) continue
-                        val cost = s.cost + strip.boxes.sumOf { cost(it, ideal(it.c), whole) }
+                        val cost = s.cost + strip.boxes.sumOf { cost(it, ideal(it.c), whole) } + small(strip.boxes, big)
                         val st = State(s.at + n, r, s.boxes + strip.boxes, cost, cost + max(0.0, wish[s.at + n] - r.w * r.h) / whole * 4)
                         if (last) done += st else next.getOrPut(st.at) { ArrayList() } += st
                     }
@@ -185,7 +193,7 @@ internal object SpendMap {
             }
             level = next.mapValues { (_, l) -> l.sortedBy { it.guess }.take(BEAM) }
         }
-        return (done.map { it.boxes to it.cost } + listOfNotNull(rows(cells, room)?.let { l -> l to l.sumOf { cost(it, ideal(it.c), whole) } }))
+        return (done.map { it.boxes to it.cost } + listOfNotNull(rows(cells, room)?.let { l -> l to l.sumOf { cost(it, ideal(it.c), whole) } + small(l, big) }))
             .minByOrNull { it.second + upsideDown(it.first) }?.first
     }
 

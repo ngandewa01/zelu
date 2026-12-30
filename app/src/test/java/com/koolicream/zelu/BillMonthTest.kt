@@ -147,6 +147,17 @@ class BillMonthTest {
         assertEquals(BillStanding.LATE, billsBetween(data(listOf(b("n", "2026-11-05", 9.0))), "2026-10-28", "2026-11-26").all.single().state(today))
     }
 
+    @Test fun oneMonthsPaymentDoesNotMoveTheMonthBefore() {
+        // Added by hand and ticked in both months; only December's payment is known. November's stays in November.
+        val loan = listOf(b("l11", "2026-11-11", 32400.0, "Home loan"), b("l12", "2026-12-11", 32400.0, "Home loan"))
+        val d = data(loan, rows = listOf(row("r", "2026-12-11", 32400.0, "Home loan EMI", "EMI"))).copy(marks = mapOf("l11" to true, "l12" to true))
+        assertEquals(listOf("l11"), billsBetween(d, "2026-10-29", "2026-11-26").paid.map { it.bill.id })
+        assertEquals(listOf("l12"), billsBetween(d, from, to).paid.map { it.bill.id })
+        // One really paid late still counts in the month it was paid.
+        val late = data(loan.take(1), rows = listOf(row("r", "2026-12-02", 32400.0, "Home loan EMI", "EMI"))).copy(marks = mapOf("l11" to true))
+        assertTrue(billsBetween(late, "2026-10-29", "2026-11-26").all.isEmpty()); assertEquals(1, billsBetween(late, from, to).paid.size)
+    }
+
     @Test fun severalMonthsAndTheLateOnesFromBefore() {
         val d = data(listOf(b("old", "2026-11-25", 5.0), b("a", "2026-12-24", 7.0)), rows = emis)
         val m = billsBetween(d, from, to)

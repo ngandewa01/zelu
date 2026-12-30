@@ -3,7 +3,6 @@
 package com.koolicream.zelu
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -13,8 +12,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -56,6 +53,13 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -77,6 +81,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -227,9 +232,12 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 @Composable private fun PayPeriodButton(v: HomeView, onClick: () -> Unit) {
     val c = Look.colors
     Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = onClick).testTag("pay-period").semantics(mergeDescendants = true) { contentDescription = v.title + ", " + v.range + ", change period" }, verticalAlignment = Alignment.CenterVertically) {
-        AnimatedContent(v.title, transitionSpec = { (fadeIn(tween(240, easing = Look.easeOut)) + slideInVertically(tween(240, easing = Look.easeOut)) { it / 5 }) togetherWith fadeOut(tween(90)) }, label = "period") {
-            Text(it, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { })
-        }
+        // A new title fades in as it rises a little; the words are always the ones that go with the figure under them.
+        val still = noMotion(); val was = remember { arrayOf(v.title) }
+        val come = remember(v.title) { Animatable(if (still || was[0] == v.title) 1f else 0f) }
+        LaunchedEffect(come) { was[0] = v.title; come.animateTo(1f, tween(240, easing = Look.easeOut)) }
+        Text(v.title, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = come.value; translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
         Spacer(Modifier.width(6.dp))
         LineIcon(LineIcons.DOWN, c.ink2, size = 16.dp)
     }
@@ -238,23 +246,39 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 /** What was spent, counting up to its value (900 ms the first time, 600 after), with the arrows for the period before and after. */
 @Composable private fun PayFigure(paise: Long, v: HomeView, onStep: (Int) -> Unit) {
     val c = Look.colors; val still = noMotion(); val turn = rememberEyeTurn(0); val hidden = turn.hidden
-    val total = Math.round(paise / 100.0).toFloat()
-    val shown = remember { Animatable(if (still) total else 0f) }; val first = remember { booleanArrayOf(true) }
-    LaunchedEffect(total) { if (still) shown.snapTo(total) else shown.animateTo(total, tween(if (first[0]) 900 else 600, easing = Look.easeCount)); first[0] = false }
+    val total = Math.round(paise / 100.0).toDouble()
+    val shown = remember { Animatable(if (still) total.toFloat() else 0f) }
+    val first = remember { booleanArrayOf(true) }
+    // The total the count has reached. Until then the running figure is drawn, from the very first frame, so the end never flashes up first.
+    var reached by remember { mutableStateOf(if (still) total else null) }
+    LaunchedEffect(total) {
+        if (still) shown.snapTo(total.toFloat()) else shown.animateTo(total.toFloat(), tween(if (first[0]) 900 else 600, easing = Look.easeCount))
+        first[0] = false; reached = total
+    }
     val screen = LocalConfiguration.current.screenWidthDp
-    val final = if (hidden) HOME_MASK else money(paise / 100.0)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
-            val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
-            val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val room = with(density) { maxWidth.toPx() }
-            val wish = if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else (screen * 0.145f).coerceIn(44f, 56f)
-            val size = remember(final, room, style, density, wish) { measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.let { if (it <= room) wish else wish * room / it * 0.99f } }
-            Text(if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = turn.modifier.testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+    val final = if (hidden) HOME_MASK else money(total)
+    val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
+        // As in the mock the arrows follow a wide figure a little past the margin, but never nearer the edge of the phone than 6.
+        val room = with(density) { (maxWidth + 10.dp - 116.dp).toPx() }
+        val size = remember(final, room, style, density, wish) {
+            val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
+            if (w <= room) wish else wish * room / w * 0.995f
         }
-        RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
-        Spacer(Modifier.width(8.dp))
-        RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        val now = if (hidden) HOME_MASK else if (still || reached == total) final else money(shown.value.toDouble())
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).then(turn.modifier).testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+        }
+        // The arrows stand at the margin, or just after a figure that reaches them.
+        val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
+        Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
+            RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        }
     }
 }
 
@@ -292,7 +316,7 @@ private const val PAY_STUB = 80; private const val BITE = 9f
                 val turn = payTurn()
                 Text(paidTotal(list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
                 Spacer(Modifier.weight(1f))
-                FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SideOrUnder(Modifier.padding(top = 12.dp)) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)
                     PayButton("Show them", PayButtonLook.TEXT, onClick = onShow)
                 }
@@ -308,6 +332,23 @@ private const val PAY_STUB = 80; private const val BITE = 9f
         }
         if (stamped) PayStamp("SORTED", Modifier.align(Alignment.Center).offset(x = (-36).dp).alpha(1f - e))
     }
+}
+
+/** Buttons side by side, or one under the other on a narrow phone. A plain flow row tells the card the wrong height for its second line. */
+@Composable private fun SideOrUnder(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier, remember { SideOrUnderPolicy() })
+private class SideOrUnderPolicy : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val gap = 8.dp.roundToPx(); val all = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val side = all.sumOf { it.width } + gap * (all.size - 1) <= constraints.maxWidth
+        return layout(constraints.maxWidth, if (side) all.maxOf { it.height } else all.sumOf { it.height } + gap * (all.size - 1)) {
+            var at = 0; all.forEach { if (side) { it.place(at, 0); at += it.width + gap } else { it.place(0, at); at += it.height + gap } }
+        }
+    }
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+        val gap = 8.dp.roundToPx(); val high = measurables.map { it.minIntrinsicHeight(width) }
+        return if (measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (measurables.size - 1) <= width) high.max() else high.sum() + gap * (measurables.size - 1)
+    }
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
 
 /** One part of the chit: round at its outer end, with a quarter bitten out of both corners where the two parts meet. */

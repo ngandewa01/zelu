@@ -45,6 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -124,15 +125,15 @@ private const val SETTLED = 1200f
         }
         .growsFrom(0.97f, onClick = onClick).semantics { contentDescription = spoken }.clip(shape).then(fill)
         .then(if (e.rise != null) Modifier.border(3.dp, c.accent, shape) else Modifier)) {
-        Box(Modifier.size(b.w.dp, b.h.dp).padding(f.size.pad.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f }.clearAndSetSemantics { }) {
+        Box(Modifier.size(b.w.dp, b.h.dp).padding(start = f.size.pad.dp, end = if (f.size == TileSize.SMALL) TileMaker.RIGHT.dp else f.size.pad.dp).padding(vertical = if (f.tight) TileMaker.TIGHT_PAD.dp else f.size.pad.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f }.clearAndSetSemantics { }) {
             Column {
                 f.lines.forEachIndexed { i, l -> Text(l, color = ink, style = TileMaker.nameText(f.size.name1), maxLines = 1, softWrap = false, overflow = if (i == f.lines.lastIndex) TextOverflow.Ellipsis else TextOverflow.Clip) }
                 if (f.pill == Pill.UNDER) RisePill(e.rise!!, order, Modifier.padding(top = 4.dp))
             }
             Column(Modifier.align(Alignment.BottomStart)) {
                 val big = f.size == TileSize.BIG
-                EyeText(order, if (big) money(e.value) else chartMoney(e.value), ink, TileMaker.figureText(f.amount), dots = if (big) HOME_MASK else "₹••")
-                if (f.withLine) Text(e.line, color = ink.copy(alpha = .8f * ink.alpha), style = Look.text(12f), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 2.dp))
+                EyeText(order, if (big) money(e.value) else chartMoney(e.value), ink, TileMaker.figureText(f.amount, f.tight), dots = if (big) HOME_MASK else "₹••")
+                if (f.withLine) Text(e.line, color = ink.copy(alpha = .8f * ink.alpha), style = if (f.tight) Look.text(12f, line = 1.2.em) else Look.text(12f), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = if (f.tight) 1.dp else 2.dp))
             }
         }
         if (f.pill == Pill.CORNER) RisePill(e.rise!!, order, Modifier.align(Alignment.TopEnd).padding(8.dp).graphicsLayer { alpha = if (mine) 1f - (zoom.gone.value / 120f).coerceIn(0f, 1f) else 1f })

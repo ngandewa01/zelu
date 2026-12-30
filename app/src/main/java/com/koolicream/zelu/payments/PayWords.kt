@@ -8,7 +8,7 @@ internal fun payMoney(paise: Long): String = moneyExact(paise / 100.0)
 /** The name on the row. A move between your own accounts says where the money went. */
 internal fun payName(i: PayItem, accounts: PayAccounts? = null): String {
     val r = i.row
-    if (i.type == PayType.MOVE && accounts != null && i.to.isNotBlank() && i.otherSide != null) return "Moved to " + accounts.short(i.to)
+    if (i.type == PayType.MOVE && accounts != null && i.to.isNotBlank() && i.otherSide != null && !i.titled) return "Moved to " + accounts.short(i.to)
     return r.counterparty?.takeIf { it.isNotBlank() }?.let { niceName(it) } ?: when (i.type) {
         PayType.MOVE -> r.category.ifBlank { "Transfer" }
         PayType.IN -> "Money in"
@@ -22,7 +22,7 @@ internal fun payMeta(i: PayItem, accounts: PayAccounts): String? = when {
     i.type == PayType.MOVE -> if (i.from.isNotBlank() && i.to.isNotBlank()) accounts.short(i.from) + " to " + accounts.short(i.to) else i.row.category.ifBlank { "Transfer" }
     i.type == PayType.IN -> if (i.row.kind == Kind.REFUND) "Refund" else if (i.row.kind == Kind.BORROWED) "Borrowed" else "Received"
     i.row.kind == Kind.LENT -> "Lent"
-    else -> catName(i.row.category)
+    else -> catName(i.category)
 }
 
 internal fun payTagWords(i: PayItem): String? = when (i.tag) {

@@ -49,7 +49,7 @@ internal fun withYourChanges(bills: List<Reminder>, x: BillExtras): List<Reminde
 private const val YEARLY = " · every year"
 
 /** Goes out by itself: an EMI, or a live autopay for the same name. */
-internal fun goesByItself(b: Reminder, mandates: List<Mandate>): Boolean = b.source == "loan" || b.source == "mandate" ||
+internal fun goesByItself(b: Reminder, mandates: List<Mandate>): Boolean = b.source == "loan" || b.source == "mandate" || isSpottedEmi(b) ||
     (dueType(b) != DueType.CARD && mandates.any { (it.status == "active" || it.status == "scheduled") && samePayer(it.merchant, b.counterparty) })
 private fun samePayer(a: String?, b: String?): Boolean = !a.isNullOrBlank() && !b.isNullOrBlank() && a.trim().equals(b.trim(), ignoreCase = true)
 
@@ -61,7 +61,7 @@ internal fun lastPaymentOf(b: Reminder, d: BillData): Row? = when {
         val item = if (b.source == "plan") d.plan.firstOrNull { b.id.startsWith("plan-" + it.id.ifBlank { it.payee } + "-") } else null
         val name = (item?.payee?.ifBlank { null } ?: b.counterparty ?: "").trim()
         if (name.length < 3) null
-        else d.rows.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE && it.amount in b.amount * 0.4..b.amount * 2.5 && FixedPlan.samePayee(it.counterparty ?: "", name) }.maxByOrNull { it.date }
+        else d.paidTo.filterKeys { FixedPlan.samePayee(it, name) }.values.mapNotNull { l -> l.filter { it.amount in b.amount * 0.4..b.amount * 2.5 }.maxByOrNull { it.date } }.maxByOrNull { it.date }
     }
 }
 
@@ -73,7 +73,7 @@ internal fun paidFrom(b: Reminder, d: BillData, last: Row?): String? = d.extras.
 
 /** How it is paid: "UPI", "Card", "Cash", "Autopay" or "Auto-debit", or null when no payment shows it. */
 internal fun paidHow(b: Reminder, auto: Boolean, from: String?, last: Row?): String? = when {
-    b.source == "loan" -> "Auto-debit"
+    b.source == "loan" || isSpottedEmi(b) -> "Auto-debit"
     auto -> "Autopay"
     from == CASH -> "Cash"
     from != null && isCardAccount(from) -> "Card"
@@ -111,10 +111,13 @@ internal fun isSpottedEmi(b: Reminder): Boolean = b.source == "repeat" && dueTyp
 internal fun emiPayments(b: Reminder, rows: List<Row>): List<Row> =
     rows.filter { it.direction == Dir.DEBIT && it.category == "EMI" && FixedPlan.samePayee(it.counterparty ?: "", b.counterparty ?: "") }
 
+/** Working out a name's category reads many patterns, and a name's answer doesn't change. */
+private val SUBSCRIPTIONS = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
 /** A subscription (an app or a streaming service), by its payee's category. */
 internal fun isSubscriptionBill(b: Reminder): Boolean {
     val n = b.counterparty ?: return false
-    return Classifier.classify(Txn("s", b.dueDate, 100, Dir.DEBIT, n, null, n, "", ""), emptyList()).category.let { it == "Subscriptions" || it == "Entertainment" }
+    return SUBSCRIPTIONS.getOrPut(n) { Classifier.classify(Txn("s", b.dueDate, 100, Dir.DEBIT, n, null, n, "", ""), emptyList()).category.let { it == "Subscriptions" || it == "Entertainment" } }
 }
 
 /** Whether a bill's reminder is on: your switch, else on for all but those that go by themselves, as in the mock. */

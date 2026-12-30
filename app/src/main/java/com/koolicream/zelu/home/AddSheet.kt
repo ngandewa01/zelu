@@ -42,7 +42,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +60,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -158,6 +161,10 @@ internal fun addKey(v: String, k: Char): String = when (k) {
         }
     }
     BackHandler(!discard) { ask() }
+    // Android 14 and older paint the strips behind the clock and under the page themselves: they follow the sheet.
+    val covered by remember { derivedStateOf { open.value > 0.35f } }
+    val dim = SheetScrim.compositeOver(ZColor.Paper); val sheet = c.sheet
+    DisposableEffect(covered, dim, sheet) { ThemeChange.sheetStrips = if (covered) dim to sheet else null; onDispose { ThemeChange.sheetStrips = null } }
 
     BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = "Add a payment" }) {
         val navBar = WindowInsets.navigationBars.getBottom(density)
