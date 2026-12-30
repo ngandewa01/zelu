@@ -43,7 +43,7 @@ class QaStripTest {
             st("period picked") { k.tapTag("home-period"); k.settle(900); k.tap("Last month"); k.settle(900); k.ui { k.s.showOnHome(HomePeriod()) } }
             st("safe sheet") { k.tapTag("home-safe"); k.settle(900); k.tap("Got it"); k.settle(500) }
             st("bank page") { k.ui { k.s.open(Page.Account(k.s.balances.keys.first())) }; k.settle(1500); k.picture("bankpage_$t"); k.back(); k.settle(700) }
-            st("bank typed") { k.toEnd("home-banks"); k.tap("Add a bank"); k.settle(1200); k.touchTag("bank-name"); k.settle(2200); k.back(); k.settle(900); if (k.nodes().any { k.words(it).startsWith("Save balance") }) k.back(); k.settle(700) }
+            st("bank typed") { k.waitFor(9000) { k.has("home-banks") }; k.scrollHome(); k.settle(900); k.toEnd("home-banks"); k.settle(900); if (!k.tap("Add a bank")) { k.toEnd("home-banks"); k.settle(1500); k.tap("Add a bank") }; k.settle(1200); k.touchTag("bank-name"); k.settle(2200); k.back(); k.settle(900); if (k.nodes().any { k.words(it).startsWith("Save balance") }) k.back(); k.settle(700) }
             st("payment page") { k.tap("DMart"); k.settle(1500); k.back(); k.settle(700) }
             st("theme there and back") { k.tap(if (dark) "Light theme" else "Dark theme"); k.settle(1500); look("$t other side"); k.tap(if (dark) "Dark theme" else "Light theme"); k.settle(1500) }
             st("tabs") { for (x in listOf(Tab.PAYEES, Tab.SPEND, Tab.DUES)) { k.nav(x); k.settle(700); look("$t tab ${x.key}") } }

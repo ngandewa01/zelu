@@ -19,8 +19,11 @@ class QaKeysTest {
         val k = QaKit(v); k.png = true
         val d = k.app.resources.displayMetrics.density; val high = android.graphics.Point().also { @Suppress("DEPRECATION") (k.app.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealSize(it) }.y
         fun clock() = ViewCompat.getRootWindowInsets(k.act!!.window.decorView)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-        fun ime(): Int = k.sh2("dumpsys window InputMethod").let { t -> Regex("mGivenContentInsets=\\[[0-9]+,([0-9]+)\\]").find(t)?.groupValues?.get(1)?.toInt() ?: 0 }
-        fun shown() = k.sh2("dumpsys input_method").contains("mInputShown=true")
+        /** How high the keyboard is, told by the window on top. */
+        fun high1(): Int { var h = 0; k.onUi { for (r in listOf(k.act!!.window.decorView) + (if (android.os.Build.VERSION.SDK_INT >= 29) android.view.inspector.WindowInspector.getGlobalWindowViews() else emptyList()))
+            h = maxOf(h, ViewCompat.getRootWindowInsets(r)?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0) }; return h }
+        fun shown() = high1() > 0
+        fun ime() = high - high1()
         fun node(w: String) = k.nodes().filter { n -> val c = n.config; c.getOrNull(SemanticsProperties.TestTag) == w || c.getOrNull(SemanticsProperties.ContentDescription)?.any { it == w } == true || c.getOrNull(SemanticsProperties.Text)?.any { it.text == w } == true }.lastOrNull()
         fun where(at: String, vararg w: String) { val top = if (shown()) ime() else 0
             k.log("$at keyboard ${shown()} its top ${(top / d).toInt()} clock ${(clock() / d).toInt()} screen ${(high / d).toInt()}")
@@ -37,7 +40,7 @@ class QaKeysTest {
         k.step("seed") { QaHomeTest().seedFor(k) }
         for ((skin, dark) in listOf(Skin.FLICKBOOK to false)) {
             fun fresh() { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); k.launch(); k.settle(2500) }
-            k.step("add") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("2", "5", "0")) k.tap(x); where("SHUT", *parts); k.picture("add_shut")
+            k.step("add") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("2", "5", "0")) finger(x); where("SHUT", *parts); k.picture("add_shut")
                 finger("add-note"); k.settle(2500); where("OPEN", *parts); k.picture("add_open")
                 k.sh("input text Chai"); k.settle(1200); where("TYPED", *parts); k.picture("add_typed")
                 drag(0.42f, 0.12f); where("PULLED UP", *parts); k.picture("add_up")
@@ -47,11 +50,11 @@ class QaKeysTest {
                 k.log("Groceries by finger " + finger("Groceries")); k.picture("add_chip")
                 k.sh("input keyevent 66"); k.settle(1500); where("DONE", *parts); k.picture("add_done")
                 k.log("Save by finger " + finger("Save payment")); k.settle(2500); val r = k.s.rows.firstOrNull { it.counterparty == "Chai" }; k.log("SAVED ${r?.amount} ${r?.category}"); k.picture("add_saved") }
-            k.step("add then save") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("7", "0")) k.tap(x); finger("add-note"); k.settle(2500); k.sh("input text Tea"); k.settle(900)
+            k.step("add then save") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("7", "0")) finger(x); finger("add-note"); k.settle(2500); k.sh("input text Tea"); k.settle(900)
                 // Save without closing the keyboard first.
                 if (!finger("Save payment")) { drag(0.42f, 0.10f); drag(0.42f, 0.10f); where("LOOKING FOR SAVE", "add-note", "Save payment"); k.picture("add_find_save"); k.log("Save after pulling " + finger("Save payment")) }
                 k.settle(2500); val r = k.s.rows.firstOrNull { it.counterparty == "Tea" }; k.log("SAVED WITH KEYBOARD ${r?.amount}"); if (k.s.addNew) { k.back(); k.settle(900); where("BACK ONCE", *parts); k.picture("add_back") } }
-            k.step("bank") { fresh(); k.toEnd("home-banks"); k.tap("Add a bank"); k.settle(1500); val b = arrayOf("Add a bank", "Close", "bank-name", "1", "Save balance"); where("BANK SHUT", *b); k.picture("bank_shut")
+            k.step("bank") { fresh(); k.waitFor(9000) { k.has("home-banks") }; k.scrollHome(); k.settle(900); k.toEnd("home-banks"); k.settle(900); if (!k.tap("Add a bank")) { k.toEnd("home-banks"); k.settle(1500); k.tap("Add a bank") }; k.settle(1500); val b = arrayOf("Add a bank", "Close", "bank-name", "1", "Save balance"); where("BANK SHUT", *b); k.picture("bank_shut")
                 finger("bank-name"); k.settle(2500); where("BANK OPEN", *b); k.picture("bank_open"); k.sh("input text Post"); k.settle(900); where("BANK TYPED", *b); drag(0.6f, 0.25f); where("BANK PULLED", *b); k.picture("bank_up")
                 k.sh("input keyevent 66"); k.settle(1500); where("BANK DONE", *b); k.picture("bank_done") }
         }
