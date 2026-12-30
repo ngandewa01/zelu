@@ -52,12 +52,19 @@ class QaInsightsTest {
         @Suppress("UNCHECKED_CAST") val m = f.get(MonthCycle) as MutableMap<String, Pair<String, String>>
         var k = "2025-11"; while (k <= "2026-11") { val p = Dates.shiftMonth(k, -1); m["${MonthCycle.rule}|$k"] = "$p-27" to "$k-26"; k = Dates.shiftMonth(k, 1) } }
 
+    /** The app works Insights out ahead, with its own months: waits for that, puts the mock's months in, and has it worked out again. */
+    private fun months(k: QaKit) {
+        val c = Class.forName("com.koolicream.zelu.InsightsLast"); val o = c.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null); val f = c.getDeclaredField("shown").apply { isAccessible = true }
+        k.waitFor(12_000) { f.get(o) != null }; k.log("ahead ${f.get(o) != null}"); k.onUi { mockMonths(); f.set(o, null) }
+        k.onUi { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(300); k.onUi { k.s.showOnHome(HomePeriod()) }; k.waitFor(12_000) { f.get(o) != null }; k.log("again ${f.get(o) != null}"); k.settle(300)
+    }
+
     @Test fun insights() {
         val k = QaKit(v); k.png = part == "still" || part == "few" || part == "phone"; k.skipIntro = mode == "hand" || mode == "empty"
         k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
-        fun open(skin: Skin, dark: Boolean) { theme(skin, dark); k.launch(); k.settle(1500); if (mode == "sms") k.onUi { mockMonths() }; k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(2500) }
+        fun open(skin: Skin, dark: Boolean) { theme(skin, dark); k.launch(); k.settle(1500); if (mode == "sms") months(k); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(2500) }
         fun name(s: Skin, d: Boolean) = (if (s == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (d) "dark" else "light")
         fun ready() { if (k.scenario == null) open(Skin.FLICKBOOK, false) }
         val m = if (mode == "sms") "" else mode + "_"
@@ -116,7 +123,7 @@ class QaInsightsTest {
         }
         // Slowed down so each frame can be pictured: the shell sets how many times slower.
         if (part == "move") {
-            k.step("drop") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(2500); k.onUi { mockMonths() }; k.onUi { k.s.view = Tab.SPEND }; k.waitFor(15_000) { k.has("insights") }; k.burst("drop", 24); k.settle(9000); k.picture("drop_end", 540) }
+            k.step("drop") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(1500); months(k); k.onUi { k.s.view = Tab.SPEND }; k.waitFor(15_000) { k.has("insights") }; k.burst("drop", 24); k.settle(9000); k.picture("drop_end", 540) }
             k.step("open tile") { k.onUi { press(k, "Groceries") }; k.burst("tile", 26); k.settle(6000); k.back(); k.settle(8000) }
             k.step("turn") { k.reveal("Calendar"); k.settle(1500); k.onUi { press(k, "Previous month", true) }; k.burst("turn", 24); k.settle(7000); k.onUi { press(k, "Next month", true) }; k.burst("turnback", 24); k.settle(7000) }
             k.step("eye") { k.relaunchTop(); k.settle(1000); k.onUi { Privacy.setBalance(k.app, true) }; k.burst("eye", 16); k.settle(3000); k.onUi { Privacy.setBalance(k.app, false) }; k.settle(4000) }
@@ -124,7 +131,7 @@ class QaInsightsTest {
         }
         // At its own speed, while the shell records the screen.
         if (part == "film") { fun at(n: String) = k.log("AT $n ${System.currentTimeMillis()}")
-            k.step("film") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(4000); k.onUi { mockMonths() }; at("open"); k.nav(Tab.SPEND); k.settle(3000)
+            k.step("film") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(2500); months(k); k.settle(1500); at("open"); k.nav(Tab.SPEND); k.settle(3000)
                 at("tile"); k.onUi { press(k, "Groceries") }; k.settle(2500); at("leave"); k.back(); k.settle(2500)
                 k.reveal("bills this month"); k.settle(1500); at("month back"); k.onUi { press(k, "Previous month", true) }; k.waitFor(9000) { k.find("Diwali") != null }; k.settle(4000); at("month on"); k.onUi { press(k, "Next month", true) }; k.waitFor(9000) { k.find("Birthday party, 18") != null }; k.settle(4000)
                 k.reveal("Birthday party, 18"); k.settle(1500); at("event"); k.onUi { press(k, "Birthday party, 18") }; k.settle(2000); at("event shut"); k.back(); k.settle(1500) } }
