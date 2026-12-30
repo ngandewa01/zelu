@@ -96,6 +96,7 @@ class QaInsightsTest {
             k.step("drop") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(2500); k.onUi { mockMonths() }; k.onUi { k.s.view = Tab.SPEND }; k.waitFor(15_000) { k.has("insights") }; k.burst("drop", 24); k.settle(9000); k.picture("drop_end", 540) }
             k.step("open tile") { k.onUi { press(k, "Groceries") }; k.burst("tile", 26); k.settle(6000); k.back(); k.settle(8000) }
             k.step("turn") { k.reveal("Calendar"); k.settle(1500); k.onUi { press(k, "Previous month", true) }; k.burst("turn", 24); k.settle(7000); k.onUi { press(k, "Next month", true) }; k.burst("turnback", 24); k.settle(7000) }
+            k.step("eye") { k.relaunchTop(); k.settle(1000); k.onUi { Privacy.setBalance(k.app, true) }; k.burst("eye", 16); k.settle(3000); k.onUi { Privacy.setBalance(k.app, false) }; k.settle(4000) }
             k.step("event grows") { k.reveal("Birthday party"); k.settle(1500); k.onUi { press(k, "Birthday party") }; k.burst("event", 16); k.settle(6000); k.onUi { press(k, "Back") }; k.burst("event_shut", 12) }
         }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
