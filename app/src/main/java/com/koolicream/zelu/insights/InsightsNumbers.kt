@@ -4,7 +4,8 @@ package com.koolicream.zelu
 // or reads the phone: InsightsTab gathers the input off the main thread and hands the result to the parts.
 
 /** What the numbers are worked out from. [rows] are all payments, [spend] the ones that count as spending. */
-internal class InsightsInput(val rows: List<Row>, val spend: List<Row>, val period: HomePeriod, val numbers: HomeNumbers, val bills: BillData?, val today: String, val eventOf: (Row) -> String?, val smsOk: Boolean)
+internal class InsightsInput(val rows: List<Row>, val spend: List<Row>, val period: HomePeriod, val numbers: HomeNumbers, val bills: BillData?, val today: String, val eventOf: (Row) -> String?, val smsOk: Boolean,
+    /** This month's bills when they are sorted already: Home and the Bills tab count them too. */ val billsNow: BillMonth? = null)
 
 /** The names beside a comparison: "vs usual" on a heading, "Usual" over a figure. */
 internal class Against(val short: String, val long: String)
@@ -61,7 +62,7 @@ internal class InsightsNumbers(
 
         private fun desk(x: InsightsInput, view: HomeView, span: Span, month: String?, events: List<InsightsData.Event>): DeskPage {
             val now = x.numbers.now
-            val due = x.bills?.let { d -> billsBetween(d, span.from, span.to).dueBetween(span.from, span.to).all.groupBy { it.bill.dueDate } }.orEmpty()
+            val due = x.bills?.let { d -> (x.billsNow?.takeIf { month == now } ?: billsBetween(d, span.from, span.to)).dueBetween(span.from, span.to).all.groupBy { it.bill.dueDate } }.orEmpty()
             val days = InsightsData.calendar(x.spend, span, x.today).map { d ->
                 DeskDay(d, due[d.date].orEmpty().map { l -> DeskBill(l.bill, l.bill.dueDate + dueName(l.bill), dueName(l.bill), deskIcon(billIcon(l.bill)), l.bill.amount,
                     when (l.state(x.today)) { BillStanding.PAID -> BillMarkState.PAID; BillStanding.LATE -> BillMarkState.LATE; BillStanding.DUE -> BillMarkState.DUE }) },

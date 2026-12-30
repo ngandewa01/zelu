@@ -82,7 +82,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
         val before = shown
         val made = withContext(Dispatchers.Default) {
             val numbers = HomeNumbers(spendByDay(spend), 0.0, today, rows.minOfOrNull { it.date }, sms)
-            val n = InsightsNumbers.of(InsightsInput(rows, spend, p, numbers, bills, today, { eventOf[it.id] ?: eventOf[it.id.substringBefore('#')] }, sms))
+            val n = InsightsNumbers.of(InsightsInput(rows, spend, p, numbers, bills, today, { eventOf[it.id] ?: eventOf[it.id.substringBefore('#')] }, sms, book?.now))
             val arrival = if (!InsightsLast.seen) Arrival.DROP else if (before?.n?.period == p) before.arrival else if (turned[0]) Arrival.STAY else Arrival.FADE
             Shown(n, numbers, spend, maker().make(MapEntries.all(n.spending), width), arrival, from)
         }
