@@ -1,0 +1,95 @@
+package com.koolicream.zelu
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// Payments, the payment page and the shop page on the approved mock's own made-up payments (assets/mockpay.txt, written out by
+// the mock's own code), so each picture lies beside one of the mock. Phone date 20 Dec 2026, 2:30 PM.
+// Arguments: v = name, mode = sms | new | hand, skin = flick | chit, part = look | do
+@RunWith(AndroidJUnit4::class)
+class QaPaymentsTest {
+    private val args = InstrumentationRegistry.getArguments()
+    private val v = args.getString("v") ?: "pay"
+    private val mode = args.getString("mode") ?: "sms"
+    private val skin = if (args.getString("skin") == "chit") Skin.CHIT_BOARD else Skin.FLICKBOOK
+    private val part = args.getString("part") ?: "look"
+    private val acc = mapOf("yb" to "Your bank 0000", "sb" to "Second bank 0000", "sa" to "Salary account 0000", "ja" to "Joint account 0000", "cc" to "Credit card CC 0000", "cash" to "Cash")
+    private val vpa = mapOf("u1" to "rktraders@upi", "u2" to "sribalaji@upi", "u3" to "rameshk@upi", "u4" to "annapurna@upi", "u5" to "mlfancy@upi", "u6" to "anil.v@upi")
+    private fun ms(d: String, t: String): Long { val c = Dates.parse(d); val (h, m) = t.split(":").map { it.toInt() }; c.set(java.util.Calendar.HOUR_OF_DAY, h); c.set(java.util.Calendar.MINUTE, m); return c.timeInMillis }
+
+    private fun fill(c: android.content.Context) {
+        MonthCycle.save(c, MonthCycle.Rule(payday = true, fromEnd = true, n = 2)); Storage.saveMonthlyBudget(c, 60000.0)
+        val lines = InstrumentationRegistry.getInstrumentation().context.assets.open("mockpay.txt").bufferedReader().readLines().map { it.split("|") }
+        val out = ArrayList<Row>(); val hand = ArrayList<Row>()
+        lines.forEachIndexed { n, x ->
+            val (d, t, who, kind, cat) = x; val via = x[5]; val a = acc.getValue(x[6]); val amt = x[7].toDouble(); val rs = "Rs." + java.text.DecimalFormat("#,##,###").format(amt) + ".00"
+            fun row(id: String, dir: Dir, k: Kind, c2: String, raw: String, account: String = a, name: String? = who, src: String = "sms") = Row(id, d, paiseOf(amt), dir, name, null, raw, src, account, k, c2, ms(d, t))
+            val c2 = when { x[9].isNotEmpty() -> "Unknown"; who == "Home loan EMI" -> "EMI"; cat == "Transport" -> "Travel"; else -> cat }
+            when {
+                kind == "tr" -> { out += row("qa$n", Dir.DEBIT, Kind.TRANSFER, "Self transfer", "$rs debited from A/c XX0000 to own A/c XX0000. UPI Ref 000000000000.", name = null); out += row("qa${n}b", Dir.CREDIT, Kind.TRANSFER, "Self transfer", "$rs credited to A/c XX0000.", acc.getValue(x[8]), null) }
+                kind == "in" -> out += if (x[12] == "1") row("qa$n", Dir.CREDIT, Kind.REFUND, "Refund", "$rs credited to A/c XX0000 as a refund. Avl bal updated. Ref 000000000000.") else row("qa$n", Dir.CREDIT, Kind.INCOME, if (who == "Salary") "Salary" else "Received", "$rs credited to A/c XX0000. Avl bal updated. Ref 000000000000.")
+                via == "Cash" -> hand += row("qa$n", Dir.DEBIT, Kind.EXPENSE, c2, "Added by you", src = "manual")
+                via == "Card" -> out += row("qa$n", Dir.DEBIT, Kind.EXPENSE, c2, "$rs spent on Credit Card XX0000 at ${who.uppercase()}.")
+                via == "Auto-debit" -> out += row("qa$n", Dir.DEBIT, Kind.EXPENSE, c2, "$rs debited from A/c XX0000 towards loan EMI. ACH Ref 000000000000.")
+                else -> out += row("qa$n", Dir.DEBIT, Kind.EXPENSE, c2, "$rs debited from A/c XX0000 to VPA ${vpa[x[9]] ?: ("pay." + who.lowercase().filter { it in 'a'..'z' }.take(12) + "@upi")}. UPI Ref 000000000000.")
+            }
+        }
+        Storage.saveRows(c, out + hand)
+    }
+    private fun byHand(c: android.content.Context) {
+        fun add(d: String, t: String, who: String, cat: String, a: Double, ac: String) = Storage.addManualTxn(c, Row("h$d$t", d, paiseOf(a), Dir.DEBIT, who, null, "Added by you", "manual", ac, Kind.EXPENSE, cat, ms(d, t)), null)
+        add("2026-12-20", "10:30", "Sri Sai Vegetables", "Groceries", 160.0, "Your bank 0000"); add("2026-12-20", "08:40", "Ramesh auto", "Travel", 140.0, "Cash"); add("2026-12-20", "08:10", "Anna Tea Stall", "Food", 30.0, "Cash")
+        add("2026-12-19", "19:45", "MedPlus", "Health", 420.0, "Your bank 0000"); add("2026-12-19", "13:20", "Hotel Sitara", "Food", 650.0, "Cash"); add("2026-12-18", "18:30", "Electricity bill", "Bills", 1700.0, "Your bank 0000")
+    }
+
+    private val k = QaKit(v)
+    private fun theme(dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
+    private fun fresh(dark: Boolean) { theme(dark); PayNav.clear(); PayNav.shop = null; PayNav.from = null; k.launch(); k.settle(1200); k.nav(Tab.PAYEES); k.settle(1600) }
+    private fun one(who: String, date: String = "", time: String = ""): Row = k.s.rows.first { it.counterparty.equals(who, true) && it.date.startsWith(date) && (time.isEmpty() || it.ms == ms(it.date, time)) }
+    private fun openRow(r: Row) { k.ui { k.s.openPayment(r) }; k.settle(1300) }
+    private fun gone() { k.ui { k.s.detailRow = null; PayNav.shop = null; k.s.sortIds = null; k.s.message = null; k.s.undo = null }; k.settle(500) }
+
+    @Test fun pay() {
+        k.skipIntro = mode != "sms"
+        k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
+        k.step("seed") { k.seed(emptyList()) { c -> if (mode == "sms") fill(c) else if (mode == "hand") byHand(c) } }
+        for (dark in listOf(false, true)) {
+            val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
+            fun st(n: String, f: () -> Unit) = k.step("$n $t") { if (k.scenario == null) fresh(dark); f() }
+            if (mode != "sms") { st("main") { k.shot("main_${mode}_$t", 2) }; k.step("away $t") { k.scenario?.close(); k.scenario = null }; continue }
+            if (part == "look") {
+                st("main") { k.shot("main_sms_$t", 4); k.relaunchTop() }
+                st("search") { k.tap("Search payments"); k.settle(700); k.shot("search_$t"); k.type("", "swiggy"); k.settle(600); k.shot("search_swiggy_$t"); k.type("", "zzz"); k.settle(600); k.shot("search_none_$t"); k.ui { PayNav.clear() } }
+                st("chip") { k.ui { PayNav.pick = PayPick(chip = "Food") }; k.settle(700); k.shot("chip_$t", 2); k.ui { PayNav.clear() }; k.relaunchTop() }
+                st("filter") { k.tap("Filter"); k.settle(800); k.shot("filter_$t"); k.back() }
+                st("filtered") { k.ui { PayNav.pick = PayPick(largestFirst = true, accounts = setOf("Credit card CC 0000")) }; k.settle(700); k.shot("filtered_$t", 2); k.ui { PayNav.clear() }; k.relaunchTop() }
+                st("day") { k.ui { PayNav.day = "2026-12-15" }; k.settle(1500); k.shot("day_$t"); k.relaunchTop() }
+                st("naming") { k.ui { k.s.namePayments() }; k.settle(1000); k.shot("naming_$t"); k.back() }
+                for ((n, r) in listOf("dmart" to { one("DMart", "2026-12-20") }, "twin" to { one("Swiggy", "2026-12-19", "19:44") }, "unnamed" to { one("RK Traders") }, "amazon" to { one("Amazon", "2026-12-09") }, "refund" to { one("Amazon refund") },
+                    "loan" to { one("Home loan EMI", "2026-12") }, "meera" to { one("Meera K") }, "cash" to { one("Ramesh auto", "2026-12-20") }, "move" to { k.s.rows.first { it.kind == Kind.TRANSFER && it.direction == Dir.DEBIT } }))
+                    st("page $n") { openRow(r()); k.shot("page_${n}_$t", 3); gone() }
+                st("shop") { k.ui { k.s.openShop("Swiggy") }; k.settle(1500); k.shot("shop_$t", 2); gone() }
+                st("shop in") { k.ui { k.s.openShop("Salary", into = true) }; k.settle(1500); k.shot("shopin_$t", 1); gone() }
+                st("nov") { k.relaunchTop(); k.ui { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(1500); k.shot("nov_$t", 2); k.relaunchTop() }
+                st("three") { k.ui { k.s.showOnHome(HomePeriod("3")) }; k.settle(1500); k.shot("three_$t"); k.ui { k.s.showOnHome(HomePeriod()) } }
+                st("hidden") { k.ui { Privacy.setBalance(k.app, true) }; k.settle(700); k.shot("hidden_$t"); openRow(one("DMart", "2026-12-20")); k.shot("hidden_page_$t", 2); gone(); k.ui { Privacy.setBalance(k.app, false) } }
+            } else {
+                st("sheets") { openRow(one("DMart", "2026-12-20")); k.tapTag("pay-category"); k.settle(800); k.shot("category_$t"); k.back()
+                    k.tap("Rename"); k.settle(800); k.shot("rename_$t"); k.back(); k.back(); if (k.s.detailRow == null) openRow(one("DMart", "2026-12-20"))
+                    k.tap("Split"); k.settle(800); k.shot("split_$t"); k.tap("New name"); k.type("split-name", "Asha"); k.settle(300); k.sh("input keyevent 66"); k.settle(500); k.shot("split_two_$t"); k.tap("By amount"); k.settle(500); k.shot("split_amount_$t"); k.tap("Save split"); k.settle(900); k.shot("page_split_$t", 2); gone() }
+                st("acts") { openRow(one("DMart", "2026-12-20")); k.tap("Leave out"); k.settle(900); k.shot("page_out_$t"); k.tap("Count it"); k.settle(900); k.tap("Note"); k.settle(900); k.shot("page_note_$t"); gone() }
+                st("refund list") { openRow(one("Amazon", "2026-12-09")); k.tap("Link a refund"); k.settle(500); k.reveal("Link a refund"); k.shot("refundlist_$t"); k.tap("Amazon refund"); k.settle(900); k.shot("refunded_$t", 2); gone() }
+                st("twin list") { openRow(one("Swiggy", "2026-12-19", "19:44")); k.tap("Mark duplicate"); k.settle(900); k.shot("duplicate_$t", 2); gone() }
+                st("delete") { openRow(one("Blinkit", "2026-12-20")); k.reveal("Delete"); k.tap("Delete"); k.settle(900); k.shot("delete_$t"); k.tap("Delete", 0); k.settle(2200); k.shot("deleted_$t"); k.tap("Undo"); k.settle(1200); k.log("back again " + k.s.rows.any { it.counterparty == "Blinkit" && it.date == "2026-12-20" }) }
+                st("tags") { k.reveal("Swiggy"); k.shot("tags_$t", 2) }
+                st("shop month") { k.ui { k.s.openShop("Swiggy") }; k.settle(1500); k.tapTag("shop-bars"); k.touch("each month"); k.settle(600); k.shot("shopmonth_$t"); gone() }
+                st("name all") { k.relaunchTop(); k.ui { k.s.namePayments() }; k.settle(1000); k.tap("Food"); Thread.sleep(60); k.picture("naming_stamp_$t"); k.settle(1500); k.shot("naming_2_$t"); for (i in 1..6) { if (!k.has("naming-card")) break; k.tap("Shopping"); k.settle(1300) }; k.settle(900); k.shot("naming_done_$t"); k.tap("Back to Home"); k.settle(900); k.shot("allnamed_$t") }
+                k.step("again $t") { k.seed(emptyList()) { c -> fill(c) } }
+            }
+            k.step("away $t") { k.scenario?.close(); k.scenario = null }
+        }
+        k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
+    }
+}

@@ -17,7 +17,7 @@ jobs:
         working-directory: qa
         run: |
           npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
-          timeout 1300 node rb-mock.js ../design/mock/final.html out 320 home
+          timeout 900 node pay-mock.js ../design/mock/final.html out 360 && timeout 900 node pay-mock.js ../design/mock/final.html out 320
       - name: Results
         if: always()
         run: bash qa/emit.sh qa/out
@@ -91,14 +91,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "sms360", "run": "home sms", "size": "1080x2400", "den": "480"}
-          - {"n": "sms320", "run": "home sms", "size": "960x2400", "den": "480"}
-          - {"n": "nosms360", "run": "home 'new hand two one none in short'", "size": "1080x2400", "den": "480"}
-          - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2400", "den": "480"}
-          - {"n": "wide412", "run": "home 'hand in'", "size": "1236x2745", "den": "480"}
-          - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480"}
-          - {"n": "motion", "run": "motion", "size": "1080x2400", "den": "480"}
-          - {"n": "up", "run": "up", "size": "1080x2400", "den": "480"}
+          - {"n": "f360", "run": "pay f360 sms flick look", "size": "1080x2400", "den": "480"}
+          - {"n": "c360", "run": "pay c360 sms chit look", "size": "1080x2400", "den": "480"}
+          - {"n": "f320", "run": "pay f320 sms flick look", "size": "960x2133", "den": "480"}
+          - {"n": "df360", "run": "pay df360 sms flick do", "size": "1080x2400", "den": "480"}
+          - {"n": "dc320", "run": "pay dc320 sms chit do", "size": "960x2133", "den": "480"}
+          - {"n": "new360", "run": "pay new360 new flick look", "size": "1080x2400", "den": "480"}
+          - {"n": "hand320", "run": "pay hand320 hand flick look", "size": "960x2133", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
