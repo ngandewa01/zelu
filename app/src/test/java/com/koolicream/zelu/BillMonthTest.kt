@@ -231,5 +231,8 @@ class BillMonthTest {
         val r = d.copy(extras = BillExtras(gone = setOf("man-17")))
         assertEquals(listOf("Tuition"), billsBetween(r, from, to).left.map { it.bill.counterparty })
         assertTrue(billsBetween(r, jan.first, jan.second).all.none { it.bill.counterparty == "Gym membership" })
+        // On the phone the removed one isn't even read, so its payments make a bill of their own: that one stays away too.
+        val again = d.copy(bills = listOf(b("repeat-Gym membership-2026-12", today, 1500.0, "Gym membership", "repeat")), extras = BillExtras(gone = setOf("man-17"), goneNames = setOf("Gym membership")))
+        assertEquals(listOf("Tuition"), billsBetween(again, from, to).left.map { it.bill.counterparty })
     }
 }

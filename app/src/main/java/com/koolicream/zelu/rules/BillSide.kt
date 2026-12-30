@@ -24,9 +24,10 @@ internal data class BillEdit(val amount: Double, val day: Int, val every: String
     }
 }
 
-/** What you said about bills, by [billKey] ([nudged]: by bill id; [edits]: by either). [from] holds an account, [CASH] or [SOME_BANK]. */
+/** What you said about bills, by [billKey] ([nudged]: by bill id; [edits]: by either). [from] holds an account, [CASH] or [SOME_BANK];
+ *  [goneNames]: what the removed ones were called, since a removed bill itself is no longer read. */
 internal data class BillExtras(val remind: Map<String, Boolean> = emptyMap(), val nudged: Set<String> = emptySet(), val from: Map<String, String> = emptyMap(),
-                               val edits: Map<String, BillEdit> = emptyMap(), val gone: Set<String> = emptySet())
+                               val edits: Map<String, BillEdit> = emptyMap(), val gone: Set<String> = emptySet(), val goneNames: Set<String> = emptySet())
 
 internal const val CASH = "Cash"
 /** "Your bank", for someone Zelu knows no account of. */
