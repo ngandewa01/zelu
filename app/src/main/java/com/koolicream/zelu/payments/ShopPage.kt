@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.sp
             val groups = remember(list, month, MonthCycle.rule) { list.groupBy { MonthCycle.monthOf(it.date) }.toList().filter { month == null || it.first == month } }
             val shift = remember { Animatable(1f) }; val still = noMotion()
             LaunchedEffect(month) { if (!still && shift.value == 1f && month != null) { shift.snapTo(0f); shift.animateTo(1f, tween(240, easing = Look.easeOut)) } }
-            fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
+            fun Modifier.rise(n: Int) = payRiseIn(n, wait = 140, step = 40, time = 340)
             LazyColumn(Modifier.fillMaxSize(), scroller, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = PageTop + 8.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                 item("head") {
                     Row(Modifier.fillMaxWidth().rise(0), verticalAlignment = Alignment.CenterVertically) {

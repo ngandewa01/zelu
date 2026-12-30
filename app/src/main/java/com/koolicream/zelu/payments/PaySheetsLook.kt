@@ -141,7 +141,7 @@ import kotlinx.coroutines.delay
                 val words = if (i.row.source == "manual") "Added by you" else i.row.raw.trim()
                 if (words.isNotEmpty()) Text(if (Privacy.hideBalance) withoutAmounts(words) else words, color = c.ink2, style = smsStyle(12f, 1.5f), maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).dashedTop(c.line).padding(top = 8.dp))
             }
-            picked?.let { Stamp(it.uppercase(), Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
+            picked?.let { PayStamp(it.uppercase(), Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
         }
         NamingGrid(picked) { label, _ -> if (picked == null) picked = label }
     }
@@ -152,7 +152,7 @@ import kotlinx.coroutines.delay
     val pen = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!still) pen.animateTo(1f, tween(500, 150, Look.easeOut)) }
     val tick = remember { PathMeasure().apply { setPath(LineIcons.path(LineIcons.CHECK), false) } }
-    Column(Modifier.fillMaxWidth().height(280.dp).riseIn(0), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+    Column(Modifier.fillMaxWidth().height(280.dp).payRiseIn(0), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
         Box(Modifier.padding(bottom = 8.dp).size(72.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(36.dp)) { scale(size.width / 24f, Offset.Zero) { drawPath(Path().also { tick.getSegment(0f, tick.length * pen.value, it, true) }, c.onAccent, style = Stroke(2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
         }
