@@ -82,6 +82,24 @@ jobs:
           mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/old.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/old-test.apk
       - uses: actions/upload-artifact@v4
         with: { name: old, retention-days: 1, path: apk }
+  release:
+    if: contains(github.event.head_commit.message, '[rel]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: The shrunk build as it goes to Google Play, but signed with the throwaway key
+        run: |
+          mkdir -p ~/.android apk && cp qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
+          ./gradlew assembleRelease --no-daemon -q 2>&1 | grep -v "^w:" | tail -60
+          cp app/build/outputs/apk/release/*.apk apk/release.apk && ls -la apk
+      - uses: actions/upload-artifact@v4
+        with: { name: release, retention-days: 1, path: apk }
   screens:
     needs: [build, old]
     if: contains(github.event.head_commit.message, '[app]')
@@ -106,6 +124,47 @@ jobs:
         with: { name: apk, path: apk }
       - uses: actions/download-artifact@v4
         with: { name: old, path: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/share/swift
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SIZE: ${{ matrix.size }}
+          DEN: ${{ matrix.den }}
+          DATE: '122014302026.00'
+        with:
+          api-level: 34
+          profile: pixel_6
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash qa/run.sh ${{ matrix.run }}
+      - name: Results
+        if: always()
+        run: bash qa/emit.sh out
+  relscreens:
+    needs: [build, release]
+    if: contains(github.event.head_commit.message, '[rel]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {"n": "rel", "run": "rel", "size": "1080x2400", "den": "480"}
+    concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: apk }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

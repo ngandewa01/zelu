@@ -38,5 +38,13 @@ case $what in
   adb install -r -g apk/app-debug.apk 2>&1 | tail -1 | tee out/up_install.txt; adb install -r -g apk/app-debug-androidTest.apk 2>&1 | tail -1 | tee -a out/up_install.txt; adb shell dumpsys package $P | grep versionName | tee -a out/up_install.txt
   ins -e class com.koolicream.zelu.QaUpTest#write -e name after | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 12; adb exec-out screencap -p > out/up_new.png; adb shell input keyevent HOME; sleep 2
   ins -e class com.koolicream.zelu.QaUpTest#write -e name opened | tail -4; rep after 6 -e class com.koolicream.zelu.QaLiveTest#after ;;
+ rel) O=com.koolicream.zelu; ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am force-stop $P; adb install -g apk/release.apk 2>&1 | tail -1; adb shell dumpsys package $O | grep versionName
+  # The made-up data of the test build, copied into the build that goes to Google Play.
+  U=$(adb shell stat -c %u /data/data/$O | tr -d '\r'); for d in databases shared_prefs files; do adb shell "rm -rf /data/data/$O/$d; cp -r /data/data/$P/$d /data/data/$O/$d"; done; adb shell "chown -R $U:$U /data/data/$O; restorecon -R /data/data/$O"
+  adb shell am start -W -n $O/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 15; adb exec-out screencap -p > out/rel_home.png
+  W=${SIZE%x*}; H=${SIZE#*x}; Y=$((H-160)); n=0
+  for x in 31 74 88 13; do n=$((n+1)); adb shell input tap $((W*x/100)) $Y; sleep 6; adb exec-out screencap -p > out/rel_tab$n.png; done
+  adb shell input tap $((W/2)) $Y; sleep 4; adb exec-out screencap -p > out/rel_add.png; adb shell input keyevent BACK; sleep 2; adb shell input tap $((W*90/100)) 170; sleep 4; adb exec-out screencap -p > out/rel_menu.png
+  adb logcat -d -v time | grep -E "FATAL|AndroidRuntime|has died" | head -40 | tee out/rel_crash.txt; adb shell pidof $O | tee out/rel_pid.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
