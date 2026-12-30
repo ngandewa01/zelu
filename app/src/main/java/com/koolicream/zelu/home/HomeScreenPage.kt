@@ -1,12 +1,7 @@
 package com.koolicream.zelu
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -129,9 +125,12 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     val c = Look.colors
     Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = onClick).testTag("home-period").semantics(mergeDescendants = true) { contentDescription = v.title + ", " + v.range + ", change period" },
         verticalAlignment = Alignment.CenterVertically) {
-        AnimatedContent(v.title, transitionSpec = { (fadeIn(tween(240, easing = Look.easeOut)) + slideInVertically(tween(240, easing = Look.easeOut)) { it / 5 }) togetherWith fadeOut(tween(90)) }, label = "period") {
-            Text(it, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { })
-        }
+        // A new title fades in as it rises a little; the words are always the ones that go with the figure under them.
+        val still = noMotion(); val was = remember { arrayOf(v.title) }
+        val come = remember(v.title) { Animatable(if (still || was[0] == v.title) 1f else 0f) }
+        LaunchedEffect(come) { was[0] = v.title; come.animateTo(1f, tween(240, easing = Look.easeOut)) }
+        Text(v.title, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = come.value; translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
         Spacer(Modifier.width(6.dp))
         LineIcon(LineIcons.DOWN, c.ink2, size = 16.dp)
     }
