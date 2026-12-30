@@ -25,7 +25,8 @@ internal fun AppState.payCategory(i: PayItem, category: String, quiet: Boolean =
     val r = i.row; val name = r.counterparty?.takeIf { it.isNotBlank() }; val kind = kindOfCategory(category)
     val words = if (quiet) null else if (i.unnamed) "Zelu will call " + payName(i) + " " + catName(category) + " from now on" else "Moved to " + catName(category) + (if (name != null) ". Other " + payName(i) + " payments follow" else "")
     payEdit(words) { c ->
-        Storage.setOverride(c, r.id, kind, category)
+        // A duplicate stays one: its category follows its shop's.
+        if (i.tag != PayTag.DUPLICATE || name == null) Storage.setOverride(c, r.id, kind, category)
         if (name != null) Storage.setPayeeRule(c, name, kind, category)
         else MessageShape.key(r.raw, r.source)?.let { Storage.setShapeRule(c, it, kind, category) }
     }

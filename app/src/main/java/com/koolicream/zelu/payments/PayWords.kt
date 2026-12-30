@@ -22,7 +22,7 @@ internal fun payMeta(i: PayItem, accounts: PayAccounts): String? = when {
     i.type == PayType.MOVE -> if (i.from.isNotBlank() && i.to.isNotBlank()) accounts.short(i.from) + " to " + accounts.short(i.to) else i.row.category.ifBlank { "Transfer" }
     i.type == PayType.IN -> if (i.row.kind == Kind.REFUND) "Refund" else if (i.row.kind == Kind.BORROWED) "Borrowed" else "Received"
     i.row.kind == Kind.LENT -> "Lent"
-    else -> catName(i.row.category)
+    else -> catName(i.category)
 }
 
 internal fun payTagWords(i: PayItem): String? = when (i.tag) {

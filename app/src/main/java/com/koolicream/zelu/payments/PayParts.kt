@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,7 +106,7 @@ internal fun Modifier.riseIn(order: Int, on: Boolean = true, wait: Int = 0, step
 internal enum class PayButtonLook { INK, TINT, TEXT }
 @Composable internal fun PayButton(text: String, look: PayButtonLook, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color? = null, onClick: () -> Unit) {
     val c = Look.colors
-    Box(modifier.height(44.dp).pressable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(22.dp))
+    Box(modifier.height(44.dp).pressable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(24.dp))
         .background(when (look) { PayButtonLook.INK -> c.ink; PayButtonLook.TINT -> c.chip; PayButtonLook.TEXT -> Color.Transparent }).padding(horizontal = if (look == PayButtonLook.TEXT) 12.dp else 16.dp), contentAlignment = Alignment.Center) {
         Text(text, color = color ?: if (look == PayButtonLook.INK) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
     }
@@ -160,7 +161,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
-                else Text(meta, color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = if (tag == null) Modifier.weight(1f, fill = false) else Modifier)
+                else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = if (tag == null) Modifier.weight(1f, fill = false) else Modifier)
                 if (tag != null) PayTagPill(tag, Modifier.weight(1f, fill = false))
             }
         }
@@ -243,14 +244,17 @@ internal fun Modifier.lineTop(color: Color): Modifier = drawBehind { drawLine(co
 internal fun Modifier.lineBottom(color: Color): Modifier = drawBehind { drawLine(color, Offset(0f, size.height - 0.5.dp.toPx()), Offset(size.width, size.height - 0.5.dp.toPx()), 1.dp.toPx()) }
 
 /** A small label over a group: 13, quiet. */
-@Composable internal fun PayLabel(text: String, modifier: Modifier = Modifier) = Text(text, color = Look.colors.ink3, style = Look.text(13f, FontWeight.Medium), modifier = modifier.padding(vertical = 8.dp))
+@Composable internal fun PayLabel(text: String, modifier: Modifier = Modifier) = Text(text, color = Look.colors.ink3, style = Look.text(13f, FontWeight.Medium), modifier = modifier.padding(bottom = 8.dp))
+
+/** Keeps a line of text exactly [h] high, as the mock's big figures are, though the letters' own box is taller. */
+internal fun Modifier.lineBox(h: Dp): Modifier = height(h).wrapContentHeight(Alignment.CenterVertically, unbounded = true)
 
 /** A name with a pencil in a small circle beside it. */
 @Composable internal fun NameButton(name: String, detail: String? = null, centered: Boolean = false, onClick: () -> Unit) {
     val c = Look.colors
     Column(Modifier.offset(x = if (centered) 0.dp else (-8).dp).pressable(0.98f, label = "Rename", onClick = onClick).testTag("pay-name").heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = if (centered) TextAlign.Center else TextAlign.Start, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(8.dp))
             Box(Modifier.size(28.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.PENCIL, c.ink2, size = 14.dp) }

@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -250,7 +251,7 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
             val wish = if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else (screen * 0.145f).coerceIn(44f, 56f)
             val size = remember(final, room, style, density, wish) { measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.let { if (it <= room) wish else wish * room / it * 0.99f } }
             Text(if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = turn.modifier.testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+                modifier = turn.modifier.lineBox(size.dp * density.fontScale).testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
         }
         RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
         Spacer(Modifier.width(8.dp))
@@ -292,7 +293,7 @@ private const val STUB = 80; private const val BITE = 9f
                 val turn = payTurn()
                 Text(paidTotal(list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
                 Spacer(Modifier.weight(1f))
-                FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SideOrUnder(Modifier.padding(top = 12.dp)) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)
                     PayButton("Show them", PayButtonLook.TEXT, onClick = onShow)
                 }
@@ -307,6 +308,15 @@ private const val STUB = 80; private const val BITE = 9f
             }
         }
         if (stamped) Stamp("SORTED", Modifier.align(Alignment.Center).offset(x = (-36).dp).alpha(1f - e))
+    }
+}
+
+/** Buttons side by side, or one under the other on a narrow phone. A plain flow row tells the card the wrong height for its second line. */
+@Composable private fun SideOrUnder(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { parts, room ->
+    val gap = 8.dp.roundToPx(); val all = parts.map { it.measure(room.copy(minWidth = 0, minHeight = 0)) }
+    val side = all.sumOf { it.width } + gap * (all.size - 1) <= room.maxWidth
+    layout(room.maxWidth.takeIf { room.hasBoundedWidth } ?: all.sumOf { it.width + gap }, if (side) all.maxOf { it.height } else all.sumOf { it.height } + gap * (all.size - 1)) {
+        var at = 0; all.forEach { if (side) { it.place(at, 0); at += it.width + gap } else { it.place(0, at); at += it.height + gap } }
     }
 }
 

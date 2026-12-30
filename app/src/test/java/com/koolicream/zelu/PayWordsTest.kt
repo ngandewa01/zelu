@@ -37,6 +37,12 @@ class PayWordsTest {
         assertEquals("Refund of ₹400 linked, so ₹600 counts.", payTagLine(back, null)); assertEquals("Refunded ₹400", payTagWords(back))
     }
 
+    @Test fun aDuplicateStillSaysWhatItWasFor() {
+        val rows = listOf(row("Swiggy", 384.0, id = "a"), row("Swiggy", 384.0, Kind.IGNORE, "Duplicate", id = "b"), row("Alone", 5.0, Kind.IGNORE, "Duplicate", id = "c"))
+        val i = payItems(rows, PayFacts()); val a = PayAccounts(listOf("HDFC 0000"))
+        assertEquals("Food", payMeta(i.first { it.id == "b" }, a)); assertEquals("", payMeta(i.first { it.id == "c" }, a))
+    }
+
     @Test fun ordinals() = assertEquals("1st 2nd 3rd 4th 11th 12th 13th 21st 102nd 111th", listOf(1, 2, 3, 4, 11, 12, 13, 21, 102, 111).joinToString(" ") { nth(it) })
 
     @Test fun howItWasPaid() {

@@ -21,6 +21,8 @@ internal data class PayFacts(
 internal class PayItem(
     val row: Row, val type: PayType, val paise: Long, val out: Long, val into: Long, val tag: PayTag?,
     val ways: Int = 1, val refunded: Long = 0, val otherSide: Row? = null,
+    /** What it was paid for. A duplicate shows its shop's usual one: its own was written over when it was marked. */
+    val category: String = row.category,
 ) {
     val id: String get() = row.id
     val date: String get() = row.date
@@ -56,12 +58,12 @@ internal fun payItems(rows: List<Row>, facts: PayFacts): List<PayItem> {
         if (parts != null && r.kind == Kind.LENT) continue
         val move = otherSide[r.id]
         if (move != null && r.direction == Dir.CREDIT) continue
-        out += payItem(r, parts, back[r.id] ?: back[r.id.substringBefore('#')] ?: 0, move, facts)
+        out += payItem(r, parts, back[r.id] ?: back[r.id.substringBefore('#')] ?: 0, move, facts, if (r.kind == Kind.IGNORE && r.category == DUPLICATE) usualCategory(r, rows) else r.category)
     }
     return out.sortedWith(compareBy(NEWEST_FIRST) { it.row })
 }
 
-private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFacts): PayItem {
+private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFacts, category: String): PayItem {
     val type = when (r.kind) {
         Kind.TRANSFER -> PayType.MOVE
         Kind.INCOME, Kind.REFUND, Kind.BORROWED -> PayType.IN
@@ -82,7 +84,13 @@ private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFac
         type != PayType.MOVE && out == 0L && into == 0L -> PayTag.NOT_COUNTED
         else -> null
     }
-    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move)
+    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move, category)
+}
+
+/** Marking a duplicate writes over what the payment was. The newest other payment to the same name still tells; empty when there is none. */
+private fun usualCategory(r: Row, rows: List<Row>): String {
+    val name = r.counterparty?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return ""
+    return rows.filter { it.kind == Kind.EXPENSE && it.category != "Unknown" && it.counterparty?.trim()?.lowercase() == name }.maxByOrNull { it.date }?.category ?: ""
 }
 
 /** The two messages of one move between your own accounts: the same amount out of one and into another, a day apart at most. */

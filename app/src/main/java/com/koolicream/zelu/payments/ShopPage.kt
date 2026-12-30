@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.sp
             fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
             LazyColumn(Modifier.fillMaxSize(), scroller, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = PageTop + 8.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                 item("head") {
-                    Row(Modifier.fillMaxWidth().rise(0), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().rise(0).height(56.dp).wrapContentHeight(unbounded = true), verticalAlignment = Alignment.CenterVertically) {
                         PayTile(i, name, 56.dp, 18.dp, 19f, 24.dp); Spacer(Modifier.width(20.dp))
                         Box(Modifier.weight(1f)) { NameButton(name, if (shop.into) "Money in" else if (i.unnamed) "Not named yet" else payMeta(i, accounts)) { rename = true } }
                     }
@@ -134,7 +134,7 @@ import androidx.compose.ui.unit.sp
         if (here) { val o = 8.dp.toPx(); drawRoundRect(c.accent.copy(alpha = 0.18f), Offset(-o, 0f), Size(size.width + 2 * o, size.height), CornerRadius(12.dp.toPx())) }
         else if (line) drawLine(c.line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
     }.pressable(1f, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-        Text(weekday(i.date) + " " + i.date.substring(8, 10).toInt(), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
+        Text(weekday(i.date) + " " + i.date.substring(8, 10).toInt(), color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.width(76.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(TxnTime.label(i.row), color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false)
             payTagWords(i)?.let { Spacer(Modifier.width(8.dp)); PayTagPill(it) }
