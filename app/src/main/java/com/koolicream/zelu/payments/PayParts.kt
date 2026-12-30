@@ -108,7 +108,7 @@ private fun titlesGiven(c: android.content.Context): Set<String> = try {
 @Composable internal fun rememberPeople(s: AppState): Set<String> = remember(s.rows, s.groups) { knownPeople(s.rows, s.groups.values) }
 
 /** Things rise into place one after the other, 8 up and fading in. */
-internal fun Modifier.payRiseIn(order: Int, on: Boolean = true, wait: Int = 0, step: Int = 45, time: Int = 320): Modifier = composed {
+internal fun Modifier.riseIn(order: Int, on: Boolean = true, wait: Int = 0, step: Int = 45, time: Int = 320): Modifier = composed {
     val still = noMotion()
     val k = remember { Animatable(if (on && !still) 0f else 1f) }
     LaunchedEffect(Unit) { if (k.value < 1f) k.animateTo(1f, tween(time, wait + order * step, Look.easeOut)) }
@@ -237,7 +237,7 @@ internal val NAMING = listOf("Food" to "Food", "Groceries" to "Groceries", "Tran
 }
 
 /** A rubber stamp that lands on a card, turned a little. */
-@Composable internal fun PayStamp(word: String, modifier: Modifier = Modifier) {
+@Composable internal fun Stamp(word: String, modifier: Modifier = Modifier) {
     val c = Look.colors; val still = noMotion()
     val k = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!still) k.animateTo(1f, tween(240, easing = Look.easeOut)) }

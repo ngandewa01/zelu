@@ -142,7 +142,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
         LaunchedEffect(opened.id) { scroll.scrollTo(0) }
         Box(Modifier.fillMaxSize().testTag("pay-page")) {
             key(opened.id) { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = PageTop).navigationBarsPadding().imePadding().padding(bottom = 24.dp)) {
-                fun Modifier.rise(n: Int) = payRiseIn(n, wait = 140, step = 40, time = 340)
+                fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
                 Column(Modifier.fillMaxWidth().rise(0).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PayTile(i, name, 64.dp, 20.dp, 22f, 24.dp)
                     Spacer(Modifier.height(8.dp))
@@ -338,7 +338,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
 @Composable private fun Choices(list: List<Row>, today: String, none: String, onPick: (Row) -> Unit) {
     val c = Look.colors
     if (list.isEmpty()) { Text(none, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(start = 52.dp, top = 8.dp, bottom = 12.dp)); return }
-    Column(Modifier.fillMaxWidth().payRiseIn(0, time = 260).padding(start = 52.dp, bottom = 8.dp)) {
+    Column(Modifier.fillMaxWidth().riseIn(0, time = 260).padding(start = 52.dp, bottom = 8.dp)) {
         list.take(4).forEach { r -> val i = remember(r) { payItems(listOf(r), PayFacts(setOf(r.id))).first() }; val name = payName(i)
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).dashedBottom(c.line).pressable(0.985f) { onPick(r) }, verticalAlignment = Alignment.CenterVertically) {
                 PayTile(i, name, 40.dp, 12.dp, 15f, 16.dp); Spacer(Modifier.width(12.dp))

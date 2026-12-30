@@ -170,7 +170,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     Box(modifier.fillMaxSize().testTag("payments").semantics { paneTitle = "Payments" }) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 136.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
             item(key = "head") {
-                Column(Modifier.padding(horizontal = 16.dp).payRiseIn(0, arriving)) {
+                Column(Modifier.padding(horizontal = 16.dp).riseIn(0, arriving)) {
                     Spacer(Modifier.height(16.dp))
                     PayPeriodButton(v) { periodOpen = true }
                     PayFigure(totals.spent, v) { s.showOnHome(numbers.step(period, it)) }
@@ -184,13 +184,13 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             }
             if (nothingYet) return@LazyColumn
             item(key = "naming") {
-                Box(Modifier.padding(horizontal = 16.dp).payRiseIn(1, arriving)) {
+                Box(Modifier.padding(horizontal = 16.dp).riseIn(1, arriving)) {
                     if (hand) SmsLine { askSms() } else NamingCard(unnamed, stillUnnamed = { ids -> all.any { it.unnamed && it.id in ids } }, shown = !pick.unnamedOnly, onAll = { s.message = LookMessage("All payments named") }, onName = { s.namePayments(unnamed.map { it.row }) }) { PayNav.pick = pick.copy(unnamedOnly = true) }
                 }
             }
-            item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).payRiseIn(1, arriving)) { Strip(strip, column, from) { jump(strip[it], it) } } }
+            item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).riseIn(1, arriving)) { Strip(strip, column, from) { jump(strip[it], it) } } }
             stickyHeader(key = "tools") {
-                Tools(inPeriod, pick, accounts, Modifier.payRiseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
+                Tools(inPeriod, pick, accounts, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
             }
             if (pick.query.isNotBlank()) item(key = "found") {
                 val t = remember(shown) { payTotals(shown) }
@@ -208,7 +208,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                 }
             }
             else itemsIndexed(days, key = { _, d -> "d:" + d.date }) { n, d ->
-                DaySection(d, today, accounts, flash == d.date, Modifier.animateItem(fadeInSpec = tween(260, easing = Look.easeOut), placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null).payRiseIn(3, arriving && n < 4)) { i, at -> s.openPayment(i.row, at) }
+                DaySection(d, today, accounts, flash == d.date, Modifier.animateItem(fadeInSpec = tween(260, easing = Look.easeOut), placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null).riseIn(3, arriving && n < 4)) { i, at -> s.openPayment(i.row, at) }
             }
         }
     }
@@ -301,7 +301,7 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
     if (shown) Chit(list, going, tear.value, onName, onShow)
 }
 
-private const val PAY_STUB = 80; private const val BITE = 9f
+private const val STUB = 80; private const val BITE = 9f
 
 @Composable private fun Chit(list: List<PayItem>, stamped: Boolean, tear: Float, onName: () -> Unit, onShow: () -> Unit) {
     val c = Look.colors; val n = list.size
@@ -321,7 +321,7 @@ private const val PAY_STUB = 80; private const val BITE = 9f
                     PayButton("Show them", PayButtonLook.TEXT, onClick = onShow)
                 }
             }
-            Column(Modifier.width(PAY_STUB.dp).fillMaxHeight().graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); translationX = 8.dp.toPx() * e; translationY = 48.dp.toPx() * e; rotationZ = 22f * e; alpha = 1f - e }.drawBehind {
+            Column(Modifier.width(STUB.dp).fillMaxHeight().graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); translationX = 8.dp.toPx() * e; translationY = 48.dp.toPx() * e; rotationZ = 22f * e; alpha = 1f - e }.drawBehind {
                 drawPath(chitPiece(size, left = false, density), c.accent)
                 val w = 2.dp.toPx(); drawLine(c.onAccent.copy(alpha = 0.28f), Offset(0f, 16.dp.toPx()), Offset(0f, size.height - 16.dp.toPx()), w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 3 * w)))
             }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -330,7 +330,7 @@ private const val PAY_STUB = 80; private const val BITE = 9f
                 Text("left", color = c.onAccent.copy(alpha = 0.85f), style = Look.text(13f, FontWeight.Medium), maxLines = 1)
             }
         }
-        if (stamped) PayStamp("SORTED", Modifier.align(Alignment.Center).offset(x = (-36).dp).alpha(1f - e))
+        if (stamped) Stamp("SORTED", Modifier.align(Alignment.Center).offset(x = (-36).dp).alpha(1f - e))
     }
 }
 
@@ -361,7 +361,7 @@ private fun chitPiece(size: Size, left: Boolean, density: Float): Path {
 }
 private object ChitShape : androidx.compose.ui.graphics.Shape {
     override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
-        val d = density.density; val w = PAY_STUB * d; val b = (BITE + 0.25f) * d
+        val d = density.density; val w = STUB * d; val b = (BITE + 0.25f) * d
         val body = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), CornerRadius(20 * d))) }
         val bites = Path().apply { addOval(Rect(Offset(size.width - w, 0f), b)); addOval(Rect(Offset(size.width - w, size.height), b)) }
         return androidx.compose.ui.graphics.Outline.Generic(Path().apply { op(body, bites, PathOperation.Difference) })
@@ -527,7 +527,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
 
 @Composable private fun NothingHere(pick: PayPick) {
     val c = Look.colors; val q = pick.query.trim()
-    Column(Modifier.fillMaxWidth().payRiseIn(0).padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().riseIn(0).padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (q.isNotEmpty()) "Nothing matches “$q”" else "No payments here", color = c.ink, style = Look.text(19f, FontWeight.SemiBold, Look.fonts.title), textAlign = TextAlign.Center)
         if (!pick.narrows) return@Column
         Text("Try a shop name, a category like Food, or an amount.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 230.dp))
@@ -541,7 +541,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
     val pen = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!still) pen.animateTo(1f, tween(1420, easing = androidx.compose.animation.core.LinearEasing)) }
     val paper = remember { LineIcons.path("M30 10h60v76l-10-6-10 6-10-6-10 6-10-6-10 6z") }; val lines = remember { listOf("M42 30h36", "M42 44h36", "M42 58h20").map { LineIcons.path(it) } }
-    Column(Modifier.fillMaxWidth().payRiseIn(0).padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().riseIn(0).padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.size(120.dp, 96.dp)) {
             fun at(from: Int) = Look.easeOut.transform(((pen.value * 1420 - from) / 900f).coerceIn(0f, 1f))
             scale(size.width / 120f, Offset.Zero) {

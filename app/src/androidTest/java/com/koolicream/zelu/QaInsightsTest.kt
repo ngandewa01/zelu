@@ -97,6 +97,8 @@ class QaInsightsTest {
             k.step("menu") { open(Skin.FLICKBOOK, false); k.tap("Menu"); k.settle(900); k.shot("menu"); k.back(); k.settle(600) }
             k.step("category payments") { open(Skin.FLICKBOOK, false); k.tap("Groceries"); k.settle(1500); k.reveal("See Groceries payments"); k.shot("open_groceries_foot"); k.tap("See Groceries payments"); k.settle(1500); k.picture("groceries_payments"); k.nav(Tab.SPEND) }
             k.step("bills") { ready(); k.reveal("bills this month"); k.tap("bills this month"); k.settle(1200); k.picture("to_bills"); k.nav(Tab.SPEND) }
+            // The phone's animations are off here: the first picture after a press is already the end.
+            k.step("no motion") { open(Skin.FLICKBOOK, false); k.log("animator scale " + android.provider.Settings.Global.getString(k.app.contentResolver, "animator_duration_scale")); k.onUi { press(k, "Groceries") }; k.burst("off_tile", 3); k.back(); k.settle(900); k.onUi { press(k, "Previous month", true) }; k.burst("off_turn", 3) }
             k.step("words") { open(Skin.FLICKBOOK, false); java.io.File(k.dir, "words.txt").writeText(k.nodes().filter { it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) }.joinToString("\n") { k.words(it) }) }
         }
         // Slowed down so each frame can be pictured: the shell sets how many times slower.
