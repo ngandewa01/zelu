@@ -15,11 +15,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
 
@@ -28,6 +30,8 @@ import kotlin.math.hypot
  * the whole screen. The page is caught as a picture just before the change, and that picture then gives way to the new page.
  */
 internal object ThemeChange {
+    /** The strip under the page keeps the old page's colour until the change has reached it (Android 14 and older paint it themselves). */
+    internal var strip by mutableStateOf<Pair<Color, Boolean>?>(null)
     internal var stage: ((Offset?, () -> Unit) -> Unit)? = null
     /** [from]: the middle of the control pressed, for the circle; null fades. */
     fun run(from: Offset?, change: () -> Unit) { stage?.invoke(from, change) ?: change() }
@@ -45,13 +49,14 @@ internal object ThemeChange {
                 val picture = try { layer.toImageBitmap() } catch (e: Exception) { CrashLog.warn("ThemeChange", e); null }
                 from = if (still) null else at
                 k.snapTo(0f); old = picture
+                if (picture != null) { ThemeChange.strip = ZColor.Paper to ZTheme.dark; launch { delay(200); ThemeChange.strip = null } }
                 change()
                 k.animateTo(1f, tween(if (from != null) 480 else 340, easing = Look.easeOut))
                 old = null
             }
         }
         ThemeChange.stage = mine
-        onDispose { if (ThemeChange.stage === mine) ThemeChange.stage = null }
+        onDispose { if (ThemeChange.stage === mine) ThemeChange.stage = null; ThemeChange.strip = null }
     }
     return Modifier.drawWithContent {
         layer.record { this@drawWithContent.drawContent() }

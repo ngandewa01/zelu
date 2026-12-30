@@ -63,11 +63,12 @@ import androidx.compose.ui.unit.em
  * One payment on the time line: its time, the rail, a letter tile, the name over a quiet line, and the amount. Without [what]
  * the quiet line is the category, "Received" or "Refund".
  */
-@Composable internal fun PayRow(r: Row, time: String, topLine: Boolean, bottomLine: Boolean, what: String? = null, onClick: () -> Unit) {
+@Composable internal fun PayRow(r: Row, time: String, topLine: Boolean, bottomLine: Boolean, what: String? = null, order: Int = 0, onClick: () -> Unit) {
     val c = Look.colors; val into = r.direction == Dir.CREDIT
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
     val what = what ?: if (r.kind == Kind.REFUND) "Refund" else if (into) "Received" else catName(r.category)
-    val sum = if (Privacy.hideBalance) (if (into) "+" else "") + HOME_MASK else (if (into) "+" else "") + moneyExact(r.amount)
+    val turn = rememberEyeTurn(order)
+    val sum = if (turn.hidden) (if (into) "+" else "") + HOME_MASK else (if (into) "+" else "") + moneyExact(r.amount)
     // On a narrow phone a long name takes a second line instead of being cut.
     val lines = if (LocalConfiguration.current.screenWidthDp < 350) 2 else 1
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).pressable(0.985f, onClick = onClick)
@@ -86,7 +87,7 @@ import androidx.compose.ui.unit.em
             Text(what, color = c.ink2, style = Look.text(14f), maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }
         Spacer(Modifier.width(8.dp))
-        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
     }
 }
 

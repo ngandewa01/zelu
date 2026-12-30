@@ -89,8 +89,8 @@ private class Plot(val chart: HomeChart) {
     val plot = remember(chart) { Plot(chart) }
     val c = Look.colors; val chit = Look.skin == Skin.CHIT_BOARD; val still = noMotion()
     // One clock in milliseconds; each part starts at its own moment on it.
-    val clock = remember { Animatable(0f) }
-    LaunchedEffect(playKey) { if (still) clock.snapTo(DONE) else { clock.snapTo(0f); clock.animateTo(DONE, tween(DONE.toInt(), easing = LinearEasing)) } }
+    val clock = remember(playKey) { Animatable(if (still) DONE else 0f) }
+    LaunchedEffect(clock) { clock.animateTo(DONE, tween(if (still) 0 else DONE.toInt(), easing = LinearEasing)) }
     var held by remember(playKey) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     var letGo by remember { androidx.compose.runtime.mutableStateOf<Job?>(null) }

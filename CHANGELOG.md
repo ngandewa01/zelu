@@ -10,6 +10,8 @@ Each release lists what users see. Newest first.
 - Without bank SMS, Home shows only what it knows and lets you type a bank balance.
 - A bank's balance on Home is now the bank's own figure with its time, the same as on Linked accounts.
 - A new bottom bar on every tab, with a count of bills that are late or due today.
+- A new Add payment sheet: who paid, what for, a note, and a keypad that adds sums. Undo right after saving.
+- Notices such as a new account found now wait at the top of Bills, so Home stays about your month.
 
 ## 1.6.00 (internal) — 2026-12-29
 
