@@ -76,7 +76,19 @@ class QaInsightsTest {
                 if (nm == "all") { k.tap("Shopping"); k.settle(1700); k.shot("open_many"); k.back(); k.settle(1200) }
                 if (nm == "three") { k.tap("November"); k.settle(1700); k.shot("per_three_nov") } }
             k.step("event pages") { ready(); k.ui { k.s.showOnHome(HomePeriod()) }; k.settle(1200); k.tap("Birthday party, 18"); k.settle(1800); k.shot("event_whole"); k.back(); k.settle(1200); k.tap("All 4"); k.settle(1800); k.shot("events_whole"); k.tap("Diwali"); k.settle(1800); k.shot("event_diwali_whole"); k.back(); k.settle(1200); k.back(); k.settle(1200) }
+            // The calendar turned page by page, and the same months opened straight away: the two must look the same.
+            k.step("turned") { ready(); k.ui { k.s.showOnHome(HomePeriod()) }; k.settle(1500)
+                for (i in 1..3) { k.onUi { press(k, "Previous month", true) }; k.settle(2500); k.shot("turned_$i") }
+                for (i in 2 downTo 0) { k.onUi { press(k, "Next month", true) }; k.settle(2500); k.shot("turned_on_$i") }
+                k.tap("Friday 18 Dec"); k.settle(700); k.onUi { press(k, "Previous month", true) }; k.settle(2500); k.shot("turned_after_tap")
+                for (i in 1..3) { k.ui { k.s.showOnHome(HomePeriod("m", i)) }; k.settle(2500); k.shot("straight_$i") }
+                k.ui { k.s.showOnHome(HomePeriod()) }; k.settle(1500); k.shot("straight_0") }
+            k.step("the word All") { ready(); k.ui { k.s.showOnHome(HomePeriod()) }; k.settle(1200); k.tap("Food"); k.settle(1800); val a = androidx.compose.ui.semantics.SemanticsActions.OnClick
+                val all = k.nodes().filter { it.config.contains(a) && k.words(it).trim() == "All" }; k.log("buttons All: ${all.size}"); k.onUi { all.firstOrNull()?.config?.get(a)?.action?.invoke() }; k.settle(1800); k.shot("back_by_word") }
             k.step("hidden") { ready(); k.ui { k.s.showOnHome(HomePeriod()) }; k.ui { Privacy.setBalance(k.app, true) }; k.settle(900); k.shot("hidden"); k.ui { Privacy.setBalance(k.app, false) } }
+            k.step("more shops") { val c = k.app; k.scenario?.close(); k.scenario = null
+                listOf("Croma" to 310.0, "Westside" to 280.0, "Nykaa" to 240.0, "Ajio" to 190.0, "FirstCry" to 150.0).forEachIndexed { n, (who, a) -> Storage.addManualTxn(c, row("2026-12-0${n + 2}", "11:00 AM", who, "Shopping", a, "Cash", "manual"), null) }
+                open(Skin.FLICKBOOK, false); k.tap("Shopping"); k.settle(1800); k.shot("open_more_shops") }
         }
         if (part == "phone") {
             k.step("how long") { open(Skin.FLICKBOOK, false); val c = k.app; val s = k.s; val today = Dates.today(); val rows = s.rows; val spend = spendRowsOf(s)
