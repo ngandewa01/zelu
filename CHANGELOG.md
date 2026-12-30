@@ -6,6 +6,9 @@ Each release lists what users see. Newest first.
 
 - Bills: no thin black lines down the credit cards.
 - Home: the month arrow's shadow is no longer cut.
+- Android 15: full pages fit the phone, so Add payment's Save button is no longer cut off.
+- The clock stays readable on full pages, and Home's tint reaches behind it.
+- A card bill with no name shows its bank, like "ICICI card bill".
 
 ## 1.6.01 (internal) — 2026-12-30
 
