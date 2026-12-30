@@ -28,15 +28,21 @@ internal class BillMonth(lines: List<BillLine>) {
 internal class BillFacts(
     val bills: List<DatedBill>, val rows: List<Row>, val marks: Map<String, Boolean>, val today: String,
     val markedOn: Map<String, String> = emptyMap(), val askedOn: Map<String, String> = emptyMap(),
+    others: List<Reminder> = emptyList(),   // bills of other months, which may own a payment made near one of these
 ) {
     private val plain = bills.map { it.bill }
-    val matched: Map<String, Row> = matchedPayments(plain, rows)
+    val matched: Map<String, Row> = matchedPayments((plain + others).distinctBy { it.id }, rows)
     private val replaced: Set<String> = replacedCardBills(plain)
 
+    // A payment that settled one bill can't date another: December's EMI isn't the day November's was paid.
+    private val claimed: Map<String, String> = matched.entries.associate { it.value.id to it.key }
+    private fun free(b: Reminder): List<Row> = if (claimed.isEmpty()) rows else rows.filter { r -> claimed[r.id].let { it == null || it == b.id } }
+
     /** The day a paid bill was paid: its payment's day, else the day you ticked it, else unknown. Never the due date. */
-    fun paidOn(b: DatedBill): String? = b.paidOn ?: matched[b.bill.id]?.date ?: Reconcile.paidBy(b.bill, rows)?.date
-        ?: rows.filter { Reconcile.paysBill(b.bill, it) && it.date in Dates.shiftDays(b.bill.dueDate, -25)..Dates.shiftDays(b.bill.dueDate, 30) &&
-            !(Reconcile.isCardBill(b.bill) && paysAnotherCard(b.bill, it, rows)) }.minByOrNull { it.date }?.date
+    fun paidOn(b: DatedBill): String? = b.paidOn ?: matched[b.bill.id]?.date ?: free(b.bill).let { left ->
+        Reconcile.paidBy(b.bill, left)?.date
+            ?: left.filter { Reconcile.paysBill(b.bill, it) && it.date in Dates.shiftDays(b.bill.dueDate, -25)..Dates.shiftDays(b.bill.dueDate, 30) &&
+                !(Reconcile.isCardBill(b.bill) && paysAnotherCard(b.bill, it, rows)) }.minByOrNull { it.date }?.date }
         ?: markedOn[b.bill.id]
 
     /** A card statement a newer one took over, that nobody marked. */

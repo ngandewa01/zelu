@@ -100,7 +100,7 @@ internal fun billLine(name: String): String = when (name) {
 // ---- motion ----
 
 /** Each part of the page rises 8 and fades in after the one above it, the first time Bills is opened. */
-internal fun Modifier.riseIn(place: Int, on: Boolean, wait: Int = 0, step: Int = 45, ms: Int = 320): Modifier = if (!on) this else composed {
+internal fun Modifier.billRiseIn(place: Int, on: Boolean, wait: Int = 0, step: Int = 45, ms: Int = 320): Modifier = if (!on) this else composed {
     val k = remember { Animatable(0f) }
     LaunchedEffect(Unit) { k.animateTo(1f, tween(ms, wait + place * step, Look.easeOut)) }
     graphicsLayer { alpha = k.value; translationY = (1f - k.value) * 8.dp.toPx() }
@@ -154,7 +154,7 @@ internal fun Modifier.lit(on: Boolean, shape: Shape, onDone: () -> Unit): Modifi
 
 // ---- the ticket ----
 
-internal val STUB = 96.dp
+internal val BILL_STUB = 96.dp
 private const val NOTCH = 9.25f
 
 /** The ticket: round corners, and a half-round bite at the top and bottom where the stub tears off at [cut]. */
@@ -166,7 +166,7 @@ private fun ticketPath(size: Size, cut: Float, px: Float): Path {
 /** The ticket's outline for a screen of density [px]; [part] -1 is all of it, 0 the main part, 1 the stub. */
 private class TicketShape(private val part: Int) : Shape {
     override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
-        val px = density.density; val stub = STUB.value * px
+        val px = density.density; val stub = BILL_STUB.value * px
         val path = when (part) {
             0 -> ticketPath(Size(size.width + stub, size.height), size.width, px).let { cutTo(it, Rect(Offset.Zero, size)) }
             1 -> ticketPath(Size(size.width * 3, size.height), size.width * 2, px).let { cutTo(it, Rect(size.width * 2, 0f, size.width * 3, size.height)) }.apply { translate(Offset(-size.width * 2, 0f)) }
@@ -203,16 +203,16 @@ internal enum class Tearing { NONE, STAMPED, TORN }
                 Text(text.title, color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
                 Text(text.sub, color = if (text.warn) c.warn else c.ink2, style = Look.text(13f, if (text.warn) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-                Box(Modifier.padding(end = 4.dp)) { Acts(text.acts, first, onAct) }
+                Box(Modifier.padding(end = 4.dp)) { TicketActs(text.acts, first, onAct) }
             }
-            Stub(text, hot, Modifier.width(STUB).fillMaxHeight().graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); translationX = 8.dp.toPx() * fall.value; translationY = 48.dp.toPx() * fall.value; rotationZ = 22f * fall.value; alpha = stubGone.value }
+            Stub(text, hot, Modifier.width(BILL_STUB).fillMaxHeight().graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); translationX = 8.dp.toPx() * fall.value; translationY = 48.dp.toPx() * fall.value; rotationZ = 22f * fall.value; alpha = stubGone.value }
                 .perforated(if (hot) c.onAccent.copy(alpha = 0.28f) else c.line).clip(STUB_SHAPE).background(if (hot) c.accent else c.card))
         }
-        if (tearing != Tearing.NONE) Stamp(stamp, Modifier.matchParentSize().graphicsLayer { alpha = mainGone.value })
+        if (tearing != Tearing.NONE) BillStamp(stamp, Modifier.matchParentSize().graphicsLayer { alpha = mainGone.value })
     }
 }
 
-@Composable private fun Acts(acts: List<ChitAct>, first: Boolean, onAct: (ChitAct) -> Unit) =
+@Composable private fun TicketActs(acts: List<ChitAct>, first: Boolean, onAct: (ChitAct) -> Unit) =
     Wrapped(8.dp) {
         acts.forEachIndexed { i, a -> SmallButton(a.label, if (i > 0) Fill.NONE else if (first && a != ChitAct.REMINDER_SET) Fill.INK else Fill.TINT, enabled = a != ChitAct.REMINDER_SET) { onAct(a) } }
     }
@@ -274,7 +274,7 @@ private fun Modifier.perforated(color: Color) = drawWithContent {
 }
 
 /** PAID or LATER, slapped on at a slant. */
-@Composable private fun Stamp(text: String, modifier: Modifier) {
+@Composable private fun BillStamp(text: String, modifier: Modifier) {
     val c = Look.colors; val k = remember { Animatable(0f) }
     LaunchedEffect(Unit) { k.animateTo(1f, tween(240, 0, Look.easeOut)) }
     Box(modifier.clearAndSetSemantics { }) {

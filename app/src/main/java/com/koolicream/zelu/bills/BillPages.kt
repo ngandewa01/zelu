@@ -137,7 +137,7 @@ import kotlinx.coroutines.withContext
     }
 }
 
-private fun rise(place: Int, on: Boolean) = Modifier.riseIn(place, on, wait = 140, step = 40, ms = 340)
+private fun rise(place: Int, on: Boolean) = Modifier.billRiseIn(place, on, wait = 140, step = 40, ms = 340)
 
 /** The middle of the page's top: icon, name, when, the amount and a word under it. */
 @Composable private fun Hero(b: Reminder, name: String, whenText: String, warn: Boolean, paid: Boolean, under: String?, ink: Boolean = false) {
@@ -155,7 +155,7 @@ private fun rise(place: Int, on: Boolean) = Modifier.riseIn(place, on, wait = 14
 private class PageAct(val icon: String, val label: String, val on: Boolean? = null, val run: () -> Unit)
 
 /** The round buttons under the amount. One with [PageAct.on] is a switch: solid while it is on. */
-@Composable private fun Acts(acts: List<PageAct>) {
+@Composable private fun PageActs(acts: List<PageAct>) {
     val c = Look.colors
     // Two sit close together in the middle; three or four share the width.
     Box(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(2, !noMotion())), contentAlignment = Alignment.Center) {
@@ -182,11 +182,11 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 @Composable private fun BillPage(s: AppState, f: BillFace, d: BillData, today: String) {
     val b = f.bill; val late = !f.line.paid && b.dueDate < today
     Hero(b, f.name, pageWhen(f.line, today), late, f.line.paid, f.tag?.takeIf { it != "Autopay" && it != "Auto-debit" })
-    Acts(billActs(s, f))
+    PageActs(billActs(s, f))
     val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, d.rows, d.marks) }
     val seen = history.count { it > 0 }
     if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
-    Facts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
+    PageFacts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
         b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual") "Added" to "By you" else null))
     val c = Look.colors
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(5, !noMotion()))) {
@@ -201,7 +201,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 @Composable private fun CardPage(s: AppState, f: BillFace, today: String) {
     val ctx = LocalContext.current; val c = Look.colors; val b = f.bill
     Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, if (f.line.paid) null else b.minAmount?.let { "Minimum " + billAmount(it) }, ink = true)
-    Acts(billActs(s, f))
+    PageActs(billActs(s, f))
     val card by produceState<WalletCard?>(null, b.account, s.rows, s.limits) { value = withContext(Dispatchers.IO) { walletCards(ctx, s, listOf(b), today).firstOrNull { it.account.takeLast(4) == b.account.takeLast(4) } } }
     val w = card ?: return
     val limit = w.limit; val used = w.used
@@ -217,7 +217,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
             Box(Modifier.fillMaxHeight().fillMaxWidth(part * grown.value).background(c.ink, RoundedCornerShape(5.dp))) }
         Text("${Math.round(part * 100)}% of " + billAmount(limit) + " limit", color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 8.dp))
     }
-    f.from?.let { Facts(listOf("Paid from" to payAccountFull(it))) }
+    f.from?.let { PageFacts(listOf("Paid from" to payAccountFull(it))) }
     val spent = w.recent.filter { it.direction == Dir.DEBIT }
     if (spent.isNotEmpty()) Column(rise(5, !noMotion())) {
         SectionHeading("On this card", null) {}
@@ -243,13 +243,13 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val last = loan.filter { it.direction == Dir.DEBIT }.maxOfOrNull { it.date }
     val next = if (!f.line.paid) b.dueDate else last?.let { monthlyDateIn(it, Dates.shiftDays(it, 1), Dates.shiftDays(it, 62)) } ?: b.dueDate
     Hero(b, f.name, "Next EMI " + homeDay(next), false, false, if (out) OUT_OF_BUDGET else "Counted in budget")
-    Acts(listOf(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) },
+    PageActs(listOf(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) },
         PageAct(LineIcons.EYE_OFF, if (out) "Count it" else "Leave out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "Left out of budget" else "Counted in budget") }))
     val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, d.rows, d.marks, loan) }; val seen = history.count { it > 0 }
     if (seen > 1 && last != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, b.amount)
     // "HDFC Loan 7781" names its lender; "Home loan" doesn't.
     val lender = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$").find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) }
-    Facts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
+    PageFacts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
 }
 
 /** The six months that end with the one the bill is in. */
@@ -287,7 +287,7 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
 }
 
 /** Name on the left, answer on the right, a hairline under each. */
-@Composable private fun Facts(rows: List<Pair<String, String>>) {
+@Composable private fun PageFacts(rows: List<Pair<String, String>>) {
     val c = Look.colors
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(4, !noMotion()))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))

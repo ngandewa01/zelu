@@ -142,7 +142,7 @@ private fun payAccounts(s: AppState): List<String> {
         Say(", from", close = true)
         Pill(d.from?.let(::payAccountName) ?: SOME_BANK, "bill-from") { onChange(d.copy(from = accounts[(accounts.indexOf(d.from) + 1) % accounts.size])) }
     }
-    if (daysOpen && d.every != "week") Column(Modifier.padding(bottom = 12.dp).riseIn(0, !noMotion(), ms = 240), Arrangement.spacedBy(4.dp)) {
+    if (daysOpen && d.every != "week") Column(Modifier.padding(bottom = 12.dp).billRiseIn(0, !noMotion(), ms = 240), Arrangement.spacedBy(4.dp)) {
         (1..31).chunked(7).forEach { week -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
             week.forEach { n -> val on = n == day
                 Box(Modifier.weight(1f).height(44.dp).pressable { daysOpen = false; onChange(d.copy(day = n)) }.semantics { selected = on }.clip(RoundedCornerShape(12.dp)).background(if (on) c.ink else c.key), contentAlignment = Alignment.Center) {

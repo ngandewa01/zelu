@@ -30,7 +30,7 @@ internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
     if (from > d.today) return billsNextMonth(withYourChanges(src.next(from, to), d.extras).filter { it.dueDate in from..to }, emptySet(), from, to)
     val listed = src.upTo(from, to)
     val yours = if (d.extras.gone.isEmpty() && d.extras.edits.isEmpty()) listed else listed.mapNotNull { b -> withYourChanges(listOf(b.bill), d.extras).firstOrNull()?.let { b.copy(bill = it) } }
-    val f = BillFacts(yours, d.rows, d.marks, d.today, d.markedOn, d.askedOn)
+    val f = BillFacts(yours, d.rows, d.marks, d.today, d.markedOn, d.askedOn, src.bills)
     return if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to)
 }
 

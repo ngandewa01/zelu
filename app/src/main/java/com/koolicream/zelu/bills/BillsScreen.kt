@@ -139,8 +139,8 @@ import kotlinx.coroutines.withContext
     val none = m.all.isEmpty() && m.off == 0 && (book?.data?.bills?.isEmpty() ?: true)
     Column(Modifier.fillMaxWidth().testTag("bills").onPlaced { places.root = it }) {
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.riseIn(0, play)) { Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
-        BillsNotice(s, accounts, nudge = !s.smsOk && !none, onAllow = askSms, Modifier.riseIn(1, play))
+        Box(Modifier.billRiseIn(0, play)) { Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
+        BillsNotice(s, accounts, nudge = !s.smsOk && !none, onAllow = askSms, Modifier.billRiseIn(1, play))
         val slide = remember(m.off) { Animatable(if (play || still) 0f else 1f) }
         val side = remember { intArrayOf(m.off, 0) }; if (side[0] != m.off) { side[1] = if (m.off > side[0]) 1 else -1; side[0] = m.off }
         LaunchedEffect(m.off) { slide.animateTo(0f, tween(320, easing = Look.easeOut)) }
@@ -198,12 +198,12 @@ private fun partName(p: BillPart) = when (p) {
 
 @Composable private fun ThisMonth(s: AppState, m: BillsFace, today: String, play: Boolean, places: BillPlaces, lit: String?, tearing: Map<String, Pair<Tearing, String>>,
                                   onLit: () -> Unit, onOpen: (BillFace, Rect?) -> Unit, onAct: (BillFace, ChitAct) -> Unit) {
-    if (m.all.isNotEmpty()) Box(Modifier.riseIn(1, play)) { BillBar(m, today, play) { BillsUi.goTo = it.id } }
+    if (m.all.isNotEmpty()) Box(Modifier.billRiseIn(1, play)) { BillBar(m, today, play) { BillsUi.goTo = it.id } }
     var place = 2
     val first = listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER).firstNotNullOfOrNull { m.of(it).firstOrNull() }
     for (p in listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER)) {
         val list = m.of(p); if (list.isEmpty()) continue
-        Column(Modifier.riseIn(place++, play)) {
+        Column(Modifier.billRiseIn(place++, play)) {
             SectionHeading(partName(p), null) {}
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 list.forEach { f -> key(f.id) {
@@ -214,9 +214,9 @@ private fun partName(p: BillPart) = when (p) {
             }
         }
     }
-    if (m.left.isEmpty() && m.all.isNotEmpty()) AllPaid(m, Modifier.riseIn(place, play))
-    Box(Modifier.riseIn(place++, play)) { AddRow() }
-    if (m.paid.isNotEmpty()) Column(Modifier.riseIn(place, play)) {
+    if (m.left.isEmpty() && m.all.isNotEmpty()) AllPaid(m, Modifier.billRiseIn(place, play))
+    Box(Modifier.billRiseIn(place++, play)) { AddRow() }
+    if (m.paid.isNotEmpty()) Column(Modifier.billRiseIn(place, play)) {
         SectionHeading(partName(BillPart.PAID), null) {}
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             m.paid.chunked(2).forEach { two ->
@@ -281,7 +281,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Fl
 
 @Composable private fun NoBills(s: AppState, play: Boolean, askSms: () -> Unit) {
     val c = Look.colors
-    Column(Modifier.fillMaxWidth().padding(top = 32.dp).riseIn(1, play)) {
+    Column(Modifier.fillMaxWidth().padding(top = 32.dp).billRiseIn(1, play)) {
         Text("What do you pay every month?", color = c.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(16.dp))
         PickGrid(BILL_TOP_PICKS, onSheet = false) { BillsUi.add = BillDraft.of(it) }
