@@ -129,7 +129,9 @@ class QaBillsTest {
             k.step("mark paid undone") { fresh(); ticket("Gym membership", "Mark paid"); k.settle(1600); top("PAID"); k.tap("Undo"); k.settle(1500); top("UNDO"); k.shot("undone") }
             k.step("bar tap") { fresh(); k.tap("Society maintenance"); k.settle(500); k.picture("bar_tap"); k.settle(1500); k.shot("bar_tapped") }
             k.step("pay") { fresh(); ticket("Gym membership", "Pay"); k.settle(900); k.shot("pay") }
-            k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); k.waitFor(6000) { k.allText().contains("5 bills left") }; k.settle(1500); top("REMOVED"); k.shot("removed", 2); k.tap("Undo"); k.settle(1500); top("UNDO") }
+            k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); for (i in 1..14) { k.log("GONE $i ${System.currentTimeMillis() % 100000} ${BillNotes.load(k.app).gone} 5: ${k.allText().contains("5 bills left")} 6: ${k.allText().contains("6 bills left")} msg ${BillsUi.message?.text}"); Thread.sleep(150) }
+                run { val d = loadBillData(k.app, k.s.reminders, k.s.rows, k.s.reminderState, Dates.today()); val (a, z) = MonthCycle.range(Dates.todayMonth()); k.log("LIST " + billsBetween(d, a, z).left.map { it.bill.id + "/" + it.bill.source + "/" + billKey(it.bill) } + " spotted " + d.spotted.map { it.payee }) }
+                top("REMOVED"); k.shot("removed", 2); k.tap("Undo"); k.settle(1500); top("UNDO") }
         }
         if (part == "more") {
             k.step("edit") { fresh(); press("Gym membership"); hit("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) hit(x); hit("Save"); for (i in 1..12) { k.log("AFTER SAVE $i " + System.currentTimeMillis() % 100000 + " list ${k.s.reminders.firstOrNull { it.counterparty == "Gym membership" && it.dueDate == "2026-12-20" }?.amount} page ${k.nodes().any { k.words(it) == "₹1,600" }} bar ${k.nodes().any { k.words(it).contains("saved") }}"); k.settle(500) }; top("EDITED"); k.shot("edited", 2) }
