@@ -66,7 +66,15 @@ class QaPaymentsTest {
             val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
             fun st(n: String, f: () -> Unit) = k.step("$n $t") { if (k.scenario == null) fresh(dark); f() }
             if (mode != "sms") { st("main") { k.shot("main_${mode}_$t", 2) }; k.step("away $t") { k.scenario?.close(); k.scenario = null }; continue }
-            if (part == "look") {
+            if (part == "move") {
+                if (dark) continue
+                st("grow") { k.relaunchTop(); k.reveal("Swiggy"); k.ui { }; val n = k.nodes().first { k.words(it).startsWith("Swiggy") && it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) }
+                    k.onUi { n.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke() }; k.burst("move_grow", 8); k.settle(900); k.shot("move_page"); press("Back", wait = false); k.burst("move_close", 6); gone() }
+                st("stamp") { k.relaunchTop(); k.ui { k.s.namePayments() }; k.settle(1500); press("Food", wait = false); k.burst("move_stamp", 10); k.settle(900)
+                    for (i in 1..5) { press("Shopping", wait = false); if (i == 5) k.burst("move_last", 12) else k.settle(1700) }; k.settle(500); k.shot("move_done") }
+                st("eye") { press("Close"); k.settle(1500); k.ui { }; k.onUi { Privacy.setBalance(k.app, true) }; k.burst("move_eye", 6); k.ui { Privacy.setBalance(k.app, false) } }
+                st("away list") { k.settle(700); openRow(one("Blinkit", "2026-12-20")); k.reveal("Delete"); press("Delete"); k.settle(900); press("Delete", wait = false); k.burst("move_delete", 12) }
+            } else if (part == "look") {
                 st("main") { k.shot("main_sms_$t", 4); k.relaunchTop() }
                 st("search") { k.tap("Search payments"); k.settle(700); k.shot("search_$t"); k.type("", "swiggy"); k.settle(600); k.shot("search_swiggy_$t"); k.type("", "zzz"); k.settle(600); k.shot("search_none_$t"); k.ui { PayNav.clear() } }
                 st("chip") { k.ui { PayNav.pick = PayPick(chip = "Food") }; k.settle(700); k.shot("chip_$t", 2); k.ui { PayNav.clear() }; k.relaunchTop() }
@@ -85,7 +93,7 @@ class QaPaymentsTest {
             } else {
                 st("sheets") { openRow(one("DMart", "2026-12-20")); k.tapTag("pay-category"); k.settle(800); k.shot("category_$t"); k.back()
                     k.tapTag("pay-name"); k.settle(800); k.shot("rename_$t"); press("Close"); k.settle(700)
-                    press("Split"); k.settle(800); k.shot("split_$t"); press("New name"); k.type("split-name", "Asha"); k.settle(300); k.sh("input keyevent 66"); k.settle(500); k.shot("split_two_$t"); press("By amount"); k.settle(500); k.shot("split_amount_$t"); press("Save split"); k.settle(900); k.shot("page_split_$t", 2); gone() }
+                    press("Split"); k.settle(800); k.shot("split_$t"); press("New name"); k.type("split-name", "Asha"); k.settle(300); k.sh("input keyevent 66"); k.settle(500); k.shot("split_two_$t"); k.settle(1500); press("By amount"); k.settle(500); k.shot("split_amount_$t"); press("Save split"); k.settle(900); k.shot("page_split_$t", 2); gone() }
                 st("acts") { openRow(one("DMart", "2026-12-20")); press("Leave out"); k.settle(900); k.shot("page_out_$t"); press("Count it"); k.settle(900); press("Note"); k.settle(900); k.shot("page_note_$t"); gone() }
                 st("refund list") { openRow(one("Amazon", "2026-12-09")); press("Link a refund"); k.settle(500); k.reveal("Link a refund"); k.shot("refundlist_$t"); press("Amazon refund"); k.settle(900); k.shot("refunded_$t", 2); gone() }
                 st("twin list") { openRow(one("Swiggy", "2026-12-19", "19:44")); press("Mark duplicate"); k.settle(900); k.shot("duplicate_$t", 2); gone() }
