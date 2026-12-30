@@ -167,7 +167,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // On a narrow phone a long name takes more lines, as on Home, and no word is broken in two: a long word gets a little smaller.
     val screen = LocalConfiguration.current.screenWidthDp; val narrow = screen < 350; val lines = if (narrow) 3 else 1
-    val sumStyle = Look.text(16f, FontWeight.SemiBold); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    val sumStyle = Look.text(16f, FontWeight.SemiBold, even = true); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
     fun whole(words: String, style: TextStyle): TextStyle {
         if (!narrow || words.isEmpty()) return style
         val room = with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f
@@ -179,8 +179,8 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, if (into) "money in" else meta ?: "not named yet", listOfNotNull(date, time).joinToString(" "), if (hidden) "amount hidden" else sum, tag).filter { it.isNotEmpty() }.joinToString(", ") },
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(64.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.End) {
-            if (date != null) Text(date, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.25.em), maxLines = 1, softWrap = false)
-            Text(time, color = c.ink2, style = Look.text(13f, line = if (date != null) 1.25.em else 1.4.em), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
+            if (date != null) Text(date, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.25.em, even = true), maxLines = 1, softWrap = false)
+            Text(time, color = c.ink2, style = Look.text(13f, line = if (date != null) 1.25.em else 1.4.em, even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.width(8.dp))
         Rail(if (!i.unnamed) Modifier else Modifier.drawWithContent {
@@ -215,8 +215,8 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 28.dp)) {
         Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
         Spacer(Modifier.width(12.dp))
-        if (spent > 0) Text(say(spent), color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
-        else if (into > 0) Text(say(into, true), color = c.moneyIn, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
+        if (spent > 0) Text(say(spent), color = c.ink2, style = Look.text(14f, even = true), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
+        else if (into > 0) Text(say(into, true), color = c.moneyIn, style = Look.text(14f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
     }
 }
 

@@ -90,7 +90,7 @@ import androidx.compose.ui.unit.sp
     Row(modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         list.forEachIndexed { n, (what, value) -> Column(if (n == 1) Modifier.weight(1f) else Modifier) {
             Text(what, color = c.ink2, style = Look.text(13f))
-            val style = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em)
+            val style = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em, even = n == 1)
             // The money is small and quiet, as the mock shows it.
             if (n == 1) FitText(value, c.ink2, 13.sp, Modifier.padding(top = 4.dp), fontWeight = FontWeight.SemiBold, style = style.copy(fontSize = 13.sp), minScale = 0.6f)
             else Text(value, color = c.ink, style = style, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
@@ -109,9 +109,9 @@ import androidx.compose.ui.unit.sp
         ?: months.firstOrNull { it.paise == top }?.let { "Most in " + payMonth(it.month, today) + ", " to paidTotal(it.paise, into) }
     Column(modifier.fillMaxWidth().padding(top = 32.dp)) {
         Row(Modifier.padding(bottom = 12.dp).heightIn(min = 20.dp)) {
-            if (say != null) { Text(androidx.compose.ui.text.buildAnnotatedString {
+            if (say != null) { Text(evenAmounts(androidx.compose.ui.text.buildAnnotatedString {
                 append(say.first); val cut = say.second.indexOf(", ").let { if (it < 0) say.second.length else it }
-                pushStyle(androidx.compose.ui.text.SpanStyle(color = c.ink, fontWeight = FontWeight.SemiBold)); append(say.second.take(cut)); pop(); append(say.second.drop(cut)) }, color = c.ink2, style = Look.text(14f)) }
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = c.ink, fontWeight = FontWeight.SemiBold)); append(say.second.take(cut)); pop(); append(say.second.drop(cut)) }), color = c.ink2, style = Look.text(14f)) }
         }
         val measurer = rememberTextMeasurer(); val label = Look.text(12f).copy(color = c.ink3)
         Canvas(Modifier.fillMaxWidth().height(147.dp).testTag("shop-bars").semantics { contentDescription = (if (into) "Received" else "Spent") + " each month: " + months.joinToString(", ") { payMonth(it.month, today) + " " + paidTotal(it.paise) } }
@@ -143,6 +143,6 @@ import androidx.compose.ui.unit.sp
             payTagWords(i)?.let { Spacer(Modifier.width(8.dp)); PayTagPill(it) }
         }
         Spacer(Modifier.width(12.dp))
-        Text(paid(i.paise, into), color = if (into) c.moneyIn else if (i.tag == PayTag.DUPLICATE) c.ink3 else c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, softWrap = false, textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null)
+        Text(paid(i.paise, into), color = if (into) c.moneyIn else if (i.tag == PayTag.DUPLICATE) c.ink3 else c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null)
     }
 }
