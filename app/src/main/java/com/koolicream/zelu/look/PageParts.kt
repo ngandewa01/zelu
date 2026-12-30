@@ -109,7 +109,10 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
                 }
                 if (word != null) { val y = h - high(usual)
                     drawLine(c.ink2, Offset(0f, y), Offset(size.width, y), 1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 4 * px)))
-                    drawText(word, c.ink2, Offset(size.width - word.size.width, y - 6 * px - word.firstBaseline)) }
+                    val at = Offset(size.width - word.size.width, y - 6 * px - word.firstBaseline)
+                    // The outline of where this month is heading may pass behind the word: it stops there, so the word can be read.
+                    drawRect(c.page, Offset(at.x - 3 * px, at.y + word.firstBaseline - 9 * px), Size(word.size.width + 3 * px, 11 * px))
+                    drawText(word, c.ink2, at) }
             }
             // The same months for a screen reader, one touch area each.
             Row(Modifier.matchParentSize()) { bars.forEachIndexed { i, b -> Box(Modifier.weight(1f).height(122.dp).semantics { contentDescription = b.spoken; role = Role.Button; selected = picked == i; onClick { pick(i); true } }) } }
