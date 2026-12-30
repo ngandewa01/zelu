@@ -7,20 +7,6 @@ on:
 permissions:
   contents: read
 jobs:
-  mock:
-    if: contains(github.event.head_commit.message, '[mock]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - name: Pictures of the mock
-        working-directory: qa
-        run: |
-          npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null
-          timeout 1300 node rb-mock.js ../design/mock/final.html out 320 home
-      - name: Results
-        if: always()
-        run: bash qa/emit.sh qa/out
   unit:
     if: contains(github.event.head_commit.message, '[unit]')
     runs-on: ubuntu-latest
@@ -32,7 +18,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: true }
-      - run: ./gradlew testDebugUnitTest --no-daemon -q --continue 2>&1 | grep -v "^w:" | tail -120 || true
+      - run: ./gradlew testDebugUnitTest --no-daemon -q --continue 2>&1 | grep -v "^w:" | cut -c1-400 | tail -120 || true
       - name: Failed tests
         if: always()
         run: |
@@ -44,6 +30,7 @@ jobs:
               for c in r.iter('testcase'):
                   for e in c.findall('failure')+c.findall('error'): print('FAILED',c.get('classname'),c.get('name'),(e.text or '')[:500])
           print('TESTS',n,'FAILED',f)
+          raise SystemExit(0 if n and not f else 1)
           P
   build:
     if: contains(github.event.head_commit.message, '[app]')
@@ -91,14 +78,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "sms360", "run": "home sms", "size": "1080x2400", "den": "480"}
-          - {"n": "sms320", "run": "home sms", "size": "960x2400", "den": "480"}
-          - {"n": "nosms360", "run": "home 'new hand two one none in short'", "size": "1080x2400", "den": "480"}
-          - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2400", "den": "480"}
-          - {"n": "wide412", "run": "home 'hand in'", "size": "1236x2745", "den": "480"}
-          - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480"}
-          - {"n": "motion", "run": "motion", "size": "1080x2400", "den": "480"}
-          - {"n": "up", "run": "up", "size": "1080x2400", "den": "480"}
+          - {"n": "bills360", "run": "bills sms", "size": "1080x2400", "den": "480"}
+          - {"n": "bills320", "run": "bills sms", "size": "960x2133", "den": "480"}
+          - {"n": "nosms360", "run": "bills 'new hand'", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

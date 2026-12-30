@@ -1,0 +1,318 @@
+package com.koolicream.zelu
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+// What opens over Bills: a bill's, a card's and a loan's own page, which grow out of the part you tapped, the sheets and the message bar.
+
+/** Drawn by MainActivity over the bottom bar while Bills is open. */
+@Composable internal fun BoxScope.BillsLayer(s: AppState, book: BillBook?) {
+    BackHandler(BillsUi.off != 0 && BillsUi.open == null) { BillsUi.off = 0 }
+    BillsUi.open?.let { o -> androidx.compose.runtime.key(o) { GrownPage(o.grewFrom, onClosed = { if (BillsUi.open === o) BillsUi.open = null }) { close -> PageOf(s, book, o, close) } } }
+    BillsUi.add?.let { d -> AddBillSheet(s, book, d) { BillsUi.add = null } }
+    BillsUi.pay?.let { f -> PaySheet(f, onMark = { s.payBill(f, true) }) { BillsUi.pay = null } }
+    BillsUi.remove?.let { f -> ConfirmSheet("Remove " + f.name + "?", "Past payments stay in Payments.", "Keep bill", "Remove", onGo = { s.removeBill(f) }) { BillsUi.remove = null } }
+    LookToast(BillsUi.message, Modifier.align(Alignment.BottomCenter)) { BillsUi.message = null }
+}
+
+/** A page that opens out of [from] to the whole screen under the clock, and closes back into it. */
+@Composable private fun GrownPage(from: Rect?, onClosed: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
+    val c = Look.colors; val still = noMotion(); val scope = rememberCoroutineScope()
+    val k = remember { Animatable(if (still) 1f else 0f) }
+    var place by remember { mutableStateOf(Rect.Zero) }
+    LaunchedEffect(Unit) { k.animateTo(1f, tween(460, easing = Look.easeDrawer)) }
+    val close: () -> Unit = { scope.launch { if (!still) k.animateTo(0f, tween(280, easing = BillsEaseIn)); onClosed() } }
+    BackHandler { close() }
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.pointerInput(Unit) { detectTapGestures { } }) {
+        Box(Modifier.statusBarsPadding().fillMaxSize().onPlaced { place = it.boundsInRoot() }.testTag("bill-page").drawWithContent {
+            val p = k.value
+            if (p >= 1f) { drawContent(); return@drawWithContent }
+            val px = 1.dp.toPx(); val r = from ?: Rect(0f, place.top + size.height * 0.45f, size.width, place.top + size.height * 0.55f)
+            val top = ((r.top - place.top) * (1 - p)).coerceAtLeast(0f); val bottom = size.height - ((place.top + size.height - r.bottom) * (1 - p)).coerceAtLeast(0f); val side = 8 * px * (1 - p)
+            clipPath(Path().apply { addRoundRect(RoundRect(Rect(side, top, size.width - side, maxOf(bottom, top + 1f)), CornerRadius(20 * px * (1 - p)))) }) { this@drawWithContent.drawContent() }
+        }.background(c.page)) { content(close) }
+    }
+}
+
+/** The page's frame: a handle, a round Back that stays while the rest scrolls, then the parts. */
+@Composable private fun PageFrame(close: () -> Unit, content: @Composable () -> Unit) {
+    val c = Look.colors
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
+        Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", fill = c.key, onClick = close) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) { content() }
+    }
+}
+
+@Composable private fun PageOf(s: AppState, book: BillBook?, o: OpenBill, close: () -> Unit) {
+    val ctx = LocalContext.current; val today = Dates.today()
+    val f by produceState<BillFace?>(null, book, s.excludeEmi, Privacy.hideBalance) {
+        val b = book ?: return@produceState
+        value = withContext(Dispatchers.Default) { try { billsFace(b.data, o.off, s.excludeEmi, { WalletPrefs.remind(ctx, it) }, b.now).find(o.id) } catch (e: Exception) { CrashLog.warn("BillPages", e); null } } ?: value
+    }
+    PageFrame(close) {
+        val face = f ?: return@PageFrame; val d = book?.data ?: return@PageFrame
+        when (o.kind) {
+            BillKind.BILL -> BillPage(s, face, d, today)
+            BillKind.CARD -> CardPage(s, face, today)
+            BillKind.LOAN -> LoanPage(s, face, d)
+        }
+    }
+}
+
+private fun rise(place: Int, on: Boolean) = Modifier.riseIn(place, on, wait = 140, step = 40, ms = 340)
+
+/** The middle of the page's top: icon, name, when, the amount and a word under it. */
+@Composable private fun Hero(b: Reminder, name: String, whenText: String, warn: Boolean, paid: Boolean, under: String?, ink: Boolean = false) {
+    val c = Look.colors; val screen = LocalConfiguration.current.screenWidthDp; val big = (screen * 0.15f).coerceIn(48f, 60f)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).then(rise(0, !noMotion())), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (ink) Box(Modifier.size(64.dp).background(c.hero, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.CARD, c.onHero) }
+        else BillTile(b, size = 64.dp)
+        Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+        Text(whenText, color = if (warn) c.warn else c.ink2, style = Look.text(14f, if (warn) FontWeight.SemiBold else FontWeight.Normal), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+        FitText(billAmount(b.amount), if (paid) c.ink3 else c.ink, big.sp, Modifier.padding(top = 16.dp), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
+        if (under != null) Text(under, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+private class PageAct(val icon: String, val label: String, val on: Boolean? = null, val run: () -> Unit)
+
+/** The round buttons under the amount. One with [PageAct.on] is a switch: solid while it is on. */
+@Composable private fun Acts(acts: List<PageAct>) {
+    val c = Look.colors
+    // Two sit close together in the middle; three or four share the width.
+    Box(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(2, !noMotion())), contentAlignment = Alignment.Center) {
+        Row((if (acts.size == 2) Modifier.widthIn(max = 240.dp) else Modifier).fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            acts.forEach { a ->
+                Column(Modifier.weight(1f).heightIn(min = 76.dp).then(if (a.on == null) Modifier.pressable(0.94f, onClick = a.run)
+                    else Modifier.toggleable(a.on, remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Switch) { a.run() }), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(52.dp).raised(CircleShape, c.low, if (a.on == true) c.ink else c.card), contentAlignment = Alignment.Center) { LineIcon(a.icon, if (a.on == true) c.page else c.ink) }
+                    Text(a.label, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+    }
+}
+
+private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
+    val now = BillsUi.off == 0; val paid = f.line.paid
+    if (!paid && now && f.how != "Cash") add(PageAct(LineIcons.PAY, "Pay") { BillsUi.pay = f })
+    if (now) add(if (paid) PageAct(LineIcons.UNDO, "Not paid") { s.payBill(f, false) } else PageAct(LineIcons.CHECK, "Mark paid") { s.payBill(f, true) })
+    add(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) })
+    if (f.kind != BillKind.CARD) add(PageAct(LineIcons.PENCIL, "Edit") { BillsUi.add = BillDraft.edit(f, s) })
+}
+
+@Composable private fun BillPage(s: AppState, f: BillFace, d: BillData, today: String) {
+    val b = f.bill; val late = !f.line.paid && b.dueDate < today
+    Hero(b, f.name, pageWhen(f.line, today), late, f.line.paid, f.tag?.takeIf { it != "Autopay" && it != "Auto-debit" })
+    Acts(billActs(s, f))
+    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, d.rows, d.marks) }
+    val seen = history.count { it > 0 }
+    if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
+    Facts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
+        b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual") "Added" to "By you" else null))
+    val c = Look.colors
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(5, !noMotion()))) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).pressable(0.985f) { BillsUi.remove = f }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(c.warn.copy(alpha = 0.12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.BIN, c.warn, size = 20.dp) }
+            Text("Remove this bill", color = c.warn, style = Look.text(15f, FontWeight.SemiBold), modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+}
+
+@Composable private fun CardPage(s: AppState, f: BillFace, today: String) {
+    val ctx = LocalContext.current; val c = Look.colors; val b = f.bill
+    Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, if (f.line.paid) null else b.minAmount?.let { "Minimum " + billAmount(it) }, ink = true)
+    Acts(billActs(s, f))
+    val card by produceState<WalletCard?>(null, b.account, s.rows, s.limits) { value = withContext(Dispatchers.IO) { walletCards(ctx, s, listOf(b), today).firstOrNull { it.account.takeLast(4) == b.account.takeLast(4) } } }
+    val w = card ?: return
+    val limit = w.limit; val used = w.used
+    // Only when the bank has said both: how much of the limit is used is never guessed.
+    if (limit != null && limit > 0 && used != null) Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(3, !noMotion())).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
+        val part = (used / limit).coerceIn(0.0, 1.0).toFloat(); val still = noMotion(); val grown = remember { Animatable(if (still) 1f else 0f) }
+        LaunchedEffect(Unit) { grown.animateTo(1f, tween(700, 260, Look.easeOut)) }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+            Text(billAmount(used) + " used", color = c.ink, style = Look.text(17f, FontWeight.SemiBold), modifier = Modifier.weight(1f).alignByBaseline())
+            Text(billAmount((limit - used).coerceAtLeast(0.0)) + " available", color = c.ink2, style = Look.text(14f), modifier = Modifier.alignByBaseline())
+        }
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.ink.copy(alpha = 0.12f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(part * grown.value).background(c.ink, RoundedCornerShape(5.dp))) }
+        Text("${Math.round(part * 100)}% of " + billAmount(limit) + " limit", color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 8.dp))
+    }
+    f.from?.let { Facts(listOf("Paid from" to payAccountFull(it))) }
+    val spent = w.recent.filter { it.direction == Dir.DEBIT }
+    if (spent.isNotEmpty()) Column(rise(5, !noMotion())) {
+        SectionHeading("On this card", null) {}
+        Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp), c.low, c.card).padding(horizontal = 12.dp, vertical = 4.dp)) {
+            spent.forEachIndexed { i, r ->
+                val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).pressable(0.985f) { s.detailRow = r }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(44.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(dayMonth(r.date), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
+                    }
+                    Text(billAmount(r.amount), color = c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun LoanPage(s: AppState, f: BillFace, d: BillData) {
+    val b = f.bill; val out = s.excludeEmi; val loan = d.loans[b.counterparty].orEmpty()
+    val last = loan.filter { it.direction == Dir.DEBIT }.maxOfOrNull { it.date }
+    val next = if (!f.line.paid) b.dueDate else last?.let { monthlyDateIn(it, Dates.shiftDays(it, 1), Dates.shiftDays(it, 62)) } ?: b.dueDate
+    Hero(b, f.name, "Next EMI " + homeDay(next), false, false, if (out) OUT_OF_BUDGET else "Counted in budget")
+    Acts(listOf(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) },
+        PageAct(LineIcons.EYE_OFF, if (out) "Count it" else "Leave out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "Left out of budget" else "Counted in budget") }))
+    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, d.rows, d.marks, loan) }; val seen = history.count { it > 0 }
+    if (seen > 1 && last != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, b.amount)
+    val lender = fullBankName(niceName((b.counterparty ?: "").replace(Regex("(?i)\\s*\\bloan\\b.*$"), "")))
+    Facts(listOfNotNull(lender.takeIf { it.isNotBlank() }?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
+}
+
+/** The six months that end with the one the bill is in. */
+private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid && l.paidOn != null) maxOf(l.paidOn, l.bill.dueDate) else l.bill.dueDate).let { m -> (5 downTo 0).map { Dates.shiftMonth(m, -it) } }
+
+/** Three figures over six bars; the last bar, in the accent, is this month's bill, paid or not. */
+@Composable private fun History(facts: List<Pair<String, String>>, months: List<String>, paid: List<Double>, thisBill: Double) {
+    val c = Look.colors; val still = noMotion()
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(3, !still)).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+            facts.forEach { (big, small) -> Column(Modifier.weight(1f)) {
+                FitText(big, c.ink, 20.sp, style = Look.text(20f, FontWeight.SemiBold), minScale = 0.6f)
+                Text(small, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
+            } }
+        }
+        val bars = if (paid.last() > 0) paid else paid.dropLast(1) + thisBill; val top = bars.max().coerceAtLeast(1.0)
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
+            bars.forEachIndexed { i, v ->
+                val grown = remember { Animatable(if (still) 1f else 0f) }
+                LaunchedEffect(Unit) { grown.animateTo(1f, tween(480, 260 + i * 40, Look.easeOut)) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth().height(56.dp).graphicsLayer { transformOrigin = TransformOrigin(0.5f, 1f); scaleY = grown.value }.drawBehind {
+                        val px = 1.dp.toPx(); val wide = minOf(22 * px, size.width * 0.56f); val h = if (v > 0) maxOf(3 * px, (v / top).toFloat() * size.height) else 2 * px
+                        val at = Offset((size.width - wide) / 2, size.height - h); val r = CornerRadius(minOf(5 * px, wide / 2)); val me = i == bars.lastIndex
+                        drawRoundRect(if (me) c.accent else c.ink.copy(alpha = if (v > 0) 0.75f else 0.15f), at, Size(wide, h), r)
+                        if (me) drawRoundRect(c.barRing, at, Size(wide, h), r, Stroke(1.5f * px))
+                    })
+                    Text(MONTH_ABBR[months[i].substring(5, 7).toInt() - 1], color = c.ink3, style = Look.text(12f, line = 18.sp), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Name on the left, answer on the right, a hairline under each. */
+@Composable private fun Facts(rows: List<Pair<String, String>>) {
+    val c = Look.colors
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(4, !noMotion()))) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+        rows.forEach { (k, v) ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                Text(k, color = c.ink2, style = Look.text(14f))
+                Text(v, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+        }
+    }
+}
+
+/** The payment apps on this phone. The amount is copied, since those apps take none from Zelu. */
+@Composable private fun PaySheet(f: BillFace, onMark: () -> Unit, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current; val c = Look.colors
+    val apps by produceState<List<PayApp>?>(null) { value = withContext(Dispatchers.IO) { payAppsOn(ctx) } }
+    val list = apps ?: return
+    LookSheet("Pay " + billAmount(f.bill.amount), f.name, onDismiss = onDismiss) {
+        if (list.isEmpty()) {
+            Text("No payment apps found on this phone.", color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(bottom = 16.dp))
+            WideButton("Mark paid", solid = true) { onMark(); onDismiss() }
+        }
+        list.chunked(4).forEach { four -> Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+            four.forEach { a -> Column(Modifier.weight(1f).pressable(0.95f) { openPayApp(ctx, a, f.bill.amount); onDismiss() }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val icon = remember(a) { a.icon?.toBitmap(96, 96)?.asImageBitmap() }
+                if (icon != null) Image(icon, null, Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))) else IconTile(LineIcons.PHONE, fill = c.key)
+                Text(a.name, color = c.ink, style = Look.text(13f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            } }
+            repeat(4 - four.size) { Spacer(Modifier.weight(1f)) }
+        } }
+        if (list.isNotEmpty()) Text("The amount is copied, to paste in the app.", color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 8.dp))
+    }
+}

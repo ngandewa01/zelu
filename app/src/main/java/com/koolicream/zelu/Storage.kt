@@ -602,7 +602,7 @@ object Storage {
         // A bill you haven't ticked counts as paid when a payment clearly matches it (Reconcile.paidBy); yours always wins.
         val rows by lazy { loadRows(context) }
         val ended = endedMandateKeys(context)
-        val sorted = (readReminderMap(context).values + manualReminders(context))
+        val sorted = withYourChanges(readReminderMap(context).values + manualReminders(context), BillNotes.load(context))
             // An autopay you marked ended has no upcoming debits.
             .filter { r -> ended.none { k -> r.id.startsWith("mand-$k-") } }
             .map { it.copy(done = state[it.id] ?: (Reconcile.paidBy(it, rows) != null)) }
@@ -630,11 +630,30 @@ object Storage {
         if (f.exists()) f.readWithBackup { org.json.JSONArray(it) } else org.json.JSONArray()
     } catch (e: Exception) { CrashLog.warn("Storage.readManual", e); org.json.JSONArray() }
 
-    /** [every]: "week", "month", "year" or "once". */
-    fun addManualReminder(context: Context, name: String, amount: Double, dueDate: String, recurring: Boolean, every: String = if (recurring) "month" else "once") = synchronized(lock) {
+    /** [every]: "week", "month", "year" or "once". Answers the new bill's id, as billKey() gives it. */
+    fun addManualReminder(context: Context, name: String, amount: Double, dueDate: String, recurring: Boolean, every: String = if (recurring) "month" else "once"): String = synchronized(lock) {
         val arr = readManual(context)
-        arr.put(JSONObject().put("id", System.currentTimeMillis().toString()).put("name", name).put("amount", amount)
+        val taken = (0 until arr.length()).mapTo(HashSet()) { arr.getJSONObject(it).getString("id") }
+        val id = generateSequence(System.currentTimeMillis()) { it + 1 }.first { "$it" !in taken }.toString()
+        arr.put(JSONObject().put("id", id).put("name", name).put("amount", amount)
             .put("due", dueDate).put("recurring", every != "once").put("every", every))
+        doc(context, MANUAL_FILE).writeKeepingBackup(arr.toString())
+        "man-$id"
+    }
+
+    /** Changes a bill you typed in, next due on [next], from the month [since] on: the months before keep the amount and day they had. */
+    fun updateManualReminder(context: Context, reminderId: String, amount: Double, next: String, every: String, since: String) = synchronized(lock) {
+        val base = reminderId.removePrefix("man-").substringBefore("@").substringBefore("-")
+        val arr = readManual(context)
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.getString("id") != base) continue
+            val due = o.getString("due"); val was = o.optJSONArray("was") ?: org.json.JSONArray()
+            if (due.take(7) < since && o.optBoolean("recurring", false)) was.put(JSONObject().put("before", since).put("amount", o.getDouble("amount")).put("day", due.substring(8, 10).toInt()))
+            // One due every month or year keeps the month it began in; one due once, or every week, moves to its next date.
+            o.put("amount", amount).put("due", if (every == "month" || every == "year") due.take(8) + next.substring(8) else next)
+                .put("recurring", every != "once").put("every", every).put("was", was)
+        }
         doc(context, MANUAL_FILE).writeKeepingBackup(arr.toString())
     }
 
@@ -656,7 +675,10 @@ object Storage {
             val id = o.getString("id"); val due = o.getString("due"); val name = o.getString("name")
             val amt = o.getDouble("amount"); val rec = o.optBoolean("recurring", false)
             val every = if (!rec) "once" else o.optString("every", "month")
-            fun make(rid: String, d: String) = Reminder(rid, d, amt, null, name, "", rec,
+            // What it was before you changed it, oldest first.
+            val was = o.optJSONArray("was")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
+            fun before(ym: String) = was.firstOrNull { ym < it.getString("before") }
+            fun make(rid: String, d: String) = Reminder(rid, d, before(d.take(7))?.getDouble("amount") ?: amt, null, name, "", rec,
                 "Added by you" + (if (every == "week") " · every week" else if (every == "year") " · every year" else ""), "manual")
             if (!rec) { out.add(make("man-$id", due)); continue }
             // Weekly: each week from the first date, over the same window as monthly bills (three months back to next month).
@@ -684,7 +706,7 @@ object Storage {
             var guard = 0
             while (ym <= lastMonth && guard++ < 60) {
                 if (ym >= Dates.shiftMonth(thisMonth, -3)) {
-                    val d = minOf(day, Dates.daysInMonth(ym))
+                    val d = minOf(before(ym)?.getInt("day") ?: day, Dates.daysInMonth(ym))
                     out.add(make("man-$id-$ym", "$ym-" + d.toString().padStart(2, '0')))
                 }
                 ym = Dates.shiftMonth(ym, 1)

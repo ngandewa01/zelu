@@ -22,32 +22,18 @@ internal object SetupAsk {
     fun close(c: android.content.Context, k: String) { c.getSharedPreferences(PREFS, 0).edit().putBoolean(k, true).apply() }
 }
 
-@Composable internal fun SetupCards() {
+@Composable internal fun rememberSetupNotice(): Notice? {
     val ctx = LocalContext.current
-    if (Demo.on) return
+    if (Demo.on) return null
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(SetupAsk.open) { tick++ }
-    val items = remember(tick, MonthCycle.rule) { buildList {
-        if (!MonthCycle.rule.payday && !SetupAsk.closed(ctx, "month")) add(Triple("month", R.string.setup_month_t, R.string.setup_month_s))
-        if (!Backup.hasPassword(ctx) && !SetupAsk.closed(ctx, "backup")) add(Triple("backup", R.string.setup_backup_t, R.string.setup_backup_s))
-        if (Profile.needsAsk(ctx)) add(Triple("name", R.string.setup_name_t, R.string.setup_name_s))
-    } }
-    // One setup card at a time, borderless like the rest of Home, so the money stays near the top.
-    items.take(1).forEach { (k, t, s) ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).zCard(zRound(20.dp)).clickable {
-                if (k == "month") SetupAsk.close(ctx, k)
-                SetupAsk.open = k
-            }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                Text(stringResource(t), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(s), color = ZColor.Muted, fontSize = 13.sp)
-            }
-            Text(stringResource(R.string.setup_set), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Box(Modifier.size(48.dp).clip(zRound(24.dp)).clickable {
-                    if (k == "name") Profile.markAsked(ctx) else SetupAsk.close(ctx, k); tick++
-                }.spoken(stringResource(R.string.close)), contentAlignment = Alignment.Center) {
-                ZGlyph("✕", color = ZColor.Muted, fontSize = 14.sp)
-            }
-        }
-    }
+    // One at a time, so the money stays near the top.
+    val (k, text) = remember(tick, MonthCycle.rule) { when {
+        !MonthCycle.rule.payday && !SetupAsk.closed(ctx, "month") -> "month" to "When does your month start, on payday or the 1st?"
+        !Backup.hasPassword(ctx) && !SetupAsk.closed(ctx, "backup") -> "backup" to "Protect your data with a backup password"
+        Profile.needsAsk(ctx) -> "name" to "What should Zelu call you?"
+        else -> null
+    } } ?: return null
+    return Notice(when (k) { "month" -> LineIcons.CALENDAR; "backup" -> LineIcons.LOCK; else -> LineIcons.PERSON }, text, "Set", { if (k == "month") SetupAsk.close(ctx, k); SetupAsk.open = k },
+        "Not now", { if (k == "name") Profile.markAsked(ctx) else SetupAsk.close(ctx, k); tick++ })
 }

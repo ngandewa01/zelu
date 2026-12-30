@@ -146,11 +146,15 @@ internal class BillSources(
 
     /** Bills to come from [from] to [to]: those already dated, then each repeating one's date in that month. */
     fun next(from: String, to: String): List<Reminder> {
-        fun again(b: Reminder): DatedBill? = monthlyDateIn(b.dueDate, from, to)?.let { DatedBill(b.copy(id = b.id + "@" + it, dueDate = it, done = false)) }
+        fun again(b: Reminder): DatedBill? = monthlyDateIn(b.dueDate, from, to)?.takeIf { !b.raw.endsWith("every year") || it.substring(5, 7) == b.dueDate.substring(5, 7) }?.let { DatedBill(b.copy(id = b.id + "@" + it, dueDate = it, done = false)) }
         val live = mandates.filter { it.status == "active" || it.status == "scheduled" }
         val known = bills.filter { it.dueDate in from..to }.map { DatedBill(it) }
         val sms = bills.filter { b -> b.recurring && b.source != "manual" && b.source != "loan" && b.minAmount == null && b.dueDate < from &&
             mandates.none { it.merchant.equals(b.counterparty, true) && it !in live } }.sortedByDescending { it.dueDate }.mapNotNull(::again)
+        // Yours are written out only up to the next calendar month, which a payday month to come can run past.
+        val yours = bills.filter { it.source == "manual" && it.recurring }.groupBy { billKey(it) }.values.mapNotNull { l -> l.maxByOrNull { it.dueDate } }.filter { it.dueDate < to }.flatMap { b ->
+            if (b.raw.endsWith("every week")) generateSequence(Dates.shiftDays(b.dueDate, 7)) { Dates.shiftDays(it, 7) }.takeWhile { it <= to }.filter { it >= from }.map { DatedBill(b.copy(id = b.id + "@" + it, dueDate = it, done = false)) }.toList()
+            else if (b.dueDate >= from) emptyList() else listOfNotNull(again(b)) }
         val emis = loans.mapNotNull { (name, rs) ->
             val last = rs.filter { it.direction == Dir.DEBIT }.maxByOrNull { it.date } ?: return@mapNotNull null
             // A loan with no EMI for over two months has probably ended.
@@ -161,7 +165,7 @@ internal class BillSources(
             (if (d0 in from..to) d0 else if (d0 < from) monthlyDateIn(d0, from, to) else null)?.let {
                 DatedBill(Reminder("auto-${m.key}-$it", it, m.amount ?: 0.0, null, m.merchant, m.account, true, "autopay", "mandate")) } }
         // Paid early (January's rent on 31 December) is no longer to come.
-        return mergeBills(known, planBillsIn(plan, rows, from, to, ticked), emis, auto, sms, planBillsIn(spotted, rows, from, to, source = "repeat")).map { it.bill }.filter { !it.done }
+        return mergeBills(known + yours, planBillsIn(plan, rows, from, to, ticked), emis, auto, sms, planBillsIn(spotted, rows, from, to, source = "repeat")).map { it.bill }.filter { !it.done }
     }
 }
 

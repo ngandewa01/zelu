@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,20 +66,6 @@ import kotlinx.coroutines.withContext
 internal const val HOME_MASK = "₹••••"
 private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
 
-/** Bills with their marks, worked out once off the main thread, for Home's safe line and the count on the Bills tab. */
-internal class BillBook(val bills: List<Reminder>, val auto: Set<String>)
-
-@Composable internal fun rememberBillBook(s: AppState): BillBook? {
-    val ctx = LocalContext.current; val today = Dates.today()
-    val book by produceState<BillBook?>(null, s.reminders, s.rows, s.fixedPlan, today) {
-        value = withContext(Dispatchers.Default) {
-            try { allBills(ctx, s.reminders, s.rows, today).let { BillBook(it, autoSettledReminders(it, s.rows)) } }
-            catch (e: Exception) { CrashLog.warn("BillBook", e); null }
-        }
-    }
-    return book
-}
-
 /** What Home needs from the app's state, worked out again only when one of them changes. */
 private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period: HomePeriod)
 
@@ -102,7 +87,7 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     val monthEnd = MonthCycle.range(h.numbers.now).second
     val safe = remember(book, s.reminderState, s.monthlyBudget, v.total, s.excludeEmi) {
         if (!p.isNow || book == null) null
-        else safeToSpend(s.monthlyBudget, v.total, book.bills, s.reminderState, book.auto, Dates.today(), monthEnd, s.excludeEmi)
+        else safeToSpend(s.monthlyBudget, v.total, book.now.left.map { it.bill }, s.reminderState, book.auto, Dates.today(), monthEnd, s.excludeEmi)
     }
     Column(Modifier.fillMaxWidth().testTag("home")) {
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -148,28 +133,23 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     }
     val screen = LocalConfiguration.current.screenWidthDp
     val final = if (hidden) HOME_MASK else money(v.total)
-    val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
-    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
-        // As in the mock the arrows follow a wide figure a little past the margin, but never nearer the edge of the phone than 6.
-        val room = with(density) { (maxWidth + 10.dp - 116.dp).toPx() }
-        val size = remember(final, room, style, density, wish) {
-            val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
-            if (w <= room) wish else wish * room / w * 0.995f
-        }
-        val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
+            val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+            val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+            val room = with(density) { maxWidth.toPx() }
+            val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
+            val size = remember(final, room, style, density, wish) {
+                val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
+                if (w <= room) wish else wish * room / w * 0.99f
+            }
+            val now = if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final
             Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+                modifier = Modifier.clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
         }
-        // The arrows stand at the margin, or just after a figure that reaches them.
-        val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
-        Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
-            RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
-            Spacer(Modifier.width(8.dp))
-            RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
-        }
+        RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
+        Spacer(Modifier.width(8.dp))
+        RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
     }
 }
 

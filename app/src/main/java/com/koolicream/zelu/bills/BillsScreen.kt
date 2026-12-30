@@ -1,0 +1,300 @@
+package com.koolicream.zelu
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+// Bills, exactly as in the approved mock (design/mock/final.html, the Chits layout): what is left to pay, a bar of the month's
+// bills, a ticket for each one still open, and the paid ones under them. What opens over it is in BillPages.kt and AddBill.kt.
+
+/** [scroll] is the page's own scroll, kept by MainActivity for each tab. */
+@Composable internal fun BillsScreen(s: AppState, book: BillBook?, scroll: ScrollState, accounts: List<AccountBook.Acct>?) {
+    val ctx = LocalContext.current; val today = Dates.today(); val off = BillsUi.off; val still = noMotion(); val scope = rememberCoroutineScope()
+    val fresh by produceState<BillsFace?>(null, book, off, s.excludeEmi, Privacy.hideBalance, MonthCycle.rule) {
+        val b = book ?: return@produceState
+        value = withContext(Dispatchers.Default) { try { billsFace(b.data, off, s.excludeEmi, { WalletPrefs.remind(ctx, it) }, b.now) } catch (e: Exception) { CrashLog.warn("BillsScreen", e); value } }
+    }
+    // While a ticket is stamped and torn the list stays as it was, so the bill leaves only once its stub has fallen.
+    var held by remember { mutableStateOf<BillsFace?>(null) }
+    val tearing = remember { mutableStateMapOf<String, Pair<Tearing, String>>() }
+    val m = held?.takeIf { it.off == off } ?: fresh ?: return
+    val places = remember { BillPlaces() }
+    var lit by remember { mutableStateOf<String?>(null) }
+    val play = remember { !BillsUi.played && !still }
+    LaunchedEffect(Unit) { BillsUi.played = true; delay(1000); places.moving = !still }
+    // Another month is another list: nothing glides from one to the other.
+    val shownOff = remember { intArrayOf(m.off) }
+    if (shownOff[0] != m.off) { shownOff[0] = m.off; places.at.clear(); places.moving = false }
+    LaunchedEffect(m.off) { if (!play) { delay(400); places.moving = !still } }
+
+    fun open(f: BillFace, from: Rect?) { BillsUi.open = OpenBill(f.id, f.kind, m.off, from) }
+    fun tear(f: BillFace, stamp: String, then: () -> Unit) {
+        if (still) { then(); return }
+        held = held ?: m; tearing[f.id] = Tearing.STAMPED to stamp
+        scope.launch {
+            delay(if (stamp == "LATER") 380 else 520); tearing[f.id] = Tearing.TORN to stamp
+            delay(if (stamp == "LATER") 420 else 380); places.forget(f.id); tearing.remove(f.id)
+            if (tearing.isEmpty()) held = null
+        }
+        then()
+    }
+    fun act(f: BillFace, a: ChitAct) {
+        if (f.id in tearing) return
+        when (a) {
+            ChitAct.PAID, ChitAct.YES_PAID, ChitAct.CARD_PAID -> tear(f, "PAID") { s.payBill(f, true) }
+            ChitAct.NOT_YET -> tear(f, "LATER") { s.askBillTomorrow(f); scope.launch { if (!still) delay(800); s.sayAskTomorrow(f) } }
+            ChitAct.REMIND -> s.nudgeBill(f)
+            ChitAct.REMINDER_SET -> {}
+            ChitAct.PAY -> BillsUi.pay = f
+        }
+    }
+    val under = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) + 88.dp.toPx() }
+    // A tap on the bar, a new bill or an Undo: scroll to it and light it up once it is on the page.
+    LaunchedEffect(BillsUi.goTo, m) {
+        val f = BillsUi.goTo?.let { m.find(it) } ?: return@LaunchedEffect
+        if (held != null) return@LaunchedEffect
+        delay(60)
+        places.now[f.id]?.takeIf { it.isAttached }?.let { c -> val by = c.positionInRoot().y - under
+            if (still) scroll.scrollBy(by) else scroll.animateScrollBy(by, tween(420, easing = Look.easeOut)) }
+        lit = f.id; BillsUi.goTo = null
+    }
+
+    val askSms = rememberSmsAsk(s)
+    val none = m.all.isEmpty() && m.off == 0 && (book?.data?.bills?.isEmpty() ?: true)
+    Column(Modifier.fillMaxWidth().testTag("bills").onPlaced { places.root = it }) {
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.riseIn(0, play)) { Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
+        BillsNotice(s, accounts, nudge = !s.smsOk && !none, onAllow = askSms, Modifier.riseIn(1, play))
+        val slide = remember(m.off) { Animatable(if (play || still) 0f else 1f) }
+        val side = remember { intArrayOf(m.off, 0) }; if (side[0] != m.off) { side[1] = if (m.off > side[0]) 1 else -1; side[0] = m.off }
+        LaunchedEffect(m.off) { slide.animateTo(0f, tween(320, easing = Look.easeOut)) }
+        Column(Modifier.fillMaxWidth().graphicsLayer { if (side[1] != 0) { translationX = slide.value * side[1] * 24.dp.toPx(); alpha = 1f - slide.value } }) {
+            when {
+                none -> NoBills(s, play, askSms)
+                m.off != 0 -> OtherMonth(m, today, ::open)
+                else -> ThisMonth(s, m, today, play, places, lit, tearing, onLit = { lit = null }, ::open, ::act)
+            }
+        }
+    }
+}
+
+// ---- the top: what is left, and the month's arrows ----
+
+@Composable private fun Head(m: BillsFace, play: Boolean, still: Boolean, canBack: Boolean, canGo: Boolean) {
+    val c = Look.colors; val h = m.head; val hidden = Privacy.hideBalance
+    val sum = remember { Animatable(if (play) 0f else h.sum.toFloat()) }
+    val last = remember { intArrayOf(m.off) }
+    val drop = remember { Animatable(0f) }; val way = remember { intArrayOf(0) }
+    LaunchedEffect(h.sum, m.off) {
+        val turned = last[0] != m.off
+        if (still) { sum.snapTo(h.sum.toFloat()); last[0] = m.off; return@LaunchedEffect }
+        if (turned) { way[0] = if (m.off > last[0]) 1 else -1; last[0] = m.off; sum.snapTo(0f); launch { drop.snapTo(1f); drop.animateTo(0f, tween(280, easing = Look.easeOut)) } }
+        sum.animateTo(h.sum.toFloat(), tween(if (play && !turned && sum.value == 0f) 900 else 600, easing = Look.easeCount))
+    }
+    val screen = LocalConfiguration.current.screenWidthDp
+    val final = billAmount(h.sum)
+    Column(Modifier.fillMaxWidth()) {
+        Text(h.label, color = c.ink2, style = Look.text(14f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
+                val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+                val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val room = with(density) { maxWidth.toPx() }; val wish = (screen * 0.145f).coerceIn(44f, 56f)
+                val size = remember(final, room, style, density, wish) { val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width; if (w <= room) wish else wish * room / w * 0.99f }
+                Text(if (hidden) HOME_MASK else if (sum.isRunning) money(sum.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                    modifier = Modifier.graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = 1f - drop.value }.clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+            }
+            RoundButton(LineIcons.LEFT, "Previous month", canBack) { BillsUi.off = (m.off - 1).coerceAtLeast(-1) }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(LineIcons.RIGHT, "Next month", canGo) { BillsUi.off = (m.off + 1).coerceAtMost(1) }
+        }
+        if (h.sub.isNotEmpty()) Text(h.sub, color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+// ---- the month under way ----
+
+private fun partName(p: BillPart) = when (p) {
+    BillPart.LATE -> "Late"; BillPart.TODAY -> "Today"; BillPart.WEEK -> "This week"
+    // Someone whose months start on the 1st has no payday to count to.
+    BillPart.LATER -> if (MonthCycle.rule.payday) "Before payday" else "Coming up"
+    BillPart.PAID -> "Paid"
+}
+
+@Composable private fun ThisMonth(s: AppState, m: BillsFace, today: String, play: Boolean, places: BillPlaces, lit: String?, tearing: Map<String, Pair<Tearing, String>>,
+                                  onLit: () -> Unit, onOpen: (BillFace, Rect?) -> Unit, onAct: (BillFace, ChitAct) -> Unit) {
+    if (m.all.isNotEmpty()) Box(Modifier.riseIn(1, play)) { BillBar(m, today, play) { BillsUi.goTo = it.id } }
+    var place = 2
+    val first = listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER).firstNotNullOfOrNull { m.of(it).firstOrNull() }
+    for (p in listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER)) {
+        val list = m.of(p); if (list.isEmpty()) continue
+        Column(Modifier.riseIn(place++, play)) {
+            SectionHeading(partName(p), null) {}
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                list.forEach { f -> key(f.id) {
+                    val t = tearing[f.id]
+                    BillTicket(f, chitText(f.line, today, f.name, f.from?.let(::payAccountName), f.auto, byHand = !s.smsOk, f.nudged) { billAmount(it) }, first = f.id == first?.id,
+                        t?.first ?: Tearing.NONE, t?.second ?: "PAID", lit == f.id, Modifier.glides(f.id, places).testTag("bill-ticket"), onLit, { onOpen(f, it) }) { onAct(f, it) }
+                } }
+            }
+        }
+    }
+    if (m.left.isEmpty() && m.all.isNotEmpty()) AllPaid(m, Modifier.riseIn(place, play))
+    Box(Modifier.riseIn(place++, play)) { AddRow() }
+    if (m.paid.isNotEmpty()) Column(Modifier.riseIn(place, play)) {
+        SectionHeading(partName(BillPart.PAID), null) {}
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            m.paid.chunked(2).forEach { two ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+                    two.forEach { f -> key(f.id) { PaidCard(f, Modifier.weight(1f).fillMaxHeight().glides(f.id, places).lit(lit == f.id, RoundedCornerShape(20.dp), onLit)) { onOpen(f, it) } } }
+                    if (two.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** The dashed row that adds a bill. */
+@Composable private fun AddRow() {
+    val c = Look.colors
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp).pressable(0.98f) { BillsUi.add = BillDraft() }.testTag("bill-add").drawBehind {
+        val px = 1.dp.toPx()
+        drawRoundRect(c.ink.copy(alpha = 0.22f), Offset(0.75f * px, 0.75f * px), Size(size.width - 1.5f * px, size.height - 1.5f * px), CornerRadius(19.25f * px),
+            Stroke(1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * px, 3f * px))))
+    }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        LineIcon(LineIcons.PLUS, c.ink)
+        Text("Add a bill", color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
+    }
+}
+
+@Composable private fun AllPaid(m: BillsFace, modifier: Modifier) {
+    val c = Look.colors; val still = noMotion(); val drawn = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { drawn.animateTo(1f, tween(420, 160, Look.easeOut)) }
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.card).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).background(c.accent, CircleShape).drawBehind {
+            // The tick draws itself: only the first part of its line, then all of it.
+            val whole = LineIcons.path(LineIcons.CHECK); val part = androidx.compose.ui.graphics.Path(); val pm = PathMeasure().apply { setPath(whole, false) }
+            pm.getSegment(0f, pm.length * drawn.value, part, true)
+            val k = 1.dp.toPx(); translateAll(12 * k, k) { drawPath(part, c.onAccent, style = Stroke(1.75f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+        })
+        Column(Modifier.padding(start = 16.dp)) {
+            Text("All paid this month", color = c.ink, style = Look.text(16f, FontWeight.SemiBold))
+            Text("Next: " + (m.next?.let { billName(it.bill) + ", " + dayMonth(it.bill.dueDate) } ?: "nothing due"), color = c.ink2, style = Look.text(13f))
+        }
+    }
+}
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Float, scale: Float, block: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) =
+    drawContext.canvas.let { it.save(); it.translate(by, by); it.scale(scale, scale); block(); it.restore() }
+
+// ---- the month before and the month to come ----
+
+@Composable private fun OtherMonth(m: BillsFace, today: String, onOpen: (BillFace, Rect?) -> Unit) {
+    val c = Look.colors
+    if (m.all.isEmpty()) { Text("No bills", color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(vertical = 12.dp)); return }
+    m.all.groupBy { it.bill.dueDate }.forEach { (day, list) ->
+        Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp).heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(homeDay(day), color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.weight(1f).alignByBaseline().semantics { heading() })
+            Text(billAmount(list.sumOf { it.bill.amount }), color = c.ink2, style = Look.text(14f), maxLines = 1, modifier = Modifier.alignByBaseline())
+        }
+        Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp), c.low, c.card).padding(horizontal = 12.dp, vertical = 4.dp)) {
+            list.forEachIndexed { i, f -> BillRow(f, today, divider = i > 0) { onOpen(f, it) } }
+        }
+    }
+}
+
+// ---- no bills yet ----
+
+@Composable private fun NoBills(s: AppState, play: Boolean, askSms: () -> Unit) {
+    val c = Look.colors
+    Column(Modifier.fillMaxWidth().padding(top = 32.dp).riseIn(1, play)) {
+        Text("What do you pay every month?", color = c.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(16.dp))
+        PickGrid(BILL_TOP_PICKS, onSheet = false) { BillsUi.add = BillDraft.of(it) }
+        FullButton("See all, or add your own", Fill.TINT, Modifier.padding(top = 12.dp)) { BillsUi.add = BillDraft() }
+        if (!s.smsOk) FullButton("Find them in bank SMS", Fill.NONE, Modifier.padding(top = 12.dp)) { askSms() }
+    }
+}
+
+/** Four bills to a row, each its icon over its name. */
+@Composable internal fun PickGrid(picks: List<BillPick>, onSheet: Boolean, onPick: (BillPick) -> Unit) {
+    val c = Look.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        picks.chunked(4).forEach { four ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                four.forEach { p ->
+                    Column(Modifier.weight(1f).pressable(0.95f) { onPick(p) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        IconTile(billLine(p.icon), fill = if (onSheet) c.key else c.card, shades = c.low)
+                        Spacer(Modifier.height(8.dp))
+                        Text(p.name, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.2.em), textAlign = TextAlign.Center)
+                    }
+                }
+                repeat(4 - four.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}

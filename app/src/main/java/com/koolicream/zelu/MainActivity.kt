@@ -187,8 +187,8 @@ class MainActivity : FragmentActivity() {
         applyRecentsPrivacy()
         securityPrefs().registerOnSharedPreferenceChangeListener(lockPrefListener)
         val sp = getSharedPreferences("zelu_theme", MODE_PRIVATE)
-        // Until you choose, light and dark follow the phone; the switch at the top always wins.
-        ZTheme.dark = darkChosen(this)
+        // New installs start light on the design's own look ("Zelu", dark off); a choice made in Look always wins.
+        ZTheme.dark = sp.getBoolean("dark", false)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
         IncomeCats.load(this)
@@ -478,6 +478,7 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         MissedDialog(s)
         AddPaymentDialog(s)
         AddTransactionDialog(s)
+        if (addNew) AddPaymentPage(s)
         if (voiceOpen) VoicePage(s)
         if (payeesOpen) PayeesPage(s, v)
         if (settingsOpen) SettingsPage(s)
@@ -498,27 +499,27 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         val tabScrolls = Tab.entries.associateWith { t -> androidx.compose.runtime.saveable.rememberSaveable(t.key, saver = androidx.compose.foundation.ScrollState.Saver) { androidx.compose.foundation.ScrollState(0) } }
         val pageScroll = tabScrolls.getValue(view)
         var lastTab by remember { mutableStateOf(view) }
-        // A new tab starts already faded and a little low in its very first frame (set here, not after it has drawn once),
-        // so it never flashes in place before rising.
-        val still = rememberReduceMotion()
-        val pageAlpha = remember(view) { Animatable(if (view == lastTab) 1f else 0f) }
-        val pageShift = remember(view) { Animatable(if (view == lastTab || still) 0f else 1f) }
+        // A new tab starts already faded and to the side in its very first frame (set here, not after it has drawn once),
+        // so it never flashes in place before sliding.
+        val tabDir = (Tab.entries.indexOf(view) - Tab.entries.indexOf(lastTab)).let { if (it > 0) 1f else if (it < 0) -1f else 0f }
+        val pageAlpha = remember(view) { Animatable(if (tabDir == 0f) 1f else 0f) }
+        val pageShift = remember(view) { Animatable(tabDir) }
         // After the first read, Home is not simply there: it rises into view.
         val intro = remember { Animatable(if (homeIntro) 0f else 1f) }
         LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(500, easing = ZEaseOut)); homeIntro = false } }
         // The payments marked on Home's Recent strip: nothing sorted them, a refund may belong to a purchase, or a message came twice.
         val attention = remember(rows, refundSuggestions, dupOk) { Analytics.attention(rows, refundSuggestions, Analytics.possibleDuplicates(rows, dupOk)) }
-        LaunchedEffect(view) {                              // each tab opens where you left it, fading in as it rises 6dp
+        LaunchedEffect(view) {                              // each tab opens where you left it, sliding in from the side of the tab tapped
             lastTab = view
             // One motion for the whole page: the cards don't also rise one by one, which made the change feel jumpy.
-            launch { pageShift.animateTo(0f, tween(220, easing = Look.easeOut)) }
-            pageAlpha.animateTo(1f, tween(220, easing = Look.easeOut))
+            launch { pageShift.animateTo(0f, tween(260, easing = ZEaseOut)) }
+            pageAlpha.animateTo(1f, tween(200, easing = ZEaseOut))
         }
         // Bills with their marks, read once for Home's safe line and the count on the Bills tab.
         val book = rememberBillBook(s)
-        val due = remember(book, reminderState) { book?.let { billsNeedingYou(it.bills, reminderState, it.auto, Dates.today()) } ?: 0 }
+        val due = book?.now?.needYou ?: 0
         var menuSheet by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxSize().then(rememberThemeStage()).zPage()) {
+        Box(Modifier.fillMaxSize().zPage()) {
             // The top bar is drawn over the page, so what scrolls slides under it and under the clock.
             ZeluTopBar(when (view) { Tab.LEDGER -> null; Tab.PAYEES -> "Payments"; Tab.DUES -> "Bills"; else -> "Insights" }, onMenu = { menuSheet = true },
                 Modifier.align(Alignment.TopCenter).zIndex(1f))
@@ -531,31 +532,12 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = when (view) { Tab.LEDGER -> 0.dp; Tab.PAYEES, Tab.DUES, Tab.SPEND -> 16.dp; else -> 18.dp })
-                    .padding(top = TopBarHeight + if (view == Tab.LEDGER) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES -> 180.dp; Tab.LEDGER -> 136.dp; else -> 120.dp }),
+                    .padding(top = TopBarHeight + if (view == Tab.LEDGER) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 136.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 // Bills and Payments ask for messages access in their own cards.
                 val ownHeader = view == Tab.DUES || view == Tab.PAYEES
 
-                // A new account showed up in your messages after you set things up.
-                val pendingAccts = remember(accountBook, registry, acctConfirmed) {
-                    if (!acctConfirmed) emptyList()
-                    // Cash you typed in is not an account Zelu found.
-                    else accountBook.orEmpty().filter { !it.declined && it.key !in registry && it.count > 0 && !it.key.equals("cash", ignoreCase = true) && it.key != "manual" &&
-                        !it.key.equals(screen.getString(R.string.cash_label), ignoreCase = true) && (it.count >= 2 || it.balance != null || it.limit != null || it.type == "loan") }
-                }
-                // Home answers only how the month is going, as in the mock: what needs an answer from you waits at the top of Bills.
-                if (view == Tab.DUES) { UpdateBanner(); SetupCards() }
-                if (view == Tab.DUES) pendingAccts.firstOrNull()?.let { c ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).zCard(zRound(20.dp)).border(1.dp, ZColor.Accent, zRound(20.dp))
-                        .clickable { stage = Stage.ACCOUNTS }.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(if (pendingAccts.size == 1) "New account found" else "${pendingAccts.size} new accounts found", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(AccountBook.displayName(c.key) + " · " + plural(c.count, "payment", "payments"), color = ZColor.InkSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Text(stringResource(R.string.review), color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp))
-                    }
-                }
                 // Bills and Payments ask for SMS in their own card, so the old warning would ask a second time there.
                 // Home asks in its own card too ("Add payments automatically"), in the design's look.
                 // Insights asks inside its own start card, so it gets no second request (INS-52).
@@ -691,104 +673,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                 }
 
-                if (notifBlocked && view == Tab.DUES) Row(
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(zRound(16.dp)).background(ZColor.OrangeSoft)
-                        .clickable { fixNotif() }.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.Icon(Icons.Rounded.Warning, null, tint = ZColor.Accent, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.alerts_are_off), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.allow_notifications_to_get_instant), color = ZColor.InkSoft, fontSize = 12.sp)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.turn_on), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
-                Column(Modifier.fillMaxWidth().then(if (view == Tab.PAYEES) Modifier.weight(1f) else Modifier).graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx() + pageShift.value * 6.dp.toPx() }) {
+                Column(Modifier.fillMaxWidth().then(if (view == Tab.PAYEES) Modifier.weight(1f) else Modifier).graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx(); translationX = pageShift.value * 24.dp.toPx() }) {
                 val pageView = view
-                // A burst of spending around a flight or hotel: offer to group it as an event, once per trip.
-                if (pageView == Tab.DUES) {
-                    val hints = remember { context.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
-                    var tripNo by remember { mutableStateOf(hints.getStringSet("trip_no", emptySet()) ?: emptySet()) }
-                    val trip = remember(rows, Events.byId, tripNo, Events.ready) { if (!Events.ready) null else TripGuess.find(rows, Dates.today(), tripNo) { Events.of(it) != null } }
-                    trip?.let { t ->
-                        val span = if (t.from == t.to) prettyDate(t.from) else prettyDate(t.from) + " – " + prettyDate(t.to)
-                        // Home's card look: borderless, 24dp corners, a tinted tile and a black button.
-                        Row(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(24.dp)).padding(16.dp)) {
-                            Box(Modifier.size(44.dp).clip(zRound(12.dp)).background(Color(0xFF2F7FD8).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Flight, null, tint = ZColor.Ink, modifier = Modifier.size(22.dp))
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.trip_guess_title, span), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                MutedText(stringResource(R.string.trip_guess_sub, t.rows.size, money(t.rows.sumOf { it.amount })), 12)
-                                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(stringResource(R.string.trip_guess_make), color = RvOnPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.clip(zRound(16.dp)).background(RvPrimary).clickable {
-                                            newEventPreset = (context.getString(R.string.trip_guess_name, MONTH_ABBR[t.from.substring(5, 7).toInt() - 1])) to t.rows
-                                            newEventOpen = true
-                                        }.padding(horizontal = 16.dp, vertical = 15.dp))
-                                    Text(stringResource(R.string.no_label), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.clip(zRound(10.dp)).clickable {
-                                            tripNo = tripNo + t.key; hints.edit().putStringSet("trip_no", tripNo).apply()
-                                        }.padding(horizontal = 12.dp, vertical = 8.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-                // You owe someone (they paid for you) and a payment to them has just gone out: ask if it is the payback.
-                // Yes settles what you owe and keeps the payment out of your spending, so it isn't counted twice.
-                if (pageView == Tab.DUES) {
-                    val hints = remember { context.getSharedPreferences("zelu_hints", android.content.Context.MODE_PRIVATE) }
-                    var payNo by remember { mutableStateOf(hints.getStringSet("payback_no", emptySet()) ?: emptySet()) }
-                    val ask = remember(rows, repaid, payNo) {
-                        val owed = personBalances(rows, repaid).filter { it.borrowedLeft > 0.5 }
-                        val since = Dates.shiftDays(Dates.today(), -10)
-                        rows.asSequence().filter { r -> r.direction == Dir.DEBIT && r.date >= since && r.id !in payNo && r.source != "manual" &&
-                            (r.kind == Kind.EXPENSE || r.kind == Kind.TRANSFER || r.kind == Kind.LENT) }
-                            .sortedByDescending { it.ms }
-                            .mapNotNull { r ->
-                                val cp = (r.counterparty ?: "").lowercase()
-                                owed.firstOrNull { p ->
-                                    val first = p.name.trim().split(" ").first().lowercase()
-                                    first.length >= 3 && cp.contains(first) && r.amount <= p.borrowedLeft + 1.0
-                                }?.let { r to it }
-                            }.firstOrNull()
-                    }
-                    ask?.let { (r, p) ->
-                        Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(24.dp)).padding(16.dp)) {
-                            Text(stringResource(R.string.payback_title, niceName(p.name)), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            MutedText(stringResource(R.string.payback_sub, money(r.amount), niceName(r.counterparty ?: p.name), prettyDate(r.date), money(p.borrowedLeft)), 12)
-                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.payback_yes), color = RvOnPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clip(zRound(16.dp)).background(RvPrimary).clickable {
-                                        val key = "b:" + p.name.lowercase().trim()
-                                        setRepayment(key, (repaid[key] ?: 0.0) + r.amount)
-                                        decide(r.id, Kind.TRANSFER, "Repayment", r.counterparty, false)
-                                        payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
-                                    }.padding(horizontal = 16.dp, vertical = 15.dp))
-                                Text(stringResource(R.string.payback_no), color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clip(zRound(10.dp)).clickable {
-                                        payNo = payNo + r.id; hints.edit().putStringSet("payback_no", payNo).apply()
-                                    }.padding(horizontal = 12.dp, vertical = 8.dp))
-                            }
-                        }
-                    }
-                }
-                // The first read stopped before the oldest messages: say from when, and offer the rest.
-                if (pageView == Tab.DUES && olderSkippedFrom > 0L && !loading) Row(Modifier.fillMaxWidth().padding(top = 10.dp)
-                    .zCard(zRound(20.dp), outline = true)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.payments_from, prettyDate(Dates.fmtMs(olderSkippedFrom))), color = ZColor.InkSoft, fontSize = 13.sp,
-                        modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.read_older) + " ›", color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(zRound(10.dp)).clickable { rescan(notify = true, depth = 100_000) }.padding(10.dp))
-                    ZGlyph("✕", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.clip(zRound(10.dp))
-                        .clickable { dismissOlder() }.padding(10.dp))
-                }
                 when (pageView) {
                     Tab.LEDGER -> HomePage(s, book)
                     Tab.SPEND -> InsightsPage(s)
@@ -805,16 +692,24 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                     Tab.PAYEES -> PaymentsPage(s, onAdd = { addNew = true }, modifier = Modifier.weight(1f))
                     Tab.INVEST -> InvestView(rows) { title, r -> drill = title to r }
-                    Tab.DUES -> BillsPage(s)
+                    Tab.DUES -> BillsScreen(s, book, pageScroll, accountBook)
                 }
                 }
             }
-            ZeluBottomBar(view, due, addNew, Modifier.align(Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) scope.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
-            if (view == Tab.DUES) DuesUndoBar(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 100.dp, start = 16.dp, end = 16.dp))
+            ZeluBottomBar(view, due, addNew, Modifier.align(Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { view = it; daySel = 0; DuesUndo.shown = null }
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
-            val said = remember(undo, s.message) { s.message ?: undo?.let { LookMessage(it.first) { undoLast() } } }
-            LookToast(said, Modifier.align(Alignment.BottomCenter)) { if (s.message != null) s.message = null else undo = null }
+            undo?.let { u ->
+                LaunchedEffect(u) { delay(6000); if (undo === u) undo = null }
+                Row(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, bottom = 100.dp).fillMaxWidth()
+                    .clip(zRound(14.dp)).background(ZColor.Ink).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(u.first, color = ZColor.Paper, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    // Plain text in the bar's own light colour: the accent could match the bar (Graphite, Ink themes) and vanish.
+                    Text(stringResource(R.string.undo), color = ZColor.Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(zRound(10.dp)).clickable { undoLast() }.padding(horizontal = 14.dp, vertical = 12.dp))
+                }
+            }
             // A page opened over Home; Back closes it.
             androidx.activity.compose.BackHandler(page != null) { back() }
             // Back is one step: another tab goes back to the start tab first; on the start tab it asks before leaving.
@@ -827,6 +722,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             // On Home, Back leaves a past month or a longer period first.
             androidx.activity.compose.BackHandler(page == null && !Picking.active && view == Tab.LEDGER && !s.homePeriod.isNow) { s.showOnHome(HomePeriod()) }
             if (leaveAsk) LeaveSheet(onStay = { leaveAsk = false }, onLeave = { leaveAsk = false; generateSequence(backView.context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()?.finish() })
+            // A bill's page, the sheets and the message bar of Bills, over the bottom bar; Back closes them first.
+            if (view == Tab.DUES) BillsLayer(s, book)
             // Picking several payments: Back ends picking first; the bar moves them all to one category.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
             // Kept in Picking too, so a full-page list opened over this screen (its own window) shows the same bar.
@@ -914,7 +811,6 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 null -> {}
             }
-            if (addNew) Box(Modifier.fillMaxSize().zIndex(4f)) { AddSheet(s) }
         }
     } }
 }

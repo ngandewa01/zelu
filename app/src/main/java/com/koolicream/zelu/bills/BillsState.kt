@@ -1,0 +1,107 @@
+package com.koolicream.zelu
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+// What the Bills screen draws, worked out from the one bill list, and what each press does.
+
+/** A bill as the screen shows it: its line on the list with its name, account, reminder and tag. */
+internal class BillFace(val line: BillLine, val name: String, val from: String?, val how: String?, val auto: Boolean, val tag: String?, val remind: Boolean, val nudged: Boolean) {
+    val bill: Reminder get() = line.bill
+    val id: String get() = line.bill.id
+    val key: String = billKey(line.bill)
+    val kind: BillKind = when { line.bill.source == "loan" -> BillKind.LOAN; dueType(line.bill) == DueType.CARD -> BillKind.CARD; else -> BillKind.BILL }
+    val outOfBudget: Boolean get() = tag == OUT_OF_BUDGET
+}
+internal enum class BillKind { BILL, CARD, LOAN }
+internal const val OUT_OF_BUDGET = "Out of budget"
+
+/** One month as it is drawn. [off]: 0 is the month under way, -1 the one before, 1 the one to come. [next]: the first bill of the next month. */
+internal class BillsFace(val off: Int, val month: String, val sums: BillMonth, val all: List<BillFace>, val head: BillHead, val next: BillLine?) {
+    fun of(p: BillPart) = all.filter { it.line.part == p }
+    val left get() = all.filter { !it.line.paid }
+    val paid get() = all.filter { it.line.paid }
+    fun find(keyOrId: String): BillFace? = all.firstOrNull { it.id == keyOrId } ?: all.firstOrNull { it.key == keyOrId }
+}
+
+internal fun billAmount(v: Double): String = if (Privacy.hideBalance) HOME_MASK else money(v)
+
+/** Reads every line's account, reminder and tag. Not for the main thread: it looks through all payments. */
+internal fun billsFace(d: BillData, off: Int, leaveOutEmis: Boolean, cardSwitch: (String) -> Boolean, now: BillMonth? = null): BillsFace {
+    val month = Dates.shiftMonth(Dates.todayMonth(), off)
+    fun of(m: String) = MonthCycle.range(m).let { (a, b) -> billsBetween(d, a, b) }
+    val m = if (off == 0 && now != null) now else of(month)
+    val faces = m.all.map { l ->
+        val b = l.bill; val auto = goesByItself(b, d.mandates); val last = lastPaymentOf(b, d); val from = paidFrom(b, d, last)
+        val tag = when {
+            leaveOutEmis && dueType(b) == DueType.EMI -> OUT_OF_BUDGET
+            auto -> if (b.source == "loan") "Auto-debit" else "Autopay"
+            isSubscriptionBill(b) -> "Subscription"
+            l.estimate -> "Estimate"
+            else -> null
+        }
+        BillFace(l, billName(b), from, paidHow(b, auto, from, last), auto, tag, remindOn(b, auto, d.extras, b.account.isBlank() || cardSwitch(b.account)), b.id in d.extras.nudged)
+    }
+    val head = when { off == 0 -> headOfThisMonth(m, month) { billAmount(it) }; off < 0 -> headOfPastMonth(m, month); else -> headOfNextMonth(m, month) }
+    return BillsFace(off, month, m, faces, head, if (off == 0 && m.left.isEmpty()) of(Dates.shiftMonth(month, 1)).left.firstOrNull() else null)
+}
+
+/** A bill page that is open, and the part of the screen it grew out of. */
+internal class OpenBill(val id: String, val kind: BillKind, val off: Int, val grewFrom: Rect?)
+
+/** What the Bills tab remembers while Zelu is open, shared by the page and what opens over it. */
+internal object BillsUi {
+    var off by mutableIntStateOf(0)
+    var played = false                                      // the parts rise one after another only the first time
+    var open by mutableStateOf<OpenBill?>(null)
+    var add by mutableStateOf<BillDraft?>(null)
+    var pay by mutableStateOf<BillFace?>(null)
+    var remove by mutableStateOf<BillFace?>(null)
+    var goTo by mutableStateOf<String?>(null)               // a bill to scroll to and light up, by id or key
+    var message by mutableStateOf<LookMessage?>(null)
+    fun say(text: String, undo: (() -> Unit)? = null) { message = LookMessage(text, undo) }
+}
+
+/** Reads the bills again after one was added, changed or removed. */
+internal suspend fun AppState.rereadBills() { reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } }
+
+internal fun AppState.payBill(f: BillFace, paid: Boolean, say: Boolean = true) {
+    markReminder(f.id, paid)
+    if (!say) return
+    if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { markReminder(f.id, false); BillsUi.goTo = f.id }
+    else BillsUi.say("Marked not paid")
+}
+
+internal fun AppState.askBillTomorrow(f: BillFace) = BillNotes.setAsked(context, f.id, Dates.today())
+internal fun AppState.sayAskTomorrow(f: BillFace) = BillsUi.say("We’ll ask again tomorrow") { BillNotes.setAsked(context, f.id, null) }
+
+/** "Remind me" on a card's ticket: this bill, the day before. */
+internal fun AppState.nudgeBill(f: BillFace) {
+    BillNotes.setNudged(context, f.id, true); switchReminder(f, true)
+    BillsUi.say("We’ll remind you on " + homeDay(remindDay(f.bill.dueDate, Dates.today())).substringBefore(' '))
+    if (notifBlocked) fixNotif()
+}
+
+internal fun AppState.switchReminder(f: BillFace, on: Boolean) {
+    BillNotes.setRemind(context, f.key, on)
+    if (!on) BillNotes.setNudged(context, f.id, false)
+    if (f.kind == BillKind.CARD) WalletPrefs.set(context, f.bill.account, WalletSettings(remind = on))
+}
+
+internal fun AppState.toggleReminder(f: BillFace) {
+    val on = !f.remind; switchReminder(f, on)
+    BillsUi.say(if (on) "We’ll remind you the day before" else "Reminder off")
+    if (on && notifBlocked) fixNotif()
+}
+
+internal fun AppState.removeBill(f: BillFace) {
+    fun set(gone: Boolean) { BillNotes.setGone(context, f.key, gone); scope.launch { rereadBills() } }
+    BillsUi.open = null; set(true)
+    BillsUi.say(f.name + " removed") { set(false); BillsUi.goTo = f.key }
+}
