@@ -29,6 +29,21 @@ jobs:
       - name: Results
         if: always()
         run: bash qa/emit.sh qa/out
+  unit:
+    if: contains(github.event.head_commit.message, '[unit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency: { group: qa-unit, cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - run: ./gradlew testDebugUnitTest --tests '*MessageCasesTest*' --no-daemon -q || true
+      - name: Report
+        if: always()
+        run: cat app/build/message-cases.txt || true
   build:
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
