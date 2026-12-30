@@ -129,7 +129,7 @@ class QaBillsTest {
             k.step("mark paid undone") { fresh(); ticket("Gym membership", "Mark paid"); k.settle(1600); top("PAID"); k.tap("Undo"); k.settle(1500); top("UNDO"); k.shot("undone") }
             k.step("bar tap") { fresh(); k.tap("Society maintenance"); k.settle(500); k.picture("bar_tap"); k.settle(1500); k.shot("bar_tapped") }
             k.step("pay") { fresh(); ticket("Gym membership", "Pay"); k.settle(900); k.shot("pay") }
-            k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); k.waitFor(6000) { k.allText().contains("5 bills left") || k.allText().contains("6 bills left") }; k.settle(1500); top("REMOVED"); k.shot("removed", 2); k.tap("Undo"); k.settle(1500); top("UNDO") }
+            k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); k.waitFor(6000) { k.allText().contains("5 bills left") }; k.settle(1500); top("REMOVED"); k.shot("removed", 2); k.tap("Undo"); k.settle(1500); top("UNDO") }
         }
         if (part == "more") {
             k.step("edit") { fresh(); press("Gym membership"); hit("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) hit(x); hit("Save"); for (i in 1..12) { k.log("AFTER SAVE $i " + System.currentTimeMillis() % 100000 + " list ${k.s.reminders.firstOrNull { it.counterparty == "Gym membership" && it.dueDate == "2026-12-20" }?.amount} page ${k.nodes().any { k.words(it) == "₹1,600" }} bar ${k.nodes().any { k.words(it).contains("saved") }}"); k.settle(500) }; top("EDITED"); k.shot("edited", 2) }
@@ -151,7 +151,7 @@ class QaBillsTest {
             k.step("twice") { twice = true; k.seed(emptyList()) { c -> fill(c) }; twice = false; fresh(); top("TWICE"); k.shot("twice", 6); press("Milk"); page("twice_page"); k.back(); k.settle(800); k.tap("Previous month"); k.settle(2500); k.shot("twice_nov", 5) }
             k.step("again") { k.seed(emptyList()) { c -> fill(c) } }
             k.step("second card") { fresh(); press("Second card"); page("page_second") }
-            k.step("guess page") { fresh(); k.tap("Next month"); k.settle(2500); press("Credit card"); page("jan_page_estimate"); k.back(); k.settle(900); press("Second card"); page("jan_page_card"); k.back(); k.settle(900); k.back(); k.settle(1500); top("BACK"); k.shot("back_from_january") }
+            k.step("guess page") { fresh(); k.tap("Next month"); k.settle(2500); press("Credit card ••"); page("jan_page_estimate"); k.back(); k.settle(900); press("Second card"); page("jan_page_card"); k.back(); k.settle(900); k.back(); k.settle(1500); top("BACK"); k.shot("back_from_january") }
             k.step("home") { fresh(); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_before", 2); k.nav(Tab.DUES); k.settle(1500); ticket("House help", "Yes, it’s paid"); k.picture("still_paid"); k.settle(2500); k.nav(Tab.LEDGER); k.settle(1500); k.shot("home_after", 2); k.nav(Tab.DUES); k.settle(1200); press("House help"); hit("Not paid"); k.settle(900) }
             k.step("menu") { fresh(); k.tap("Menu"); k.settle(1200); k.shot("menu"); k.back() }
             k.step("add year") { fresh(); k.tapTag("bill-add"); k.settle(900); k.type("Rent, gym", "ren"); k.settle(500); hit("Rent"); k.settle(700); for (x in listOf("5", "00")) hit(x); k.tapTag("bill-every"); k.settle(300); k.tapTag("bill-every"); k.settle(400); k.shot("add_every_2"); k.tapTag("bill-every"); k.settle(400); k.shot("add_every_3") }
