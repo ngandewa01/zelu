@@ -1381,7 +1381,17 @@ private fun sstep(a: Float, b: Float, x: Float): Float { val k = ((x - a) / (b -
                     c.isAppearanceLightStatusBars = !dark; c.isAppearanceLightNavigationBars = !dark
                 }
             }
-            apply(); w.decorView.post { apply() }
+            // Some Android versions only take the icon colour from the window's own controller, and only once it is shown.
+            val platform = {
+                if (android.os.Build.VERSION.SDK_INT >= 30) w.insetsController?.setSystemBarsAppearance(
+                    if (dark) 0 else android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
+                else @Suppress("DEPRECATION") {
+                    val f = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    w.decorView.systemUiVisibility = if (dark) w.decorView.systemUiVisibility and f.inv() else w.decorView.systemUiVisibility or f
+                }
+            }
+            apply(); platform(); w.decorView.post { apply(); platform() }; w.decorView.postDelayed({ platform() }, 250)
         }
     }
 }
