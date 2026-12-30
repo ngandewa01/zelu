@@ -206,7 +206,7 @@ internal enum class Tearing { NONE, STAMPED, TORN }
                 .pressable(1f, label = "Open " + f.name) { onOpen(bounds?.takeIf { it.isAttached }?.boundsInRoot()) }
                 .padding(start = 16.dp, top = 24.dp, end = 8.dp, bottom = 16.dp)) {
                 Text(text.title, color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
-                Text(text.sub, color = if (text.warn) c.warn else c.ink2, style = Look.text(13f, if (text.warn) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
+                Text(evenAmounts(text.sub), color = if (text.warn) c.warn else c.ink2, style = Look.text(13f, if (text.warn) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
                 Box(Modifier.padding(end = 4.dp)) { TicketActs(text.acts, first, onAct) }
             }
@@ -280,7 +280,7 @@ internal fun Modifier.lineHigh(sp: Float) = layout { m, k ->
     Column(modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         if (t.bigStub) Text(t.stub, color = ink, style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.01f).em), maxLines = 1, modifier = Modifier.lineHigh(30f))
         // The mock sets it at 105 percent width, a cut the bundled letters don't have.
-        else FitText(t.stub, ink, 17.sp, Modifier.lineHigh(17f), style = Look.text(17f, FontWeight.SemiBold, line = 1.em, spacing = (-0.01f).em).copy(textGeometricTransform = TextGeometricTransform(scaleX = 1.05f)), minScale = 0.5f)
+        else FitText(t.stub, ink, 17.sp, Modifier.lineHigh(17f), style = Look.text(17f, FontWeight.SemiBold, line = 1.em, spacing = (-0.01f).em, even = true).copy(textGeometricTransform = TextGeometricTransform(scaleX = 1.05f)), minScale = 0.5f)
         Text(t.stubLabel, color = ink.copy(alpha = 0.85f), style = Look.text(13f, FontWeight.Medium), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
     }
 }
@@ -350,7 +350,7 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
         .raised(RoundedCornerShape(20.dp), c.low, c.card).heightIn(min = 96.dp)) {
         Column(Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp).clearAndSetSemantics { }) {
             Text(f.name, color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            FitText(billAmount(f.bill.amount), c.ink2, 17.sp, Modifier.padding(top = 2.dp), style = Look.text(17f, FontWeight.SemiBold))
+            FitText(billAmount(f.bill.amount), c.ink2, 17.sp, Modifier.padding(top = 2.dp), style = Look.text(17f, FontWeight.SemiBold, even = true))
             Spacer(Modifier.weight(1f).heightIn(min = 2.dp))
             Text(line, color = c.ink3, style = Look.text(12f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -368,7 +368,7 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
     val c = Look.colors; val words = Look.text(14f, if (warn) FontWeight.SemiBold else FontWeight.Normal); val small = Look.text(12f, FontWeight.Medium, line = 20.sp)
     val measurer = rememberTextMeasurer(); val room = constraints.maxWidth; val px = LocalDensity.current
     val (withSub, withTag) = remember(sub, tag, room, words, small, px) {
-        fun wide(s: String, style: TextStyle) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width
+        fun wide(s: CharSequence, style: TextStyle) = measurer.measure(evenAmounts(s), style, softWrap = false, maxLines = 1).size.width
         if (tag == null) true to false
         else {
             val left = room - wide(sub, words) - with(px) { 24.dp.roundToPx() }   // the gap and the tag's own sides
@@ -377,7 +377,7 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (withSub) Text(sub, color = if (warn) c.warn else c.ink2, style = words, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (withSub) Text(evenAmounts(sub), color = if (warn) c.warn else c.ink2, style = words, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (withSub && withTag) Spacer(Modifier.width(8.dp))
         if (withTag) Text(tag!!, color = c.ink2, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).background(c.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp))
     }
@@ -403,7 +403,7 @@ private const val READABLE = 4   // "Subs…", as the mock cuts Prime Video's
                 Text(f.name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 RowUnder(sub, late, f.tag, subFirst = !f.line.estimate)
             }
-            Text(billAmount(b.amount), color = if (paid) c.ink3 else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+            Text(billAmount(b.amount), color = if (paid) c.ink3 else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
         }
     }
 }

@@ -158,11 +158,12 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     // Another period starts at the top.
     val periodSeen = remember { arrayOf(period) }
     LaunchedEffect(period) { if (periodSeen[0] != period) { periodSeen[0] = period; list.scrollToItem(0) } }
-    BackHandler(PayNav.searching) { closeSearch() }
+    // Taken up a moment after the screen is there, so it comes before the tabs' own Back also when the screen is made anew with the search open.
+    var backCloses by remember { mutableStateOf(false) }; LaunchedEffect(PayNav.searching) { backCloses = PayNav.searching }
+    if (backCloses) BackHandler { closeSearch() }
     // While you type, the search field stands under the top bar with what it finds right below it, clear of the keyboard.
     KeyboardOver()
-    val keys = keyboardOpen(); var inField by remember { mutableStateOf(false) }
-    val typing = PayNav.searching && (if (android.os.Build.VERSION.SDK_INT >= 30) keys else inField)
+    var inField by remember { mutableStateOf(false) }; val typing = PayNav.searching && inField
     LaunchedEffect(typing) { if (typing) { withFrameNanos { }; if (list.firstVisibleItemIndex < TOOLS) list.animateScrollToItem(TOOLS) } }
     LaunchedEffect(pick.query) { if (typing && list.firstVisibleItemIndex > TOOLS) list.scrollToItem(TOOLS) }
 
@@ -175,7 +176,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     PayFigure(totals.spent, v) { s.showOnHome(numbers.step(period, it)) }
                     Row(Modifier.padding(top = 8.dp)) {
                         val turn = payTurn()
-                        Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = turn.modifier)
+                        Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
                         Text(" in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f), maxLines = 1, softWrap = false)
                     }
                     if (nothingYet) NoPayments(s.smsOk, onAdd = { s.addNew = true }, onSms = { askSms() })
@@ -193,10 +194,10 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             }
             if (pick.query.isNotBlank()) item(key = "found") {
                 val t = remember(shown) { payTotals(shown) }
-                Text(buildAnnotatedString {
+                Text(evenAmounts(buildAnnotatedString {
                     append(plural(t.count, "payment", "payments")); if (t.spent > 0) append(", " + paidTotal(t.spent) + " spent")
                     if (t.into > 0) { append(", "); withStyle(SpanStyle(color = c.moneyIn, fontWeight = FontWeight.SemiBold)) { append(paidTotal(t.into, plus = true)) }; append(" in") }
-                }, color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                }), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
             }
             if (shown.isEmpty()) item(key = "none") { NothingHere(pick) }
             else if (pick.largestFirst) itemsIndexed(shown, key = { _, i -> "s:" + i.id }) { n, i ->
@@ -317,7 +318,7 @@ private const val STUB = 80; private const val BITE = 9f
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp)) {
                 Text((if (upi) "UPI payment" else "Payment") + (if (n == 1) " needs" else "s need") + " a name", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                 val turn = payTurn()
-                Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
+                Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
                 Spacer(Modifier.weight(1f))
                 SideOrUnder(Modifier.padding(top = 12.dp)) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)

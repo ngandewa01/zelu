@@ -191,7 +191,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                 }
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) {
-                        if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f), maxLines = 1)
+                        if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f, even = true), maxLines = 1)
                     }
                     val shown = moneyExact(total)
                     Text(shown, color = c.ink, style = Look.text(if (shown.length > 9) 40f else 56f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.02).em), maxLines = 1, softWrap = false,

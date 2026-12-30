@@ -146,7 +146,7 @@ private fun payAccounts(s: AppState): List<String> {
         (1..31).chunked(7).forEach { week -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
             week.forEach { n -> val on = n == day
                 Box(Modifier.weight(1f).height(44.dp).pressable { daysOpen = false; onChange(d.copy(day = n)) }.semantics { selected = on }.clip(RoundedCornerShape(12.dp)).background(if (on) c.ink else c.key), contentAlignment = Alignment.Center) {
-                    Text("$n", color = if (on) c.page else c.ink, style = Look.text(15f, FontWeight.SemiBold)) } }
+                    Text("$n", color = if (on) c.page else c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true)) } }
             repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
         } }
     }

@@ -34,7 +34,7 @@ internal class Notice(val icon: String, val text: String, val go: String?, val o
     Column(modifier.fillMaxWidth().padding(top = 24.dp).testTag("bills-notice").raised(RoundedCornerShape(20.dp), c.low, c.card).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             LineIcon(n.icon, c.ink)
-            Text(n.text, color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f))
+            Text(evenAmounts(n.text), color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f))
             if (!two && n.go != null) SmallButton(n.go, Fill.TINT, onClick = n.onGo)
         }
         if (two) Row(Modifier.padding(start = 36.dp, top = 4.dp), Arrangement.spacedBy(8.dp)) {

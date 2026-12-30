@@ -7,15 +7,22 @@ import kotlinx.coroutines.withContext
 
 // Every change made from a payment's page. Each is one edit with the mock's own words in the message bar and one Undo.
 
+// What was changed since the payments were last read, oldest first. Several changes can come faster than one reading: then the reading
+// is done once more at the end, and until that one is in, the later changes are shown on top of the older reading.
+private object PayEdits { var count = 0L; val since = ArrayList<Pair<Long, () -> Unit>>(); var reading = false }
+
 /** [now]: what shows straight away; everything is read again after it, with every rule. */
-private fun AppState.payEdit(words: String?, now: (() -> Unit)? = null, change: (Context) -> Unit) {
+private fun AppState.payEdit(words: String?, now: () -> Unit, change: (Context) -> Unit) {
     scope.launch {
         val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }
         withContext(Dispatchers.IO) { change(context) }
-        fun said() { message = null; if (words != null) undo = words to snap }
-        if (now != null) { now(); said() }
-        refreshRows()
-        if (now == null) said()
+        now(); PayEdits.since += ++PayEdits.count to now
+        message = null; if (words != null) undo = words to snap
+        if (PayEdits.reading) return@launch
+        PayEdits.reading = true
+        try {
+            do { val upTo = PayEdits.count; refreshRows(); PayEdits.since.removeAll { it.first <= upTo }; PayEdits.since.forEach { it.second() } } while (PayEdits.count > upTo)
+        } finally { PayEdits.reading = false }
     }
 }
 
