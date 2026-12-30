@@ -100,7 +100,7 @@ internal fun kMoney(v: Double) = when {
     Box(Modifier.size(44.dp).alpha(if (enabled) 1f else 0.35f).clip(CircleShape).clickable(enabled = enabled, role = Role.Button) { onClick() }
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) { DuoIcon(icon, 16.dp, RevMuted) }
 
-/** Arrows step the month; the title opens the period sheet. [bare] on Home: see-through arrows out at the screen's edges. */
+/** Arrows step the month; the title opens the period sheet. [bare] on Home: see-through arrows near the screen's edges, with room for their shadow. */
 @Composable internal fun PeriodPicker(s: AppState, compact: Boolean = false, bare: Boolean = false) {
     val p = if (Period.isRange(s.period)) s.period else "month"
     val now = Dates.todayMonth()
@@ -125,7 +125,7 @@ internal fun kMoney(v: Double) = when {
         if (open) PeriodSheet(s, p) { open = false }
         return
     }
-    Row(if (bare) Modifier.layout { m, c -> val e = 16.dp.roundToPx(); val pl = m.measure(c.copy(minWidth = c.maxWidth + e * 2, maxWidth = c.maxWidth + e * 2)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }
+    Row(if (bare) Modifier.layout { m, c -> val e = 12.dp.roundToPx(); val pl = m.measure(c.copy(minWidth = c.maxWidth + e * 2, maxWidth = c.maxWidth + e * 2)); layout(c.maxWidth, pl.height) { pl.place(-e, 0) } }
         else Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RoundIconButton(PhMore.CaretLeft, if (p == "month") "Previous month" else "Previous month, not available for ranges", p == "month" && s.month > first, bare) { s.month = Dates.shiftMonth(s.month, -1); s.daySel = 0 }
         Column(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { open = true }

@@ -293,9 +293,13 @@ internal const val CARD_H = 194  // dp
                 moveTo(-10 * sx, y * sy); cubicTo(80 * sx, (y - 18 - k) * sy, 160 * sx, (y + 22) * sy, 330 * sx, (y - 6 + k) * sy) } }
             val thin = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.7f * sx)
             // A brushed-metal grain: thin upright lines, one light, one dark, one plain.
-            val lite = Color.White.copy(alpha = 0.035f); val dim = Color.Black.copy(alpha = 0.035f); val none = Color.Transparent
-            val grain = Brush.horizontalGradient(0f to lite, 0.333f to lite, 0.334f to dim, 0.666f to dim, 0.667f to none, 1f to none,
-                startX = 0f, endX = 3 * px, tileMode = androidx.compose.ui.graphics.TileMode.Repeated)
+            // Drawn as lines on whole pixels: a tiny repeating gradient leaves black seams on real phones.
+            val lite = Color.White.copy(alpha = 0.035f); val dim = Color.Black.copy(alpha = 0.035f); val step = px.toInt().coerceAtLeast(1).toFloat()
+            val liteLines = androidx.compose.ui.graphics.Path(); val dimLines = androidx.compose.ui.graphics.Path(); var gx0 = 0f
+            while (gx0 < w) {
+                liteLines.addRect(androidx.compose.ui.geometry.Rect(gx0, 0f, gx0 + step, h)); dimLines.addRect(androidx.compose.ui.geometry.Rect(gx0 + step, 0f, gx0 + 2 * step, h))
+                gx0 += 3 * step
+            }
             // Light that follows the finger / tilt.
             val gx = 1.6f * w * lx; val gy = 1.6f * h * ly
             val at = Offset(gx - 0.3f * w, gy - 0.3f * h)
@@ -305,7 +309,7 @@ internal const val CARD_H = 194  // dp
             onDrawWithContent {
                 drawRect(wash)
                 drawPath(waves, f.line.copy(alpha = 0.35f), style = thin)
-                drawRect(grain, blendMode = over)
+                drawPath(liteLines, lite, blendMode = over); drawPath(dimLines, dim, blendMode = over)
                 drawCircle(glow, gr, at, blendMode = over)
                 drawContent()
                 // A faint light edge along the bottom.
