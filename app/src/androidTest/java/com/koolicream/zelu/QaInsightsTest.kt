@@ -69,7 +69,7 @@ class QaInsightsTest {
         if (part == "phone") {
             k.step("top") { open(Skin.FLICKBOOK, false); k.shot("phone", 3) }
             k.step("event") { ready(); k.reveal("Diwali"); k.tap("Diwali"); k.settle(1500); k.shot("event", 2); k.back(); k.settle(800); k.picture("event_back") }
-            k.step("events") { ready(); k.reveal("All events"); k.tap("All events"); k.settle(1500); k.shot("events"); k.tap("Diwali"); k.settle(1000); k.shot("events_diwali"); k.back(); k.settle(600); k.picture("events_back"); k.back(); k.settle(600) }
+            k.step("events") { ready(); k.reveal("All 4", "All 3", "All 5"); k.tap("All 4") || k.tap("All 5") || k.tap("All 3"); k.settle(1500); k.shot("events"); k.tap("Diwali"); k.settle(1000); k.shot("events_diwali"); k.back(); k.settle(600); k.picture("events_back"); k.back(); k.settle(600) }
             k.step("dark event") { open(Skin.CHIT_BOARD, true); k.reveal("Diwali"); k.tap("Diwali"); k.settle(1500); k.shot("event_chit_dark", 2); k.back() }
             k.step("period sheet") { open(Skin.FLICKBOOK, false); k.tapTag("insights-period"); k.settle(900); k.shot("sheet"); k.back() }
             k.step("not named") { ready(); k.tap("Not named"); k.settle(1200); k.shot("not_named"); k.back(); k.settle(700); k.picture("not_named_back") }
