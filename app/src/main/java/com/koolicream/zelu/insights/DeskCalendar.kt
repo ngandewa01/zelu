@@ -38,17 +38,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +65,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlin.math.sin
+import kotlin.math.cos
 
 // The desk calendar: one month on rings, a shade of ink for what each day cost, a small mark on a day with a bill still to
 // pay, and a foot that tells about the bills or the day you tapped. The month turns like a page.
@@ -117,15 +123,13 @@ private const val DROPPED = 1100f
             val k = stage(clock.value, 0f, 550f)
             transformOrigin = TransformOrigin(.5f, 0f); cameraDistance = 5.6f; rotationX = -18f * (1f - k); translationY = 8.dp.toPx() * (1f - k); alpha = k
         }.drawBehind { if (dark) { val u = 1.dp.toPx(); drawRoundRect(c.line, Offset(-u / 2, -u / 2), Size(size.width + u, size.height + u), CornerRadius(22.5f * u), Stroke(u)) } }) {
-            Box(Modifier.fillMaxWidth().raised(RoundedCornerShape(22.dp), if (dark) emptyList() else DESK_LOW, c.card)) {
+            val card = remember { floatArrayOf(0f) }
+            Box(Modifier.fillMaxWidth().onSizeChanged { card[0] = it.height.toFloat() }.raised(RoundedCornerShape(22.dp), if (dark) emptyList() else DESK_LOW, c.card)) {
                 val back = old != null && !forward
-                MonthPage(page, picked, clock, Modifier.graphicsLayer {
-                    if (back) { transformOrigin = TransformOrigin(.5f, 0f); cameraDistance = 8.75f; rotationX = 90f * (1f - flip.value) }
-                }, onPick, go, onBills, onSeeDay, onOpenBill)
+                MonthPage(page, picked, clock, if (back) Modifier.swings({ card[0] / 2 }) { 90f * (1f - flip.value) } else Modifier, onPick, go, onBills, onSeeDay, onOpenBill)
                 old?.takeIf { forward }?.let { MonthPage(it, null, null, Modifier.graphicsLayer {
-                    val t = flip.value; transformOrigin = TransformOrigin(.5f, 0f); cameraDistance = 8.75f
-                    rotationX = if (t < .6f) 100f * t else 60f + 75f * (t - .6f); alpha = if (t < .6f) 1f else 1f - (t - .6f) / .4f
-                }.clearAndSetSemantics { }, {}, {}, {}, {}, {}) }
+                    val t = flip.value; alpha = if (t < .6f) 1f else 1f - (t - .6f) / .4f
+                }.swings({ card[0] / 2 }) { val t = flip.value; if (t < .6f) 100f * t else 60f + 75f * (t - .6f) }.clearAndSetSemantics { }, {}, {}, {}, {}, {}) }
                 // The corner that asks to be turned.
                 val fold = c.card.part(.8f, Color.Black)
                 Canvas(Modifier.align(Alignment.BottomEnd).size(34.dp)) {
@@ -135,6 +139,15 @@ private const val DROPPED = 1100f
             }
         }
         Rings(Modifier.offset(y = (-12).dp)) { clock.value }
+    }
+}
+
+/** Swings a page [angle] degrees up about its top edge, seen from in front of the middle of the card ([eye] below the top), 1400 away. */
+private fun Modifier.swings(eye: () -> Float, angle: () -> Float) = drawWithContent {
+    val a = angle() * (Math.PI / 180); val q = (sin(a) / 1400.dp.toPx()).toFloat()
+    if (a < 1e-4) drawContent() else if (a < 1.5706) {
+        val m = Matrix(); m[1, 0] = -size.width / 2 * q; m[1, 1] = cos(a).toFloat() - eye() * q; m[1, 3] = -q
+        withTransform({ transform(m) }) { this@drawWithContent.drawContent() }
     }
 }
 
