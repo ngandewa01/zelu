@@ -2,7 +2,7 @@
 # Runs one set of checks on the emulator: run.sh tour|crawl name [options]
 P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; mkdir -p out; what=$1; shift
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
-adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell service call alarm 3 s16 Asia/Kolkata >/dev/null 2>&1
+adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1
 adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
 adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1
 [ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
@@ -21,8 +21,11 @@ case $what in
  tour) n=$1; shift; rep $n 40 -e class com.koolicream.zelu.QaTourTest#tour -e v $n "$@" | tee out/tour-$n.txt; ;;
  first) n=$1; shift; rep $n-first 10 -e class com.koolicream.zelu.QaTourTest#firstRun -e v $n "$@" | tee out/first-$n.txt; ;;
  home) for m in $1; do
-   if [ $m = sms ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
    adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m | tee out/home-$m.txt; done ;;
+ motion) adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
+   adb shell date $DATE; ins -e class com.koolicream.zelu.QaMotionTest#ready | tail -3
+   (adb shell screenrecord --time-limit 60 --bit-rate 12000000 /sdcard/m.mp4 &) ; sleep 1; T=120 ins -e class com.koolicream.zelu.QaMotionTest#play | tee out/motion.txt; sleep 3; adb shell pkill -INT screenrecord; sleep 3; adb pull /sdcard/m.mp4 out/motion.mp4 ;;
  look) n=$1; shift; TT=2700 rep $n 40 -e class com.koolicream.zelu.QaLookTest#look -e v $n "$@" | tee out/look-$n.txt ;;
  empty) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaLookTest#empty -e v $n "$@" | tee out/empty-$n.txt ;;
  more) m=$1; n=$2; shift 2; [ $m = inside ] && adb install -r -g apk/bypass.apk | tail -1 && [ -n "$NOSMS" ] && adb shell pm revoke $P android.permission.READ_SMS && adb shell pm revoke $P android.permission.RECEIVE_SMS

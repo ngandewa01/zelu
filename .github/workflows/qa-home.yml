@@ -56,12 +56,34 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: true }
+      - run: mkdir -p ~/.android && cp qa/debug.keystore ~/.android/debug.keystore
       - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -80
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
+  old:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { ref: 72c4492e3f6882eabe425ae19edbba45ef8cc1c5, path: old }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: The version on Google Play now, with the same filling and reading tests
+        run: |
+          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore
+          T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
+          cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/old.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/old-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: old, retention-days: 1, path: apk }
   screens:
-    needs: build
+    needs: [build, old]
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -70,15 +92,20 @@ jobs:
       matrix:
         include:
           - {"n": "sms360", "run": "home sms", "size": "1080x2400", "den": "480"}
-          - {"n": "sms320", "run": "home sms", "size": "960x2133", "den": "480"}
-          - {"n": "nosms360", "run": "home 'new hand'", "size": "1080x2400", "den": "480"}
-          - {"n": "nosms320", "run": "home 'new hand'", "size": "960x2133", "den": "480"}
+          - {"n": "sms320", "run": "home sms", "size": "960x2400", "den": "480"}
+          - {"n": "nosms360", "run": "home 'new hand two one none in short'", "size": "1080x2400", "den": "480"}
+          - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2400", "den": "480"}
+          - {"n": "wide412", "run": "home 'hand in'", "size": "1236x2745", "den": "480"}
           - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480"}
+          - {"n": "motion", "run": "motion", "size": "1080x2400", "den": "480"}
+          - {"n": "up", "run": "up", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: apk, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: old, path: apk }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -91,6 +118,7 @@ jobs:
           DATE: '122014302026.00'
         with:
           api-level: 34
+          profile: pixel_6
           arch: x86_64
           target: google_apis
           cores: 4

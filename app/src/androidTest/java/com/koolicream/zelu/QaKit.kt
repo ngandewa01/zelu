@@ -34,6 +34,7 @@ internal class QaKit(val tag: String) {
     init { if (openF.exists() && openF.readText().isNotBlank()) { val n = openF.readText(); log("CRASHED $n"); val seed = n.startsWith("seed") || n.startsWith("launch")
         if (!seed) { done.add(n); doneF.appendText(n + "\n") } else if (File(dir, "seedfail").exists()) log("END") else File(dir, "seedfail").writeText("1"); openF.writeText("") } }
     var act: MainActivity? = null
+    var png = false
     val external = ArrayList<String>()
 
     /** Anything that would leave the app (settings, a share sheet, a permission box) is noted and stopped. */
@@ -125,7 +126,8 @@ internal class QaKit(val tag: String) {
         val b = inst.uiAutomation.takeScreenshot() ?: return
         val k = if (w == 0) 1f else w.toFloat() / b.width
         val c = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), (b.width * k).toInt(), (b.height * k).toInt(), true)
-        File(dir, "$name.webp").outputStream().use { c.compress(if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP, 72, it) }
+        if (png) File(dir, "$name.png").outputStream().use { b.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        else File(dir, "$name.webp").outputStream().use { c.compress(if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP, 72, it) }
     }
 
     /** Every node on screen: words, place, size, whether it can be pressed, and how its text was laid out. */
@@ -187,9 +189,14 @@ internal class QaKit(val tag: String) {
     }
     fun tapTag(t: String): Boolean { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == t && it.config.contains(SemanticsActions.OnClick) } ?: run { log("NO TAG '$t'"); return false }
         onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(); return true }
+    /** Presses something by its tag even when it is a choice (radio) and not a plain button. */
+    fun tapTagAny(t: String) { nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == t }?.let { n -> onUi { n.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() } } ?: log("NO TAG '$t'"); settle() }
+    /** Swipes a sideways list to its last item. */
+    fun toEnd(tag: String) { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == tag } ?: run { log("NO TAG '$tag'"); return }
+        repeat(8) { onUi { n.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(n.size.width.toFloat(), 0f) }; settle(250) } }
     /** Presses on the chart and slides along it, with a picture while held. */
-    fun slideChart() { val n = nodes().firstOrNull { (it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "").let { d -> d.startsWith("Spending pace") || d.startsWith("Daily spending") } } ?: run { log("NO CHART"); return }
-        val y = n.positionOnScreen.y + n.size.height / 2f; swipe(n.size.width * 0.3f, n.size.width * 0.62f, y, true) { picture("slide") } }
+    fun slideChart(name: String = "slide") { val n = nodes().firstOrNull { (it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "").let { d -> d.startsWith("Spending pace") || d.startsWith("Daily spending") } } ?: run { log("NO CHART"); return }
+        val y = n.positionOnScreen.y + n.size.height / 2f; swipe(n.size.width * 0.3f, n.size.width * 0.62f, y, true) { picture(name) } }
     /** Presses one of the bottom tabs, as a person does. */
     fun nav(t: Tab): Boolean { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-" + t.key && it.config.contains(SemanticsActions.OnClick) }
         ?: nodes().filter { it.config.contains(SemanticsActions.OnClick) && (it.config.getOrNull(SemanticsProperties.TestTag) ?: "").startsWith("nav-") }.sortedBy { it.positionOnScreen.x }.getOrNull(listOf(Tab.LEDGER, Tab.PAYEES, Tab.SPEND, Tab.DUES).indexOf(t)) ?: run { log("NO TAB $t"); return false }
