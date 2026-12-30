@@ -172,6 +172,7 @@ internal fun SplitDialog(s: AppState) {
             val ok = amts.size >= 2 && amts.all { (it.toDoubleOrNull() ?: 0.0) > 0 } && Math.abs(left) < 0.005
             // Split into categories, a page like Split with people: each part a category and an amount, one black Save.
             Dialog(onDismissRequest = { splitFor = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
                 Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
                         RvTopBar(stringResource(R.string.split_amount_title, money(t.amount)), { splitFor = null })

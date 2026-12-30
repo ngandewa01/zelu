@@ -118,6 +118,7 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
         }
     }
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             // Close, and Spent / Received / Transfer
             Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -286,6 +287,7 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
     }
     fun close() { s.voiceOpen = false }
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
                 RvCircle(DIc.X, "Close") { close() }
@@ -372,6 +374,7 @@ private fun quickCats(rows: List<Row>, income: Boolean): List<String> {
     val fixedSet = remember(s.rows, s.fixed) { Analytics.fixedSet(s.rows, Dates.todayMonth(), s.fixed) }
     fun close() { s.payeesOpen = false }
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
             var tab by remember { mutableIntStateOf(0) }   // 0 who you paid, 1 money lent and borrowed
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {

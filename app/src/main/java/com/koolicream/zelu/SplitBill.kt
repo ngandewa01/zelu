@@ -186,6 +186,7 @@ private fun avColorOf(name: String): Color = AvColors[Math.floorMod(name.lowerca
     fun label(p: String) = if (p == YOU) youLabel else niceName(p)
 
     Dialog(onDismissRequest = { s.peopleSplitFor = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -419,6 +420,7 @@ private fun owedFor(s: AppState, base: String): Pair<List<Owed>, Double> {
     val got = owed.sumOf { it.amount - it.left }
 
     Dialog(onDismissRequest = { s.paidBackFor = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Box(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {

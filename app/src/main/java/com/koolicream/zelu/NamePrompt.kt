@@ -42,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
     fun finish() { Profile.markAsked(context); SetupAsk.open = null }
     // Same question, same look as the first-launch name step: the coin, the big centred field and the black button.
     Dialog(onDismissRequest = { finish() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Box(Modifier.fillMaxSize().background(if (ZTheme.dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White)
             .statusBarsPadding().padBarGap().imePadding().padding(top = 12.dp)) {
             FlName(onNext = { finish() })

@@ -253,6 +253,7 @@ internal fun payMatches(r: Row, f: String, method: String): Boolean {
     val f = q.trim().lowercase()
     val hits = remember(rows, f, Notes.byId) { if (f.isEmpty()) emptyList() else rows.filter { payMatches(it, f, method(it)) }.newestFirst().take(200) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(PhMore.CaretLeft, "Back", true, onClose)

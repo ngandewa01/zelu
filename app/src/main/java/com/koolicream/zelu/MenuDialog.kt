@@ -122,6 +122,7 @@ import kotlinx.coroutines.withContext
 internal fun MenuDialog(s: AppState, v: Filtered) {
     if (s.menuOpen) Dialog(onDismissRequest = { if (s.menuSection != null) s.menuSection = null else s.menuOpen = false },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         MenuPage(s, v)
     }
 }

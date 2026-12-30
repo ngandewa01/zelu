@@ -41,6 +41,7 @@ import androidx.compose.ui.window.DialogProperties
         Triple(PhMore.ShieldCheck, "Privacy") { go { s.privacyOpen = true } },
     )
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(PhMore.CaretLeft, "Back", true) { close() }

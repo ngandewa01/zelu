@@ -1362,3 +1362,20 @@ private fun sstep(a: Float, b: Float, x: Float): Float { val k = ((x - a) / (b -
     val h = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.85f
     return if (max.value < h) max else h.dp
 }
+
+// A full-screen window over the app (Menu, a payment, All payments): no grey veil behind the clock. The page shows through a
+// clear status bar, with dark or light clock icons to match, on every Android version.
+@Composable internal fun PageWindow() {
+    val v = androidx.compose.ui.platform.LocalView.current
+    val dark = ZTheme.dark
+    androidx.compose.runtime.SideEffect {
+        (v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
+            w.setDimAmount(0f)
+            @Suppress("DEPRECATION") w.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION") w.navigationBarColor = android.graphics.Color.TRANSPARENT
+            androidx.core.view.WindowCompat.getInsetsController(w, v).let { c ->
+                c.isAppearanceLightStatusBars = !dark; c.isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+}

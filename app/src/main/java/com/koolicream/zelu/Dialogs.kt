@@ -85,6 +85,7 @@ import androidx.compose.ui.window.Dialog
 ) {
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Box(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
             Picking.bar?.invoke()
             // Filters belong to this list: what kind of money, which category, and a search. They start clear each time.
@@ -425,6 +426,7 @@ import androidx.compose.ui.window.Dialog
     }
     // The page lifts above the keyboard, so what you type stays in sight.
     Dialog(onDismissRequest = { save() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Box(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
@@ -778,6 +780,7 @@ import androidx.compose.ui.window.Dialog
     // event, note, counted); a link to this payee's payments; the bank's message; Split as the second action; Delete last.
     // It fills the screen and Back closes it; it lifts above the keyboard so a note being typed stays in sight.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Box(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().imePadding()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (Picking.active) 152.dp else 32.dp)) {
                 val ctx = LocalContext.current

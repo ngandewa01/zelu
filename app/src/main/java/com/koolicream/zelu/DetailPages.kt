@@ -1117,6 +1117,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
     val all = totals.values.sum()
     // All events, from the revamp mock: a page with + New, the total, Biggest or Recent, and a row per event with its share.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().zPage().windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
             RvTopBar(stringResource(R.string.events_title), onDismiss, big = true) {
                 Row(Modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).clickable { onNew() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1220,6 +1221,7 @@ private fun dailyBalance(sms: List<BalPoint>, rows: List<Row>, from: String): Li
     val ticked = remember(list) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply { if (preset != null && !adding) preset.forEach { put(it.id, true) } } }
     // A page from the revamp mock: name, then tick the payments, one black Save.
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         Column(Modifier.fillMaxSize().zPage().windowInsetsPadding(WindowInsets.systemBars).imePadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
             RvTopBar(if (adding) "Add to $presetName" else stringResource(R.string.new_event), onDismiss)
             Spacer(Modifier.height(8.dp))
