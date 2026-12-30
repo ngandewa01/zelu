@@ -1372,6 +1372,15 @@ private fun sstep(a: Float, b: Float, x: Float): Float { val k = ((x - a) / (b -
     androidx.compose.runtime.SideEffect {
         (v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
             w.setDimAmount(0f)
+            // Android 15 starts this window below the clock yet makes the page as tall as the whole phone, so its bottom hung off the
+            // screen (Add payment's Save): the window takes the whole phone, and the page keeps clear of the bars itself.
+            if (android.os.Build.VERSION.SDK_INT >= 35 && w.attributes.fitInsetsTypes != 0) {
+                w.attributes = w.attributes.apply {
+                    fitInsetsTypes = 0
+                    layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                }
+                w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
+            }
             // Android keeps the clock white over a window that dims what is behind it, even by nothing: this page dims nothing.
             w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             // A dialog window only paints the bar colour, and dark clock icons, when it draws the system bars itself.
