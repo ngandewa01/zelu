@@ -520,7 +520,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = if (view == Tab.PAYEES) 16.dp else 18.dp, end = if (view == Tab.PAYEES) 16.dp else 18.dp, top = 46.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
+                    .padding(start = if (view == Tab.PAYEES || view == Tab.DUES) 16.dp else 18.dp, end = if (view == Tab.PAYEES || view == Tab.DUES) 16.dp else 18.dp, top = 46.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER -> 180.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 var calcOpen by remember { mutableStateOf(false) }

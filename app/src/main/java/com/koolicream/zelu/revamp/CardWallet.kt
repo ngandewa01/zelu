@@ -102,7 +102,7 @@ internal data class WalletSettings(val remind: Boolean = true, val countInBudget
 internal data class Finish(val stops: List<Color>, val light: Boolean)
 internal val FINISHES = listOf(
     Finish(listOf(Color(0xFF5A3A22), Color(0xFF8A5A34), Color(0xFF3E2716)), false),   // copper
-    Finish(listOf(Color(0xFF0F3B2E), Color(0xFF1E6B52), Color(0xFF0B2C22)), false),   // forest
+    Finish(listOf(Color(0xFF252525), Color(0xFF444444), Color(0xFF1C1C1C)), false),   // charcoal
     Finish(listOf(Color(0xFFE9E4DA), Color(0xFFCFC6B6), Color(0xFFF4F0E8)), true),    // pearl
     Finish(listOf(Color(0xFF1B1D22), Color(0xFF3A3D46), Color(0xFF121317)), false),   // graphite
 )
@@ -155,7 +155,8 @@ internal const val CARD_H = 194  // dp
 
     val creditUsed = cards.filter { it.credit }.sumOf { it.used ?: it.amount }
     val n = cards.size
-    val stackH by animateDpAsState(if (openIdx >= 0) CARD_H.dp else ((n - 1) * STEP + CARD_H).dp, tween(500, easing = ZEaseOut), label = "stackH")
+    val step = stackStep()
+    val stackH by animateDpAsState(if (openIdx >= 0) CARD_H.dp else ((n - 1) * step + CARD_H).dp, tween(500, easing = ZEaseOut), label = "stackH")
     val density = LocalDensity.current
 
     Box(Modifier.fillMaxSize().background(ZColor.Paper)
@@ -183,7 +184,7 @@ internal const val CARD_H = 194  // dp
                     val c = cards[i]
                     val front = p == n - 1
                     val isOpen = openIdx == i
-                    val y by animateDpAsState(when { openIdx < 0 -> (p * STEP).dp; isOpen -> 0.dp; else -> 900.dp }, tween(if (still) 0 else 500, easing = ZEaseOut), label = "y$i")
+                    val y by animateDpAsState(when { openIdx < 0 -> (p * step).dp; isOpen -> 0.dp; else -> 900.dp }, tween(if (still) 0 else 500, easing = ZEaseOut), label = "y$i")
                     val fade by animateFloatAsState(if (openIdx >= 0 && !isOpen) 0f else 1f, tween(350), label = "a$i")
                     Box(Modifier.zIndex(if (lifted == i || isOpen) 50f else p.toFloat())
                         .offset(y = y).graphicsLayer {
@@ -255,12 +256,20 @@ internal const val CARD_H = 194  // dp
         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .clip(shape).background(Brush.linearGradient(f.stops, start = Offset.Zero, end = Offset(900f, 600f)))
         .drawWithContent {
-            // Brushed metal: fine vertical hairlines.
-            var x = 0f; val px = 1.dp.toPx()
-            while (x < size.width) {
-                drawLine(Color.White.copy(alpha = 0.05f), Offset(x, 0f), Offset(x, size.height), px)
-                drawLine(Color.Black.copy(alpha = 0.05f), Offset(x + px, 0f), Offset(x + px, size.height), px)
-                x += 3 * px }
+            // Fine wavy lines across the card, as the design's texture: 18 of them at 35%.
+            val px = 1.dp.toPx()
+            val waveInk = (if (f.light) Color.Black else Color.White).copy(alpha = 0.35f * 0.22f)
+            for (k in 0 until 18) {
+                val y0 = size.height * (k + 0.5f) / 18f
+                val path = androidx.compose.ui.graphics.Path()
+                var x = 0f
+                path.moveTo(0f, y0)
+                while (x <= size.width) {
+                    path.lineTo(x, y0 + kotlin.math.sin((x / size.width) * 6.283f * 1.5f + k * 0.45f).toFloat() * 6.dp.toPx())
+                    x += 6 * px
+                }
+                drawPath(path, waveInk, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.8f * px))
+            }
             // Light that follows the finger / tilt.
             val cx = lx * size.width; val cy = ly * size.height * 0.8f
             val gr = size.width * 0.7f

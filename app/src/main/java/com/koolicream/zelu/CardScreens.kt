@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -258,7 +259,8 @@ import java.util.Locale
                         MutedText(stringResource(R.string.spent_3), 12)
                         InfoDot(stringResource(R.string.card_spends_count_in_your))
                     }
-                    Text(money(spent), fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                    // Shrinks to fit inside the ring rather than breaking "4,352" onto two lines with the largest text.
+                    FitText(money(spent), ZColor.Ink, 28.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(fontFamily = ZStyle.num))
                     if (budget > 0) MutedText(stringResource(R.string.of, money(budget)), 12)
                 }
             }
@@ -274,10 +276,12 @@ import java.util.Locale
                 }
             }
             Spacer(Modifier.height(16.dp))
-            TabRowWrap {
-                IconTab(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.transactions), 0xFF3B82F6, 0xFF60A5FA, tab == 0, modifier = Modifier.weight(1f)) { tab = 0 }
-                IconTab(Icons.Rounded.Category, stringResource(R.string.categories), 0xFF8B5CF6, 0xFFA78BFA, tab == 1, modifier = Modifier.weight(1f)) { tab = 1 }
-                IconTab(Icons.Rounded.Storefront, stringResource(R.string.merchants), 0xFFFF6B1A, 0xFFFF8A3D, tab == 2, modifier = Modifier.weight(1f)) { tab = 2 }
+            // One ink colour for all three tabs, as the new screens have, and each tab as wide as its word, so "Categories"
+            // isn't cut to "Categori…" with large text.
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconTab(Icons.AutoMirrored.Rounded.FormatListBulleted, stringResource(R.string.transactions), ZColor.Ink, tab == 0) { tab = 0 }
+                IconTab(Icons.Rounded.Category, stringResource(R.string.categories), ZColor.Ink, tab == 1) { tab = 1 }
+                IconTab(Icons.Rounded.Storefront, stringResource(R.string.merchants), ZColor.Ink, tab == 2) { tab = 2 }
             }
             Spacer(Modifier.height(6.dp))
           } }

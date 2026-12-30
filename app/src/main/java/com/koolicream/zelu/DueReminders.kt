@@ -35,7 +35,21 @@ object DueReminders {
         return Math.round((b - a) / 86_400_000.0).toInt()
     }
 
+    // After the due day: a reminder 1, 3 and 7 days late, then once a week, until the bill is paid or marked paid.
+    private fun lateDay(d: Int): Boolean = d == -1 || d == -3 || (d <= -7 && (-d) % 7 == 0 && d >= -60)
+
+    private fun prefs(c: Context) = c.getSharedPreferences("zelu_dues", Context.MODE_PRIVATE)
+
+    /** After a restart or an update: if today's 9 AM check was missed (the phone was off), run it now. */
+    fun catchUp(context: Context) {
+        val now = java.util.Calendar.getInstance(Dates.IST)
+        if (now.get(java.util.Calendar.HOUR_OF_DAY) < 9) return
+        if (prefs(context).getString("last", "") == Dates.today()) return
+        try { check(context) } catch (e: Exception) { CrashLog.warn("Due reminders catch-up", e) }
+    }
+
     fun check(context: Context) {
+        prefs(context).edit().putString("last", Dates.today()).apply()
         if (!NotifyPrefs.duesOn(context)) return
         val leads = NotifyPrefs.leadDays(context)
         val reminders = Storage.loadReminders(context).filter { !it.done }
@@ -50,7 +64,7 @@ object DueReminders {
         val launch = Notifier.openIntent(context, open = DeepLink.DUES)
         for (r in reminders) {
             val d = daysLeft(r.dueDate)
-            if (d !in leads) continue
+            if (d !in leads && !lateDay(d)) continue
             // A card whose reminders you switched off in the card wallet.
             if (!WalletPrefs.remind(context, r.account)) continue
             // Already paid? A payment of this bill since just before it was raised: the same amount to the same payee (or,
@@ -65,7 +79,7 @@ object DueReminders {
                 Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(context)
             val who = r.counterparty?.takeIf { it.isNotBlank() } ?: "Bill"
             val amt = money(r.amount)
-            val whenTxt = when (d) { 0 -> "due today"; 1 -> "due tomorrow"; else -> "due in $d days" }
+            val whenTxt = when { d < -1 -> "was due ${-d} days ago"; d == -1 -> "was due yesterday"; d == 0 -> "due today"; d == 1 -> "due tomorrow"; else -> "due in $d days" }
             b.setSmallIcon(R.drawable.ic_stat_zelu)
                 .setContentTitle("$who $amt $whenTxt")
                 .setContentText(if (r.minAmount != null) "Minimum due " + money(r.minAmount) else "Tap to open Dues")
@@ -128,6 +142,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) {
             DueReminders.schedule(context)
+            inBackground { DueReminders.catchUp(context) }
             DailySummary.schedule(context)
             WeeklySummary.schedule(context)
         }

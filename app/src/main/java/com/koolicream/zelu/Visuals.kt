@@ -404,7 +404,7 @@ val CAT_ICON: Map<String, String> = mapOf(
 // Logos of UPI and payment apps and the shops that run them, matched on the payee name as a whole word or phrase.
 private val PAY_LOGOS: List<Pair<Regex, Int>> = listOf(
     // Added first, so these names win over the generic entries below ("sony", "amazon", "vodafone").
-    "sony ?liv" to R.drawable.pay_sonyliv, "jio ?hotstar|hotstar" to R.drawable.pay_jiohotstar, "\\baha\\b" to R.drawable.pay_aha,
+    "sony ?liv" to R.drawable.pay_sonyliv, "jio ?hotstar|hotstar" to R.drawable.pay_jiohotstar, "\\bjio\\b(?! ?(?:mart|cinema|payments|financial|fiber|fibre))" to R.drawable.pay_jio, "\\baha\\b" to R.drawable.pay_aha,
     "amazon ?prime|prime video" to R.drawable.pay_primevideo, "kuku ?fm" to R.drawable.pay_kukufm,
     "\\bvi\\b|vodafone ?idea" to R.drawable.pay_vi, "\\bbsnl\\b" to R.drawable.pay_bsnl,
     "openai|chat ?gpt" to R.drawable.pay_openai, "\\bclaude\\b|anthropic" to R.drawable.pay_claude,

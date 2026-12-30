@@ -78,12 +78,33 @@ private val PK_TOP = listOf("Sony LIV", "JioHotstar", "Prime Video", "ChatGPT", 
     Icon(icon.tone, null, tint = InGold.copy(alpha = 0.3f), modifier = Modifier.size(size.dp)); Icon(icon.line, null, tint = InGold, modifier = Modifier.size(size.dp))
 }
 
+// The logo fills its rounded tile, as the design has it, with a thin 8% edge so a white logo doesn't melt into a white card.
+// ZEE5's file is only part of its ring, so it is drawn as its wordmark on its purple instead.
 @Composable private fun PkMark(p: PkItem, size: Int) =
-    Box(Modifier.size(size.dp).clip(zRound((size / 4).dp)).background(if (p.logo != null) Color.White else ZColor.Tile)
-        .border(1.dp, ZColor.Line, zRound((size / 4).dp)), contentAlignment = Alignment.Center) {
-        if (p.logo != null) Image(painterResource(p.logo), null, Modifier.size((size * 0.7f).dp))
-        else PkIcon(p.icon ?: PhMore.Receipt, size * 2 / 5)
+    Box(Modifier.size(size.dp).clip(zRound((size * 0.28f).dp)).background(if (p.name == "ZEE5") Color(0xFF8230C6) else if (p.logo != null) Color.White else InGold.copy(alpha = 0.14f))
+        .border(1.dp, ZColor.Ink.copy(alpha = 0.08f), zRound((size * 0.28f).dp)), contentAlignment = Alignment.Center) {
+        if (p.name == "ZEE5") Text("ZEE5", color = Color.White, fontSize = (size / 4).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        else if (p.logo != null) Image(painterResource(p.logo), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else PkIcon(p.icon ?: PhMore.Receipt, size * 5 / 9)
     }
+
+/** The page's one main action: ink, 48dp, as on Bills. Faded and inert until [enabled]. */
+@Composable private fun InkButton(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Box(modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(24.dp)).background(ZColor.Ink.copy(alpha = if (enabled) 1f else 0.35f))
+        .clickable(enabled = enabled) { onClick() }.padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = ZColor.Paper, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center)
+    }
+
+/** "monthly on the 29th", "weekly from the 29th", "yearly on 29 Dec", "once on the 29th". */
+private fun howOften(r: Reminder): String {
+    val d = r.dueDate.substring(8, 10).toInt()
+    return when {
+        r.raw.endsWith("every week") -> "weekly from the " + dayTh(d)
+        r.raw.endsWith("every year") -> "yearly on " + prettyDay(r.dueDate)
+        r.recurring -> "monthly on the " + dayTh(d)
+        else -> "once on the " + dayTh(d)
+    }
+}
 
 @Composable private fun PkGrid(items: List<PkItem>, onPick: (PkItem) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -113,30 +134,34 @@ private fun nextDue(day: Int): String {
 }
 
 /** The picker page: title, bills added so far, the top 12, See all, and the SMS link. */
-@Composable internal fun BillPicker(s: AppState, added: List<Reminder>, onSave: (String, Double, String, Boolean) -> Unit, onAskSms: () -> Unit, onDone: () -> Unit) {
+@Composable internal fun BillPicker(s: AppState, added: List<Reminder>, onSave: (String, Double, String, String) -> Unit, onAskSms: (() -> Unit)?, onDone: () -> Unit) {
     val groups = remember { pkGroups() }
     val all = remember { groups.flatMap { it.second } }
     var sel by remember { mutableStateOf<PkItem?>(null) }
     var seeAll by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        Text("What do you pay every month?", color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-        Text("Tap one. Zelu reminds you the day before it's due.", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Text("What do you pay every month?", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text("Tap one. Zelu reminds you the day before it's due.", color = ZColor.Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
+        }
         if (added.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 16.dp).zCard(zRound(20.dp))) {
-            added.forEach { r ->
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(dueName(r), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(money(r.amount) + " · " + (if (r.recurring) "monthly on the " else "once on the ") + dayTh(r.dueDate.substring(8, 10).toInt()),
-                        color = ZColor.Muted, fontSize = 13.sp)
+            added.forEachIndexed { i, r ->
+                // A thin line between bills, as in the design.
+                if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(ZColor.Ink.copy(alpha = 0.07f)))
+                // The details go on a line of their own, so a long name keeps its letters.
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(dueName(r), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(money(r.amount) + " · " + howOften(r), color = ZColor.Muted, fontSize = 13.sp)
                 }
             }
         }
         Spacer(Modifier.height(24.dp))
         PkGrid(PK_TOP.mapNotNull { n -> all.firstOrNull { it.name == n } }) { sel = it }
         Spacer(Modifier.height(24.dp))
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(24.dp)).border(1.dp, ZColor.Line, zRound(24.dp)).clickable { seeAll = true },
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(24.dp)).background(ZColor.Ink.copy(alpha = 0.08f)).clickable { seeAll = true },
             contentAlignment = Alignment.Center) { Text("See all, or add your own", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
-            Text("Or let Zelu find them in bank SMS", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            if (onAskSms != null) Text("Or let Zelu find them in bank SMS", color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).clickable { onAskSms() }.padding(horizontal = 8.dp, vertical = 15.dp))
             if (added.isNotEmpty()) Text("Done", color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.heightIn(min = 48.dp).clip(zRound(24.dp)).clickable { onDone() }.padding(horizontal = 8.dp, vertical = 15.dp))
@@ -155,30 +180,41 @@ private fun nextDue(day: Int): String {
                 RoundIconButton(PhMore.CaretLeft, "Back", true, onClose)
                 Text("All bills", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).clip(zRound(24.dp)).background(ZColor.Card).padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart) {
-                if (q.isEmpty()) Text("Netflix, rent, gym", color = ZColor.Muted, fontSize = 15.sp)
-                BasicTextField(q, { q = it }, singleLine = true, textStyle = TextStyle(color = ZColor.Ink, fontSize = 15.sp), cursorBrush = SolidColor(ZColor.Ink),
-                    modifier = Modifier.fillMaxWidth())
+            // A magnifier in a grey box, as the design's search.
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).clip(zRound(24.dp)).background(ZColor.Ink.copy(alpha = 0.06f)).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                DuoIcon(PaySearchIcon, 20.dp, ZColor.Muted)
+                Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
+                    if (q.isEmpty()) Text("Netflix, rent, gym", color = ZColor.Muted, fontSize = 15.sp)
+                    BasicTextField(q, { q = it }, singleLine = true, textStyle = TextStyle(color = ZColor.Ink, fontSize = 15.sp), cursorBrush = SolidColor(ZColor.Ink),
+                        modifier = Modifier.fillMaxWidth())
+                }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                var any = false
                 groups.forEach { (g, items) ->
                     val shown = items.filter { it.name.contains(q.trim(), ignoreCase = true) }
                     if (shown.isNotEmpty()) {
-                        Text(g, color = ZColor.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+                        any = true
+                        Text(g, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
                         PkGrid(shown, onPick)
                     }
                 }
+                // Nothing matched: say so, and point at Add your own, instead of a blank page.
+                if (!any) Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("No bill called \"${q.trim()}\"", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Add it as your own below.", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                }
                 Spacer(Modifier.height(24.dp))
             }
-            PrimaryButton("Add your own", true, Modifier.padding(vertical = 16.dp)) { onPick(PkItem(q.trim().ifEmpty { "New bill" }, null, PhMore.Receipt)) }
+            InkButton(if (q.isBlank()) "Add your own" else "Add \"${q.trim()}\"", true, Modifier.padding(vertical = 16.dp)) { onPick(PkItem(q.trim().ifEmpty { "New bill" }, null, PhMore.Receipt)) }
         }
     }
 }
 
 /** Amount keypad + "Every month on the 29th, from Cash." where each underlined part swaps the keypad for a chooser. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable private fun PkAddSheet(s: AppState, p: PkItem, onClose: () -> Unit, onSave: (String, Double, String, Boolean) -> Unit) {
+@Composable private fun PkAddSheet(s: AppState, p: PkItem, onClose: () -> Unit, onSave: (String, Double, String, String) -> Unit) {
     val ctx = LocalContext.current
     var amt by remember { mutableStateOf("") }
     var day by remember { mutableIntStateOf(java.time.LocalDate.now().dayOfMonth) }
@@ -192,25 +228,28 @@ private fun nextDue(day: Int): String {
         listOf("Cash") + s.rows.map { it.account }.filter { it.isNotBlank() && it !in hidden }.distinct().take(6).map { a ->
             niceName(a.trim().split(" ").first()) + a.filter { it.isDigit() }.takeLast(4).let { if (it.isEmpty()) "" else " ··$it" } }.distinct()
     }
-    ZSheet(onClose) {
+    // The sheet is the page's grey, so the white Back circle and the white choosers stand out on it.
+    ZSheet(onClose, color = ZColor.Paper) {
         // Scrolls when it doesn't fit (a small phone, large text), so the Add button can always be reached.
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(PhMore.CaretLeft, "Back", true, onClose)
-                Spacer(Modifier.size(8.dp)); PkMark(p, 32)
+                Spacer(Modifier.size(8.dp)); PkMark(p, 36)
                 if (custom) BasicTextField(name, { name = it.take(30) }, singleLine = true, cursorBrush = SolidColor(ZColor.Ink),
                     textStyle = TextStyle(color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(start = 8.dp).weight(1f))
                 else Text(p.name, color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
-            Text("₹" + (amt.toLongOrNull()?.let { money(it.toDouble()).removePrefix("₹") } ?: "0"), color = if (amt.isEmpty()) ZColor.Muted else ZColor.Ink,
-                fontSize = 44.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
+            // An empty amount is a pale ₹0, so it doesn't read as already typed.
+            Text("₹" + (amt.toLongOrNull()?.let { money(it.toDouble()).removePrefix("₹") } ?: "0"), color = if (amt.isEmpty()) ZColor.Ink.copy(alpha = 0.28f) else ZColor.Ink,
+                fontSize = 56.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.num, letterSpacing = (-1.6).sp, textAlign = TextAlign.Center, maxLines = 1,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
             // The sentence wraps onto a second line when it doesn't fit (a bank picked, a narrow phone, large text).
             androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) {
                 // The gold line sits under the words, not through them (the text's own box ends at the bottom of the letters).
-                @Composable fun U(t: String, k: Char) = Text(t, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                @Composable fun U(t: String, k: Char) = Text(t, color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(8.dp)).clickable { edit = if (edit == k) null else k }.padding(vertical = 12.dp, horizontal = 2.dp)
                         .drawBehind { drawLine(InGold, Offset(0f, size.height + 2.dp.toPx()), Offset(size.width, size.height + 2.dp.toPx()), 2.dp.toPx()) })
-                @Composable fun P(t: String) = Text(t, color = ZColor.Muted, fontSize = 16.sp, modifier = Modifier.padding(vertical = 12.dp))
+                @Composable fun P(t: String) = Text(t, color = ZColor.Muted, fontSize = 22.sp, modifier = Modifier.padding(vertical = 12.dp))
                 U(freq, 'f'); P(" on "); U("the " + dayTh(day), 'd'); P(", from "); U(from, 'a'); P(".")
             }
             Text("Zelu reminds you the day before. Nothing is added until you say you paid.", color = ZColor.Muted, fontSize = 12.sp,
@@ -218,19 +257,18 @@ private fun nextDue(day: Int): String {
             when (edit) {
                 'f' -> PkSeg(listOf("Every week" to "Weekly", "Every month" to "Monthly", "Every year" to "Yearly", "Once" to "Once"), freq) { freq = it; edit = null }
                 'd' -> {
-                    // Opens scrolled to the picked day, so it is on screen.
-                    val st = rememberScrollState()
-                    val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
-                    androidx.compose.runtime.LaunchedEffect(Unit) { st.scrollTo(((day - 3) * stepPx).toInt().coerceAtLeast(0)) }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(st), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..31).forEach { d ->
-                        // The picked day in the text colour with the page colour on it: near-black in light, near-white in dark.
-                        Box(Modifier.size(48.dp).clip(CircleShape).background(if (d == day) ZColor.Ink else ZColor.Paper).clickable { day = d; edit = null },
-                            contentAlignment = Alignment.Center) { Text("$d", color = if (d == day) ZColor.Paper else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    // Opens around the picked day (a lazy row starts there, so the 29th is in view, not off the right edge).
+                    val st = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (day - 3).coerceAtLeast(0))
+                    androidx.compose.foundation.lazy.LazyRow(Modifier.fillMaxWidth(), state = st, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(31) { i ->
+                            val d = i + 1
+                            // The picked day in the text colour with the page colour on it: near-black in light, near-white in dark.
+                            Box(Modifier.size(48.dp).clip(CircleShape).background(if (d == day) ZColor.Ink else ZColor.Card).clickable { day = d; edit = null },
+                                contentAlignment = Alignment.Center) { Text("$d", color = if (d == day) ZColor.Paper else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                        }
                     }
                 }
-                }
-                'a' -> Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Paper)) {
+                'a' -> Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Card)) {
                     accounts.forEach { a ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { from = a; edit = null }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(a, color = ZColor.Ink, fontSize = 15.sp, fontWeight = if (a == from) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
@@ -238,14 +276,15 @@ private fun nextDue(day: Int): String {
                         }
                     }
                 }
-                else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Bare numbers, as the design's keypad: no boxes, 24sp, 4dp apart.
+                else -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("123", "456", "789", " 0<").forEach { r ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             r.forEach { k ->
-                                Box(Modifier.weight(1f).height(52.dp).clip(zRound(14.dp)).then(if (k == ' ') Modifier else Modifier.background(ZColor.Paper).clickable {
+                                Box(Modifier.weight(1f).height(52.dp).clip(zRound(14.dp)).then(if (k == ' ') Modifier else Modifier.clickable {
                                     amt = if (k == '<') amt.dropLast(1) else (amt + k).trimStart('0').take(7)
                                 }.buttonLabel(if (k == '<') "Delete" else "$k")), contentAlignment = Alignment.Center) {
-                                    if (k != ' ') Text(if (k == '<') "⌫" else "$k", color = ZColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                                    if (k != ' ') Text(if (k == '<') "⌫" else "$k", color = ZColor.Ink, fontSize = 24.sp, fontWeight = FontWeight.Normal)
                                 }
                             }
                         }
@@ -254,16 +293,15 @@ private fun nextDue(day: Int): String {
             }
             val a = amt.toDoubleOrNull() ?: 0.0
             val label = if (custom) name.trim().ifEmpty { "New bill" } else p.name
-            PrimaryButton("Add $label", a > 0, Modifier.padding(top = 16.dp)) {
-                // Storage keeps monthly or one-off bills; weekly and yearly are saved as a one-off for the next date.
-                onSave(label, a, nextDue(day), freq == "Every month")
+            InkButton("Add $label", a > 0, Modifier.padding(top = 16.dp)) {
+                onSave(label, a, nextDue(day), when (freq) { "Every week" -> "week"; "Every year" -> "year"; "Once" -> "once"; else -> "month" })
             }
         }
     }
 }
 
 @Composable private fun PkSeg(opts: List<Pair<String, String>>, on: String, pick: (String) -> Unit) =
-    Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Paper).padding(4.dp)) {
+    Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).background(ZColor.Ink.copy(alpha = 0.06f)).padding(4.dp)) {
         opts.forEach { (k, v) ->
             Box(Modifier.weight(1f).height(48.dp).clip(zRound(10.dp)).background(if (k == on) ZColor.Card else Color.Transparent).clickable { pick(k) },
                 contentAlignment = Alignment.Center) { Text(v, color = if (k == on) ZColor.Ink else ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }

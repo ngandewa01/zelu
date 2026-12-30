@@ -630,10 +630,11 @@ object Storage {
         if (f.exists()) f.readWithBackup { org.json.JSONArray(it) } else org.json.JSONArray()
     } catch (e: Exception) { CrashLog.warn("Storage.readManual", e); org.json.JSONArray() }
 
-    fun addManualReminder(context: Context, name: String, amount: Double, dueDate: String, recurring: Boolean) = synchronized(lock) {
+    /** [every]: "week", "month", "year" or "once". */
+    fun addManualReminder(context: Context, name: String, amount: Double, dueDate: String, recurring: Boolean, every: String = if (recurring) "month" else "once") = synchronized(lock) {
         val arr = readManual(context)
         arr.put(JSONObject().put("id", System.currentTimeMillis().toString()).put("name", name).put("amount", amount)
-            .put("due", dueDate).put("recurring", recurring))
+            .put("due", dueDate).put("recurring", every != "once").put("every", every))
         doc(context, MANUAL_FILE).writeKeepingBackup(arr.toString())
     }
 
@@ -654,8 +655,30 @@ object Storage {
             val o = arr.getJSONObject(i)
             val id = o.getString("id"); val due = o.getString("due"); val name = o.getString("name")
             val amt = o.getDouble("amount"); val rec = o.optBoolean("recurring", false)
-            fun make(rid: String, d: String) = Reminder(rid, d, amt, null, name, "", rec, "Added by you", "manual")
+            val every = if (!rec) "once" else o.optString("every", "month")
+            fun make(rid: String, d: String) = Reminder(rid, d, amt, null, name, "", rec,
+                "Added by you" + (if (every == "week") " · every week" else if (every == "year") " · every year" else ""), "manual")
             if (!rec) { out.add(make("man-$id", due)); continue }
+            // Weekly: each week from the first date, over the same window as monthly bills (three months back to next month).
+            if (every == "week") {
+                var d = due; var g = 0
+                val from = Dates.shiftMonth(thisMonth, -3) + "-01"
+                while (d.take(7) <= lastMonth && g++ < 400) { if (d >= from) out.add(make("man-$id-$d", d)); d = Dates.shiftDays(d, 7) }
+                continue
+            }
+            // Yearly: the same day each year.
+            if (every == "year") {
+                var y = due.take(4).toInt(); val md = due.substring(4)
+                while ("$y".padStart(4, '0') + md.take(3) <= lastMonth) {
+                    val ym = "$y" + md.take(3)
+                    if (ym >= Dates.shiftMonth(thisMonth, -3)) {
+                        val d = minOf(md.substring(4).toInt(), Dates.daysInMonth(ym))
+                        out.add(make("man-$id-$ym", "$ym-" + d.toString().padStart(2, '0')))
+                    }
+                    y++
+                }
+                continue
+            }
             val day = due.substring(8, 10).toIntOrNull() ?: 1
             var ym = due.take(7)
             var guard = 0

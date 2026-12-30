@@ -60,19 +60,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import org.json.JSONObject
 
-// What kind of due a reminder is, for its colour on Home's Upcoming payments.
-internal enum class DueType { EMI, AUTOPAY, CARD, BILL }
-
-internal fun dueType(r: Reminder): DueType {
-    val t = ((r.counterparty ?: "") + " " + r.raw).lowercase()
-    return when {
-        r.minAmount != null || r.account.contains(" CC ") || r.account.startsWith("CC ") || r.account.endsWith(" CC") -> DueType.CARD
-        "emi" in t || "loan" in t -> DueType.EMI
-        r.recurring -> DueType.AUTOPAY
-        else -> DueType.BILL
-    }
-}
-
 @Composable private fun typeColor(t: DueType): Color = when (t) {
     DueType.EMI -> ZColor.Accent
     DueType.AUTOPAY -> Color(0xFFF08A24)
@@ -327,7 +314,7 @@ private val PAY_APPS = listOf(
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun PayAppsSheet(amount: Double, name: String, onDismiss: () -> Unit) {
+@Composable internal fun PayAppsSheet(amount: Double, name: String, onMark: (() -> Unit)? = null, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val apps = remember {
         PAY_APPS.mapNotNull { (pkg, label) ->
@@ -341,7 +328,15 @@ private val PAY_APPS = listOf(
             Text(stringResource(R.string.pay_with, money(amount)), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             MutedText(name, 13)
             Spacer(Modifier.height(12.dp))
-            if (apps.isEmpty()) MutedText(stringResource(R.string.no_pay_apps), 13)
+            if (apps.isEmpty()) {
+                MutedText(stringResource(R.string.no_pay_apps), 13)
+                // Nothing to open: the bill can still be marked paid here, once paid some other way.
+                if (onMark != null) {
+                    Spacer(Modifier.height(16.dp))
+                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(zRound(24.dp)).background(ZColor.Ink).clickable { onMark(); onDismiss() },
+                        contentAlignment = Alignment.Center) { Text("Mark paid", color = ZColor.Paper, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            }
             apps.chunked(4).forEach { line ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                     line.forEach { (label, launch, icon) ->

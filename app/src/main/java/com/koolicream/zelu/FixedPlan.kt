@@ -37,10 +37,28 @@ object FixedPlan {
      *  the person you pay ₹20,000 rent is not the rent. */
     fun paidBy(i: FixedItem, month: String, rows: List<Row>): Row? {
         if (i.payee.isBlank()) return null
-        return rows.firstOrNull { r ->
-            r.direction == Dir.DEBIT && r.date.startsWith(month) && (r.counterparty ?: "").contains(i.payee, ignoreCase = true) &&
-                r.amount >= i.amount * 0.8
-        }
+        // Paid a few days early counts: January's rent paid on 31 December pays January, when no other payment paid December.
+        val start = Dates.shiftDays("$month-01", -EARLY_DAYS)
+        val prev = Dates.shiftMonth(month, -1)
+        val mine = rows.filter { r ->
+            r.direction == Dir.DEBIT && r.date >= start && r.date.take(7) <= month && samePayee(r.counterparty ?: "", i.payee) && r.amount >= i.amount * 0.8
+        }.sortedBy { it.date }
+        mine.firstOrNull { it.date.startsWith(month) }?.let { return it }
+        // An early one only when the month before was already paid by another payment (or wasn't due).
+        val first = firstInPrev(i, prev, rows)
+        return mine.lastOrNull { r -> r.date.startsWith(prev) && (!dueIn(i, prev) || (first != null && first !== r)) }
+    }
+
+    private const val EARLY_DAYS = 7
+    private fun firstInPrev(i: FixedItem, prev: String, rows: List<Row>): Row? = rows.filter { r ->
+        r.direction == Dir.DEBIT && r.date.startsWith(prev) && samePayee(r.counterparty ?: "", i.payee) && r.amount >= i.amount * 0.8
+    }.minByOrNull { it.date }
+
+    /** Whole words of the planned payee in the payment's payee: "Jio" is Jio, not an order at JioMart. */
+    internal fun samePayee(paid: String, planned: String): Boolean {
+        val p = planned.trim().lowercase(); val q = paid.lowercase()
+        if (p.isEmpty()) return false
+        return Regex("""(?<![a-z0-9])${Regex.escape(p)}(?![a-z0-9])""").containsMatchIn(q)
     }
 
     /** Paid in [month]: ticked by you ([marked] holds "<id>|<month>"), or a payment to its payee. */

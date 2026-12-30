@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -32,8 +33,8 @@ import androidx.compose.ui.unit.sp
 /** A sheet from the bottom: a handle, rounded top, the card colour. Drag down, tap outside or Back closes it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun ZSheet(onDismiss: () -> Unit, state: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                                content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = ZColor.Card, tonalElevation = 0.dp,
+                                color: Color = ZColor.Card, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = color, tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), contentWindowInsets = { WindowInsets(0) }) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding(), content = content)
     }

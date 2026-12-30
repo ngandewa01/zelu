@@ -317,6 +317,7 @@ import java.util.Calendar
 }
 
 /** "Add a bill": name, amount, due date and Every month, for bills with no SMS. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable internal fun AddBillDialog(onAdd: (String, Double, String, Boolean) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var name by remember { mutableStateOf("") }
@@ -334,21 +335,23 @@ import java.util.Calendar
             OutlinedTextField(value = amt, onValueChange = { v -> amt = moneyInput(v) }, singleLine = true,
                 placeholder = { Text(stringResource(R.string.amount)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The date and "Every month" wrap onto two lines with large text, rather than cutting "Every month" to "Every".
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.clip(zRound(20.dp)).border(1.dp, ZColor.Line, zRound(20.dp))
                     .clickable { pickDate(ctx, due) { due = it } }.padding(horizontal = 16.dp, vertical = 9.dp)) {
                     Text(stringResource(R.string.due, prettyDate(due)), color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(Modifier.width(10.dp))
                 Chip(stringResource(R.string.every_month), monthly, true) { monthly = !monthly }
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { onDismiss() }.padding(horizontal = 16.dp, vertical = 14.dp))
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable {
-                    val a = amt.toDoubleOrNull() ?: 0.0
-                    if (name.isNotBlank() && a > 0) { onAdd(name.trim(), a, due, monthly); onDismiss() }
+                // Save stays faded and does nothing until there is a name and an amount.
+                val a = amt.toDoubleOrNull() ?: 0.0
+                val ready = name.isNotBlank() && a > 0
+                Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent.copy(alpha = if (ready) 1f else 0.35f)).clickable(enabled = ready) {
+                    onAdd(name.trim(), a, due, monthly); onDismiss()
                 }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.save), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
             }
         }
