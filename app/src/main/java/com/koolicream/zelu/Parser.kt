@@ -56,11 +56,14 @@ object Parser {
     // "डेबिट नहीं" (not debited) are failures too: nothing left the account.
     private val NOT_DONE = Regex(
         """\bnot\s+(?:been\s+)?(?:debited|deducted|charged)\b|\bunder process\b|\bis pending\b|\bstatus will be updated\b|""" +
-            """\b(?:was|were|has|have|is|are)\s+not\s+(?:been\s+)?(?:paid|approved|processed|successful|completed|honou?red)\b|""" +
             """\bdid\s+not\s+go\s+through\b|\btimed\s+out\b|\bwas\s+abandoned\b|\baborted\b|""" +
             """\bno\s+(?:money|amount|funds?)\s+(?:was\s+|has\s+been\s+|is\s+)?(?:debited|deducted|spent|charged|taken)\b|असफल|डेबिट\s+नहीं""",
         RegexOption.IGNORE_CASE,
     )
+    // "Your EMI ... was not paid", "was not approved": nothing left the account. Kept apart from NOT_DONE because a fee
+    // levied *because* a bill was not paid ("Late Payment Charges ... levied ... as Min. Amount Due was not paid") is a
+    // real charge.
+    private val NOT_HAPPENED = Regex("""\b(?:was|were|has|have|is|are)\s+not\s+(?:been\s+)?(?:paid|approved|processed|successful|completed|honou?red)\b""", RegexOption.IGNORE_CASE)
     private val CARD_BLOCKED = Regex("""\b(?:card|a/?c|account)\b[^.]{0,40}\b(?:has been|is|was)\s+(?:blocked|hotlisted|deactivated|permanently blocked)\b""", RegexOption.IGNORE_CASE)
     // "...has been successfully converted into SmartEMI": the purchase was already counted when it was made.
     private val CONVERTED_EMI = Regex("""\bconverted\s+(?:in)?to\s+(?:a\s+)?(?:smart\s*|easy\s*|flexi\s*)?emis?\b""", RegexOption.IGNORE_CASE)
@@ -194,7 +197,22 @@ object Parser {
     // A payment that has happened, from one of your own accounts or cards: a past-tense verb and a masked number
     // ("A/c XX5997", "*5997", "Card x7781", "ending 7788"). "to be debited" is not past tense.
     private val DONE_VERB = Regex("""(?<!\bbe\s)(?<!\bbeen\s)\b(?:debited|spent|withdrawn|deducted|credited|sent|paid)\b""", RegexOption.IGNORE_CASE)
-    private val YOUR_MASKED = Regex("""(?:a/?c|acct|account|card)[^.]{0,30}?(?:[xX*#]+\s*\d{3,4}\b|\bending\s+(?:with\s+|in\s+)?\d{4}\b)|(?<![A-Za-z0-9])[xX*#]{2,}\d{3,4}\b""", RegexOption.IGNORE_CASE)
+    private val YOUR_MASKED = Regex("""(?:a/?c|acct|account|card)[^.]{0,30}?(?:[xX*#]+\s*\d{3,4}\b|\bending\s+(?:with\s+|in\s+)?\d{4}\b)|(?<![A-Za-z0-9])[xX*#]{2,}\d{3,4}\b|""" +
+        // "debited from your Airtel Payments Bank a/c": money left your account, even with no number shown.
+        """\bfrom\s+your\b[^.]{0,40}\b(?:a/?c|acct|account|card)\b""", RegexOption.IGNORE_CASE)
+    // A past-tense money verb right beside an amount, in the same sentence ("Rs.640.00 debited", "Sent Rs.250.00",
+    // "Rs.2,140.00 for MSEDCL, due date 30-12-26, paid"). "e-statement ... is sent to your email. Total Amount Due Rs ..."
+    // is not: the verb is about the email, and a full stop stands between it and the amount.
+    private val SENTENCE_END = Regex("""(?<![Rr][Ss])(?<!\d)\.\s""")
+    private fun verbNearAmount(text: String): Boolean {
+        val amounts = AMOUNT.findAll(text).toList()
+        return DONE_VERB.findAll(text).any { v ->
+            amounts.any { a ->
+                val between = if (a.range.first < v.range.first) text.substring(a.range.last + 1, v.range.first) else text.substring(v.range.last + 1, a.range.first)
+                between.length <= 60 && !SENTENCE_END.containsMatchIn(between)
+            }
+        }
+    }
     // Codes for a payment, written other ways than "OTP": "O.T.P.", Hindi "ओटीपी", "Secure code 118822", "Passcode 449021".
     private val PAY_CODE = Regex(
         """\bo\.\s?t\.\s?p\b|ओटीपी|\b(?:secure|security|verification|authentication|3d\s?secure|one[- ]time)\s+(?:code|pin|passcode)\b|""" +
@@ -218,7 +236,7 @@ object Parser {
             """\bready to be\s+(?:transferred|credited|disbursed|sent)\b|\bcredit line\b|\b(?:click|tap) to accept\b|\baccept in the app\b|""" +
             """\bho sakta hai\b|\btak ka loan\b|\bwould have\s+(?:received|earned|got|made)\b|\bif you had invested\b|\bstart (?:a|your) sip\b|""" +
             """\bper gram\b|\bsell your\b|\bbook an? (?:inspection|puja|demo)\b|\bour members\b|\bpaid proof\b|\bblessings\b|""" +
-            """\byour friend\s+(?:paid|sent|got)\b|\brecharge today\b|\bvoucher\b[^.]{0,60}\bsent to your\b|\bshipment\b|""" +
+            """\byour friend\s+(?:paid|sent|got)\b|\brecharge today\b|\bvoucher\b(?:[^.]|\.(?=\d)|(?<=rs)\.){0,60}\bsent to your\b|\bregistered e-?mail\b|\bshipment\b|""" +
             """\b(?:of )?value\s+(?:rs\.?|inr|₹)|\bdraw\b|\bto claim\b|\bcongratulations\b""",
         RegexOption.IGNORE_CASE,
     )
@@ -655,8 +673,9 @@ object Parser {
         val fee = if (future) null else FEE_LEVIED.find(text)
         val anyFee = feeDone || fee != null
         if (PAY_CODE.containsMatchIn(text) || SPEND_SUMMARY.containsMatchIn(text)) return null
+        if (NOT_HAPPENED.containsMatchIn(text) && !anyFee) return null
         // A finished payment from your own account or card: words that are only a name, a note or a footer don't drop it.
-        val doneFromYours = !future && DONE_VERB.containsMatchIn(check) && YOUR_MASKED.containsMatchIn(check)
+        val doneFromYours = !future && verbNearAmount(check) && YOUR_MASKED.containsMatchIn(check)
         if (!doneFromYours && PROMO_MONEY.containsMatchIn(check)) return null
         val skipped = SKIP.findAll(check).any { !(doneFromYours && SKIP_SOFT.matches(it.value.trim())) }
         if (text.isEmpty() || (skipped && !isEmiDebit && !anyFee)) return null
@@ -677,8 +696,8 @@ object Parser {
      */
     fun mayBeDroppedPayment(body: String, source: String): Boolean {
         val t = normalize(body)
-        if (!DONE_VERB.containsMatchIn(t) || !YOUR_MASKED.containsMatchIn(t) || AMOUNT.find(t) == null) return false
-        if (NOT_DONE.containsMatchIn(t) || FUTURE_DEBIT.containsMatchIn(t) || PAY_CODE.containsMatchIn(t) || SPEND_SUMMARY.containsMatchIn(t) ||
+        if (!verbNearAmount(t) || !YOUR_MASKED.containsMatchIn(t)) return false
+        if (NOT_DONE.containsMatchIn(t) || NOT_HAPPENED.containsMatchIn(t) || FUTURE_DEBIT.containsMatchIn(t) || PAY_CODE.containsMatchIn(t) || SPEND_SUMMARY.containsMatchIn(t) ||
             DEBIT_FAILED.containsMatchIn(t) || hasSuspiciousLink(body, source)) return false
         return screen(t, source) == null
     }

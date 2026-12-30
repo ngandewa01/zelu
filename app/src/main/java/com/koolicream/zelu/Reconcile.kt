@@ -155,6 +155,7 @@ object Reconcile {
         return rows.map { if (it.id in move) it.copy(kind = Kind.TRANSFER, category = "Transfer") else it }
     }
 
+    private val LONG_NUMBER = Regex("""\d{9,}""")
     private val OWN_WORDS = Regex("""\b(?:self|own|transfer|trf|a/?c|acct|account)\b|[xX*#]{2,}\d{3,4}""", RegexOption.IGNORE_CASE)
     private fun norm(s: String?) = (s ?: "").lowercase().filter { it.isLetterOrDigit() }
     // A move between two of your own accounts names no third party: the payee and the sender are blank, say "self" or
@@ -376,6 +377,16 @@ object Reconcile {
         // or two different accounts or cards, are two payments (three Rapido rides of Rs.20, two Amazon items on two cards).
         val seenBrand = HashMap<String, MutableList<Row>>()
         fun conflict(a: String?, b: String?) = !a.isNullOrBlank() && !b.isNullOrBlank() && a != b
+        // Without a reference Zelu could read, two messages still differ when each carries its own long number
+        // ("UPI:636200000013" and "UPI:636200000014") or its own time of day (10:15 and 20:40).
+        fun numbers(r: Row) = LONG_NUMBER.findAll(r.raw).map { it.value }.toSet()
+        fun distinct(a: Row, b: Row): Boolean {
+            if (conflict(a.ref, b.ref) || conflict(a.account, b.account)) return true
+            val na = numbers(a); val nb = numbers(b)
+            if (na.isNotEmpty() && nb.isNotEmpty() && na.intersect(nb).isEmpty()) return true
+            val ta = TxnTime.fromText(a.raw); val tb = TxnTime.fromText(b.raw)
+            return ta != null && tb != null && kotlin.math.abs(ta - tb) > 10 * 60
+        }
         // EMIs: the bank's debit and the lender's "payment received" note (no account) for one installment are one. Two
         // loans with the same EMI are two: debits from an account are told apart by the loan they name.
         val emis = rows.filter { it.category == "EMI" }
@@ -383,7 +394,12 @@ object Reconcile {
         for ((_, g) in emis.groupBy { "${it.date.take(7)}|${it.amount}" }) {
             val withAcct = g.filter { it.account.isNotBlank() }
             if (withAcct.isEmpty()) { emiKeep.add(g.first().id); continue }
-            for ((_, same) in withAcct.groupBy { it.account + "|" + norm(it.counterparty) }) emiKeep.add(same.first().id)
+            // The same loan's notice and debit come a few days apart; the same amount ten days later is another loan.
+            for ((_, same) in withAcct.groupBy { it.account + "|" + norm(it.counterparty) }) {
+                val kept = ArrayList<Row>()
+                for (r in same) if (kept.none { within3(it.date, r.date) && !distinct(it, r) }) kept.add(r)
+                kept.forEach { emiKeep.add(it.id) }
+            }
         }
         // A biller's own "payment received" note (no account) is the same payment as your bank's debit of that
         // amount within three days. Keep the bank's row, which has the account.
@@ -399,7 +415,7 @@ object Reconcile {
                 r.category == "EMI" -> r.id in emiKeep
                 cp != null && Parser.CANON_NAMES.contains(cp) -> {
                     val list = seenBrand.getOrPut("${r.date}|${r.amount}|$cp|${r.direction}") { ArrayList() }
-                    val repeat = list.any { k -> !conflict(k.ref, r.ref) && !conflict(k.account, r.account) }
+                    val repeat = list.any { k -> !distinct(k, r) }
                     if (!repeat) list.add(r)
                     !repeat
                 }
