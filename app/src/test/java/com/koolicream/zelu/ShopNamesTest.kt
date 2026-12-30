@@ -22,10 +22,8 @@ class ShopNamesTest {
     }
 
     @Test fun firstWordsThatAreNotTheApp() {
-        for (n in listOf("PG ELECTROPLAST", "NOTION PRESS", "SLACK LINE")) {
-            val c = cat(n)
-            assert(c != "Rent" && c != "Subscriptions") { "$n filed under $c" }
-        }
+        val wrong = listOf("PG ELECTROPLAST", "NOTION PRESS", "SLACK LINE").map { it to cat(it) }.filter { it.second == "Rent" || it.second == "Subscriptions" }
+        assertEquals(emptyList<Pair<String, String>>(), wrong)
     }
 
     @Test fun commonPlacesGetACategory() {

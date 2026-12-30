@@ -464,11 +464,15 @@ object Classifier {
         }
         // Shops and apps listed by the group that owns them.
         for ((category, words) in Brands.EXTRA.entries + Brands.LEGAL.entries) {
-            if (words.any { has(hay, it) }) return Result(Kind.EXPENSE, category)
+            val hit = words.firstOrNull { has(hay, it) } ?: continue
+            if (category == "Subscriptions" && hit in APP_FIRST_WORDS && cpl.split(Regex("[^a-z]+")).filter { it.isNotEmpty() && it != hit && it !in APP_TAILS }.isNotEmpty()) continue
+            return Result(Kind.EXPENSE, category)
         }
         if (Brands.isBareMaxShop(t.counterparty ?: "", t.raw)) return Result(Kind.EXPENSE, "Shopping")
         // A payee written with a space or dash ("MC DONALDS", "Red Bus") still finds the word list's "mcdonald", "redbus".
-        val payeeRun = cp.filter { it.isLetterOrDigit() }
+        // "NOTION PRESS": the app's name only starts it, so it isn't looked for inside the run-together name either.
+        val appStart = APP_FIRST_WORDS.firstOrNull { w -> cpl.split(Regex("[^a-z]+")).let { ws -> ws.firstOrNull() == w && ws.any { it.isNotEmpty() && it != w && it !in APP_TAILS } } }
+        val payeeRun = cp.filter { it.isLetterOrDigit() }.let { r -> if (appStart != null) r.lowercase().removePrefix(appStart) else r }
         if (payeeRun.length >= 6) {
             val all = CATEGORIES.entries.asSequence() + Brands.EXTRA.entries.asSequence() + Brands.LEGAL.entries.asSequence()
             for (e in all) for (w in e.value) {
