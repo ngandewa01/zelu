@@ -244,8 +244,9 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
         PageAct(LineIcons.EYE_OFF, if (out) "Count it" else "Leave out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "Left out of budget" else "Counted in budget") }))
     val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, d.rows, d.marks, loan) }; val seen = history.count { it > 0 }
     if (seen > 1 && last != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, b.amount)
-    val lender = fullBankName(niceName((b.counterparty ?: "").replace(Regex("(?i)\\s*\\bloan\\b.*$"), "")))
-    Facts(listOfNotNull(lender.takeIf { it.isNotBlank() }?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
+    // "HDFC Loan 7781" names its lender; "Home loan" doesn't.
+    val lender = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$").find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) }
+    Facts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
 }
 
 /** The six months that end with the one the bill is in. */
