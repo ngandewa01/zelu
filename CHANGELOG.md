@@ -2,6 +2,11 @@
 
 Each release lists what users see. Newest first.
 
+## 1.6.02 (internal) — 2026-12-30
+
+- Bills: no thin black lines down the credit cards.
+- Home: the month arrow's shadow is no longer cut.
+
 ## 1.6.01 (internal) — 2026-12-30
 
 - Home, Payments, Insights, Bills, Add payment, Settings and the payment page match the approved design.
