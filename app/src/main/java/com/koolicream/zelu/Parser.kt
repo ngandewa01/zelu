@@ -996,6 +996,7 @@ object Parser {
 
         var cp = canonicalMerchant(text)
             ?: ACH_PAYEE.find(text)?.groupValues?.get(1)?.let { titleCase(it.trim()) }
+            ?: billerName(text, source)
             ?: CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         // A message about a loan names the loan, never a savings account of yours.
         if (loanNo != null) {
@@ -1008,6 +1009,27 @@ object Parser {
         val ref = REF.find(text)?.groupValues?.get(1)
         val id = if (ref != null) "rem-$ref" else "rem-" + hash("$dueDate|$amount|$text")
         return Reminder(id, dueDate, amount, minAmount, cp, account, recurring, text, source)
+    }
+
+    // Electricity, gas, water, internet, DTH, society and school bills, named for who sends them: the biller list by word in
+    // the message or by sender ("MSEDCL", "BESCOM"), "Your <NAME> electricity bill", or the kind of bill ("Society
+    // maintenance", "School fees"). Before, only a few phone companies got a name and the rest showed as a blank "Bill".
+    private val EXTRA_BILLERS = mapOf("MNGL" to "MNGL", "BSES" to "BSES", "TATA POWER" to "Tata Power", "TATA PLAY" to "Tata Play",
+        "MAHANAGAR GAS" to "Mahanagar Gas", "ACT FIBERNET" to "ACT Fibernet", "HATHWAY" to "Hathway", "TORRENT POWER" to "Torrent Power",
+        "ADANI ELECTRICITY" to "Adani Electricity", "IGL" to "IGL", "BWSSB" to "BWSSB")
+    private val YOUR_X_BILL = Regex("""\byour\s+([A-Za-z][A-Za-z&.' ]{1,30}?)\s+(?:electricity|power|gas|piped gas|water|broadband|internet|fibre|fiber|dth|postpaid|landline)\b""", RegexOption.IGNORE_CASE)
+    private val KIND_BILL = Regex("""\b(society|apartment|school|college|tuition)\s+(?:maintenance\s+)?(fees?|charges|bill|dues|maintenance)\b""", RegexOption.IGNORE_CASE)
+    private fun billerName(text: String, source: String): String? {
+        val up = text.uppercase()
+        (BILLER_NAMES + EXTRA_BILLERS).entries.firstOrNull { (k, _) -> Regex("""\b${Regex.escape(k)}\b""").containsMatchIn(up) }?.let { return it.value }
+        BILLER_NAMES.entries.firstOrNull { source.uppercase().contains(it.key) }?.let { return it.value }
+        YOUR_X_BILL.find(text)?.groupValues?.get(1)?.trim()?.takeIf { it.length >= 2 && !it.equals("monthly", true) && !it.equals("latest", true) }
+            ?.let { return if (it == it.uppercase()) it else titleCase(it) }
+        KIND_BILL.find(text)?.let { m ->
+            val k = m.groupValues[1].lowercase()
+            return if (k == "society" || k == "apartment") "Society maintenance" else if (k == "tuition") "Tuition fees" else titleCase(k) + " fees"
+        }
+        return null
     }
 
     // The date following a "due on / due by / payable by / last date" keyword — numeric

@@ -51,9 +51,12 @@ object DueReminders {
         for (r in reminders) {
             val d = daysLeft(r.dueDate)
             if (d !in leads) continue
-            // Already paid? A debit of the same amount since just before the bill was raised.
+            // A card whose reminders you switched off in the card wallet.
+            if (!WalletPrefs.remind(context, r.account)) continue
+            // Already paid? A payment of this bill since just before it was raised: the same amount to the same payee (or,
+            // for a card bill, a card-bill payment). Something else that cost the same is not this bill.
             val from = Dates.shiftDays(r.dueDate, -25)
-            if (debits.any { it.date >= from && kotlin.math.abs(it.amount - r.amount) < 1.0 }) continue
+            if (debits.any { it.date >= from && Reconcile.paysBill(r, it) }) continue
             val nid = (r.id.hashCode() and 0x7fffffff) % 900000 + 5000
             val pay = PendingIntent.getBroadcast(context, nid,
                 Intent(context, MarkPaidReceiver::class.java).putExtra("id", r.id).putExtra("nid", nid), flags)

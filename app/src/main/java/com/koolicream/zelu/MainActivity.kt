@@ -520,7 +520,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 var calcOpen by remember { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                // Bills and Payments start with their own title, as in the design: the old logo, greeting, calculator and
+                // menu row (and the old month bar below) stay on Home and Insights.
+                val ownHeader = view == Tab.DUES || view == Tab.PAYEES
+                if (!ownHeader) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { BrandBar(Profile.name(screen)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -531,7 +534,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                 }
                 if (calcOpen) CalculatorDialog { calcOpen = false }
-                Spacer(Modifier.height(14.dp))
+                if (!ownHeader) Spacer(Modifier.height(14.dp))
 
                 // A new account showed up in your messages after you set things up.
                 val pendingAccts = remember(accountBook, registry, acctConfirmed) {
@@ -574,7 +577,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 val advActive = type != "all" || cat != "All" || query.isNotBlank()
                 val summary = rangeLabel
                 // Dues always shows the next 30 days, so the month picker would only confuse there.
-                if (view != Tab.DUES && view != Tab.LEDGER) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                if (view != Tab.DUES && view != Tab.LEDGER && view != Tab.PAYEES) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     if (period == "month") NavButton("‹", "Previous month") { month = Dates.shiftMonth(month, -1); daySel = 0 }
                     Row(
@@ -841,16 +844,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             TimePickHost()
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
             when (val p = page) {
-                is Page.Card -> {
-                    val a = p.account
-                    CardDetailScreen(
-                        account = a, allRows = rows, limit = limits[a]?.let { it.first - Analytics.cardUsedSince(rows, a, it) }, reminders = reminders,
-                        reminderState = reminderState, pref = cardPrefs[a],
-                        onSavePref = { d, b -> setCardPref(a, d, b) },
-                        onMarkPaid = { id -> markReminder(id, true) },
-                        onRowClick = { detailRow = it }, onBack = { back() },
-                    )
-                }
+                // The design's card wallet, opened on the tapped card (the old card page is no longer used here).
+                is Page.Card -> CardWalletPage(s, p.account, onRowClick = { detailRow = it }, onBack = { back() })
                 is Page.Account -> AccountPage(p.account, rows, balances[p.account], onBack = { back() }, onRowClick = { detailRow = it },
                     onRecategorize = { payee, id, kind, cat -> decide(id, kind, cat, payee, true) }, onNewCat = { cb -> newCatCallback = cb })
                 is Page.Income -> {

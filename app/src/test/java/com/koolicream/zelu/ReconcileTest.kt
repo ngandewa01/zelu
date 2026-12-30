@@ -246,4 +246,16 @@ class ReconcileTest {
         // Two real withdrawals told by the same sender in the same words both stay.
         assertEquals(2, Reconcile.dedupEchoes(listOf(acct, acct.copy(id = "acct2"))).size)
     }
+
+    @Test
+    fun shoppingDoesNotPayACardBill() {
+        val card = bill("2026-12-30", 14200.0, "HDFC CC 1208", min = 710.0)
+        val groceries = row("g", "2026-12-26", 800.0, "debit", "expense", "Groceries", payee = "DMart")
+        val onCard = row("c", "2026-12-27", 900.0, "debit", "expense", "Shopping", account = "HDFC CC 1208", payee = "Croma")
+        assertEquals(null, Reconcile.paidBy(card, listOf(groceries, onCard)))
+        // A ₹199 bill is not paid by something else that cost ₹199.
+        val ott = Reminder("o", "2026-12-31", 199.0, null, "Netflix", "HDFC 5997", true, "", "AX-HDFCBK-S")
+        assertEquals(false, Reconcile.paysBill(ott, row("x", "2026-12-20", 199.0, "debit", "expense", "Food", payee = "Chai Point")))
+        assertEquals(true, Reconcile.paysBill(ott, row("y", "2026-12-20", 199.0, "debit", "expense", "Entertainment", payee = "NETFLIX")))
+    }
 }

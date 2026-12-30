@@ -76,6 +76,15 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
 
 /** The bill's mark: the bank's own logo when the app has it, else a Phosphor icon by kind. */
 @Composable private fun BillMark(r: Reminder, size: Int = 44) {
+    val name = r.counterparty.orEmpty()
+    // A brand's own logo first (Netflix, JioHotstar, Airtel...), as Payments and the bill picker show it, then the bank's.
+    payLogoFor(name)?.let { pay ->
+        Box(Modifier.size(size.dp).clip(zRound(12.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(painterResource(pay), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        }
+        return
+    }
+    BrandLogos.forName(name)?.let { BrandTile(it, size.dp); return }
     val logo = bankLogoRes(r.counterparty ?: r.account) ?: bankLogoRes(r.account)
     Box(Modifier.size(size.dp).clip(zRound(12.dp)).background(if (logo != null) Color.White else ZColor.Tile), contentAlignment = Alignment.Center) {
         if (logo != null) androidx.compose.foundation.Image(painterResource(logo), null, Modifier.size((size * 0.6f).dp))
@@ -115,7 +124,10 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
     val all = remember(s.reminders, rows) { scheduledDues(ctx, s.reminders, rows, today).map { r -> shownAmount(r, rows).let { if (it != r.amount) r.copy(amount = it) else r } } }
     val autoSet = remember(all, rows) { autoSettledReminders(all, rows) }
     val letGo = Dates.shiftDays(today, -30)
-    fun settled(r: Reminder) = state[r.id] ?: (r.dueDate < letGo || r.id in autoSet || r.done)
+    // Paid: ticked by you, or matched to a payment. A bill more than 30 days overdue only leaves the open list; it is
+    // never counted or shown as paid ("marked by you") when nobody paid or marked it.
+    fun paid(r: Reminder) = state[r.id] ?: (r.id in autoSet || r.done)
+    fun settled(r: Reminder) = paid(r) || (state[r.id] == null && r.dueDate < letGo)
     fun bySms(r: Reminder) = state[r.id] == null && (r.id in autoSet || (r.done && r.source == "loan"))
     var mandates by remember { mutableStateOf<List<Mandate>>(emptyList()) }
     LaunchedEffect(s.reminders) { mandates = withContext(Dispatchers.IO) { Storage.loadMandates(ctx) } }
@@ -124,12 +136,8 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
     var adding by remember { mutableStateOf(false) }
     var payFor by remember { mutableStateOf<Reminder?>(null) }
     var picking by remember { mutableStateOf(false) }
-    // The same READ_SMS/RECEIVE_SMS request onboarding makes; after "don't ask again" only app settings can grant it.
-    val smsAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.isNotEmpty() && res.values.all { it }) s.smsOk = true
-        else runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            android.net.Uri.fromParts("package", ctx.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    }
+    // The same SMS request Home, Payments and Insights make: once allowed, the messages are read straight away.
+    val askSms = rememberSmsAsk(s)
 
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -147,11 +155,11 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
                 onSave = { n, a, d, r -> s.scope.launch {
                     withContext(Dispatchers.IO) { Storage.addManualReminder(s.context, n, a, d, r) }
                     s.reminders = withContext(Dispatchers.IO) { Storage.loadReminders(s.context) } } },
-                onAskSms = { smsAsk.launch(arrayOf(android.Manifest.permission.READ_SMS, android.Manifest.permission.RECEIVE_SMS)) },
+                onAskSms = { askSms() },
                 onDone = { picking = false })
         }
         else if (all.isEmpty()) { EmptyBills { adding = true } }
-        else if (shownMonth != Dates.todayMonth()) PastMonth(all.filter { it.dueDate.startsWith(shownMonth) }, ::settled, ::bySms, shownMonth)
+        else if (shownMonth != Dates.todayMonth()) PastMonth(all.filter { it.dueDate.startsWith(shownMonth) }, ::paid, ::bySms, shownMonth)
         else {
             val open = all.filter { !settled(it) }.sortedBy { it.dueDate }
             val soon = open.filter { Dates.daysBetween(today, it.dueDate) <= 2 }
@@ -189,7 +197,7 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
                 if (sms) Text("Swipe left to mark a bill paid yourself", color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             }
 
-            PaidFold(all.filter { settled(it) && it.dueDate.startsWith(shownMonth) }, sms, ::bySms)
+            PaidFold(all.filter { paid(it) && it.dueDate.startsWith(shownMonth) }, sms, ::bySms)
 
             // Bills a month: what's due this month + the loans' EMIs.
             val month = all.filter { it.dueDate.startsWith(shownMonth) }
@@ -237,7 +245,8 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
         Text(money(r.amount), color = ZColor.Ink, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num)
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ask) { Pri("Yes, it's paid", Modifier.weight(1f), onMark); Sec("Not yet", Modifier.weight(1f)) { notYet = true } }
-            else { Pri("Pay " + money(r.amount), Modifier.weight(1f), onPay); if (!sms) Sec("Mark paid", Modifier.weight(1f), onMark) }
+            // Mark paid is offered with SMS on too: a bill paid in cash, or from an account Zelu doesn't see, sends no SMS.
+            else { Pri("Pay " + money(r.amount), Modifier.weight(1f), onPay); Sec("Mark paid", Modifier.weight(1f), onMark) }
         }
         if (sms) Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Ic(PhB.Chat, 16, ZColor.Muted); Text("We'll tick it off when the bank SMS arrives", color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
@@ -269,7 +278,8 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
     val k = Dates.daysBetween(today, r.dueDate)
     val emi = dueType(r) == DueType.EMI
     Box(Modifier.fillMaxWidth().clip(zRound(20.dp))) {
-        if (sms) Row(Modifier.matchParentSize().background(ZColor.Income).padding(end = 24.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        // A fixed green dark enough for white text (4.5 to 1) in light and dark, as in the design.
+        if (sms) Row(Modifier.matchParentSize().background(Color(0xFF2F9E58)).padding(end = 24.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Ic(PhB.Check, 18, Color.White); Text(" Paid", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Row(Modifier.fillMaxWidth().graphicsLayer { translationX = x.value }.background(ZColor.Card)
@@ -300,11 +310,14 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
     val ctx = LocalContext.current
     val hidden = remember { Storage.hiddenAccounts(ctx) }
     val types = remember(s.rows) { Storage.accountRegistry(ctx).mapValues { it.value.second } }
-    val accts = remember(s.rows, types) { s.rows.map { it.account }.distinct().filter { a ->
-        a !in hidden && ((isCardAcct(a) && types[a].let { it == null || it == "" || it == "card" }) || types[a] == "card") } }
+    // A card with a bill shows even before Zelu has read a payment on it (its statement can come first).
+    val dueCards = open.filter { dueType(it) == DueType.CARD && it.account.isNotBlank() }.map { it.account }
+    val accts = remember(s.rows, types, dueCards) { (s.rows.map { it.account } + dueCards).distinct().filter { a ->
+        a !in hidden && ((isCardAcct(a) && types[a].let { it == null || it == "" || it == "card" }) || types[a] == "card") }
+        .distinctBy { it.takeLast(4) } }
     if (accts.isEmpty()) return
     data class CC(val w: WalletCard, val due: Reminder?)
-    val cards = accts.map { a ->
+    val cards0 = accts.map { a ->
         val due = open.firstOrNull { dueType(it) == DueType.CARD && it.account.takeLast(4) == a.takeLast(4) }
         val total = s.limits["$a#total"]?.first
         val avail = s.limits[a]?.let { it.first - Analytics.cardUsedSince(s.rows, a, it) }
@@ -312,6 +325,8 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
         CC(WalletCard(a, niceName(bank), fullBankName(niceName(bank)), true, a.filter { it.isDigit() }.takeLast(4), s.cardNetworks[a] ?: "",
             if (due != null) "Bill due" else "Nothing due", due?.amount ?: 0.0, total, if (total != null && avail != null) total - avail else null, due?.amount, due?.dueDate), due)
     }
+    // The card that needs paying soonest is in front (the stack's front card is the first in the list).
+    val cards = cards0.sortedWith(compareBy<CC> { it.due == null }.thenBy { it.due?.dueDate ?: "" })
     SecHead("Credit cards")
     val scope = rememberCoroutineScope()
     val still = rememberReduceMotion()
@@ -348,7 +363,7 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(c.w.name + " · " + (c.due?.let { whenText(it.dueDate, today, sms) + (it.minAmount?.let { m -> " · min " + money(m) } ?: "") } ?: "Nothing due"),
             color = if (c.due != null) ZColor.AmberInk else ZColor.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        if (!sms && c.due != null) LinkBtn("Mark paid") { onMark(c.due) }
+        if (c.due != null) LinkBtn("Mark paid") { onMark(c.due) }
     }
     val lim = c.w.limit; val used = c.w.used
     if (lim != null && used != null && lim > 0) { Spacer(Modifier.height(8.dp)); Bar((used / lim).toFloat()) }
@@ -432,4 +447,49 @@ private fun whenText(due: String, today: String, sms: Boolean): String {
     if (paid.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 16.dp).zCard(zRound(20.dp))) {
         paid.sortedBy { it.dueDate }.forEach { PaidRow(it, if (bySms(it)) "from SMS" else "marked by you") }
     }
+}
+
+/** The wallet's cards: every credit card with payments or a bill, with its limit, what's used and its open bill. */
+internal fun walletCards(ctx: android.content.Context, s: AppState, open: List<Reminder>, today: String): List<WalletCard> {
+    val hidden = Storage.hiddenAccounts(ctx)
+    val types = Storage.accountRegistry(ctx).mapValues { it.value.second }
+    val dueCards = open.filter { dueType(it) == DueType.CARD && it.account.isNotBlank() }.map { it.account }
+    val month = today.take(7)
+    return (s.rows.map { it.account } + dueCards).distinct().filter { a ->
+        a !in hidden && ((isCardAcct(a) && types[a].let { it == null || it == "" || it == "card" }) || types[a] == "card") }
+        .distinctBy { it.takeLast(4) }.map { a ->
+            val due = open.firstOrNull { dueType(it) == DueType.CARD && it.account.takeLast(4) == a.takeLast(4) }
+            val total = s.limits["$a#total"]?.first
+            val avail = s.limits[a]?.let { it.first - Analytics.cardUsedSince(s.rows, a, it) }
+            val bank = a.trim().split(" ").first()
+            val mine = s.rows.filter { it.account == a }
+            val spent = mine.filter { it.kind == Kind.EXPENSE && it.date.startsWith(month) }
+            WalletCard(a, niceName(bank), fullBankName(niceName(bank)), true, a.filter { it.isDigit() }.takeLast(4), s.cardNetworks[a] ?: "",
+                if (due != null) "Bill due" else "Nothing due", due?.amount ?: 0.0, total, if (total != null && avail != null) total - avail else null,
+                due?.amount, due?.dueDate, spent.sumOf { it.amount }, spent.size, mine.newestFirst().take(5))
+        }.sortedWith(compareBy<WalletCard> { it.dueDate == null }.thenBy { it.dueDate ?: "" })
+}
+
+/** The card wallet page (Bills, tap a card): the design's wallet, opened on the card that was tapped. */
+@Composable internal fun CardWalletPage(s: AppState, account: String, onRowClick: (Row) -> Unit, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val today = Dates.today()
+    val open = remember(s.reminders, s.rows, s.reminderState) {
+        val all = scheduledDues(ctx, s.reminders, s.rows, today)
+        val auto = autoSettledReminders(all, s.rows)
+        all.filter { r -> !(s.reminderState[r.id] ?: (r.id in auto || r.done)) }.sortedBy { it.dueDate }
+    }
+    val cards = remember(open, s.rows, s.limits, s.cardNetworks) { walletCards(ctx, s, open, today) }
+    if (cards.isEmpty()) { LaunchedEffect(Unit) { onBack() }; return }
+    var settings by remember { mutableStateOf(cards.associate { it.account to WalletPrefs.get(ctx, it.account) }) }
+    CardWalletScreen(cards, settings, onSettings = { a, w -> WalletPrefs.set(ctx, a, w); settings = settings + (a to w) },
+        onRowClick = onRowClick, onBack = onBack, startAccount = cards.firstOrNull { it.account.takeLast(4) == account.takeLast(4) }?.account)
+}
+
+/** A card's switches in the wallet, kept on this phone. "Remind me before the due date" stops that card's bill alerts. */
+internal object WalletPrefs {
+    private fun sp(c: android.content.Context) = c.getSharedPreferences("zelu_cards", android.content.Context.MODE_PRIVATE)
+    fun get(c: android.content.Context, a: String) = WalletSettings(remind = sp(c).getBoolean("remind|$a", true))
+    fun set(c: android.content.Context, a: String, w: WalletSettings) { sp(c).edit().putBoolean("remind|$a", w.remind).apply() }
+    fun remind(c: android.content.Context, a: String): Boolean = a.isBlank() || sp(c).getBoolean("remind|$a", true)
 }

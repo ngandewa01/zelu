@@ -49,8 +49,17 @@ class MessageCasesTest {
     }
 
     companion object {
-        // While the first report is gathered, nothing fails; after that the cases still open are listed here.
-        const val REPORT_ONLY = true
-        val KNOWN_OPEN = setOf<String>()
+        // The cases still open (bugs in later batches, and the non-English alerts Zelu does not read). A fix that makes one
+        // of them right should take it off this list; any other case that goes wrong fails the build.
+        const val REPORT_ONLY = false
+        val KNOWN_OPEN = setOf(
+            "card-3", "shop-1", "shop-4", "scam-9", "scam-11", "scam-13", "scam-14", "bet-4", "req-3", "auto-5",
+            "auto-6", "auto-9", "bal-5", "bal-8", "bal-9", "dup-2", "two-9", "own-2", "own-7", "wal-2", "ref-2",
+            "ref-3", "ref-4", "ref-5", "ref-6", "inc-3", "inc-6", "emi-2", "amt-9", "amt-14", "lang-4", "lang-5",
+            "lang-6", "lang-8", "lang-9", "lang-10", "lang-11", "lang-12", "lang-13", "word-15", "word-20", "word-22",
+            "word-23", "odd-13", "odd-19", "odd-22", "odd-24", "odd-25", "odd-26", "odd-27", "odd-28", "note-1",
+            "note-8", "note-14", "bank-14", "bank-16", "bank-20", "bank-21", "bank-22", "bank-23", "in-2", "in-4",
+            "in-7", "out-9",
+        )
     }
 }

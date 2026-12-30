@@ -244,6 +244,11 @@ internal const val CARD_H = 194  // dp
     val sheen = remember { Animatable(-1f) }
     LaunchedEffect(shineKey) { if (shineKey > 0 && !still) { sheen.snapTo(-1f); delay(shineDelay.toLong()); sheen.animateTo(2f, tween(1100, easing = ZEaseOut)) } }
     val shape = RoundedCornerShape(20.dp)
+    // A card has a card's fixed shape, so its words grow with the phone's text size only up to 1.3 times; beyond that
+    // the name ran into the chip and the amount onto the card number. The rest of the page still follows the setting.
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+        androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.3f))) {
     Box(Modifier.fillMaxWidth().height(CARD_H.dp)
         .shadow(2.dp, shape, ambientColor = Color.Black.copy(alpha = 0.14f), spotColor = Color.Black.copy(alpha = 0.14f))
         .shadow(15.dp, shape, ambientColor = Color.Black.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = 0.22f))
@@ -297,7 +302,9 @@ internal const val CARD_H = 194  // dp
             if (c.network.isNotBlank()) Text(c.network, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
         }
     }
+    }
 }
+
 
 @Composable private fun CardDetails(
     c: WalletCard, s: WalletSettings, hidden: Boolean,
@@ -356,11 +363,9 @@ internal const val CARD_H = 194  // dp
         // Settings.
         Text("Card settings", color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ZColor.Card)) {
+            // Only the switch that works today is shown; "Count in my monthly budget" and "Show on Home" come back when
+            // Zelu can act on them, so no switch on this page does nothing.
             SettingRow("Remind me before the due date", s.remind) { onSettings(s.copy(remind = it)) }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
-            SettingRow("Count in my monthly budget", s.countInBudget) { onSettings(s.copy(countInBudget = it)) }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(ZColor.Line))
-            SettingRow("Show on Home", s.showOnHome) { onSettings(s.copy(showOnHome = it)) }
         }
         // Recent payments.
         if (c.recent.isNotEmpty()) {

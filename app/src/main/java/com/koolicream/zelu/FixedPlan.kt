@@ -33,11 +33,13 @@ object FixedPlan {
     fun monthsFrom(every: Int, first: Int): Set<Int> =
         if (every <= 1) emptySet() else (0 until 12 / every).map { ((first - 1 + it * every) % 12) + 1 }.toSet()
 
-    /** The payment that paid [i] in [month]: money out to its payee that month, if it has one. */
+    /** The payment that paid [i] in [month]: money out to its payee that month, for most of the amount. ₹200 for tea to
+     *  the person you pay ₹20,000 rent is not the rent. */
     fun paidBy(i: FixedItem, month: String, rows: List<Row>): Row? {
         if (i.payee.isBlank()) return null
         return rows.firstOrNull { r ->
-            r.direction == Dir.DEBIT && r.date.startsWith(month) && (r.counterparty ?: "").contains(i.payee, ignoreCase = true)
+            r.direction == Dir.DEBIT && r.date.startsWith(month) && (r.counterparty ?: "").contains(i.payee, ignoreCase = true) &&
+                r.amount >= i.amount * 0.8
         }
     }
 

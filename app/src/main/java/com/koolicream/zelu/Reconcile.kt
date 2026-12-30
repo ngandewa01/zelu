@@ -435,11 +435,36 @@ object Reconcile {
         if (bank.isEmpty()) return null
         val from = Dates.shiftDays(bill.dueDate, -10)
         val to = Dates.shiftDays(bill.dueDate, 3)
+        val card = isCardBill(bill)
         fun amountFits(a: Double) = kotlin.math.abs(a - bill.amount) <= maxOf(1.0, bill.amount * 0.01) ||
             (bill.minAmount != null && a >= bill.minAmount - 1.0 && a <= bill.amount + 1.0)
         return rows.filter { r ->
             r.direction == Dir.DEBIT && (r.kind == Kind.EXPENSE || r.kind == Kind.TRANSFER) && r.date in from..to &&
-                r.account.trim().substringBefore(' ').uppercase() == bank && amountFits(r.amount)
+                r.account.trim().substringBefore(' ').uppercase() == bank && amountFits(r.amount) &&
+                // A card bill is paid only by a card-bill payment from another account: groceries from the same bank, or
+                // a spend on the card itself, used to tick a ₹14,200 bill off because they were above its minimum.
+                (if (card) r.kind == Kind.TRANSFER && r.category == "Card bill" && r.account != bill.account else payeeFits(bill, r))
         }.minByOrNull { kotlin.math.abs(Dates.daysBetween(bill.dueDate, it.date)) }
+    }
+
+    fun isCardBill(bill: Reminder): Boolean = bill.minAmount != null || bill.account.contains(" CC ") || bill.account.startsWith("CC ") ||
+        bill.account.endsWith(" CC") || (bill.counterparty ?: "").contains("card", ignoreCase = true)
+
+    // When both the bill and the payment name who is paid, the names have to agree ("Airtel" and "AIRTEL PREPAID").
+    // A payment with no name, or a bill with none, is judged on the amount alone.
+    fun payeeFits(bill: Reminder, r: Row): Boolean {
+        val a = norm(bill.counterparty); val b = norm(r.counterparty)
+        if (a.length < 3 || b.length < 3) return true
+        return a.contains(b) || b.contains(a) || a.take(4) == b.take(4)
+    }
+
+    /** True when [d] looks like the payment of [bill]: the amount (a card bill: a card-bill payment from its minimum up) and who was paid. */
+    fun paysBill(bill: Reminder, d: Row): Boolean {
+        if (d.direction != Dir.DEBIT) return false
+        if (isCardBill(bill)) return d.kind == Kind.TRANSFER && d.category == "Card bill" &&
+            d.amount >= (bill.minAmount ?: bill.amount) - 1.0 && d.amount <= bill.amount + 1.0
+        if (kotlin.math.abs(d.amount - bill.amount) >= 1.0) return false
+        val a = norm(bill.counterparty); val b = norm(d.counterparty)
+        return a.length >= 3 && b.length >= 3 && (a.contains(b) || b.contains(a) || a.take(4) == b.take(4))
     }
 }

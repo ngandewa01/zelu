@@ -50,7 +50,6 @@ import androidx.compose.ui.window.DialogProperties
 
 /* Recurring bills picker (mock: Bills "No SMS: first day"). Shown when there are no bills and SMS reading is off. */
 
-private val PkBlack = Color(0xFF141414)
 
 private object PhP {
     val Lightning by lazy { PhIcon(phVec("PkLightningT", "M96,240l16-80L48,136,160,16,144,96l64,24Z"), phVec("PkLightningL", "M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z")) }
@@ -178,7 +177,7 @@ private fun nextDue(day: Int): String {
 }
 
 /** Amount keypad + "Every month on the 29th, from Cash." where each underlined part swaps the keypad for a chooser. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable private fun PkAddSheet(s: AppState, p: PkItem, onClose: () -> Unit, onSave: (String, Double, String, Boolean) -> Unit) {
     val ctx = LocalContext.current
     var amt by remember { mutableStateOf("") }
@@ -194,7 +193,8 @@ private fun nextDue(day: Int): String {
             niceName(a.trim().split(" ").first()) + a.filter { it.isDigit() }.takeLast(4).let { if (it.isEmpty()) "" else " ··$it" } }.distinct()
     }
     ZSheet(onClose) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+        // Scrolls when it doesn't fit (a small phone, large text), so the Add button can always be reached.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(PhMore.CaretLeft, "Back", true, onClose)
                 Spacer(Modifier.size(8.dp)); PkMark(p, 32)
@@ -204,22 +204,31 @@ private fun nextDue(day: Int): String {
             }
             Text("₹" + (amt.toLongOrNull()?.let { money(it.toDouble()).removePrefix("₹") } ?: "0"), color = if (amt.isEmpty()) ZColor.Muted else ZColor.Ink,
                 fontSize = 44.sp, fontWeight = FontWeight.Bold, fontFamily = ZStyle.num, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            // The sentence wraps onto a second line when it doesn't fit (a bank picked, a narrow phone, large text).
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) {
+                // The gold line sits under the words, not through them (the text's own box ends at the bottom of the letters).
                 @Composable fun U(t: String, k: Char) = Text(t, color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(zRound(8.dp)).clickable { edit = if (edit == k) null else k }.padding(vertical = 12.dp, horizontal = 2.dp)
-                        .drawBehind { drawLine(InGold, Offset(0f, size.height - 10.dp.toPx()), Offset(size.width, size.height - 10.dp.toPx()), 2.dp.toPx()) })
-                @Composable fun P(t: String) = Text(t, color = ZColor.Muted, fontSize = 16.sp)
+                        .drawBehind { drawLine(InGold, Offset(0f, size.height + 2.dp.toPx()), Offset(size.width, size.height + 2.dp.toPx()), 2.dp.toPx()) })
+                @Composable fun P(t: String) = Text(t, color = ZColor.Muted, fontSize = 16.sp, modifier = Modifier.padding(vertical = 12.dp))
                 U(freq, 'f'); P(" on "); U("the " + dayTh(day), 'd'); P(", from "); U(from, 'a'); P(".")
             }
             Text("Zelu reminds you the day before. Nothing is added until you say you paid.", color = ZColor.Muted, fontSize = 12.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp))
             when (edit) {
                 'f' -> PkSeg(listOf("Every week" to "Weekly", "Every month" to "Monthly", "Every year" to "Yearly", "Once" to "Once"), freq) { freq = it; edit = null }
-                'd' -> Row(Modifier.fillMaxWidth().horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                'd' -> {
+                    // Opens scrolled to the picked day, so it is on screen.
+                    val st = rememberScrollState()
+                    val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { st.scrollTo(((day - 3) * stepPx).toInt().coerceAtLeast(0)) }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(st), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (1..31).forEach { d ->
-                        Box(Modifier.size(48.dp).clip(CircleShape).background(if (d == day) PkBlack else ZColor.Paper).clickable { day = d; edit = null },
-                            contentAlignment = Alignment.Center) { Text("$d", color = if (d == day) Color.White else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                        // The picked day in the text colour with the page colour on it: near-black in light, near-white in dark.
+                        Box(Modifier.size(48.dp).clip(CircleShape).background(if (d == day) ZColor.Ink else ZColor.Paper).clickable { day = d; edit = null },
+                            contentAlignment = Alignment.Center) { Text("$d", color = if (d == day) ZColor.Paper else ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                     }
+                }
                 }
                 'a' -> Column(Modifier.fillMaxWidth().clip(zRound(16.dp)).background(ZColor.Paper)) {
                     accounts.forEach { a ->
@@ -261,4 +270,3 @@ private fun nextDue(day: Int): String {
         }
     }
 
-@Composable private fun Modifier.horizontalScrollCompat() = this.then(Modifier.horizontalScroll(rememberScrollState()))

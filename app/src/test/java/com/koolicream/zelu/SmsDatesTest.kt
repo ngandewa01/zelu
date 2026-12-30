@@ -18,4 +18,13 @@ class SmsDatesTest {
         val t = Parser.parseSms("ICICI Bank Acct XX880 debited for Rs 640.00 on 31-Dec; ZOMATO credited. UPI:636500001111. Call 18002662 for dispute.", jan1, "AD-ICICIT-S")
         assertEquals("2026-12-31", t?.date)
     }
+
+    @Test
+    fun anElectricityBillIsNamedForItsBiller() {
+        val dec28 = 1798439400000L
+        val r = Parser.parseReminder("Your MSEDCL electricity bill of Rs 1,640.00 is due on 31-Dec-2026. Pay on time to avoid late fee.", dec28, "VM-MSEDCL-S")
+        assertEquals("MSEDCL", r?.counterparty)
+        val s = Parser.parseReminder("Society maintenance of Rs 3,500 for Jan is due on 05-01-2027.", dec28, "VM-SOCIET-S")
+        assertEquals("Society maintenance", s?.counterparty)
+    }
 }

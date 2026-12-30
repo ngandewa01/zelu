@@ -23,6 +23,9 @@ class FixedPlanTest {
         val pay = Row("p", "2026-11-05", 3200000L, Dir.DEBIT, "HDFC Loan 448", null, "", "HDFCBK", "HDFC 5997", Kind.EXPENSE, "EMI", 0L)
         assertNotNull(FixedPlan.paidBy(emi, "2026-11", listOf(pay)))
         assertNull(FixedPlan.paidBy(emi, "2026-12", listOf(pay)))
+        // A small payment to the same payee is not the planned bill.
+        val tea = pay.copy(id = "t", paise = 20000L)
+        assertNull(FixedPlan.paidBy(emi, "2026-11", listOf(tea)))
     }
 
     @Test fun yearAheadShowsTheQuarterMonths() {
