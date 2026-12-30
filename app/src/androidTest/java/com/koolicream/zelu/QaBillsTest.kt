@@ -145,7 +145,7 @@ class QaBillsTest {
                 k.seed(emptyList()) { c -> fill(c)
                     fun one(who: String, due: String, a: Double, from: String) = Storage.addManualReminder(c, who, a, due, true).also { BillNotes.setFrom(c, it, from); Thread.sleep(3) }
                     one("Newspaper", "2026-12-21", 310.0, YB); one("Broadband", "2026-12-19", 899.0, SA); one("Cook", "2026-12-22", 3000.0, CASH)
-                    Storage.saveReminders(c, Storage.loadReminders(c).filter { it.source != "manual" }.map { if (it.dueDate == "2026-12-23") it.copy(dueDate = "2026-12-21") else it })
+                    Storage.saveReminders(c, Storage.loadReminders(c).filter { it.source != "manual" }.map { if (it.dueDate == "2026-12-23") it.copy(dueDate = "2026-12-21") else it }, replace = true)
                 }
                 fresh(); top("OTHERS"); k.shot("others", 6) }
             k.step("twice") { twice = true; k.seed(emptyList()) { c -> fill(c) }; twice = false; fresh(); top("TWICE"); k.shot("twice", 6); press("Milk"); page("twice_page"); k.back(); k.settle(800); k.tap("Previous month"); k.settle(2500); k.shot("twice_nov", 5) }
