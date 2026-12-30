@@ -239,23 +239,39 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 /** What was spent, counting up to its value (900 ms the first time, 600 after), with the arrows for the period before and after. */
 @Composable private fun PayFigure(paise: Long, v: HomeView, onStep: (Int) -> Unit) {
     val c = Look.colors; val still = noMotion(); val turn = rememberEyeTurn(0); val hidden = turn.hidden
-    val total = Math.round(paise / 100.0).toFloat()
-    val shown = remember { Animatable(if (still) total else 0f) }; val first = remember { booleanArrayOf(true) }
-    LaunchedEffect(total) { if (still) shown.snapTo(total) else shown.animateTo(total, tween(if (first[0]) 900 else 600, easing = Look.easeCount)); first[0] = false }
+    val total = Math.round(paise / 100.0).toDouble()
+    val shown = remember { Animatable(if (still) total.toFloat() else 0f) }
+    val first = remember { booleanArrayOf(true) }
+    // The total the count has reached. Until then the running figure is drawn, from the very first frame, so the end never flashes up first.
+    var reached by remember { mutableStateOf(if (still) total else null) }
+    LaunchedEffect(total) {
+        if (still) shown.snapTo(total.toFloat()) else shown.animateTo(total.toFloat(), tween(if (first[0]) 900 else 600, easing = Look.easeCount))
+        first[0] = false; reached = total
+    }
     val screen = LocalConfiguration.current.screenWidthDp
-    val final = if (hidden) HOME_MASK else money(paise / 100.0)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
-            val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
-            val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val room = with(density) { maxWidth.toPx() }
-            val wish = if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else (screen * 0.145f).coerceIn(44f, 56f)
-            val size = remember(final, room, style, density, wish) { measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.let { if (it <= room) wish else wish * room / it * 0.99f } }
-            Text(if (hidden) HOME_MASK else if (shown.isRunning) money(shown.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                modifier = turn.modifier.lineBox(size.dp * density.fontScale).testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+    val final = if (hidden) HOME_MASK else money(total)
+    val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
+        // As in the mock the arrows follow a wide figure a little past the margin, but never nearer the edge of the phone than 6.
+        val room = with(density) { (maxWidth + 10.dp - 116.dp).toPx() }
+        val size = remember(final, room, style, density, wish) {
+            val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
+            if (w <= room) wish else wish * room / w * 0.995f
         }
-        RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
-        Spacer(Modifier.width(8.dp))
-        RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        val now = if (hidden) HOME_MASK else if (still || reached == total) final else money(shown.value.toDouble())
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).then(turn.modifier).testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+        }
+        // The arrows stand at the margin, or just after a figure that reaches them.
+        val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
+        Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
+            RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
+        }
     }
 }
 
