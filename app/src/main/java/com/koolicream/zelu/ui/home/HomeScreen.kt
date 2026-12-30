@@ -141,8 +141,8 @@ fun HomeScreen(d: ZeluData, ui: HomeUi, onTab: (String) -> Unit, onMenu: () -> U
                 BigFigure(total, masked, Modifier.weight(1f))
                 val locked = !sms
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RoundButton({ per = nums.step(per, true) }, enabled = !locked && nums.canStep(per, true)) { Ic(Ico.chevL, p.ink) }
-                    RoundButton({ per = nums.step(per, false) }, enabled = nums.canStep(per, false)) { Ic(Ico.chevR, p.ink) }
+                    RoundButton({ per = nums.step(per, true) }, "Earlier", enabled = !locked && nums.canStep(per, true)) { Ic(Ico.chevL, p.ink) }
+                    RoundButton({ per = nums.step(per, false) }, "Later", enabled = nums.canStep(per, false)) { Ic(Ico.chevR, p.ink) }
                 }
             }
             if (safe != null) SafeLine(safe.rest, safe.perDay, money) { ui.safeOpen = true }

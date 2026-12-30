@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.koolicream.zelu.ui.theme.LocalPal
@@ -79,13 +81,13 @@ fun narrow(): Boolean = LocalConfiguration.current.screenWidthDp <= 370
 
 /** 48 round button on the surface colour, with the e1 shadow ("key" colour inside sheets). */
 @Composable
-fun RoundButton(onClick: () -> Unit, enabled: Boolean = true, inSheet: Boolean = false, size: Dp = 48.dp, content: @Composable BoxScope.() -> Unit) {
+fun RoundButton(onClick: () -> Unit, label: String, enabled: Boolean = true, inSheet: Boolean = false, size: Dp = 48.dp, content: @Composable BoxScope.() -> Unit) {
     val p = LocalPal.current
     Box(
         Modifier.size(size).graphicsLayer { alpha = if (enabled) 1f else .35f }
             .then(if (enabled) Modifier.cssShadow(p.e1, CircleShape) else Modifier)
             .clip(CircleShape).background(if (inSheet) p.key else p.surf)
-            .press(.94f, enabled, onClick = onClick),
+            .press(.94f, enabled, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center, content = content,
     )
 }
@@ -93,7 +95,7 @@ fun RoundButton(onClick: () -> Unit, enabled: Boolean = true, inSheet: Boolean =
 @Composable
 fun EyeButton(masked: Boolean, onClick: () -> Unit) {
     val p = LocalPal.current
-    RoundButton(onClick) {
+    RoundButton(onClick, if (masked) "Show amounts" else "Hide amounts") {
         IcLayers(buildList {
             add(IcLayer(Ico.eye, p.ink)); add(IcLayer(Ico.pupil, p.ink))
             if (masked) add(IcLayer(Ico.slash, p.ink))
@@ -109,7 +111,7 @@ fun ThemeSwitch(dark: Boolean, onToggle: () -> Unit) {
     val rays by animateFloatAsState(if (dark) 0f else 1f, tween(360, easing = EOut), label = "rays")
     Box(
         Modifier.width(96.dp).height(48.dp).clip(RoundedCornerShape(24.dp)).background(p.chip)
-            .press(.97f, role = Role.Switch, onClick = onToggle),
+            .press(.97f, role = Role.Switch, onClick = onToggle).semantics { contentDescription = "Dark theme" },
     ) {
         Box(Modifier.offset(x = (4 + x).dp, y = 4.dp).width(44.dp).height(40.dp)
             .cssShadow(p.e1, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(p.surf))
@@ -152,7 +154,7 @@ fun TopBar(title: String?, masked: Boolean, dark: Boolean, onMask: () -> Unit, o
         Row(horizontalArrangement = Arrangement.spacedBy(if (narrow()) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
             EyeButton(masked, onMask)
             ThemeSwitch(dark, onDark)
-            RoundButton(onMenu) { Ic(Ico.menu, p.ink) }
+            RoundButton(onMenu, "Menu") { Ic(Ico.menu, p.ink) }
         }
     }
 }
@@ -233,7 +235,7 @@ fun Sheet(open: Boolean, onClose: () -> Unit, title: String? = null, subtitle: S
                         ZText(title, zStyle(p.skin, 21f, p.ink, 600, p.titleW))
                         if (subtitle != null) ZText(subtitle, zStyle(p.skin, 13f, p.ink2), Modifier.padding(top = 4.dp))
                     }
-                    if (closeButton) RoundButton(onClose, inSheet = true) { Ic(Ico.close, p.ink) }
+                    if (closeButton) RoundButton(onClose, "Close", inSheet = true) { Ic(Ico.close, p.ink) }
                 }
                 content()
             }
