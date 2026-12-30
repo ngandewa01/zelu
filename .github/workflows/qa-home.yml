@@ -97,6 +97,7 @@ jobs:
           - {"n": "df360", "run": "pay df360 sms flick do", "size": "1080x2400", "den": "480"}
           - {"n": "dc320", "run": "pay dc320 sms chit do", "size": "960x2133", "den": "480"}
           - {"n": "mv360", "run": "pay mv360 sms flick move", "size": "1080x2400", "den": "480"}
+          - {"n": "do35", "run": "pay do35 sms flick do", "size": "1080x2400", "den": "480", "api": 35}
           - {"n": "new360", "run": "pay new360 new flick look", "size": "1080x2400", "den": "480"}
           - {"n": "hand320", "run": "pay hand320 hand flick look", "size": "960x2133", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
@@ -117,7 +118,7 @@ jobs:
           DEN: ${{ matrix.den }}
           DATE: '122014302026.00'
         with:
-          api-level: 34
+          api-level: ${{ matrix.api || 34 }}
           profile: pixel_6
           arch: x86_64
           target: google_apis

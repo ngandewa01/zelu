@@ -23,7 +23,7 @@ case $what in
  home) for m in $1; do
    if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
    adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m | tee out/home-$m.txt; done ;;
- pay) n=$1; m=$2; s=$3; pt=$4
+ pay) adb shell am force-stop com.google.android.apps.nexuslauncher; n=$1; m=$2; s=$3; pt=$4
    if [ $m = sms ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
    [ "$pt" = move ] && adb shell settings put global animator_duration_scale 1 && adb shell settings put global transition_animation_scale 1 && adb shell settings put global window_animation_scale 1
    adb shell date $DATE; TT=2400 rep $n 25 -e class com.koolicream.zelu.QaPaymentsTest#pay -e v $n -e mode $m -e skin $s -e part $pt | tee out/pay-$n.txt ;;

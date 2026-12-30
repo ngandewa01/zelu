@@ -205,6 +205,9 @@ internal class QaKit(val tag: String) {
         val n = nodes().filter { it.config.contains(SemanticsActions.SetText) && (w.isEmpty() || words(it).contains(w, true) || it.config.getOrNull(SemanticsProperties.TestTag) == w) }.firstOrNull() ?: run { log("NO FIELD '$w'"); return false }
         onUi { n.config[SemanticsActions.SetText].action?.invoke(androidx.compose.ui.text.AnnotatedString(value)) }; settle(250); return true
     }
+    /** The keyboard's own Done in the field with this tag. */
+    fun done(tag: String) { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == tag } ?: run { log("NO FIELD '$tag'"); return }
+        onUi { n.config.getOrNull(SemanticsActions.OnImeAction)?.action?.invoke() } }
     fun back() { try { inst.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) } catch (_: Throwable) { }; settle() }
     fun step(name: String, f: () -> Unit) { if (name in done) return; log("STEP $name"); openF.writeText(name); val t0 = System.currentTimeMillis()
         try { f(); log("DONE $name ${System.currentTimeMillis() - t0} ms") } catch (t: Throwable) { log("STEP FAILED $name: " + t.toString().take(400) + " @ " + t.stackTrace.take(6).joinToString(" < ") { it.fileName + ":" + it.lineNumber }) }

@@ -48,6 +48,7 @@ class QaPaymentsTest {
     private fun theme(dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
     private fun fresh(dark: Boolean) { theme(dark); PayNav.clear(); PayNav.shop = null; PayNav.from = null; k.launch(); k.settle(1200); if (mode == "sms") k.ui { k.s.excludeEmi = true }; k.nav(Tab.PAYEES); k.settle(3200) }
     /** Presses the smallest thing with these words in the window on top: what lies behind an open page or sheet is left alone. */
+    private fun up(w: String) { k.waitFor(9000) { k.nodes().any { k.words(it).contains(w, true) } }; k.settle(700) }
     private fun press(w: String, wait: Boolean = true): Boolean {
         val all = ArrayList<androidx.compose.ui.semantics.SemanticsNode>(); fun go(n: androidx.compose.ui.semantics.SemanticsNode) { all += n; n.children.forEach { go(it) } }
         k.onUi { k.roots().last().let { go(it) } }
@@ -93,8 +94,8 @@ class QaPaymentsTest {
             } else {
                 st("sheets") { openRow(one("DMart", "2026-12-20")); k.tapTag("pay-category"); k.settle(800); k.shot("category_$t"); k.back()
                     k.tapTag("pay-name"); k.settle(800); k.shot("rename_$t"); press("Close"); k.settle(700)
-                    press("Split"); k.settle(800); k.shot("split_$t"); press("New name"); k.type("split-name", "Asha"); k.settle(300); k.sh("input keyevent 66"); k.settle(500); k.shot("split_two_$t"); k.settle(1500); press("By amount"); k.settle(500); k.shot("split_amount_$t"); press("Save split"); k.settle(900); k.shot("page_split_$t", 2); gone() }
-                st("acts") { openRow(one("DMart", "2026-12-20")); press("Leave out"); k.settle(900); k.shot("page_out_$t"); press("Count it"); k.settle(900); press("Note"); k.settle(900); k.shot("page_note_$t"); gone() }
+                    press("Split"); k.settle(800); k.shot("split_$t"); press("New name"); k.settle(600); k.type("split-name", "Asha"); k.settle(400); k.done("split-name"); k.settle(700); k.shot("split_two_$t"); k.settle(1500); press("By amount"); k.settle(500); k.shot("split_amount_$t"); press("Save split"); k.settle(900); k.shot("page_split_$t", 2); gone() }
+                st("acts") { openRow(one("DMart", "2026-12-20")); press("Leave out"); up("Count it"); k.shot("page_out_$t"); press("Count it"); up("Leave out"); k.settle(5000); press("Note"); k.settle(900); k.shot("page_note_$t"); gone() }
                 st("refund list") { openRow(one("Amazon", "2026-12-09")); press("Link a refund"); k.settle(500); k.reveal("Link a refund"); k.shot("refundlist_$t"); press("Amazon refund"); k.settle(900); k.shot("refunded_$t", 2); gone() }
                 st("twin list") { openRow(one("Swiggy", "2026-12-19", "19:44")); press("Mark duplicate"); k.settle(900); k.shot("duplicate_$t", 2); gone() }
                 st("delete") { openRow(one("Blinkit", "2026-12-20")); k.reveal("Delete"); press("Delete"); k.settle(900); k.shot("delete_$t"); press("Delete"); k.settle(2200); k.shot("deleted_$t"); press("Undo"); k.settle(1200); k.log("back again " + k.s.rows.any { it.counterparty == "Blinkit" && it.date == "2026-12-20" }) }
