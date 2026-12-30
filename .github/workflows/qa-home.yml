@@ -56,7 +56,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: true }
-      - run: mkdir -p ~/.android && cp qa/debug.keystore ~/.android/debug.keystore
+      - run: mkdir -p ~/.android && cp qa/debug.keystore ~/.android/debug.keystore && echo ANDROID_USER_HOME=$HOME/.android >> $GITHUB_ENV
       - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -80
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
       - uses: actions/upload-artifact@v4
@@ -76,7 +76,7 @@ jobs:
         with: { cache-read-only: true }
       - name: The version on Google Play now, with the same filling and reading tests
         run: |
-          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore
+          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
           T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
           cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
           mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/old.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/old-test.apk

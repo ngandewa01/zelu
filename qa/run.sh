@@ -3,7 +3,7 @@
 P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; mkdir -p out; what=$1; shift
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1
-adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell settings put global hide_error_dialogs 1; adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
 adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1
 [ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
 [ -n "$FONT" ] && adb shell settings put system font_scale $FONT
@@ -35,7 +35,7 @@ case $what in
  live) bash qa/live.sh 2>&1 | tail -80 ;;
  up) adb uninstall $P.test; adb uninstall $P; adb install -g apk/old.apk | tail -1; adb install -r -g apk/old-test.apk | tail -1; adb shell dumpsys package $P | grep versionName
   ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 8; adb exec-out screencap -p > out/up_old.png; adb shell input keyevent HOME; sleep 2; ins -e class com.koolicream.zelu.QaUpTest#write -e name before | tail -4
-  adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1; adb shell dumpsys package $P | grep versionName
+  adb install -r -g apk/app-debug.apk 2>&1 | tail -1 | tee out/up_install.txt; adb install -r -g apk/app-debug-androidTest.apk 2>&1 | tail -1 | tee -a out/up_install.txt; adb shell dumpsys package $P | grep versionName | tee -a out/up_install.txt
   ins -e class com.koolicream.zelu.QaUpTest#write -e name after | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 12; adb exec-out screencap -p > out/up_new.png; adb shell input keyevent HOME; sleep 2
   ins -e class com.koolicream.zelu.QaUpTest#write -e name opened | tail -4; rep after 6 -e class com.koolicream.zelu.QaLiveTest#after ;;
 esac
