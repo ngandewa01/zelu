@@ -171,17 +171,21 @@ import kotlinx.coroutines.withContext
     val final = billAmount(h.sum)
     Column(Modifier.fillMaxWidth()) {
         Text(h.label, color = c.ink2, style = Look.text(14f))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BoxWithConstraints(Modifier.weight(1f).padding(top = 8.dp, end = 12.dp)) {
-                val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
-                val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val room = with(density) { maxWidth.toPx() }; val wish = (screen * 0.145f).coerceIn(44f, 56f)
-                val size = remember(final, room, style, density, wish) { val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width; if (w <= room) wish else wish * room / w * 0.99f }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+            val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val wish = (screen * 0.145f).coerceIn(44f, 56f)
+            val wide = remember(final, style, density, wish) { with(density) { measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.toDp() } }
+            // On a narrow phone the gaps beside the arrows give way before the figure does.
+            val tight = wide > maxWidth - 116.dp; val gap = if (tight) 5.dp else 12.dp; val between = if (tight) 4.dp else 8.dp
+            val room = maxWidth - 96.dp - between - gap; val size = if (wide <= room) wish else wish * (room / wide) * 0.99f
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (hidden) HOME_MASK else if (sum.isRunning) money(sum.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
-                    modifier = Modifier.graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = 1f - drop.value }.clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+                    modifier = Modifier.weight(1f).padding(top = 8.dp, end = gap).lineHigh(wish).graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = 1f - drop.value }
+                        .clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+                RoundButton(LineIcons.LEFT, "Previous month", canBack) { BillsUi.off = (m.off - 1).coerceAtLeast(-1) }
+                Spacer(Modifier.width(between))
+                RoundButton(LineIcons.RIGHT, "Next month", canGo) { BillsUi.off = (m.off + 1).coerceAtMost(1) }
             }
-            RoundButton(LineIcons.LEFT, "Previous month", canBack) { BillsUi.off = (m.off - 1).coerceAtLeast(-1) }
-            Spacer(Modifier.width(8.dp))
-            RoundButton(LineIcons.RIGHT, "Next month", canGo) { BillsUi.off = (m.off + 1).coerceAtMost(1) }
         }
         if (h.sub.isNotEmpty()) Text(h.sub, color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 8.dp))
     }
@@ -234,8 +238,8 @@ private fun partName(p: BillPart) = when (p) {
     val c = Look.colors
     Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp).pressable(0.98f) { BillsUi.add = BillDraft() }.testTag("bill-add").drawBehind {
         val px = 1.dp.toPx()
-        drawRoundRect(c.ink.copy(alpha = 0.22f), Offset(0.75f * px, 0.75f * px), Size(size.width - 1.5f * px, size.height - 1.5f * px), CornerRadius(19.25f * px),
-            Stroke(1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * px, 3f * px))))
+        drawRoundRect(c.ink.copy(alpha = 0.22f), Offset(px / 2, px / 2), Size(size.width - px, size.height - px), CornerRadius(19.5f * px),
+            Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * px, 3f * px))))
     }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         LineIcon(LineIcons.PLUS, c.ink)
         Text("Add a bill", color = c.ink, style = Look.text(15f, FontWeight.SemiBold))

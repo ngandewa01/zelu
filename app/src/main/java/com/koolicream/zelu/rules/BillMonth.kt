@@ -175,6 +175,18 @@ internal class BillSources(
     }
 }
 
+/**
+ * A card's bill to come, before its statement does: the last statement's amount on its usual day, only for days after
+ * [monthEnd], the end of the month under way, so a guess never counts in what is safe to spend now. None for a card with no
+ * statement yet, with one already due from [from] to [to], or with none for over two months. The real one takes its place.
+ */
+internal fun cardGuesses(bills: List<Reminder>, today: String, monthEnd: String, from: String, to: String): List<Reminder> =
+    bills.filter { dueType(it) == DueType.CARD && it.source != "manual" && it.account.isNotBlank() && it.amount > 0 }.groupBy { it.account }.mapNotNull { (account, all) ->
+        val last = all.maxBy { it.dueDate }
+        if (all.any { it.dueDate in from..to } || last.dueDate > to || Dates.daysBetween(last.dueDate, today) > 70) return@mapNotNull null
+        monthlyDateIn(last.dueDate, from, to)?.takeIf { it > monthEnd }?.let { last.copy(id = "est-$account-$it", dueDate = it, done = false) }
+    }
+
 // ---- the last six months of one bill ----
 
 private fun namesMatch(paid: String, name: String) = FixedPlan.samePayee(paid, name) || paid.trim().length >= 3 && FixedPlan.samePayee(name, paid)

@@ -23,11 +23,15 @@ internal data class BillData(
 /**
  * The bills from [from] to [to], both days included, by due date. The days may be a payday month, a calendar month or several
  * months, gone by, under way or still to come. While today is among them, late bills from before are on the list too, since
- * they are still to pay; ask [BillMonth.dueBetween] for only those with a due date inside.
+ * they are still to pay; ask [BillMonth.dueBetween] for only those with a due date inside. A month to come also has each card's
+ * next bill as an estimate ([BillLine.estimate]) until its statement arrives; the month under way never has one.
  */
 internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
     val src = BillSources(withYourChanges(d.bills, d.extras), d.rows, d.plan, d.spotted, d.ticked, d.loans, d.mandates)
-    if (from > d.today) return billsNextMonth(withYourChanges(src.next(from, to), d.extras).filter { it.dueDate in from..to }, emptySet(), from, to)
+    if (from > d.today) {
+        val guesses = cardGuesses(src.bills, d.today, MonthCycle.range(MonthCycle.monthOf(d.today)).second, from, to)
+        return billsNextMonth(withYourChanges(src.next(from, to) + guesses, d.extras).filter { it.dueDate in from..to }, guesses.mapTo(HashSet()) { it.id }, from, to)
+    }
     val listed = src.upTo(from, to)
     val yours = if (d.extras.gone.isEmpty() && d.extras.edits.isEmpty()) listed else listed.mapNotNull { b -> withYourChanges(listOf(b.bill), d.extras).firstOrNull()?.let { b.copy(bill = it) } }
     val f = BillFacts(yours, d.rows, d.marks, d.today, d.markedOn, d.askedOn, src.bills)

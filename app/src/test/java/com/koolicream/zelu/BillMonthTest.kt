@@ -171,4 +171,30 @@ class BillMonthTest {
             listOf("Gym membership", "House help", "Electricity", "Jio fiber", "Milk, monthly", "Society maintenance", "Airtel postpaid", "Cooking gas", "Netflix", "Music class", "Prime Video", "Rent", "LIC policy 4410", "School fees", "Something else").map { i(it) })
         assertEquals("card", i(null, "HDFC CC 1291")); assertEquals("bank", i("HDFC Loan 7781", raw = "EMI loan")); assertEquals("Bills", i(null))
     }
+
+    @Test fun aCardsNextBillIsAnEstimateUntilItsStatementComes() {
+        val jan = "2026-12-30" to "2027-01-28"
+        val nov = b("s1", "2026-11-23", 9000.0, null, "S", "HDFC CC 1291", 450.0); val dec = b("s2", "2026-12-23", 18240.0, null, "S", "HDFC CC 1291", 910.0)
+        val m = billsBetween(data(listOf(nov, dec)), jan.first, jan.second)
+        val e = m.all.single()
+        assertEquals("2027-01-23", e.bill.dueDate); assertEquals(18240.0, e.bill.amount, 0.0); assertTrue(e.estimate); assertEquals(18240.0, m.leftSum, 0.0)
+        assertEquals(BillPart.LATER, e.part); assertEquals(BillStanding.DUE, e.state(today)); assertEquals(0, m.needYou)
+        // The real one takes its place, whatever day it is due.
+        val real = billsBetween(data(listOf(nov, dec, b("s3", "2027-01-20", 4320.0, null, "S", "HDFC CC 1291", 200.0))), jan.first, jan.second).all.single()
+        assertEquals("s3", real.bill.id); assertTrue(!real.estimate)
+        // No statement yet, or none for over two months: no guess. A tick can't make one paid.
+        assertEquals(0, billsBetween(data(emptyList()), jan.first, jan.second).all.size)
+        assertEquals(0, billsBetween(data(listOf(b("old", "2026-09-23", 9000.0, null, "S", "HDFC CC 1291", 450.0))), jan.first, jan.second).all.size)
+        assertTrue(billsBetween(data(listOf(dec), marks = mapOf(e.bill.id to true)), jan.first, jan.second).all.single().let { it.estimate && !it.paid })
+    }
+
+    @Test fun anEstimateNeverCountsInTheMonthUnderWay() {
+        // November's statement is the last one, and December's hasn't come: nothing is guessed for December, asked for whole or from tomorrow.
+        val d = data(listOf(b("s1", "2026-11-23", 9000.0, null, "S", "HDFC CC 1291", 450.0)), marks = mapOf("s1" to true))
+        assertTrue(billsBetween(d, from, to).all.none { it.estimate })
+        val end = MonthCycle.range(MonthCycle.monthOf(today)).second
+        assertEquals(0, billsBetween(d, "2026-12-21", end).all.size)
+        // What reminders look at: from 30 days ago to a week from now.
+        assertTrue(billsBetween(d, "2026-11-20", "2026-12-27").all.none { it.estimate })
+    }
 }
