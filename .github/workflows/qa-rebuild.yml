@@ -54,6 +54,8 @@ jobs:
           target: default
           disable-animations: true
           disk-size: 2048M
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 1080x2400
           script: bash qa/shots.sh
       - name: Results
         if: always()

@@ -3,9 +3,12 @@
 # 1:10 PM India time), then the screenshot test, then copies the pictures out. Made-up data only.
 set -x
 mkdir -p qa/out
+adb root; sleep 4; adb wait-for-device
 adb shell wm size 1080x2400
 adb shell wm density 480
-adb root; sleep 4; adb wait-for-device
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+sleep 3
+adb shell wm size; adb shell wm density
 adb shell settings put global auto_time 0
 adb shell setprop persist.sys.timezone Asia/Kolkata
 adb shell date 122013102026.00
