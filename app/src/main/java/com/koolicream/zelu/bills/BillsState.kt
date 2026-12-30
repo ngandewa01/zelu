@@ -71,10 +71,13 @@ internal object BillsUi {
 /** Reads the bills again after one was added, changed or removed. */
 internal suspend fun AppState.rereadBills() { reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } }
 
+/** Ticks a bill, or takes the tick off. The lists change at once; what is stored follows. */
+private fun AppState.tick(id: String, paid: Boolean) { reminderState = reminderState + (id to paid); markReminder(id, paid) }
+
 internal fun AppState.payBill(f: BillFace, paid: Boolean, say: Boolean = true) {
-    markReminder(f.id, paid)
+    tick(f.id, paid)
     if (!say) return
-    if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { markReminder(f.id, false); BillsUi.goTo = f.id }
+    if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, false); BillsUi.goTo = f.id }
     else BillsUi.say("Marked not paid")
 }
 
