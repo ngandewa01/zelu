@@ -883,6 +883,11 @@ object Storage {
         m
     }
 
+    /** Accounts whose balance you typed, and when (ms). Home says "Balance you entered" for these. */
+    fun typedBalances(context: Context): Map<String, Long> = synchronized(lock) {
+        readKv(context, TYPED_BAL_FILE).mapNotNull { (k, v) -> v.second.toLongOrNull()?.let { k to it } }.toMap()
+    }
+
     /** A balance typed on Home's "Add your bank balance", as of now. */
     fun saveTypedBalance(context: Context, key: String, amount: Double): Unit = synchronized(lock) {
         val kv = readKv(context, TYPED_BAL_FILE).toMutableMap()
