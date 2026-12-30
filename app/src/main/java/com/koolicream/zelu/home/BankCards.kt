@@ -35,7 +35,7 @@ internal fun bankCards(balances: Map<String, Pair<Double, Long>>, typedAt: Set<L
         }
         if (isCash(k)) BankCard(k, "Cash", "In hand", "₹", moved?.balance ?: bal?.first, foot)
         else {
-            val name = AccountBook.bankOf(k) ?: AccountBook.displayName(k)
+            val name = AccountBook.bankOf(k)?.let(::bankSaid) ?: AccountBook.displayName(k)
             BankCard(k, name, "Savings" + (AccountBook.numberOf(k)?.let { " •• $it" } ?: ""), tileLetters(name), moved?.balance ?: bal?.first, foot)
         }
     }.sortedByDescending { it.balance ?: Double.NEGATIVE_INFINITY }

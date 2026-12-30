@@ -161,6 +161,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
         }
     }
     BackHandler(!discard) { ask() }
+    KeysOver()
     // Android 14 and older paint the strips behind the clock and under the page themselves: they follow the sheet.
     val covered by remember { derivedStateOf { open.value > 0.35f } }
     val dim = SheetScrim.compositeOver(ZColor.Paper); val sheet = c.sheet
@@ -180,7 +181,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
         }.graphicsLayer { if (still) alpha = open.value; translationY = drag.coerceAtLeast(0f) }.statusBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             val pull = rememberDraggableState { drag += it }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.sheet).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
-                .verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                .imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 Box(Modifier.fillMaxWidth().height(24.dp).draggable(pull, Orientation.Vertical, onDragStopped = { v ->
                     if (drag > 160 * density.density || v > 1200) { if (total > 0) { drag = 0f; discard = true } else close() }
                     else { val back = Animatable(drag); back.animateTo(0f, tween(300, easing = Look.easeDrawer)) { drag = value } }
@@ -202,11 +203,11 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                 if (type == 2) {
                     val accounts = remember(s.rows, s.balances) { (listOf(cash) + s.rows.map { it.account } + s.balances.keys).filter { it.isNotBlank() && it != "manual" }.distinct() }
                     Label("Moved to")
-                    Chips { accounts.forEach { a -> LookChip(AccountBook.displayName(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
+                    Chips { accounts.forEach { a -> LookChip(accountSaid(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
                 } else {
                     Label("What for")
                     val cats = remember(type) { if (type == 1) (listOf("Income") + IncomeCats.all).distinct()
-                        else (listOf("Food", "Groceries", "Travel", "Shopping", "Bills", "Health") + Classifier.CATEGORIES.keys + CustomCats.names).distinct() }
+                        else (spendCategories() + CustomCats.names).distinct() }
                     Chips { cats.forEach { k -> LookChip(catName(k), cat == k, LineIcons.ofCategory(k)) { cat = k } } }
                 }
                 NoteField(note, onDone = { focus.clearFocus() }) { note = it.take(80) }

@@ -171,7 +171,7 @@ import kotlinx.coroutines.withContext
         if (known.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
             known.forEach { k -> val on = k == name
                 Box(Modifier.heightIn(min = 48.dp).pressable { name = k }.clip(CircleShape).background(if (on) c.ink else c.key).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Text(AccountBook.displayName(k), color = if (on) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold)) } }
+                    Text(accountSaid(k), color = if (on) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold)) } }
         }
         if (name !in known) Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(c.key).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
             BasicTextField(name, { name = it.take(30) }, singleLine = true, textStyle = Look.text(16f, FontWeight.Medium).copy(color = c.ink), cursorBrush = SolidColor(c.ink), modifier = Modifier.fillMaxWidth().testTag("bank-name"),
