@@ -58,7 +58,6 @@ internal class OpenBill(val id: String, val kind: BillKind, val off: Int, val gr
 /** What the Bills tab remembers while Zelu is open, shared by the page and what opens over it. */
 internal object BillsUi {
     var off by mutableIntStateOf(0)
-    var last: BillsFace? = null                              // the month as last read, so a bill's page opens filled
     var played = false                                      // the parts rise one after another only the first time
     var open by mutableStateOf<OpenBill?>(null)
     var add by mutableStateOf<BillDraft?>(null)
@@ -90,9 +89,9 @@ internal fun AppState.nudgeBill(f: BillFace) {
 }
 
 internal fun AppState.switchReminder(f: BillFace, on: Boolean) {
+    if (f.kind == BillKind.CARD) WalletPrefs.set(context, f.bill.account, WalletSettings(remind = on))
     BillNotes.setRemind(context, f.key, on)
     if (!on) BillNotes.setNudged(context, f.id, false)
-    if (f.kind == BillKind.CARD) WalletPrefs.set(context, f.bill.account, WalletSettings(remind = on))
 }
 
 internal fun AppState.toggleReminder(f: BillFace) {

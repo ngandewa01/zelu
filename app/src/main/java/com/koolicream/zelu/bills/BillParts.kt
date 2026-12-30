@@ -201,9 +201,9 @@ internal enum class Tearing { NONE, STAMPED, TORN }
                 .pressable(1f, label = "Open " + f.name) { onOpen(bounds?.takeIf { it.isAttached }?.boundsInRoot()) }
                 .padding(start = 16.dp, top = 24.dp, end = 8.dp, bottom = 16.dp)) {
                 Text(text.title, color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
-                Text(text.sub, color = if (text.warn) c.warn else c.ink2, style = Look.text(13f, if (text.warn) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 4.dp))
+                Text(text.sub, color = if (text.warn) c.warn else c.ink2, style = Look.text(13f, if (text.warn) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-                Acts(text.acts, first, onAct)
+                Box(Modifier.padding(end = 4.dp)) { Acts(text.acts, first, onAct) }
             }
             Stub(text, hot, Modifier.width(STUB).fillMaxHeight().graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); translationX = 8.dp.toPx() * fall.value; translationY = 48.dp.toPx() * fall.value; rotationZ = 22f * fall.value; alpha = stubGone.value }
                 .perforated(if (hot) c.onAccent.copy(alpha = 0.28f) else c.line).clip(STUB_SHAPE).background(if (hot) c.accent else c.card))

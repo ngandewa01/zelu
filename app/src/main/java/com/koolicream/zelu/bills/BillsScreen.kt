@@ -34,6 +34,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +70,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,10 +82,11 @@ import kotlinx.coroutines.withContext
 /** [scroll] is the page's own scroll, kept by MainActivity for each tab. */
 @Composable internal fun BillsScreen(s: AppState, book: BillBook?, scroll: ScrollState, accounts: List<AccountBook.Acct>?) {
     val ctx = LocalContext.current; val today = Dates.today(); val off = BillsUi.off; val still = noMotion(); val scope = rememberCoroutineScope()
-    val fresh by produceState<BillsFace?>(null, book, off, s.excludeEmi, Privacy.hideBalance, MonthCycle.rule) {
+    val later by produceState<BillsFace?>(null, book, off, s.excludeEmi, Privacy.hideBalance, MonthCycle.rule) {
         val b = book ?: return@produceState
-        value = withContext(Dispatchers.Default) { try { billsFace(b.data, off, s.excludeEmi, { WalletPrefs.remind(ctx, it) }, b.now) } catch (e: Exception) { CrashLog.warn("BillsScreen", e); value } }.also { BillsUi.last = it }
+        value = withContext(Dispatchers.Default) { try { b.face(ctx, off, s.excludeEmi) } catch (e: Exception) { CrashLog.warn("BillsScreen", e); value } }
     }
+    val fresh = book?.ready(off, s.excludeEmi) ?: later; val newest = rememberUpdatedState(fresh)
     // While a ticket is stamped and torn the list stays as it was, so the bill leaves only once its stub has fallen.
     var held by remember { mutableStateOf<BillsFace?>(null) }
     val tearing = remember { mutableStateMapOf<String, Pair<Tearing, String>>() }
@@ -101,7 +106,10 @@ import kotlinx.coroutines.withContext
         held = held ?: m; tearing[f.id] = Tearing.STAMPED to stamp
         scope.launch {
             delay(if (stamp == "LATER") 380 else 520); tearing[f.id] = Tearing.TORN to stamp
-            delay(if (stamp == "LATER") 420 else 380); places.forget(f.id); tearing.remove(f.id)
+            delay(if (stamp == "LATER") 420 else 380); 
+            // It stays gone until the list has moved it, so it never comes back whole for a moment.
+            withTimeoutOrNull(3000) { snapshotFlow { newest.value }.first { n -> n?.find(f.id)?.line?.let { it.paid || it.asked } ?: true } }
+            places.forget(f.id); tearing.remove(f.id)
             if (tearing.isEmpty()) held = null
         }
         then()

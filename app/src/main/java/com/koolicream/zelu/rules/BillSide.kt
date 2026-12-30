@@ -61,7 +61,7 @@ internal fun lastPaymentOf(b: Reminder, d: BillData): Row? = when {
         val item = if (b.source == "plan") d.plan.firstOrNull { b.id.startsWith("plan-" + it.id.ifBlank { it.payee } + "-") } else null
         val name = (item?.payee?.ifBlank { null } ?: b.counterparty ?: "").trim()
         if (name.length < 3) null
-        else d.rows.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE && it.amount in b.amount * 0.4..b.amount * 2.5 && FixedPlan.samePayee(it.counterparty ?: "", name) }.maxByOrNull { it.date }
+        else d.paidTo.filterKeys { FixedPlan.samePayee(it, name) }.values.mapNotNull { l -> l.filter { it.amount in b.amount * 0.4..b.amount * 2.5 }.maxByOrNull { it.date } }.maxByOrNull { it.date }
     }
 }
 
@@ -111,10 +111,13 @@ internal fun isSpottedEmi(b: Reminder): Boolean = b.source == "repeat" && dueTyp
 internal fun emiPayments(b: Reminder, rows: List<Row>): List<Row> =
     rows.filter { it.direction == Dir.DEBIT && it.category == "EMI" && FixedPlan.samePayee(it.counterparty ?: "", b.counterparty ?: "") }
 
+/** Working out a name's category reads many patterns, and a name's answer doesn't change. */
+private val SUBSCRIPTIONS = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
 /** A subscription (an app or a streaming service), by its payee's category. */
 internal fun isSubscriptionBill(b: Reminder): Boolean {
     val n = b.counterparty ?: return false
-    return Classifier.classify(Txn("s", b.dueDate, 100, Dir.DEBIT, n, null, n, "", ""), emptyList()).category.let { it == "Subscriptions" || it == "Entertainment" }
+    return SUBSCRIPTIONS.getOrPut(n) { Classifier.classify(Txn("s", b.dueDate, 100, Dir.DEBIT, n, null, n, "", ""), emptyList()).category.let { it == "Subscriptions" || it == "Entertainment" } }
 }
 
 /** Whether a bill's reminder is on: your switch, else on for all but those that go by themselves, as in the mock. */

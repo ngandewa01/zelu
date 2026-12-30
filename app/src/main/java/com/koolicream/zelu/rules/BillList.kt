@@ -15,7 +15,10 @@ internal data class BillData(
     val loans: Map<String, List<Row>> = emptyMap(), val mandates: List<Mandate> = emptyList(),
     val markedOn: Map<String, String> = emptyMap(), val askedOn: Map<String, String> = emptyMap(),
     val extras: BillExtras = BillExtras(),  // what you said about a bill: its reminder, its account, a change, one removed
-)
+) {
+    /** Money out by who got it, so looking up a bill's payments compares names once each and not once a payment. */
+    val paidTo: Map<String, List<Row>> by lazy { rows.filter { it.direction == Dir.DEBIT && it.kind != Kind.IGNORE && !it.counterparty.isNullOrBlank() }.groupBy { it.counterparty!! } }
+}
 
 /**
  * The bills from [from] to [to], both days included, by due date. The days may be a payday month, a calendar month or several
