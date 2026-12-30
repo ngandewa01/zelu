@@ -185,7 +185,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             if (nothingYet) return@LazyColumn
             item(key = "naming") {
                 Box(Modifier.padding(horizontal = 16.dp).riseIn(1, arriving)) {
-                    if (hand) SmsLine { askSms() } else NamingCard(unnamed, stillUnnamed = { ids -> all.any { it.unnamed && it.id in ids } }, shown = !pick.unnamedOnly, onAll = { s.message = LookMessage("All payments named") }, onName = { s.namePayments(unnamed.map { it.row }) }) { PayNav.pick = pick.copy(unnamedOnly = true) }
+                    if (hand) SmsLine { askSms() } else NamingCard(unnamed, busy = s.sortIds != null, stillUnnamed = { ids -> all.any { it.unnamed && it.id in ids } }, shown = !pick.unnamedOnly, onAll = { s.message = LookMessage("All payments named") }, onName = { s.namePayments(unnamed.map { it.row }) }) { PayNav.pick = pick.copy(unnamedOnly = true) }
                 }
             }
             item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).riseIn(1, arriving)) { Strip(strip, column, from) { jump(strip[it], it) } } }
@@ -288,20 +288,21 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 
 // ---- the naming card ----
 
-/** The payments nothing could sort, as a chit with a stub: how many are left. When the last is named it is stamped and tears. */
-@Composable private fun NamingCard(unnamed: List<PayItem>, stillUnnamed: (Set<String>) -> Boolean, shown: Boolean, onAll: () -> Unit, onName: () -> Unit, onShow: () -> Unit) {
+/** The payments nothing could sort, as a chit with a stub: how many are left. When the last is named it is stamped and tears, once the naming sheet is gone ([busy] while it is open). */
+@Composable private fun NamingCard(unnamed: List<PayItem>, busy: Boolean, stillUnnamed: (Set<String>) -> Boolean, shown: Boolean, onAll: () -> Unit, onName: () -> Unit, onShow: () -> Unit) {
     val still = noMotion()
     // The card keeps its last ones while it is stamped and torn. Going to a period with none to name isn't naming them.
     var kept by remember { mutableStateOf(unnamed) }; var going by remember { mutableStateOf(false) }
     val tear = remember { Animatable(0f) }
-    LaunchedEffect(unnamed) {
+    LaunchedEffect(unnamed, busy) {
+        if (busy && unnamed.isEmpty()) return@LaunchedEffect
         if (unnamed.isEmpty() && kept.isNotEmpty() && shown && !stillUnnamed(kept.mapTo(HashSet()) { it.id })) {
             if (!still) { going = true; delay(380); tear.animateTo(1f, tween(380)) }
             onAll()
         }
         kept = unnamed; going = false; tear.snapTo(0f)
     }
-    val list = if (unnamed.isNotEmpty()) unnamed else if (going) kept else return
+    val list = unnamed.ifEmpty { kept.ifEmpty { return } }
     if (shown) Chit(list, going, tear.value, onName, onShow)
 }
 
@@ -539,7 +540,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
         }
         Text("No payments yet", color = c.ink, style = Look.text(19f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.padding(top = 16.dp))
         Text(if (smsOk) "Add one with the + button." else "Add one with the + button, or let Zelu read your bank SMS.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 230.dp))
-        PayButton("Add a payment", PayButtonLook.INK, Modifier.padding(top = 16.dp), onClick = onAdd)
-        if (!smsOk) PayButton("Read bank SMS", PayButtonLook.TEXT, Modifier.padding(top = 4.dp), onClick = onSms)
+        PayButton("Add a payment", PayButtonLook.INK, Modifier.padding(top = 28.dp), onClick = onAdd)
+        if (!smsOk) PayButton("Read bank SMS", PayButtonLook.TEXT, Modifier.padding(top = 16.dp), onClick = onSms)
     }
 }
