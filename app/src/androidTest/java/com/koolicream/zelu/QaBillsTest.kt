@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 class QaBillsTest {
     private val args = InstrumentationRegistry.getArguments()
     private val v = args.getString("v") ?: "bills"; private val part = args.getString("mode") ?: "flick"; private val mode = if (part == "new" || part == "hand") part else "sms"
-    private val YB = "Your\u00A0bank 0000"; private val SA = "Salary\u00A0account 0000"; private val JA = "Joint\u00A0account 0000"; private val CC = "Credit CC 0000"; private val C2 = "Second CC 0001"
+    private val YB = "Your\u00A0bank 0005"; private val SA = "Salary\u00A0account 0002"; private val JA = "Joint\u00A0account 0003"; private val CC = "Credit CC 0000"; private val C2 = "Second CC 0001"
     private val months = listOf("2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12")
     private fun ms(date: String, time: String): Long { val c = Dates.parse(date); val (h, m) = time.split(":").map { it.toInt() }; c.set(java.util.Calendar.HOUR_OF_DAY, h); c.set(java.util.Calendar.MINUTE, m); return c.timeInMillis }
     private var n = 0
@@ -54,7 +54,7 @@ class QaBillsTest {
             Storage.saveMandates(c, listOf(Mandate("jio", "Jio fiber", 1178.0, YB, "active", null, 0L, 0L, "", "")))
             val now = ms("2026-12-20", "13:05")
             Storage.saveBalances(c, mapOf("$CC#total" to (100000.0 to now), CC to (81760.0 to now), "$C2#total" to (50000.0 to now), C2 to (45680.0 to now)), mapOf(YB to (312480.0 to now), SA to (148620.0 to now), JA to (41250.0 to now)))
-            Storage.saveRows(c, out)
+            Storage.saveRows(c, out); Storage.confirmShownAccounts(c)
         }
         if (mode == "hand") {
             Storage.saveTypedBalance(c, YB, 312480.0)
@@ -68,6 +68,10 @@ class QaBillsTest {
 
     private lateinit var k: QaKit
     private val den get() = k.app.resources.displayMetrics.density
+    /** Pictures of what is open over Bills, scrolled down: the last thing that scrolls is the one on top. */
+    private fun page(name: String, pages: Int = 2) { k.shot(name); for (i in 1 until pages) {
+        val n = k.nodes().lastOrNull { x -> x.config.contains(SemanticsActions.ScrollBy) && (x.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { r -> r.value() < r.maxValue() - 1f } ?: false) } ?: break
+        k.onUi { n.config[SemanticsActions.ScrollBy].action?.invoke(0f, n.size.height * 0.72f) }; k.settle(500); k.shot("${name}_p$i") } }
     /** Presses the ticket, card or row (not the bar's piece) with these words. */
     private fun press(w: String): Boolean {
         val n = k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains(w, true) && it.size.height > 60 * den }.minByOrNull { it.size.width * it.size.height } ?: run { k.log("NOTHING TO PRESS '$w'"); return false }
@@ -87,7 +91,7 @@ class QaBillsTest {
         k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
-        fun fresh(skin: Skin, dark: Boolean) { theme(skin, dark); k.ui { BillsUi.off = 0; BillsUi.open = null; BillsUi.add = null; BillsUi.message = null }; k.launch(); k.settle(1200); k.nav(Tab.DUES); k.settle(2200) }
+        fun fresh(skin: Skin, dark: Boolean) { theme(skin, dark); k.ui { BillsUi.off = 0; BillsUi.open = null; BillsUi.add = null; BillsUi.pay = null; BillsUi.remove = null; BillsUi.message = null }; k.launch(); k.settle(1200); k.nav(Tab.DUES); k.settle(2200) }
         val kinds = when (part) { "acts", "more" -> emptyList(); "flick", "narrow" -> listOf(Skin.FLICKBOOK to false, Skin.FLICKBOOK to true); "chit" -> listOf(Skin.CHIT_BOARD to false, Skin.CHIT_BOARD to true); else -> Skin.entries.flatMap { listOf(it to false, it to true) } }
         for ((skin, dark) in kinds) {
             val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
@@ -95,26 +99,27 @@ class QaBillsTest {
             if (mode == "sms" && !(part == "narrow" && dark)) {
                 k.step("november $t") { fresh(skin, dark); k.tap("Previous month"); k.settle(1100); top("NOVEMBER"); k.shot("nov_$t", 5) }
                 k.step("january $t") { fresh(skin, dark); k.tap("Next month"); k.settle(1100); top("JANUARY"); k.shot("jan_$t", 5) }
-                k.step("gym $t") { fresh(skin, dark); press("Gym membership"); k.shot("page_gym_$t", 2) }
-                k.step("late $t") { fresh(skin, dark); press("House help"); k.shot("page_late_$t", 2) }
-                k.step("paid $t") { fresh(skin, dark); press("Netflix"); k.shot("page_paid_$t", 2) }
-                k.step("card $t") { fresh(skin, dark); press("Credit card"); k.shot("page_card_$t", 2) }
-                k.step("loan $t") { fresh(skin, dark); press("Home loan"); k.shot("page_loan_$t", 2) }
+                k.step("gym $t") { fresh(skin, dark); press("Gym membership"); page("page_gym_$t") }
+                k.step("late $t") { fresh(skin, dark); press("House help"); page("page_late_$t") }
+                k.step("paid $t") { fresh(skin, dark); press("Netflix"); page("page_paid_$t") }
+                k.step("card $t") { fresh(skin, dark); press("Credit card"); page("page_card_$t") }
+                k.step("loan $t") { fresh(skin, dark); press("Home loan"); page("page_loan_$t") }
             }
         }
         val L = Skin.FLICKBOOK to false; fun fresh() = fresh(L.first, L.second)
         if (part == "acts") {
-            k.step("hidden") { fresh(); k.ui { Privacy.setBalance(k.app, true) }; k.settle(900); k.shot("hidden", 6); press("Credit card"); k.shot("hidden_card", 2); k.ui { Privacy.setBalance(k.app, false) } }
+            k.step("hidden") { fresh(); k.ui { Privacy.setBalance(k.app, true) }; k.settle(900); k.shot("hidden", 6); press("Credit card"); page("hidden_card"); k.ui { Privacy.setBalance(k.app, false) } }
             k.step("remind") { fresh(); ticket("Credit card", "Remind me"); k.settle(700); k.shot("remind", 2); k.log("NUDGED ${BillNotes.load(k.app).nudged}") }
-            k.step("not yet") { fresh(); ticket("House help", "Not yet"); for (i in 1..5) { k.picture("notyet_%02d".format(i), 540) }; k.settle(1500); top("NOT YET"); k.shot("notyet", 3); k.tap("Undo"); k.settle(1200); top("UNDO") }
-            k.step("mark paid") { fresh(); ticket("House help", "Yes, it’s paid"); for (i in 1..8) { k.picture("tear_%02d".format(i), 540) }; k.settle(1500); top("PAID"); k.shot("paid_one", 6); k.tap("Undo"); k.settle(1500); top("UNDO"); k.shot("undone") }
+            k.step("not yet") { fresh(); ticket("House help", "Not yet"); for (i in 1..5) { k.picture("notyet_%02d".format(i), 540) }; k.tap("Undo"); k.settle(1200); top("UNDO"); ticket("House help", "Not yet"); k.settle(4500); top("NOT YET"); k.shot("notyet", 3) }
+            k.step("mark paid") { fresh(); ticket("House help", "Yes, it’s paid"); for (i in 1..8) { k.picture("tear_%02d".format(i), 540) }; k.settle(4500); top("PAID"); k.shot("paid_one", 6) }
+            k.step("mark paid undone") { fresh(); ticket("Gym membership", "Mark paid"); k.settle(1600); top("PAID"); k.tap("Undo"); k.settle(1500); top("UNDO"); k.shot("undone") }
             k.step("bar tap") { fresh(); k.tap("Society maintenance"); k.settle(500); k.picture("bar_tap"); k.settle(1500); k.shot("bar_tapped") }
             k.step("pay") { fresh(); ticket("Gym membership", "Pay"); k.settle(900); k.shot("pay") }
-            k.step("remove") { fresh(); press("Gym membership"); k.tap("Remove this bill"); k.settle(900); k.shot("remove_ask"); k.tap("Remove"); k.settle(1500); top("REMOVED"); k.shot("removed", 3); k.tap("Undo"); k.settle(1500); top("UNDO") }
+            k.step("remove") { fresh(); press("Gym membership"); k.tap("Remove this bill"); k.settle(900); k.shot("remove_ask"); k.tap("Remove", 0); k.settle(1200); top("REMOVED"); k.picture("removed"); k.tap("Undo"); k.settle(1500); top("UNDO") }
         }
         if (part == "more") {
             k.step("edit") { fresh(); press("Gym membership"); k.tap("Edit"); k.settle(900); k.shot("edit"); for (x in listOf("Delete", "Delete", "Delete", "Delete", "1", "6", "0", "0")) k.tap(x); k.tap("Save"); k.settle(1800); top("EDITED"); k.shot("edited", 2) }
-            k.step("add") { fresh(); k.tapTag("bill-add"); k.settle(900); k.shot("add_pick", 2); k.type("Rent, gym", "zzz"); k.settle(500); k.shot("add_none"); k.type("zzz", "ren"); k.settle(500); k.tap("Rent"); k.settle(700); k.shot("add_rent"); k.tapTag("bill-day"); k.settle(600); k.shot("add_days"); k.tap("29"); k.settle(400)
+            k.step("add") { fresh(); k.tapTag("bill-add"); k.settle(900); page("add_pick"); k.type("Rent, gym", "zzz"); k.settle(500); k.shot("add_none"); k.type("zzz", "ren"); k.settle(500); k.tap("Rent"); k.settle(700); k.shot("add_rent"); k.tapTag("bill-day"); k.settle(600); page("add_days"); k.tap("29"); k.settle(400)
                 for (x in listOf("1", "5", "00", "0")) k.tap(x); k.tapTag("bill-every"); k.settle(400); k.shot("add_week"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-every"); k.tapTag("bill-day"); k.settle(500); k.tap("29"); k.settle(400); k.shot("add_typed"); k.tap("Add Rent"); k.settle(900); k.picture("added"); k.settle(1600); top("ADDED"); k.shot("added_after", 5) }
             k.step("reminder off") { fresh(); press("Gym membership"); k.tap("Reminder on"); k.settle(900); k.shot("reminder_off"); k.tap("Mark paid"); k.settle(1500); k.shot("page_marked"); k.back(); k.settle(900); top("PAGE PAID") }
             k.step("count it") { fresh(); press("Home loan"); k.tap("Count it"); k.settle(900); k.shot("counted") }
