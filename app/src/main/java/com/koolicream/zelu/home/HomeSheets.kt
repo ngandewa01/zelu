@@ -93,7 +93,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, color = if (enabled) c.ink else c.ink3, style = Look.text(16f, if (on) FontWeight.SemiBold else FontWeight.Medium), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
-            Text(range, color = c.ink3, style = Look.text(13f))
+            Text(range, color = c.ink3, style = Look.text(13f, even = true))
             Spacer(Modifier.width(12.dp))
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (on) LineIcon(LineIcons.CHECK, c.ink, size = 20.dp, stroke = 2.4f) }
         }

@@ -246,7 +246,7 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { LineIcon(icon, c.ink); Spacer(Modifier.width(12.dp)) }
             Text(text, color = c.ink, style = Look.text(15f, FontWeight.Medium), modifier = Modifier.weight(1f))
-            if (detail != null) Text(detail, color = c.ink3, style = Look.text(13f), modifier = Modifier.padding(horizontal = 12.dp))
+            if (detail != null) Text(evenAmounts(detail), color = c.ink3, style = Look.text(13f), modifier = Modifier.padding(horizontal = 12.dp))
             LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
