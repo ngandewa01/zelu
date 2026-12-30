@@ -139,12 +139,12 @@ class BillMonthTest {
         val d = data(open + gone, gone.associate { it.id to true })
         val m = billsBetween(d, from, to)
         assertEquals(13, m.all.size); assertEquals(2, m.needYou); assertEquals(32418.0, m.leftSum, 0.0)
-        assertEquals(mapOf(BillState.PAID to 6, BillState.LATE to 1, BillState.DUE to 6), m.all.groupingBy { it.state(today) }.eachCount())
+        assertEquals(mapOf(BillStanding.PAID to 6, BillStanding.LATE to 1, BillStanding.DUE to 6), m.all.groupingBy { it.state(today) }.eachCount())
         assertEquals(1, billsBetween(data(open, asked = mapOf("help" to today)), from, to).needYou)
         // The mock's January: every monthly bill again needs its own source; a dated one is simply there, and nothing is late.
         val next = billsBetween(data(listOf(b("p", "2027-01-02", 1499.0))), "2026-12-30", "2027-01-28")
-        assertEquals(listOf(BillState.DUE), next.all.map { it.state(today) }); assertEquals(0, next.needYou)
-        assertEquals(BillState.LATE, billsBetween(data(listOf(b("n", "2026-11-05", 9.0))), "2026-10-28", "2026-11-26").all.single().state(today))
+        assertEquals(listOf(BillStanding.DUE), next.all.map { it.state(today) }); assertEquals(0, next.needYou)
+        assertEquals(BillStanding.LATE, billsBetween(data(listOf(b("n", "2026-11-05", 9.0))), "2026-10-28", "2026-11-26").all.single().state(today))
     }
 
     @Test fun severalMonthsAndTheLateOnesFromBefore() {

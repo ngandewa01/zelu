@@ -2,15 +2,15 @@ package com.koolicream.zelu
 
 // Every line of text on the Bills screen, word for word as in the approved mock (design/mock/final.html). No screen code.
 
-private fun monthName(month: String): String = Dates.monthLong(month).substringBefore(' ')
+private fun monthWord(month: String): String = Dates.monthLong(month).substringBefore(' ')
 
 /** The three lines at the top. [amount] turns a sum into text, hidden or not. */
 internal data class BillHead(val label: String, val sum: Double, val sub: String)
 
-internal fun headOfThisMonth(m: BillMonth, month: String, amount: (Double) -> String) = BillHead("Left to pay in " + monthName(month), m.leftSum,
+internal fun headOfThisMonth(m: BillMonth, month: String, amount: (Double) -> String) = BillHead("Left to pay in " + monthWord(month), m.leftSum,
     if (m.all.isEmpty()) "" else amount(m.paidSum) + " paid, " + if (m.left.isEmpty()) "nothing left" else plural(m.left.size, "bill", "bills") + " left")
-internal fun headOfPastMonth(m: BillMonth, month: String) = BillHead("Paid in " + monthName(month), m.paidSum, plural(m.paid.size, "bill", "bills"))
-internal fun headOfNextMonth(m: BillMonth, month: String) = BillHead("Due in " + monthName(month), m.leftSum,
+internal fun headOfPastMonth(m: BillMonth, month: String) = BillHead("Paid in " + monthWord(month), m.paidSum, plural(m.paid.size, "bill", "bills"))
+internal fun headOfNextMonth(m: BillMonth, month: String) = BillHead("Due in " + monthWord(month), m.leftSum,
     m.left.firstOrNull()?.let { plural(m.left.size, "bill", "bills") + ", first on " + homeDay(it.bill.dueDate) } ?: "")
 
 internal enum class ChitAct(val label: String) { PAID("Mark paid"), YES_PAID("Yes, it’s paid"), NOT_YET("Not yet"), REMIND("Remind me"), REMINDER_SET("Reminder set"), CARD_PAID("Paid"), PAY("Pay") }

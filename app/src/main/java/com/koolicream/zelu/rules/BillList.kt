@@ -3,7 +3,7 @@ package com.koolicream.zelu
 // The one bill list of the app. Home's count and safe-to-spend line, Bills and the calendar in Insights all call
 // billsBetween(), so a bill is never paid on one screen and late on another. Plain rules; only loadBillData reads the phone.
 
-internal enum class BillState { PAID, LATE, DUE }
+internal enum class BillStanding { PAID, LATE, DUE }
 
 /** Everything the list is worked out from, as read once by [loadBillData]. */
 internal data class BillData(
@@ -28,7 +28,7 @@ internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
     return if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to)
 }
 
-internal fun BillLine.state(today: String): BillState = if (paid) BillState.PAID else if (bill.dueDate < today) BillState.LATE else BillState.DUE
+internal fun BillLine.state(today: String): BillStanding = if (paid) BillStanding.PAID else if (bill.dueDate < today) BillStanding.LATE else BillStanding.DUE
 
 internal fun BillMonth.dueBetween(from: String, to: String): BillMonth = BillMonth(all.filter { it.bill.dueDate in from..to })
 
