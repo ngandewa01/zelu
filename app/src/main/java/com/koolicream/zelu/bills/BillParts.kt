@@ -199,7 +199,7 @@ internal enum class Tearing { NONE, STAMPED, TORN }
             Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationY = -12.dp.toPx() * lift.value; alpha = mainGone.value }
                 .then(if (torn) Modifier.clip(MAIN).background(c.card) else Modifier).lit(lit, MAIN, onLit)
                 .pressable(1f, label = "Open " + f.name) { onOpen(bounds?.takeIf { it.isAttached }?.boundsInRoot()) }
-                .padding(start = 16.dp, top = 24.dp, end = 12.dp, bottom = 16.dp)) {
+                .padding(start = 16.dp, top = 24.dp, end = 8.dp, bottom = 16.dp)) {
                 Text(text.title, color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
                 Text(text.sub, color = if (text.warn) c.warn else c.ink2, style = Look.text(13f, if (text.warn) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 4.dp))
                 Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
@@ -340,7 +340,7 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
             Text(f.name, color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             FitText(billAmount(f.bill.amount), c.ink2, 17.sp, Modifier.padding(top = 2.dp), style = Look.text(17f, FontWeight.SemiBold))
             Spacer(Modifier.weight(1f).heightIn(min = 2.dp))
-            Text(line, color = c.ink3, style = Look.text(12f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, color = c.ink3, style = Look.text(12f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f; alpha = 0.7f }.border(1.5.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
             Text("PAID", color = c.ink3, style = Look.text(11f, FontWeight.SemiBold, Look.fonts.word, spacing = 0.06f.em), maxLines = 1, softWrap = false)
@@ -366,8 +366,9 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
             Column(Modifier.weight(1f).padding(horizontal = 12.dp).clearAndSetSemantics { }) {
                 Text(f.name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(sub, color = if (late) c.warn else c.ink2, style = Look.text(14f, if (late) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    f.tag?.let { Spacer(Modifier.width(8.dp)); Text(it, color = c.ink2, style = Look.text(12f, FontWeight.Medium, line = 20.sp), maxLines = 1, softWrap = false, modifier = Modifier.background(c.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp)) }
+                    Text(sub, color = if (late) c.warn else c.ink2, style = Look.text(14f, if (late) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // The tag gives way first, as in the mock.
+                    f.tag?.let { Spacer(Modifier.width(8.dp)); Text(it, color = c.ink2, style = Look.text(12f, FontWeight.Medium, line = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).background(c.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp)) }
                 }
             }
             Text(billAmount(b.amount), color = if (paid) c.ink3 else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })

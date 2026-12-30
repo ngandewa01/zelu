@@ -61,6 +61,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -290,7 +292,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Fl
                     Column(Modifier.weight(1f).pressable(0.95f) { onPick(p) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         IconTile(billLine(p.icon), fill = if (onSheet) c.key else c.card, shades = c.low)
                         Spacer(Modifier.height(8.dp))
-                        Text(p.name, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.2.em), textAlign = TextAlign.Center)
+                        // One long word stays whole and may stand out a little on a narrow phone.
+                        Text(p.name, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.2.em), textAlign = TextAlign.Center, softWrap = ' ' in p.name, overflow = TextOverflow.Visible, maxLines = if (' ' in p.name) 2 else 1, modifier = Modifier.wrapContentWidth(unbounded = ' ' !in p.name))
                     }
                 }
                 repeat(4 - four.size) { Spacer(Modifier.weight(1f)) }
