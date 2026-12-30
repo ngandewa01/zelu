@@ -39,7 +39,7 @@ internal class QaKit(val tag: String) {
     /** Anything that would leave the app (settings, a share sheet, a permission box) is noted and stopped. */
     private val monitor = object : android.app.Instrumentation.ActivityMonitor() {
         override fun onStartActivity(i: android.content.Intent): android.app.Instrumentation.ActivityResult? {
-            if (i.component?.packageName == app.packageName) return null
+            if (i.component?.packageName?.startsWith(app.packageName) == true) return null
             external.add((i.action ?: "") + " " + (i.dataString ?: "") + " " + (i.component?.className ?: "") + " " + (i.getStringArrayExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES")?.joinToString() ?: ""))
             return android.app.Instrumentation.ActivityResult(android.app.Activity.RESULT_CANCELED, null)
         }
