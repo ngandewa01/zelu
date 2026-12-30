@@ -74,7 +74,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var lockOn by mutableStateOf(context.getSharedPreferences("zelu_security", android.content.Context.MODE_PRIVATE).getBoolean("lock", false))
     var undo by mutableStateOf<Pair<String, Map<String, String?>>?>(null)
     /** What the message bar at the bottom says now; a screen sets it, the bar clears it. */
-    var message by mutableStateOf<LookMessage?>(null)
+    internal var message by mutableStateOf<LookMessage?>(null)
     var unreadOpen by mutableStateOf(false)
     var checkOpen by mutableStateOf(false)
     // Read from the database by loadAll (not here, on the main thread, as the screen opens).
