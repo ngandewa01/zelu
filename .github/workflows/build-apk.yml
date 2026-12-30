@@ -2,8 +2,6 @@ name: Build release APK
 
 on:
   push:
-    # These branches only get the test build (test-build.yml), never a signed release.
-    branches-ignore: [zelu-revamp, test-apk]
   # Run by hand (Actions, "Build release APK", "Run workflow") to build main and, when ticked, upload it to Play.
   workflow_dispatch:
     inputs:

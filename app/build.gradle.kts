@@ -58,15 +58,6 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
-        // The version to try on a phone (.github/workflows/test-build.yml): as fast as a release, but its own app called
-        // "Zelu Test" that installs beside the Play one. Signed with a debug key, so it can never replace or update a release.
-        create("trial") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".trial"
-            versionNameSuffix = "-test"
-            signingConfig = signingConfigs.getByName("debug")
-            matchingFallbacks += "release"
-        }
     }
 
     compileOptions {
