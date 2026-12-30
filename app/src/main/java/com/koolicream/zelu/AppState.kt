@@ -89,6 +89,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var searchOpen by mutableStateOf(false)  // Payments' own Search page
     var payeesOpen by mutableStateOf(false)  // Payments' people button: who you paid
     var payFilter by mutableStateOf(PayFilter())   // Payments' Filter sheet
+    var sortIds by mutableStateOf<List<String>?>(null)   // Payments' Sort sheet: the payments it asks about, one at a time
     var missedCount by mutableStateOf(0)
     var missedSeen by mutableStateOf(Storage.missedSeen(context))
     var eraseOpen by mutableStateOf(false)

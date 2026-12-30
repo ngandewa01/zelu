@@ -69,7 +69,6 @@ internal fun PaymentsPage(state: AppState, onAdd: () -> Unit, modifier: Modifier
     // The same totals as Home: a refund matched to its purchase comes off the spending; switched-off payments count nowhere.
     val sum = remember(list, Analytics.notCounted) { Analytics.summarize(list.filter { it.id !in Analytics.notCounted }) }
     val days = remember(list) { list.groupBy { it.date }.toList() }
-    var sorting by remember { mutableStateOf<List<String>?>(null) }
     val filterOpen = state.controlsOpen
 
     LazyColumn(modifier.fillMaxSize().background(ZColor.Paper), contentPadding = PaddingValues(top = 8.dp, bottom = 120.dp)) {
@@ -115,7 +114,7 @@ internal fun PaymentsPage(state: AppState, onAdd: () -> Unit, modifier: Modifier
         if (pf.count > 0) item { FilterChips(pf) { state.payFilter = it } }
         if (unsortedIds.isNotEmpty() && pf.count == 0) item {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp)).background(PayGold.copy(alpha = 0.14f))
-                .clickable(role = Role.Button) { sorting = unsortedIds }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                .clickable(role = Role.Button) { state.sortIds = unsortedIds }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 PhTile(PhMore.Question, PayGold, PhMove.RISE, play = unsortedIds.size.toLong(), tileSize = 40.dp, iconSize = 20.dp, corner = 12.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
@@ -149,13 +148,13 @@ internal fun PaymentsPage(state: AppState, onAdd: () -> Unit, modifier: Modifier
                 RecentCard(rows.map { r -> payToRecent(r, methodOf(r)) }) { p ->
                     val r = rows.firstOrNull { it.id.hashCode().toLong() == p.id } ?: return@RecentCard
                     // A payment with no category opens the Sort question; any other opens its page.
-                    if (r.kind == Kind.EXPENSE && r.category == "Unknown" && r.id !in Analytics.notCounted) sorting = listOf(r.id) else state.detailRow = r
+                    if (r.kind == Kind.EXPENSE && r.category == "Unknown" && r.id !in Analytics.notCounted) state.sortIds = listOf(r.id) else state.detailRow = r
                 }
             }
         }
         item { PrivacyLine() }
     }
-    sorting?.let { ids -> SortSheet(state, ids) { sorting = null } }
+    state.sortIds?.let { ids -> SortSheet(state, ids) { state.sortIds = null } }
     if (filterOpen) PayFilterSheet(inPeriod, ::methodOf, pf, onApply = { state.payFilter = it; state.controlsOpen = false }) { state.controlsOpen = false }
     if (state.searchOpen) PaySearchPage(state, state.rows.filter { it.kind != Kind.IGNORE || it.id in Analytics.notCounted }, ::methodOf) { state.searchOpen = false }
 }
