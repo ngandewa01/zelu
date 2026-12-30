@@ -2,6 +2,7 @@
 
 package com.koolicream.zelu
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -87,6 +88,8 @@ import kotlinx.coroutines.launch
             (view.parent as? DialogWindowProvider)?.window?.let { w ->
                 if (!tall) return@let
                 if (w.attributes.fitInsetsTypes != 0) w.attributes = w.attributes.apply { fitInsetsTypes = 0; layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+                // The keyboard lies over the page, and the page makes room for it itself.
+                w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT); w.setElevation(0f)
                 w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (open && !leaving) c.page.toArgb() else android.graphics.Color.TRANSPARENT))
             }
@@ -95,7 +98,8 @@ import kotlinx.coroutines.launch
         val clock = WindowInsets.statusBars.getTop(LocalDensity.current)
         Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.statusBarsPadding()) {
             Box(Modifier.fillMaxSize().drawWithContent {
-                if (k.value >= 1f) { drawContent(); return@drawWithContent }
+                // Never over the clock: the back button's band slides up as the page scrolls, and the strip behind the clock stays whole.
+                if (k.value >= 1f) { clipRect { this@drawWithContent.drawContent() }; return@drawWithContent }
                 val out = 1f - k.value; val top = (from?.top?.minus(clock) ?: (size.height * 0.45f)).coerceIn(0f, size.height); val end = (from?.bottom?.minus(clock) ?: (size.height * 0.55f)).coerceIn(top, size.height)
                 val hole = Path().apply { addRoundRect(RoundRect(Rect(8.dp.toPx() * out, top * out, size.width - 8.dp.toPx() * out, size.height - (size.height - end) * out), CornerRadius(20.dp.toPx() * out))) }
                 clipPath(hole) { this@drawWithContent.drawContent() }
@@ -141,9 +145,12 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
         // A note is kept however the page is closed.
         fun close(after: () -> Unit = {}) { if (note.text.trim() != saved) s.payNote(i, note.text.trim(), quiet = true); shut(after) }
         BackHandler { close() }
+        // The note comes into view over the keyboard, and stays there while it is typed.
+        val keys = keyboardOpen()
+        LaunchedEffect(keys) { if (keys && noteOpen) { delay(320); noteSpot.bringIntoView() } }
         LaunchedEffect(opened.id) { scroll.scrollTo(0) }
         Box(Modifier.fillMaxSize().testTag("pay-page")) {
-            key(opened.id) { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = PageTop).navigationBarsPadding().imePadding().padding(bottom = 24.dp)) {
+            key(opened.id) { Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = PageTop).navigationBarsPadding().padding(bottom = 24.dp)) {
                 fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
                 Column(Modifier.fillMaxWidth().rise(0).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PayTile(i, name, 64.dp, 20.dp, 22f, 24.dp)
@@ -203,7 +210,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
             } }
             PageBack({ scroll.value }) { close() }
         }
-        if (PayNav.shop == null) PayToast(s, Modifier.align(Alignment.BottomCenter))
+        if (PayNav.shop == null) PayToast(s, Modifier.align(Alignment.BottomCenter).imePadding())
         when (over) {
             Over.RENAME -> RenameSheet(name, if (i.type == PayType.MOVE || i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
             Over.CATEGORY -> CategorySheet(i, onPick = { s.payCategory(i, it) }) { over = null }

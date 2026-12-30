@@ -90,6 +90,9 @@ import kotlinx.coroutines.withContext
     BillsUi.add?.let { d -> AddBillSheet(s, book, d) { BillsUi.add = null } }
     BillsUi.pay?.let { f -> PaySheet(f, onMark = { s.payBill(f, true) }) { BillsUi.pay = null } }
     BillsUi.remove?.let { f -> ConfirmSheet("Remove " + f.name + "?", "Past payments stay in Payments.", "Keep bill", "Remove", onGo = { s.removeBill(f) }) { BillsUi.remove = null } }
+    // One message bar at a time: the newer one takes the place of the other.
+    LaunchedEffect(BillsUi.message) { if (BillsUi.message != null) s.message = null }
+    LaunchedEffect(s.message) { if (s.message != null) BillsUi.message = null }
     LookToast(BillsUi.message, Modifier.align(Alignment.BottomCenter)) { BillsUi.message = null }
 }
 

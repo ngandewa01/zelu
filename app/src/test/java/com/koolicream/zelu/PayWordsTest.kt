@@ -29,6 +29,29 @@ class PayWordsTest {
         assertEquals("Cash", alone.short("cash")); assertEquals("Cash in hand", alone.full("Cash"))
     }
 
+    @Test fun banksAreCalledAsPeopleSayThem() {
+        val a = PayAccounts(listOf("YES 0000", "BOI 1111", "UNION CC 2222", "HDFC 3333")) { if (" CC" in it) "card" else "savings" }
+        assertEquals("Yes Bank", a.short("YES 0000")); assertEquals("Bank of India, Savings •• 1111", a.full("BOI 1111"))
+        assertEquals("Union Bank card", a.short("UNION CC 2222")); assertEquals("HDFC", a.short("HDFC 3333")); assertEquals("Kotak", payBank("KOTAK")); assertEquals("ICICI", payBank("ICICI")); assertEquals("Your bank", payBank("Your bank"))
+    }
+
+    @Test fun aSplitPaymentLeftOutSaysSo() {
+        val r = row("DMart", 435.0, Kind.IGNORE, "Shopping", id = "a#1"); val asha = row("Asha", 435.0, Kind.LENT, "Lent", id = "a#2")
+        val i = payItems(listOf(r, asha), PayFacts(setOf("a#1"))).single()
+        assertEquals("Split 2 ways", payTagWords(i)); assertEquals("Left out of your totals.", payTagLine(i, null))
+        assertNull(payTagLine(payItems(listOf(r.copy(kind = Kind.EXPENSE), asha), PayFacts()).single(), null))
+    }
+
+    @Test fun aChangeShowsStraightAwayAsItWillBeRead() {
+        val a = row("DMart", 870.0, id = "a"); val b = row("dmart", 100.0, id = "b"); val own = row("DMart", 50.0, cat = "Bills", id = "c"); val rows = listOf(a, b, own)
+        assertEquals(listOf("Other", "Other", "Bills"), nowCategory(rows, a, Kind.EXPENSE, "Other").map { it.category })
+        assertEquals(listOf("Mart", "dmart", "DMart"), nowNamed(rows, a, "Mart", all = false).map { it.counterparty }); assertEquals(3, nowNamed(rows, a, "Mart", all = true).count { it.counterparty == "Mart" })
+        val i = payItems(rows, PayFacts()).first { it.id == "a" }; val split = nowSplit(rows, i, listOf("Asha" to 43500L))
+        assertEquals(listOf("a#1", "a#2", "b", "c"), split.map { it.id }); assertEquals(43500L, split[0].paise); assertEquals(Kind.LENT, split[1].kind)
+        val now = payItems(split, PayFacts()).first { it.baseId == "a" }; assertEquals(2, now.ways); assertEquals(87000L, now.paise)
+        assertEquals(rows, nowSplit(split, now, emptyList()))
+    }
+
     @Test fun theTagLineSaysWhyItCountsDifferently() {
         assertNull(payTagLine(one(row("Swiggy", 10.0)), null))
         val dup = one(row("Swiggy", 10.0, Kind.IGNORE, "Duplicate"))

@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -53,13 +54,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -81,7 +75,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -166,6 +159,12 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     val periodSeen = remember { arrayOf(period) }
     LaunchedEffect(period) { if (periodSeen[0] != period) { periodSeen[0] = period; list.scrollToItem(0) } }
     BackHandler(PayNav.searching) { closeSearch() }
+    // While you type, the search field stands under the top bar with what it finds right below it, clear of the keyboard.
+    KeyboardOver()
+    val keys = keyboardOpen(); var inField by remember { mutableStateOf(false) }
+    val typing = PayNav.searching && (if (android.os.Build.VERSION.SDK_INT >= 30) keys else inField)
+    LaunchedEffect(typing) { if (typing) { withFrameNanos { }; if (list.firstVisibleItemIndex < TOOLS) list.animateScrollToItem(TOOLS) } }
+    LaunchedEffect(pick.query) { if (typing && list.firstVisibleItemIndex > TOOLS) list.scrollToItem(TOOLS) }
 
     Box(modifier.fillMaxSize().testTag("payments").semantics { paneTitle = "Payments" }) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 136.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
@@ -190,7 +189,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             }
             item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).riseIn(1, arriving)) { Strip(strip, column, from) { jump(strip[it], it) } } }
             stickyHeader(key = "tools") {
-                Tools(inPeriod, pick, accounts, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
+                Tools(inPeriod, pick, accounts, onField = { inField = it }, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
             }
             if (pick.query.isNotBlank()) item(key = "found") {
                 val t = remember(shown) { payTotals(shown) }
@@ -210,6 +209,8 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             else itemsIndexed(days, key = { _, d -> "d:" + d.date }) { n, d ->
                 DaySection(d, today, accounts, flash == d.date, Modifier.animateItem(fadeInSpec = tween(260, easing = Look.easeOut), placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null).riseIn(3, arriving && n < 4)) { i, at -> s.openPayment(i.row, at) }
             }
+            // Room for a short list to stand that high too.
+            if (typing) item(key = "room") { Spacer(Modifier.fillParentMaxHeight(0.85f)) }
         }
     }
     LaunchedEffect(flash) { if (flash != null) { delay(900); flash = null } }
@@ -218,6 +219,8 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
 }
 
 private const val TOP = "top"
+/** The place of the row with the chips and the search field in the list. */
+private const val TOOLS = 3
 
 private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.copy(query = "") }
 
@@ -304,7 +307,7 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 private const val STUB = 80; private const val BITE = 9f
 
 @Composable private fun Chit(list: List<PayItem>, stamped: Boolean, tear: Float, onName: () -> Unit, onShow: () -> Unit) {
-    val c = Look.colors; val n = list.size
+    val c = Look.colors; val n = if (stamped) 0 else list.size
     val upi = remember(list) { list.all { payMethod(it.row) == "UPI" } }
     val e = payEaseIn.transform(tear)
     val shade = if (ZTheme.dark) emptyList() else listOf(Shade(3f, 8f, c.ink.copy(alpha = 0.08f)))
@@ -314,7 +317,7 @@ private const val STUB = 80; private const val BITE = 9f
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp)) {
                 Text((if (upi) "UPI payment" else "Payment") + (if (n == 1) " needs" else "s need") + " a name", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                 val turn = payTurn()
-                Text(paidTotal(list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
+                Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
                 Spacer(Modifier.weight(1f))
                 SideOrUnder(Modifier.padding(top = 12.dp)) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)
@@ -332,23 +335,6 @@ private const val STUB = 80; private const val BITE = 9f
         }
         if (stamped) Stamp("SORTED", Modifier.align(Alignment.Center).offset(x = (-36).dp).alpha(1f - e))
     }
-}
-
-/** Buttons side by side, or one under the other on a narrow phone. A plain flow row tells the card the wrong height for its second line. */
-@Composable private fun SideOrUnder(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier, remember { SideOrUnderPolicy() })
-private class SideOrUnderPolicy : MeasurePolicy {
-    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val gap = 8.dp.roundToPx(); val all = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-        val side = all.sumOf { it.width } + gap * (all.size - 1) <= constraints.maxWidth
-        return layout(constraints.maxWidth, if (side) all.maxOf { it.height } else all.sumOf { it.height } + gap * (all.size - 1)) {
-            var at = 0; all.forEach { if (side) { it.place(at, 0); at += it.width + gap } else { it.place(0, at); at += it.height + gap } }
-        }
-    }
-    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
-        val gap = 8.dp.roundToPx(); val high = measurables.map { it.minIntrinsicHeight(width) }
-        return if (measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (measurables.size - 1) <= width) high.max() else high.sum() + gap * (measurables.size - 1)
-    }
-    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
 
 /** One part of the chit: round at its outer end, with a quarter bitten out of both corners where the two parts meet. */
@@ -425,7 +411,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
 
 // ---- chips, search and filter ----
 
-@Composable private fun Tools(items: List<PayItem>, pick: PayPick, accounts: PayAccounts, modifier: Modifier, onFilter: () -> Unit) {
+@Composable private fun Tools(items: List<PayItem>, pick: PayPick, accounts: PayAccounts, onField: (Boolean) -> Unit, modifier: Modifier, onFilter: () -> Unit) {
     val c = Look.colors; val open = PayNav.searching
     val chips = remember(items) { payChips(items) }.let { l -> if (pick.chip != null && pick.chip !in l) listOf(pick.chip) + l else l }
     Column(modifier.fillMaxWidth().background(c.page).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
@@ -445,7 +431,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
                 Spacer(Modifier.width(4.dp))
                 FilterTouch(pick.words, onFilter)
             }
-            AnimatedSearch(open, pick)
+            AnimatedSearch(open, pick, onField)
         }
         if (pick.words > 0) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (pick.unnamedOnly) Word("To name") { PayNav.pick = pick.copy(unnamedOnly = false) }
@@ -486,7 +472,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
 }
 
 /** The search field grows out of the search button and covers the row. */
-@Composable private fun BoxScope.AnimatedSearch(open: Boolean, pick: PayPick) {
+@Composable private fun BoxScope.AnimatedSearch(open: Boolean, pick: PayPick, onField: (Boolean) -> Unit) {
     val c = Look.colors; val still = noMotion(); val focus = LocalFocusManager.current
     AnimatedVisibility(open, Modifier.align(Alignment.CenterEnd),
         enter = if (still) fadeIn(tween(100)) else expandHorizontally(tween(340, easing = Look.easeOut), Alignment.End) { it / 8 } + fadeIn(tween(100)),
@@ -496,9 +482,9 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
         Row(Modifier.fillMaxWidth().height(48.dp).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             LineIcon(LineIcons.SEARCH, c.ink2, size = 20.dp)
             Spacer(Modifier.width(8.dp))
-            BasicTextField(pick.query, { PayNav.pick = PayNav.pick.copy(query = it) }, Modifier.weight(1f).focusRequester(here).testTag("pay-search").semantics { contentDescription = "Search payments" }, singleLine = true,
+            Marked { BasicTextField(pick.query, { PayNav.pick = PayNav.pick.copy(query = it) }, Modifier.weight(1f).focusRequester(here).onFocusChanged { onField(it.isFocused) }.testTag("pay-search").semantics { contentDescription = "Search payments" }, singleLine = true,
                 textStyle = Look.text(16f).copy(color = c.ink), cursorBrush = SolidColor(c.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (pick.query.isEmpty()) Text("Shop, category or amount", color = c.ink3, style = Look.text(16f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); field() } })
+                decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (pick.query.isEmpty()) Text("Shop, category or amount", color = c.ink3, style = Look.text(16f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); field() } }) }
             Box(Modifier.height(48.dp).pressable { focus.clearFocus(); closeSearch() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Cancel", color = c.ink, style = Look.text(14f, FontWeight.SemiBold)) }
         }
     }

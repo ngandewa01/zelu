@@ -41,7 +41,7 @@ internal fun payTagLine(i: PayItem, twin: String?): String? = when {
     i.refunded > 0 -> "Refund of " + payMoney(i.refunded) + " linked, so " + payMoney((i.out - i.refunded).coerceAtLeast(0)) + " counts."
     i.tag == PayTag.REFUND_LINKED -> "Linked to a payment, so it isn’t counted as money in."
     i.tag == PayTag.OUT_OF_BUDGET -> "Kept out of budget. Not in your totals."
-    i.tag == PayTag.NOT_COUNTED -> "Left out of your totals."
+    i.tag == PayTag.NOT_COUNTED || (i.tag == PayTag.SPLIT && i.type == PayType.OUT && !i.counts) -> "Left out of your totals."
     else -> null
 }
 
@@ -59,7 +59,7 @@ internal class PayAccounts(all: Collection<String>, private val typeOf: (String)
     }
     private fun bare(k: String): String {
         if (isCash(k)) return "Cash"
-        val b = AccountBook.bankOf(k) ?: return AccountBook.displayName(k)
+        val b = payBank(AccountBook.bankOf(k) ?: return AccountBook.displayName(k))
         return if (typeOf(k) == "card" && !b.contains("card", ignoreCase = true)) "$b card" else b
     }
     val keys: Set<String> get() = names.keys
@@ -74,6 +74,13 @@ internal class PayAccounts(all: Collection<String>, private val typeOf: (String)
     }
     private fun isCash(k: String) = k.equals("cash", ignoreCase = true)
 }
+
+/** A bank as people say it. The app keeps short codes, and some of those are ordinary words: "YES 1234" is Yes Bank, "BOI 1234" Bank of India. */
+internal fun payBank(code: String): String = BANKS_SAID[code.trim().uppercase()]
+    ?: code.takeIf { it.length <= 4 || it != it.uppercase() || it in setOf("ICICI") } ?: code.lowercase().split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+private val BANKS_SAID = mapOf("YES" to "Yes Bank", "UNION" to "Union Bank", "INDIAN" to "Indian Bank", "CENTRAL" to "Central Bank", "FEDERAL" to "Federal Bank", "CANARA" to "Canara Bank",
+    "BOI" to "Bank of India", "BOB" to "Bank of Baroda", "BOM" to "Bank of Maharashtra", "AU" to "AU Bank", "AXIS" to "Axis", "INDUSIND" to "IndusInd", "BANDHAN" to "Bandhan Bank",
+    "SARASWAT" to "Saraswat Bank", "SURYODAY" to "Suryoday Bank", "UTKARSH" to "Utkarsh Bank", "NAINITAL" to "Nainital Bank", "DHANLAXMI" to "Dhanlaxmi Bank", "ONECARD" to "OneCard", "UCO" to "UCO Bank")
 
 /** "12th", "1st". */
 internal fun nth(n: Int): String = "$n" + if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }

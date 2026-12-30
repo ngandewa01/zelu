@@ -1,5 +1,16 @@
 package com.koolicream.zelu
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -152,6 +163,8 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val into = i.type == PayType.IN; val turn = payTurn(); val sum = paid(i.paise, into, turn.hidden)
     val quiet = i.type == PayType.MOVE || i.tag == PayTag.DUPLICATE || i.tag == PayTag.NOT_COUNTED || i.tag == PayTag.OUT_OF_BUDGET
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    // On a narrow phone a long name takes a second line, as on Home.
+    val lines = if (LocalConfiguration.current.screenWidthDp < 350) 2 else 1
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).onGloballyPositioned { place[0] = it }
         .pressable(0.985f) { onClick(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }
         .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, if (into) "money in" else meta ?: "not named yet", listOfNotNull(date, time).joinToString(" "), if (hidden) "amount hidden" else sum, tag).filter { it.isNotEmpty() }.joinToString(", ") },
@@ -171,11 +184,12 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         PayTile(i, name, 44.dp, 14.dp, 15f, 16.dp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
-            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = lines, overflow = TextOverflow.Ellipsis)
+            // The tag stands beside the category, or under it where the two don't fit.
+            SideOrUnder(Modifier.padding(top = 2.dp), under = 4.dp) {
                 if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
-                else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = if (tag == null) Modifier.weight(1f, fill = false) else Modifier)
-                if (tag != null) PayTagPill(tag, Modifier.weight(1f, fill = false))
+                else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = Look.text(14f), maxLines = lines, overflow = TextOverflow.Ellipsis)
+                if (tag != null) PayTagPill(tag)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -221,7 +235,9 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         LineIcon(icon, ink)
         Spacer(Modifier.height(4.dp))
-        FitText(label, ink, 13.sp, fontWeight = FontWeight.SemiBold, style = Look.text(13f, FontWeight.SemiBold), minScale = 0.7f)
+        // Two words may take two lines, so they stay as large as the rest; one long word shrinks a little.
+        if (' ' in label) Text(label, color = ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.15.em), textAlign = TextAlign.Center, maxLines = 2)
+        else FitText(label, ink, 13.sp, fontWeight = FontWeight.SemiBold, style = Look.text(13f, FontWeight.SemiBold), minScale = 0.7f)
     }
 }
 
@@ -280,9 +296,53 @@ internal fun Modifier.lineBox(h: Dp): Modifier = height(h).wrapContentHeight(Ali
 internal fun smsStyle(size: Float, line: Float): TextStyle = Look.text(size, line = line.em).copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
 
 /** One rounded bar standing on [base], growing from nothing when [grow] is below 1. */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.payBar(x: Float, w: Float, h: Float, base: Float, radius: Float, fill: Color, ring: Color? = null, grow: Float = 1f) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.payBar(x: Float, w: Float, h: Float, base: Float, radius: Float, fill: Color, ring: Color? = null, grow: Float = 1f, alpha: Float = 1f) {
     val tall = h * grow; if (tall <= 0f) return
+    if (alpha < 1f) {
+        drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(x - 4f * density, base - tall - 4f * density, x + w + 4f * density, base + 4f * density), androidx.compose.ui.graphics.Paint().also { it.alpha = alpha })
+        payBar(x, w, h, base, radius, fill, ring, grow); drawContext.canvas.restore(); return
+    }
     val r = CornerRadius(minOf(radius, tall / 2))
     if (ring != null && ring != Color.Transparent) { val o = 0.75.dp.toPx(); drawRoundRect(ring, Offset(x - o, base - tall - o), Size(w + 2 * o, tall + 2 * o), CornerRadius(r.x + o)) ; drawRoundRect(fill, Offset(x + o, base - tall + o), Size(w - 2 * o, (tall - 2 * o).coerceAtLeast(0f)), CornerRadius((r.x - o).coerceAtLeast(0f))) }
     else drawRoundRect(fill, Offset(x, base - tall), Size(w, tall), r)
+}
+
+/** Whether the keyboard is up, in the window this is called in. Before Android 11 that can't be told. */
+@Composable internal fun keyboardOpen(): Boolean {
+    val keys = WindowInsets.ime; val density = LocalDensity.current
+    return remember(density) { androidx.compose.runtime.derivedStateOf { keys.getBottom(density) > 0 } }.value
+}
+
+/** While this is shown the keyboard lies over the screen instead of pushing it up under the clock. The screen keeps its field in view itself. */
+@Composable internal fun KeyboardOver() {
+    val context = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(context) {
+        var c: android.content.Context? = context; while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val w = (c as? android.app.Activity)?.window; val was = w?.attributes?.softInputMode
+        val how = if (android.os.Build.VERSION.SDK_INT >= 30) android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING else @Suppress("DEPRECATION") android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        w?.setSoftInputMode(how)
+        onDispose { if (was != null) w.setSoftInputMode(was) }
+    }
+}
+
+/** Marked text in the accent, as in the mock. */
+@Composable internal fun Marked(content: @Composable () -> Unit) {
+    val c = Look.colors
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.text.selection.LocalTextSelectionColors provides androidx.compose.foundation.text.selection.TextSelectionColors(c.ink, c.accent.copy(alpha = 0.55f)), content = content)
+}
+
+/** Things side by side, or one under the other where they don't fit. A plain flow row tells the row around it the wrong height for its second line. */
+@Composable internal fun SideOrUnder(modifier: Modifier = Modifier, gap: Dp = 8.dp, under: Dp = 8.dp, content: @Composable () -> Unit) = Layout(content, modifier, remember(gap, under) { SideOrUnderPolicy(gap, under) })
+private class SideOrUnderPolicy(private val gap: Dp, private val under: Dp) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val g = gap.roundToPx(); val u = under.roundToPx(); val wide = measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + g * (measurables.size - 1)
+        val all = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }; val side = wide <= constraints.maxWidth
+        val high = if (side) all.maxOfOrNull { it.height } ?: 0 else all.sumOf { it.height } + u * (all.size - 1)
+        return layout(constraints.maxWidth, high) { var at = 0; all.forEach { if (side) { it.place(at, (high - it.height) / 2); at += it.width + g } else { it.place(0, at); at += it.height + u } } }
+    }
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+        val high = measurables.map { it.minIntrinsicHeight(width) }
+        return if (measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap.roundToPx() * (measurables.size - 1) <= width) high.maxOrNull() ?: 0 else high.sum() + under.roundToPx() * (measurables.size - 1)
+    }
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
