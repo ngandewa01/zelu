@@ -69,11 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "sms360", "run": "home sms", "size": "1080x2400", "den": "480"}
-          - {"n": "sms320", "run": "home sms", "size": "960x2133", "den": "480"}
-          - {"n": "nosms360", "run": "home 'new hand'", "size": "1080x2400", "den": "480"}
-          - {"n": "nosms320", "run": "home 'new hand'", "size": "960x2133", "den": "480"}
-          - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480"}
+          - {"n": "w360", "run": "insights w360", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
