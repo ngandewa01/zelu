@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.em
     val lines = if (LocalConfiguration.current.screenWidthDp < 350) 2 else 1
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).pressable(0.985f, onClick = onClick)
         .semantics(mergeDescendants = true) { contentDescription = "$name, $what, ${time}, " + (if (Privacy.hideBalance) "amount hidden" else sum) }, verticalAlignment = Alignment.CenterVertically) {
-        Text(time, color = c.ink2, style = Look.text(13f), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp).clearAndSetSemantics { })
+        Text(time, color = c.ink2, style = Look.text(13f, even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp).clearAndSetSemantics { })
         Spacer(Modifier.width(8.dp))
         Rail(Modifier, up = topLine, down = bottomLine)
         Spacer(Modifier.width(8.dp))
@@ -87,7 +87,7 @@ import androidx.compose.ui.unit.em
             Text(what, color = c.ink2, style = Look.text(14f), maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }
         Spacer(Modifier.width(8.dp))
-        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
+        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
     }
 }
 

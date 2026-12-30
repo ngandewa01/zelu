@@ -187,7 +187,7 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
                     TabIcon(tab, on, if (on) c.ink else c.ink3, c.bar)
                     if (tab == Tab.DUES && due > 0) Box(Modifier.offset(13.dp, (-8).dp).wrapContentSize(Alignment.TopStart, unbounded = true).background(c.bar, RoundedCornerShape(11.dp)).padding(2.dp)
                         .background(c.accent, RoundedCornerShape(9.dp)).height(18.dp).widthIn(min = 18.dp).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
-                        Text(if (due > 99) "99+" else "$due", color = c.onAccent, style = Look.text(11f, FontWeight.SemiBold, line = 18.sp), maxLines = 1, softWrap = false,
+                        Text(if (due > 99) "99+" else "$due", color = c.onAccent, style = Look.text(11f, FontWeight.SemiBold, line = 18.sp, even = true), maxLines = 1, softWrap = false,
                             modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
@@ -220,7 +220,7 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.semantics { heading() })
+                    Text(evenAmounts(title), color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.semantics { heading() })
                     if (sub != null) Text(sub, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp))
                 }
                 if (closeButton) { Spacer(Modifier.width(12.dp)); RoundButton(LineIcons.CLOSE, "Close", fill = c.key, onClick = onDismiss) }

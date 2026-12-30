@@ -88,7 +88,7 @@ import kotlinx.coroutines.withContext
         val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val footStyle = Look.text(13f)
         val footLines = remember(all, wide, footStyle, density) {
             val room = androidx.compose.ui.unit.Constraints(maxWidth = with(density) { (wide - 48.dp).roundToPx() }.coerceAtLeast(1))
-            all.maxOfOrNull { measurer.measure(it?.foot ?: ADD_BANK_FOOT, footStyle, constraints = room).lineCount }?.coerceIn(1, 2) ?: 1
+            all.maxOfOrNull { measurer.measure(evenAmounts(it?.foot ?: ADD_BANK_FOOT), footStyle, constraints = room).lineCount }?.coerceIn(1, 2) ?: 1
         }
         LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().testTag("home-banks")) {
@@ -156,7 +156,7 @@ import kotlinx.coroutines.withContext
             }
             Spacer(Modifier.height(24.dp))
             FitText(sum, if (blank) c.ink3 else ink, big.sp, style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f, modifier = turn.modifier)
-            Text(foot, color = soft, style = Look.text(13f), minLines = footLines, maxLines = 2, modifier = Modifier.padding(top = 12.dp))
+            Text(evenAmounts(foot), color = soft, style = Look.text(13f), minLines = footLines, maxLines = 2, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }
