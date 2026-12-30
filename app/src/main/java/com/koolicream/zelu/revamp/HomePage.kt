@@ -519,6 +519,8 @@ private val SmsBlue = Color(0xFF2F7FD8)
 internal object HomeWash {
     var color by androidx.compose.runtime.mutableStateOf<Color?>(null)
     var bottom by androidx.compose.runtime.mutableFloatStateOf(0f)
+    /** How many full pages (Settings, a payment, Add) are open over Home: the strip behind the clock is theirs then. */
+    var covered by androidx.compose.runtime.mutableIntStateOf(0)
     /** The colour at the very top now: it melts into the page as the month block scrolls away. Also painted behind the clock. */
     fun top(page: Color): Color? = color?.takeIf { bottom > 0f }?.let { androidx.compose.ui.graphics.lerp(page, it, (bottom / 600f).coerceIn(0f, 1f)) }
 }

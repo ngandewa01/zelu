@@ -528,7 +528,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         if (Build.VERSION.SDK_INT < 35) {
             val win = screen.findActivity()?.window
             LaunchedEffect(view, pageColor, win) {
-                androidx.compose.runtime.snapshotFlow { (HomeWash.top(pageColor)?.takeIf { view == Tab.LEDGER } ?: pageColor).toArgb() }
+                androidx.compose.runtime.snapshotFlow { (if (HomeWash.covered > 0) ZColor.Paper else HomeWash.top(pageColor)?.takeIf { view == Tab.LEDGER } ?: pageColor).toArgb() }
                     .collect { c -> win?.setStatusBarColor(c) }
             }
         }

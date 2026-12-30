@@ -1366,6 +1366,7 @@ private fun sstep(a: Float, b: Float, x: Float): Float { val k = ((x - a) / (b -
 // A full-screen window over the app (Menu, a payment, All payments): no grey veil behind the clock. The page shows through a
 // clear status bar, with dark or light clock icons to match, on every Android version.
 @Composable internal fun PageWindow() {
+    androidx.compose.runtime.DisposableEffect(Unit) { HomeWash.covered++; onDispose { HomeWash.covered-- } }
     val v = androidx.compose.ui.platform.LocalView.current
     val dark = ZTheme.dark
     androidx.compose.runtime.SideEffect {
