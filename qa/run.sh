@@ -3,7 +3,7 @@
 P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; mkdir -p out; what=$1; shift
 adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1
-adb shell settings put global hide_error_dialogs 1; adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell settings put global hide_error_dialogs 1; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
 adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1
 [ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
 [ -n "$FONT" ] && adb shell settings put system font_scale $FONT
@@ -11,7 +11,7 @@ adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-a
 # With animations off the first screen can stay on the logo for ever, so they are on where the first questions show.
 [ -n "$NOSMS" ] && adb shell settings put global animator_duration_scale 1
 [ -n "$DATE" ] && adb shell settings put global auto_time 0 && adb shell date $DATE
-sleep 3; adb shell date
+sleep 3; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell date
 adb logcat -c; adb logcat -v time ActivityManager:I AndroidRuntime:E ZQA:I ZeluCrash:W StrictMode:W '*:S' > out/logcat-$1.txt & L=$!
 ins() { timeout ${T:-1500} adb shell am instrument -w -r "$@" $R 2>&1 | grep -vE 'INSTRUMENTATION_STATUS: (id|numtests|current|stream|test|class)' | tail -40; }
 Q=/sdcard/Android/data/$P/files/qa

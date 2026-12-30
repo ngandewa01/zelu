@@ -117,7 +117,8 @@ jobs:
           - {"n": "sms320b", "run": "home sms flick_dark", "size": "960x2400", "den": "480"}
           - {"n": "sms320c", "run": "home sms chit_light", "size": "960x2400", "den": "480"}
           - {"n": "sms320d", "run": "home sms chit_dark", "size": "960x2400", "den": "480"}
-          - {"n": "nosms360", "run": "home 'new hand two one none in short'", "size": "1080x2400", "den": "480"}
+          - {"n": "nosms360a", "run": "home 'new hand'", "size": "1080x2400", "den": "480"}
+          - {"n": "nosms360b", "run": "home 'two one none in short'", "size": "1080x2400", "den": "480"}
           - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2400", "den": "480"}
           - {"n": "wide412", "run": "home 'hand in'", "size": "1236x2745", "den": "480"}
           - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480"}
