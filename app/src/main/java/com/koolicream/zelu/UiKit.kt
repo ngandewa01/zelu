@@ -1371,11 +1371,17 @@ private fun sstep(a: Float, b: Float, x: Float): Float { val k = ((x - a) / (b -
     androidx.compose.runtime.SideEffect {
         (v.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
             w.setDimAmount(0f)
+            // A dialog window only paints the bar colour, and dark clock icons, when it draws the system bars itself.
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            @Suppress("DEPRECATION") w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
             @Suppress("DEPRECATION") w.statusBarColor = android.graphics.Color.TRANSPARENT
             @Suppress("DEPRECATION") w.navigationBarColor = android.graphics.Color.TRANSPARENT
-            androidx.core.view.WindowCompat.getInsetsController(w, v).let { c ->
-                c.isAppearanceLightStatusBars = !dark; c.isAppearanceLightNavigationBars = !dark
+            val apply = {
+                androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).let { c ->
+                    c.isAppearanceLightStatusBars = !dark; c.isAppearanceLightNavigationBars = !dark
+                }
             }
+            apply(); w.decorView.post { apply() }
         }
     }
 }

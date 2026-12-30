@@ -1345,7 +1345,7 @@ const CV_MORE=()=>`<div class="h">Where it went</div>
   <section class="sf" style="--bg:#DCEAF9;--fg:#0E3561" aria-label="3 of 5"><span class="ft xl" style="--c:#2F7FD8">${aic('car')}</span><small>Travel</small><h3>Down to ₹5,100</h3><p>₹2,600 less than November. Fewer Uber rides after 8 Dec.</p><svg class="sp xl" viewBox="0 0 64 28"><polyline pathLength="1" fill="none" stroke="#2F7FD8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="2,6 14,8 26,5 38,16 50,20 62,22"/></svg></section>
   <section class="sf" style="--bg:#fff;--fg:#141414" aria-label="4 of 5"><small>Compared with Nov, 1–29</small><h3 style="font-size:22px;margin-bottom:8px">₹1,436 less overall</h3>${[['Food',1770,'#E8772E','fork-knife'],['Shopping',980,'#C24FA0','shopping-bag'],['Groceries',-210,'#2F9E58','basket'],['Bills',-1376,'#E8A317','lightning'],['Travel',-2600,'#2F7FD8','car']].map(([n,v,c,k],i)=>`<div class="dv"><span class="dn"><span class="ft sm" style="--c:${c}">${aic(k)}</span>${n}</span><div class="t"><i class="${v>0?'p':'m'}" style="width:${Math.abs(v)/2600*30}%;--i:${i}"></i><em class="${v>0?'p':'m'}" style="${v>0?'left':'right'}:calc(50% + ${Math.abs(v)/2600*30}% + 6px)">${v>0?'+':'−'}₹${Math.abs(v).toLocaleString('en-IN')}</em></div></div>`).join('')}
 <p class="dvn"><span class="k p"></span>More <span class="k m"></span>Less</p></section>
-  <section class="sf" style="--bg:#F4ECDC;--fg:#4A3A12" aria-label="5 of 5"><span class="ft xl" style="--c:#C8A04E">${aic('calendar-blank')}</span><small>Biggest day</small><h3>13 Dec, ₹6,240</h3><p>A big grocery run, ₹4,180, and dinner out, ₹2,060.</p><a class="sbgo" href="#payments">See that day</a></section>
+  <section class="sf" style="--bg:#F4ECDC;--fg:#4A3A12" aria-label="5 of 5"><span class="ft xl" style="--c:#C8A04E">${aic('calendar-blank')}</span><small>Biggest day</small><h3>13 Dec, ₹6,240</h3><p>BigBasket ₹4,368 and Swiggy ₹1,872.</p><a class="sbgo" href="#payments">See that day</a></section>
  </div>
  <button class="sbn l" data-sb="-1" aria-label="Previous"></button><button class="sbn r" data-sb="1" aria-label="Next"></button>
 </div>
@@ -1555,7 +1555,7 @@ function vParse(s){const yest=/\b(kal|yesterday)\b/i.test(s),cash=/\bcash\b/i.te
   let rest=(cl.slice(0,m.index)+' '+cl.slice(m.index+m[0].length)).replace(/\b(rs|rupees?|inr|₹)\b/gi,' ');
   const who=rest.match(/\b(?:to|from|se|ko)\s+([a-z][a-z.]*(?:\s+[a-z][a-z.]*)?)/i);
   let w=who?who[1]:rest.replace(/\b(kal|yesterday|today|got|received|recieved|mila|paid|spent|gave|for|on|to|from|cash|card|upi|by)\b/gi,' ');
-  w=w.replace(/\s+/g,' ').trim();const key=w.split(' ').pop().toLowerCase();
+  w=w.replace(/[^A-Za-z\u0900-\u097F .']/g,' ').replace(/\s+/g,' ').trim();const key=w.split(' ').pop().toLowerCase();
   const cat=inc?(/\bsalary\b/i.test(cl)?'Salary':/\brefund\b/i.test(cl)?'Refund':'Other'):(VK[key]||'Other');
   out.push({name:w?w[0].toUpperCase()+w.slice(1):(inc?'Money in':'Payment'),amt,cat,inc,acc:cash?'Cash':'HDFC ••4821',day:yest?'Yesterday':'Today'})});
  return out}
@@ -2115,7 +2115,7 @@ const PKD=draw;draw=function(k){PKD(k);setTimeout(pkMount,0)};
 var SP={mode:'eq',ppl:[{n:'You',me:1},{n:'Meera',on:1},{n:'Arjun',on:1}],amt:{},sh:{},pop:false,menu:false,rem:{},toast:null};
 const SPT=1240,SPC=['#141414','#C8A04E','#8A8A8A','#D9C08A','#5E5E5E','#B5B5B5'];
 const spF=n=>'₹'+Math.round(n).toLocaleString('en-IN');
-const spAv=(n,i,z=36)=>`<i class="spav" style="width:${z}px;height:${z}px;background:${SPC[i%6]}">${n[0]}</i>`;
+const spAv=(n,i,z=36)=>`<i class="spav" style="width:${z}px;height:${z}px;background:${SPC[i%6]};color:${[1,2,3,5].includes(i%6)?'#141414':'#fff'}">${n[0]}</i>`;
 function spShares(){const p=SP.ppl,t=SPT;if(SP.mode=='eq'){const b=Math.floor(t/p.length);return p.map((x,i)=>i==0?t-b*(p.length-1):b)}
  if(SP.mode=='amt')return p.map((x,i)=>SP.amt[i]!=null?SP.amt[i]:t/p.length);
  const s=p.map((x,i)=>SP.sh[i]||1),S=s.reduce((a,b)=>a+b,0);return s.map(v=>t*v/S)}
@@ -2172,7 +2172,7 @@ const SPD=draw;draw=function(k){SPD(k);setTimeout(spMount,0)};
 <script>
 // batch 12: each category bubble opens its own page: with a limit, without one, or with no payments yet.
 (function(){const old=S.category.h;document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.ball');if(!b)return;const t=(b.getAttribute('aria-label')||b.textContent||'');
- const names=Object.keys(CAT).concat(['Bills','Rent','Other','Health','Travel','Entertainment','Shopping','Groceries','Food']);const n=names.find(k=>t.includes(k));window.CATSEL=n||null},true);
+ const names=Object.keys(CAT).concat(['Bills','Rent','Other','Health','Travel','Entertainment','Shopping','Groceries','Food']);let n=names.find(k=>t.includes(k));if(!n){const m=t.match(/₹([\d.]+)K/);if(m){const b=balls.find(x=>(x[1]/1000).toFixed(1)==m[1]);if(b)n=b[0]}}window.CATSEL=n||null},true);
  S.category.h=()=>{const base=typeof old=='function'?old():old,n=window.CATSEL;if(!n||n=='Food')return base;const d=balls.find(x=>x[0]==n)||[n,0,0],sp=d[1],lim=d[2],f=x=>'₹'+x.toLocaleString('en-IN');
   const hero=`<div class="hero"><div class="lab">Spent in December</div><div class="big">${f(sp)}</div><div class="lab" style="margin-top:4px">${lim?`of ${f(lim)} limit`:'No limit set'}</div>${lim?`<div class="prog"><i style="width:${Math.min(100,Math.round(sp/lim*100))}%;background:${sp>=lim?'#F07070':'#F2C45A'}"></i></div>`:''}</div>`;
   const body=sp?`<div class="h">Top payees</div><div class="card">${row(T(n),n+' payments','This month',f(sp),'payee')}</div>`:`<div class="card" style="text-align:center;padding:24px 16px"><b>No ${n} payments this month</b><div class="mut" style="margin-top:6px">They show here as soon as one comes in.</div></div>`;
@@ -2192,10 +2192,11 @@ window.addEventListener('hashchange',()=>document.querySelector('#ph .ssh')?.rem
 </script>
 <style>/* batch 12 fixes: readable text, named and finger-sized controls */
 #py .wq{color:#7A5A12}#ph.dark #py .wq,.dark #py .wq{color:#E3B35A}
-.brw.dim{opacity:1}.brw.dim>*:not(.bgr){opacity:.85}.brw.dim .bgr small{color:#5F6B6A}.dark .brw.dim .bgr small,#ph.dark .brw.dim .bgr small{color:#A3A3A3}
+.brw.dim{opacity:1!important}.brw.dim>*:not(.bgr){opacity:.85}.brw.dim .bgr small{color:#5F6B6A!important;opacity:1!important}#ph .btn.txt{color:#B42318}.dark #ph .btn.txt,#ph.dark .btn.txt{color:#FF8A80}#spr .spseg span{color:#555}#spr .spseg span.on{color:var(--izi,#141414)}
+#evp .evs button,#ad .seg button,#ad [role=tab]{min-height:44px}.spadd{min-width:44px;min-height:44px}.dark .brw.dim .bgr small,#ph.dark .brw.dim .bgr small{color:#A3A3A3}
 #ph .round{min-width:48px;min-height:48px}
 #ph .grow b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #evp{max-width:100%;overflow-x:hidden}#evp .ev{width:auto;max-width:100%;box-sizing:border-box}#evp .evh{flex-wrap:wrap;gap:8px}#evp .evm{min-width:0}#evp .evm b{white-space:normal;overflow-wrap:anywhere}
-#hm .row span{min-width:0;flex:1}#hm .row span b{white-space:normal;overflow:visible;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#hm .row span{min-width:0;flex:1}#hm .row span b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 </style>
 </body></html>
