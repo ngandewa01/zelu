@@ -79,7 +79,14 @@ class CardFacesTest {
         assertNotEquals(DueLook.SOON, look("2027-01-05"))
     }
 
-    private fun dimmed(c: Long, by: Float, pale: Boolean): Long { fun ch(s: Int) = ((c shr s and 255) * (1 - by) + (if (pale) 255 else 0) * by).toLong() shl s; return ch(16) or ch(8) or ch(0) }
-    private fun light(c: Long): Double { fun ch(s: Int) = ((c shr s and 255) / 255.0).let { if (it <= .04045) it / 12.92 else ((it + .055) / 1.055).pow(2.4) }; return .2126 * ch(16) + .7152 * ch(8) + .0722 * ch(0) }
+    private fun part(c: Long, shift: Int): Int = ((c shr shift) and 0xFF).toInt()
+    private fun dimmed(c: Long, by: Float, pale: Boolean): Long {
+        fun ch(shift: Int): Long = (part(c, shift) * (1 - by) + (if (pale) 255 else 0) * by).toLong() shl shift
+        return ch(16) or ch(8) or ch(0)
+    }
+    private fun light(c: Long): Double {
+        fun ch(shift: Int): Double { val v = part(c, shift) / 255.0; return if (v <= .04045) v / 12.92 else ((v + .055) / 1.055).pow(2.4) }
+        return .2126 * ch(16) + .7152 * ch(8) + .0722 * ch(0)
+    }
     private fun contrast(a: Long, b: Long): Double { val x = light(a) + .05; val y = light(b) + .05; return maxOf(x, y) / minOf(x, y) }
 }
