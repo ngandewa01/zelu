@@ -104,4 +104,11 @@ class RealShapesTest {
         val shop = late("Sent Rs.41270.00\nFrom HDFC Bank A/C *4321\nTo HILL VIEW TRAVELS\nOn 01/01/26\nRef 600112345678", 0)
         assertEquals("a shop paid the same sum is another payment", "Refund", Reconcile.pairRefunds(listOf(shop, back), emptyMap()).rows.first { it.id == back.id }.category)
     }
+
+    @Test fun payTotalDueIsABill() {
+        val t = "Pay Total Due of Rs 4,210.00 or Minimum Due Rs 223.15 by 05-Jan-26 for ICICI Bank Credit Card XX7788. Delayed/No payments are reported to Credit Bureaus."
+        assertNull(read(t, "VM-ICICIT-S"))
+        val b = Parser.parseReminder(t, at, "VM-ICICIT-S")
+        assertEquals(listOf(4210.0, "2026-01-05", "ICICI CC 7788"), listOf(b?.amount, b?.dueDate, b?.account))
+    }
 }

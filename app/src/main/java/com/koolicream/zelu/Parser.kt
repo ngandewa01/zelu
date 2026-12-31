@@ -308,7 +308,7 @@ object Parser {
     // A dues / reminder notice (bill due, amount payable) — not a completed payment.
     private val DUES_NOTICE = Regex(
         """\b(is|are) due\b|\bdue (on|by|date)\b|payment (is )?due|amount due|amt due|\bpayable\b|""" +
-            """please pay|kindly pay|do pay|\bpay (now|by|before|your)\b|\brepay\b|last date to pay|""" +
+            """please pay|kindly pay|do pay|\bpay (now|by|before|your|total due|minimum due)\b|\brepay\b|last date to pay|""" +
             """use this link\b.{0,120}\bto pay\b|\boverdue\b|\b(?:is|are|has been) scheduled\b""",
         RegexOption.IGNORE_CASE,
     )
