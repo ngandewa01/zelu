@@ -31,7 +31,7 @@ class QaMockTest {
             val ac = if (f[9] == "cc" && ++card % 4 == 0) C else acc[f[9]] ?: f[9]
             row(f[0], f[1], f[2], if (f[3] == "?") "Unknown" else if (f[3] == "Transport") "Travel" else f[3], f[4].toDouble(), ac, kind); if (f[8] != "") events += out.last().id to f[8]
             if (kind == Kind.TRANSFER && f[2] == "Moved to Your bank") row(f[0], "10:06 AM", "Moved from ICICI", "Transfer", f[4].toDouble(), B, Kind.TRANSFER, true) }
-        row("2026-12-20", "11:32 AM", "Burge", "Unknown", 166.96, B, Kind.EXPENSE)
+        row("2026-12-20", "11:32 AM", "Crust", "Unknown", 214.0, B, Kind.EXPENSE)
         for (m in 0..11) { val y = if (m == 0) "2025-12" else "2026-%02d".format(m); row("$y-11", "9:05 AM", "HDFC Loan 0455", "EMI", 32400.0, B, Kind.EXPENSE); row("$y-05", "9:12 AM", "Kaveri Finance", "EMI", 7450.0, B, Kind.EXPENSE) }
         row("2026-12-11", "9:05 AM", "HDFC Loan 0455", "EMI", 32400.0, B, Kind.EXPENSE); row("2026-12-05", "9:12 AM", "Kaveri Finance", "EMI", 7450.0, B, Kind.EXPENSE)
         for (m in listOf("2026-07", "2026-08", "2026-09", "2026-10", "2026-11")) row("$m-22", "10:10 AM", "Asha Finance", "EMI", 5300.0, S, Kind.EXPENSE)
@@ -68,7 +68,7 @@ class QaMockTest {
             k.step("main $t") { MockLook.five = false; open(dark); shot("home"); k.nav(Tab.PAYEES); k.settle(2500); shot("payments"); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(3000); shot("insights"); k.nav(Tab.DUES); k.waitFor(9000) { k.has("bills") }; k.settle(3000); shot("bills") }
             k.step("five $t") { MockLook.five = true; Class.forName("com.koolicream.zelu.InsightsLast").let { c -> val o = c.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null); c.getDeclaredField("shown").apply { isAccessible = true }.set(o, null) }; open(dark, Tab.SPEND); k.settle(1000); shot("insights5"); MockLook.five = false }
             k.step("payment $t") { open(dark); k.ui { k.s.openPayment(row { it.counterparty == "BigBasket" && it.kind == Kind.EXPENSE }) }; k.settle(2000); shot("payment"); k.back() }
-            k.step("unnamed $t") { open(dark); k.ui { k.s.openPayment(row { it.counterparty == "Burge" }) }; k.settle(2000); shot("unnamed"); k.back() }
+            k.step("unnamed $t") { open(dark); k.ui { k.s.openPayment(row { it.counterparty == "Crust" }) }; k.settle(2000); shot("unnamed"); k.back() }
             k.step("shop $t") { open(dark); k.ui { k.s.openShop("BigBasket") }; k.settle(2000); shot("shop"); k.back() }
             k.step("category $t") { open(dark, Tab.SPEND); k.tap("Groceries"); k.settle(2500); shot("category"); k.back() }
             k.step("bill $t") { open(dark, Tab.DUES); big("Electricity"); k.settle(1200); shot("bill"); k.back() }
