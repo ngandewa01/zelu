@@ -55,6 +55,12 @@ class OneBillTest {
         val l = list(s, rows); assertEquals(show(l).toString(), listOf(loan), l.map { it.bill.counterparty })
     }
 
+    @Test fun theLendersNoticeIsPaidFromTheBankThatPays() {
+        val d = data(sms("2026-12-30" to due("2027-01-05", "25600.00"), sender = union), months(5, 25600.0, loan, "EMI", *last4))
+        val b = billsBetween(d, from, to).all.single().bill
+        assertEquals("HDFC 0001", paidFrom(b, d, lastPaymentOf(b, d)))
+    }
+
     @Test fun anInterestMessageMakesNoBill() {
         val t = "Your Loan A/c *0455 Debited for Rs:23990.00 on 31-12-2026 23:10:11 by INT Avl Bal Rs:12855.00 -Union Bank of India"
         assertEquals(null, Parser.parseReminder(t, at(today), union))
