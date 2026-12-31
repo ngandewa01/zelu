@@ -38,8 +38,15 @@ class QaUpTest {
         write()
     }
 
+    /** A phone past its first questions, with nothing read yet: the app reads the phone's own inbox when it opens. */
+    @Test fun begin() {
+        Storage.eraseAll(c); MonthCycle.load(c); Storage.setAccountsConfirmed(c); Storage.saveMonthlyBudget(c, 60000.0); Profile.save(c, "Asha")
+        for (k in listOf("name", "month", "backup")) c.getSharedPreferences("zelu_setup", 0).edit().putBoolean(k, true).commit()
+        android.util.Log.i("ZQA", "BEGIN version ${Storage.dataVersion(c)} of ${Storage.PARSER_VERSION}")
+    }
+
     @Test fun write() {
-        val o = JSONObject()
+        val o = JSONObject(); o.put("read by", Storage.dataVersion(c)); o.put("rules", Storage.PARSER_VERSION)
         o.put("payments", JSONArray(Storage.loadRows(c).sortedBy { it.id }.map { "${it.id} ${it.date} ${it.direction} ${it.paise} ${it.kind} ${it.category} ${it.counterparty} ${it.account}" }))
         o.put("bills", JSONArray(Storage.loadReminders(c).sortedBy { it.id }.map { "${it.id} ${it.counterparty} ${it.amount} ${it.dueDate} done=${it.done}" }))
         o.put("bill state", Storage.loadReminderState(c).toSortedMap().toString()); o.put("budget", Storage.loadMonthlyBudget(c)); o.put("budgets", Storage.loadBudgets(c).toSortedMap().toString())

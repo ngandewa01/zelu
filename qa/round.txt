@@ -1,1 +1,1 @@
-1.6.03 with the cards joined, full round 2 [unit] [app] [rel]
+An update from 1.6.02 reads the phone's old messages again [app]
