@@ -241,7 +241,7 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
 
 /** Every category payments can have: the app's own, then yours. Four to a row, the one in use in ink. */
 @Composable internal fun CategorySheet(i: PayItem, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val all = remember(CustomCats.map) { (spendCategories() + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
+    val all = remember(CustomCats.map) { (spendCategories() + "Transfer" + "Card bill" + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
     // Four to a row, fewer with large letters, so that no name is cut. 76 high, less when all the rows would not fit under the clock.
     val each = LocalConfiguration.current.fontScale.let { if (it > 1.6f) 2 else if (it > 1.2f) 3 else 4 }
     val rows = (all.size + each - 1) / each

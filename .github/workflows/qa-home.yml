@@ -74,11 +74,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "days", "run": "days flick_light", "size": "1080x2400", "den": "480"}
-          - {"n": "days20", "run": "days chit_dark", "size": "960x2133", "den": "480", "font": "2.0"}
-          - {"n": "daysside", "run": "days flick_light", "size": "1080x2400", "den": "480", "side": "1"}
-          - {"n": "twice20", "run": "teamfirst twice", "size": "960x2133", "den": "480", "font": "2.0"}
-          - {"n": "twice", "run": "teamfirst twice", "size": "1080x2400", "den": "480"}
+          - {"n": "stack", "run": "stack 1", "size": "1080x2400", "den": "480"}
+          - {"n": "stack0", "run": "stack 0", "size": "1080x2400", "den": "480"}
+          - {"n": "open", "run": "cards open", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
