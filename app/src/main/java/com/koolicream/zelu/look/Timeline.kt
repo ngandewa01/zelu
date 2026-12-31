@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -78,7 +79,7 @@ import androidx.compose.ui.unit.em
     val sum = if (turn.hidden) (if (into) "+" else "") + HOME_MASK else (if (into) "+" else "") + moneyExact(r.amount)
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).growsFrom(onClick = onClick)
         .semantics(mergeDescendants = true) { contentDescription = "$name, $what, ${time}, " + (if (Privacy.hideBalance) "amount hidden" else sum) }, verticalAlignment = Alignment.CenterVertically) {
-        Text(time, color = c.ink2, style = Look.text(13f, even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp).clearAndSetSemantics { })
+        Text(time, color = c.ink2, style = Look.text(sideSize(), even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp).clearAndSetSemantics { })
         Spacer(Modifier.width(8.dp))
         Rail(Modifier, up = topLine, down = bottomLine)
         Spacer(Modifier.width(8.dp))
@@ -122,12 +123,15 @@ private object NameAndAmountPolicy : MeasurePolicy {
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
 
+/** The size of what stands in the 64 wide column at the left. It stops growing with the phone's letters where "11:42 AM" and "Yesterday" just fit. */
+@Composable internal fun sideSize(): Float = 13f * minOf(1f, 1.05f / LocalDensity.current.fontScale)
+
 /** Between two rows: a day's name, or how long nothing happened. */
 @Composable internal fun GapRow(day: String?, words: String?) {
     val c = Look.colors
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (day != null) Text(day, color = c.ink2, style = Look.text(13f, FontWeight.Medium), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
-        else Text(words.orEmpty(), color = c.ink3, style = Look.text(13f), maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
+        if (day != null) Text(day, color = c.ink2, style = Look.text(sideSize(), FontWeight.Medium), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
+        else Text(words.orEmpty(), color = c.ink3, style = Look.text(sideSize()), maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp))
         Spacer(Modifier.width(8.dp))
         Rail(Modifier, up = true, down = true, solid = false, dot = false)
     }
