@@ -192,7 +192,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                 }
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) {
-                        if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f, even = true), maxLines = 1)
+                        if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f), maxLines = 1)
                     }
                     val shown = moneyExact(total)
                     Text(shown, color = c.ink, style = Look.text(if (shown.length > 9) 40f else 56f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.02).em), maxLines = 1, softWrap = false,
@@ -203,11 +203,11 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                 if (type == 2) {
                     val accounts = remember(s.rows, s.balances) { (listOf(cash) + s.rows.map { it.account } + s.balances.keys).filter { it.isNotBlank() && it != "manual" }.distinct() }
                     Label("Moved to")
-                    Chips { accounts.forEach { a -> LookChip(accountSaid(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
+                    Chips { accounts.forEach { a -> LookChip(AccountBook.displayName(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
                 } else {
                     Label("What for")
                     val cats = remember(type) { if (type == 1) (listOf("Income") + IncomeCats.all).distinct()
-                        else (spendCategories() + CustomCats.names).distinct() }
+                        else (listOf("Food", "Groceries", "Travel", "Shopping", "Bills", "Health") + Classifier.CATEGORIES.keys + CustomCats.names).distinct() }
                     Chips { cats.forEach { k -> LookChip(catName(k), cat == k, LineIcons.ofCategory(k)) { cat = k } } }
                 }
                 NoteField(note, onDone = { focus.clearFocus() }) { note = it.take(80) }
