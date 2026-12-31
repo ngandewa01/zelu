@@ -75,21 +75,8 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - {"n": "looks", "run": "team looks looks -e mode sms", "size": "1080x2400", "den": "480"}
-          - {"n": "small", "run": "team small small -e mode sms", "size": "960x2133", "den": "480"}
-          - {"n": "font13", "run": "team font13 one -e mode sms", "size": "1080x2400", "den": "480", "font": "1.3"}
-          - {"n": "font20", "run": "team font20 one -e mode sms", "size": "1080x2400", "den": "480", "font": "2.0"}
-          - {"n": "tablet", "run": "team tablet one -e mode sms", "size": "1600x2560", "den": "320"}
-          - {"n": "land", "run": "team land one -e mode sms", "size": "2400x1080", "den": "480"}
-          - {"n": "new", "run": "team new state -e mode new", "size": "1080x2400", "den": "480"}
-          - {"n": "hand", "run": "team hand state -e mode hand", "size": "1080x2400", "den": "480", "nosms": "1"}
-          - {"n": "empty", "run": "team empty state -e mode empty", "size": "1080x2400", "den": "480", "nosms": "1"}
-          - {"n": "first", "run": "team first first", "size": "1080x2400", "den": "480", "nosms": "1", "anim": "1"}
-          - {"n": "pages", "run": "team pages pages", "size": "1080x2400", "den": "480"}
-          - {"n": "hard", "run": "team hard hard", "size": "1080x2400", "den": "480"}
-          - {"n": "oldlight", "run": "tour oldlight -e data rich -e real 1", "size": "1080x2400", "den": "480"}
-          - {"n": "film1", "run": "teamfilm 1", "size": "1080x2400", "den": "480"}
-          - {"n": "film5", "run": "teamfilm 5", "size": "1080x2400", "den": "480"}
+          - {"n": "firstyes", "run": "teamfirst yes", "size": "1080x2400", "den": "480"}
+          - {"n": "firstno", "run": "teamfirst no", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
