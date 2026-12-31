@@ -69,4 +69,16 @@ class OldFiltersTest {
 
     @Test fun aThirdPartyMandateIsNamedAfterTheCompany() =
         assertEquals("Groww", read("Rs.2083.00 debited from a/c x4412 on 18-10-26 Info: ACH-DR-TP ACH GROWW-NE1234567890. Avl Bal Rs.11,240.75 -Kotak Bank", "VK-KOTAKB-S")?.counterparty)
+
+    private fun row(body: String, from: String = "AX-HDFCBK-S"): Row = read(body, from)!!.let { t ->
+        val c = Classifier.classify(t, emptyList()); Row(t.id, t.date, t.paise, t.direction, t.counterparty, t.ref, t.raw, t.source, t.account, c.kind, c.category, t.ms) }
+
+    @Test fun moneyMovedToYourOtherBankIsNotSpentOrEarned() {
+        val out = { n: String -> row("Rs.10,000.00 debited from HDFC Bank A/c XX5997 on 28-12-26 by IMPS to $n") }
+        val back = { n: String -> row("Dear SBI User, your A/c X1234-credited by Rs.10000.00 on 28Dec26 transfer from $n -SBI", "VM-SBIUPI-S") }
+        for ((a, b) in listOf("ASHA R KULKARNI" to "ASHA R KULKARNI", "ASHA R KULKARNI" to "KULKARNI ASHA R", "ASHA KULKARNI" to "MRS ASHA RAMESH KULKARNI"))
+            assertEquals("$a / $b", listOf(Kind.TRANSFER, Kind.TRANSFER), Reconcile.detectSelfTransfers(listOf(out(a), back(b))).map { it.kind })
+        for ((a, b) in listOf("RAMESH LANDLORD" to "BLUE SKY DESIGNS", "ASHA KULKARNI" to "SUNIL KULKARNI", "ASHA" to "ASHA KULKARNI"))
+            assertEquals("$a / $b", listOf(Kind.EXPENSE, Kind.INCOME), Reconcile.detectSelfTransfers(listOf(out(a), back(b))).map { it.kind })
+    }
 }

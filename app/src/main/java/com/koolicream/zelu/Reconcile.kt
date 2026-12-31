@@ -204,7 +204,16 @@ object Reconcile {
     // an account, or are the same name (your own name on both sides).
     internal fun couldBeOwnMove(d: Row, c: Row): Boolean {
         fun own(r: Row) = r.counterparty.isNullOrBlank() || OWN_WORDS.containsMatchIn(r.counterparty)
-        return (own(d) && own(c)) || (norm(d.counterparty).length >= 3 && norm(d.counterparty) == norm(c.counterparty))
+        return (own(d) && own(c)) || (norm(d.counterparty).length >= 3 && norm(d.counterparty) == norm(c.counterparty)) || sameFullName(d.counterparty, c.counterparty)
+    }
+    private val TITLES = setOf("mr", "mrs", "ms", "miss", "dr", "shri", "smt", "sri")
+    // One person as two banks write them: "ASHA KULKARNI", "MRS ASHA R KULKARNI", "KULKARNI ASHA R -SBI". Every whole word of the
+    // shorter name (at least two) is in the other one; a bank may cut the last letters of a long name.
+    private fun sameFullName(a: String?, b: String?): Boolean {
+        fun words(n: String?) = n.orEmpty().replace(Regex("""\s+-\s*[A-Za-z]+\s*$"""), "").lowercase().split(Regex("[^\\p{L}]+")).filter { it.length > 1 && it !in TITLES }
+        val x = words(a); val y = words(b)
+        val (few, many) = if (x.size <= y.size) x to y else y to x
+        return few.size >= 2 && few.all { w -> many.any { it == w || (minOf(it.length, w.length) >= 4 && (it.startsWith(w) || w.startsWith(it))) } }
     }
 
     // One payment told twice by your own bank: the ATM's message and the account's ("withdrawn at SBI ATM" from SBIATM and
