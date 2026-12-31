@@ -927,6 +927,10 @@ object Storage {
         writeKv(context, TYPED_BAL_FILE, kv)
     }
 
+    /** What was typed for [key] before, so a new one can be taken back; null when there was none. */
+    fun typedBalance(context: Context, key: String): Pair<String, String>? = synchronized(lock) { readKv(context, TYPED_BAL_FILE)[key] }
+    fun putTypedBalance(context: Context, key: String, was: Pair<String, String>?): Unit = synchronized(lock) { putKv(context, TYPED_BAL_FILE, key, was) }
+
     // alerts: from balance-only messages; tails: from the end of payment messages. With replace (a rebuild) only what
     // these messages say is kept, so a balance that no message produces any more does not linger.
     fun saveBalances(context: Context, alerts: Map<String, Pair<Double, Long>>, tails: Map<String, Pair<Double, Long>>,
