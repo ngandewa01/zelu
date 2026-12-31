@@ -47,7 +47,70 @@ jobs:
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
-  oldtwo:
+  v75:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { ref: e661f976a588d9378e20dc5cf8f4310e0a073f8d, path: old }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: 1.5.75, with the same filling and reading tests
+        run: |
+          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
+          T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; cp new/$T/QaUpTest.kt old/$T/; sed -i '/@Test fun fill()/,/^    }$/d' old/$T/QaUpTest.kt
+          cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/v75.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/v75-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: v75, retention-days: 1, path: apk }
+  v61:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { ref: 72c4492e3f6882eabe425ae19edbba45ef8cc1c5, path: old }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: 1.6.01, with the same filling and reading tests
+        run: |
+          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
+          T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
+          cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/v61.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/v61-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: v61, retention-days: 1, path: apk }
+  v62:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { ref: 5b97618e96fcbb628a122214b3acb3890ca121c0, path: old }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: 1.6.02, with the same filling and reading tests
+        run: |
+          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
+          T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
+          cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/v62.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/v62-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: v62, retention-days: 1, path: apk }
+  v63:
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -60,14 +123,14 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: true }
-      - name: 1.6.03 as it is on Google Play now, with the same filling and reading tests
+      - name: 1.6.03, with the same filling and reading tests
         run: |
           mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
           T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
           cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
-          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/oldtwo.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/oldtwo-test.apk
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/v63.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/v63-test.apk
       - uses: actions/upload-artifact@v4
-        with: { name: oldtwo, retention-days: 1, path: apk }
+        with: { name: v63, retention-days: 1, path: apk }
   release:
     if: contains(github.event.head_commit.message, '[rel]')
     runs-on: ubuntu-latest
@@ -87,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: release, retention-days: 1, path: apk }
   screens:
-    needs: [build, oldtwo]
+    needs: [build, v75, v61, v62, v63]
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -95,14 +158,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "upthree", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
+          - {"n": "re75", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v75"}
+          - {"n": "re61", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v61"}
+          - {"n": "re62", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v62"}
+          - {"n": "re63", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v63"}
+          - {"n": "loans", "run": "loans", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "loans320", "run": "loans", "size": "960x2133", "den": "480", "api": 34, "font": "1.3"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: apk, path: apk }
       - uses: actions/download-artifact@v4
-        with: { name: oldtwo, path: apk }
+        with: { pattern: 'v6*', merge-multiple: true, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'v75', merge-multiple: true, path: apk }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

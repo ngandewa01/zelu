@@ -46,7 +46,11 @@ class QaUpTest {
         val n = c.contentResolver.query(at, arrayOf("body"), null, null, null)?.use { q -> var k = 0; while (q.moveToNext()) if (INBOX.any { it.second == q.getString(0) }) k++; k }
         android.util.Log.i("ZQA", (if (n == INBOX.size) "CHECK ok" else "FAILED") + " $n of ${INBOX.size} messages in the inbox")
     }
-    private val INBOX = listOf(
+    private val INBOX = listOf("10" to 1791265860000L, "11" to 1793944260000L, "12" to 1796536260000L).flatMap { (m, t) -> val h = 3_600_000L; listOf(
+        Triple("AX-HDFCBK-S", "PAYMENT ALERT! INR 31200.00 deducted from HDFC Bank A/C No 0001 towards UNION BANK OF INDIA UMRN: HDFC7021408260011223", t + 2 * h),
+        Triple("VM-SAISON-S", "Your Payment of Loan EMI for Rs. 7450 for Loan Account XXXXXX1234 has been received. Team Asha Saison", t - h),
+        Triple("AX-HDFCBK-S", "PAYMENT ALERT! INR 7450.00 deducted from HDFC Bank A/C No 0001 towards ASHA SAISON FINANCE INDIA P UMRN: HDFC7021408260099887", t + h),
+        Triple("AX-ICICIT-S", "ICICI Bank Acct XX777 debited for Rs 21,340.00 on 06-$m-26; HOME LOAN EMI. Avl Bal Rs 60,000.00", t + h)) } + listOf(
         Triple("VA-UNIONB-S", "Your Loan A/c *0455 Credited for Rs:31200.00 on 06-10-2026 11:20:30 by BRANCH Avl Bal Rs:12855.00. -Union Bank of India", 1791265860000L),
         Triple("AX-HDFCBK-S", "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on 06-OCT-26. Info: ACH D- UNION BANK OF INDIA-0045510. Avl bal:INR 84,120.00", 1791254100000L),
         Triple("VA-UNIONB-S", "Your Loan A/c *0455 Credited for Rs:31200.00 on 06-11-2026 11:20:30 by BRANCH Avl Bal Rs:12855.00. -Union Bank of India", 1793944260000L),
