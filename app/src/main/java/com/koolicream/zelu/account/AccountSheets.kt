@@ -74,7 +74,7 @@ internal fun AppState.typeBalance(account: String, amount: Double) {
             book.state == BookNow.COUNTED -> "If a payment never sent an SMS, this can be off. The next bank SMS with a balance sets it right."
             else -> "Nothing has moved since, so this is the bank’s own figure."
         }, color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(vertical = 16.dp))
-        Text("In the list, a plain balance is your bank’s own. One with “about” was worked out by Zelu.", color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 16.dp))
+        if (book.entries.isNotEmpty()) Text("In the list, a plain balance is your bank’s own. One with “about” was worked out by Zelu.", color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 16.dp))
         w.entry?.row?.raw?.takeIf { it.isNotBlank() && !w.typed }?.let { raw ->
             PayLabel("The bank’s SMS")
             Text(if (Privacy.hideBalance) withoutAmounts(raw) else raw.trim(), color = c.ink2, style = smsStyle(12.5f, 1.55f), modifier = Modifier.fillMaxWidth().background(c.key, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp))

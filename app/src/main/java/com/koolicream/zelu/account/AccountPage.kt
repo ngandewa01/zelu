@@ -100,8 +100,8 @@ internal object AccountNav { var from: Rect? = null }
 internal class AccountFace(val name: String, val sub: String, val letters: String)
 internal fun accountFace(key: String, cashName: String): AccountFace {
     if (key.equals(cashName, ignoreCase = true) || key.equals("cash", ignoreCase = true)) return AccountFace("Cash", "In hand", "₹")
-    val name = AccountBook.bankOf(key)?.let(::bankSaid) ?: AccountBook.displayName(key)
-    return AccountFace(name, "Savings" + (AccountBook.lastDigits(key)?.let { " •• $it" } ?: ""), tileLetters(name))
+    val name = (AccountBook.bankOf(key)?.let(::bankSaid) ?: AccountBook.displayName(key)).replace('\u00A0', ' ')
+    return AccountFace(name, "Savings" + (AccountBook.lastDigits(key)?.let { " ••\u00A0$it" } ?: ""), tileLetters(name))
 }
 
 /** The name on a row: a move says which of your accounts is on its other side. */
@@ -206,8 +206,8 @@ private enum class Asked { HOW, LINE, TYPE, GAP }
     LaunchedEffect(query, f) { if (list.firstVisibleItemIndex > TOOLS_AT) list.scrollToItem(TOOLS_AT) }
 
     val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
-    LazyColumn(Modifier.fillMaxSize().padding(top = HEAD).testTag("account-page"), list, contentPadding = PaddingValues(top = 20.dp, bottom = foot)) {
-        item("cover") { Cover(face, book, today, Modifier.padding(horizontal = 16.dp).riseIn(0, wait = 140, step = 40, time = 340), onHow = { asked = Asked.HOW }) { asked = Asked.TYPE } }
+    LazyColumn(Modifier.fillMaxSize().padding(top = HEAD).testTag("account-page"), list, contentPadding = PaddingValues(bottom = foot)) {
+        item("cover") { Cover(face, book, today, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp).riseIn(0, wait = 140, step = 40, time = 340), onHow = { asked = Asked.HOW }) { asked = Asked.TYPE } }
         item("bars") { if (withBars) Bars(bars, reading, oldest, today, Modifier.padding(horizontal = 16.dp).riseIn(1, wait = 140, step = 40, time = 340), onLine = { asked = Asked.LINE }) { m ->
             filter = BookFilter.ALL; closeSearch(); reading = m
             limit = maxOf(limit, bookMonths(book, today).indexOfFirst { it.month == m } + 1); goTo = m
@@ -382,7 +382,7 @@ internal const val INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01
 
 @Composable private fun BookChip(text: String, count: Int?, on: Boolean, onClick: () -> Unit) {
     val c = Look.colors; val fill by animateColorAsState(if (on) c.ink else c.key, tween(200), label = "chip")
-    Row(Modifier.height(44.dp).pressable(0.96f, role = Role.RadioButton, onClick = onClick).semantics { selected = on }.background(fill, RoundedCornerShape(22.dp)).padding(start = if (count == null) 16.dp else 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.height(44.dp).pressable(0.96f, role = Role.RadioButton, onClick = onClick).semantics { selected = on }.background(fill, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         if (count != null) { Box(Modifier.heightIn(min = 20.dp).widthIn(min = 20.dp).background(c.accent, RoundedCornerShape(10.dp)).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) { Text("$count", color = c.onAccent, style = Look.text(12f, FontWeight.SemiBold, even = true), maxLines = 1) }; Spacer(Modifier.width(8.dp)) }
         Text(text, color = if (on) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
     }
