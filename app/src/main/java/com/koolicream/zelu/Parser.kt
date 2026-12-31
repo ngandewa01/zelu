@@ -584,7 +584,7 @@ object Parser {
     private val AFTER_TIME_SHOP = Regex("""\b\d{1,2}:\d{2}(?::\d{2})?\s+(?:[ap]\.?m\.?\s+)?(?:IST\s+)?([A-Za-z][A-Za-z0-9 .&'\-*]{1,40}?)(?=\s+(?:avl|available|bal|not you|ref|if)\b|[.,;]|$)""", RegexOption.IGNORE_CASE)
     private val AFTER_DATE_SHOP = Regex("""\bon\s+\d{1,2}[-/ ](?:[A-Za-z]{3}|\d{1,2})[-/ ]\d{2,4}\s+(?:at|on)\s+([A-Za-z][A-Za-z0-9 .&'\-*]{1,40}?)(?=\s*\.(?:\s|$)|\s*,|\s+(?:avl|available|if|ref)\b|$)""", RegexOption.IGNORE_CASE)
     private val TOWARDS_PAYEE = Regex("""\btowards\s+([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\s*(?:umrn|mandate|ref|on\s+\d|for\s+(?:umrn|mandate|loan))\b|\s*[.,;:]|$)""", RegexOption.IGNORE_CASE)
-    private val ACH_PAYEE = Regex("""ACH[ /]?D?[-/ ]+([A-Za-z][A-Za-z .&]{2,40}?)[-/]""", RegexOption.IGNORE_CASE)
+    private val ACH_PAYEE = Regex("""ACH[ /-]?(?:DR?)?[-/ ]+([A-Za-z][A-Za-z .&]{2,40}?)[-/]""", RegexOption.IGNORE_CASE)
     // NEFT/IMPS/RTGS strings name the sender after the bank code: "NEFT Cr-BOFA0CN6215-ACME TECHNOLOGIES PVT LTD-…".
     private val NEFT_SENDER = Regex("""(?:NEFT|IMPS|RTGS)[^-]{0,12}[-:]\s*[A-Za-z0-9]{6,}\s*[-]\s*([A-Za-z][A-Za-z .&]{2,40}?)\s*[-]""", RegexOption.IGNORE_CASE)
 
@@ -601,6 +601,8 @@ object Parser {
     // account and the loan account received it. That is an EMI paid (money out), never money in.
     private val LOAN_CREDIT = Regex("""loan\s*a/?c.{0,40}\b(credited|credit)\b""", RegexOption.IGNORE_CASE)
     private val LOAN_AC = Regex("""loan\s*a(?:/c|c{1,2}(?:ount)?)(?:\s*(?:no|number|num)\.?)?\s*:?\s*(?:\d{0,4}[xX*#]+)?\s*\d*?(\d{3,4})\b""", RegexOption.IGNORE_CASE)
+
+    private val TO_LOAN = Regex("""\bto\s+([A-Za-z][A-Za-z .&]{1,30}?)\s+(?:home\s+|car\s+|personal\s+)?loan\s+(?:no\.?\s*)?[xX*#]*\d*?(\d{4})\b""", RegexOption.IGNORE_CASE)
 
     // Canonical merchant names, so "ZOMATO LTD" / "Zomato Media Pvt Ltd" group as one payee.
     private val MERCHANT_MAP: List<Pair<Regex, String>> = listOf(
@@ -992,6 +994,8 @@ object Parser {
                 counterparty = (if (bk.isNotEmpty()) "$bk " else "") + "Loan $ln"
             }
         }
+        // "sent to UNION BANK LOAN 0455": your own transfer to the loan names it without the word "account".
+        if (direction == Dir.DEBIT && counterparty == null) TO_LOAN.find(text)?.let { m -> counterparty = (IndianBanks.labelFor(m.groupValues[1]) ?: m.groupValues[1].trim()) + " Loan " + m.groupValues[2] }
         // A loan account's own message ("Loan Account XXXXX48453 has been Debited ...") is named after the loan.
         if (counterparty == null || counterparty == "CR" || counterparty == "DR") {
             LOAN_AC.find(text)?.groupValues?.get(1)?.let { ln ->
