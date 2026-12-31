@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: new }
       - uses: actions/checkout@v4
-        with: { ref: e7f1c096ca4714245881b313abbee8ee0ffc8ccb, path: old }
+        with: { ref: 5b97618e96fcbb628a122214b3acb3890ca121c0, path: old }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
