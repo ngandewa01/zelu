@@ -113,7 +113,12 @@ class QaFixTest {
             press("Name them"); k.settle(900); press("Skip"); press("Bills"); k.settle(1500); for (i in 1..n) if (k.s.sortIds != null) press("Skip"); k.settle(700); k.picture("named_some"); k.log("toast " + k.s.message?.text + " left " + k.s.rows.count { isUnnamed(it) }) }
         k.step("long name") { k.s.rows.filter { it.amount == 64000.0 }.forEach { Storage.setOverride(k.app, it.id, Kind.EXPENSE, "Home interiors and renovation") }; k.launch(); k.settle(1500); k.nav(Tab.PAYEES); k.settle(2500); k.picture("chips"); up(260 * d); k.picture("chips_up") }
         k.step("small letters") { k.sh("settings put system font_scale 1.3"); k.settle(1500); theme(Skin.FLICKBOOK, false); k.picture("home_big"); up(420 * d); k.picture("recent_big"); k.nav(Tab.PAYEES); k.settle(2500); k.picture("ticket_big"); up(260 * d); k.picture("rows_big"); k.nav(Tab.LEDGER); k.settle(900); k.tapTag("add-transaction"); k.settle(1500); k.picture("add_big"); k.back(); k.sh("settings put system font_scale 1.0") }
-        // One loan, two policies of one insurer, a finance company and a payment service, each told several times.
+        k.log("END")
+    }
+
+    /** One loan, two policies of one insurer, a finance company and a payment service, each told several times. */
+    @Test fun mixed() {
+        k.png = true; val d = k.app.resources.displayMetrics.density
         k.step("mixed bills") { k.sh("settings put system font_scale 1.0"); k.settle(1500); k.seed(mixed()) { c -> MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 90000.0) }
             theme(Skin.FLICKBOOK, false); k.ui { k.s.excludeEmi = false }; k.nav(Tab.DUES); k.settle(3000); k.picture("mix_bills"); up(500 * d); k.picture("mix_low")
             val l = mix(); l.forEach { k.log("  mix ${it.bill.dueDate} ${it.bill.amount} '${it.bill.counterparty}' ${it.bill.source} ${it.part} ${dueType(it.bill)}") }

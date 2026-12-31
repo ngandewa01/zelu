@@ -116,10 +116,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "fix34", "run": "fix", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
-          - {"n": "fix35", "run": "fix", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
-          - {"n": "fix320", "run": "fix", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
-          - {"n": "fix412", "run": "fix", "size": "1236x2745", "den": "480", "api": 35, "old": "old"}
+          - {"n": "mix34", "run": "mixed", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "mix35", "run": "mixed", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "mix320", "run": "mixed", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "mix412", "run": "mixed", "size": "1236x2745", "den": "480", "api": 35, "old": "old"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
