@@ -38,4 +38,7 @@ class OldFiltersTest {
             "Your mandate of Rs.649.00 for NETFLIX, debited monthly from A/c XX5997, is cancelled on 28-12-26. Ref 636200001112",
             "You have spent Rs.42,300 on your HDFC Bank Card XX1291 this quarter till 28-12-26. Spend Rs.7,700 more to earn a voucher.")) assertNull(t, read(t))
     }
+
+    @Test fun aCardAlertThatEndsWithTheTimeZoneNamesTheShop() =
+        assertEquals("SHARMA TEXTILES", read("Alert: You've spent INR 812.00 on your AMEX card ** 31007 at SHARMA TEXTILES on 28 December 2026 at 08:15 PM IST. Call 18000000000 if this was not made by you.", "VM-AMEXIN-S")?.counterparty)
 }
