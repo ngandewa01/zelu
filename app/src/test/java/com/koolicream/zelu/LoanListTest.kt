@@ -21,6 +21,14 @@ class LoanListTest {
         assertEquals("Paid 6 Dec", loanWord(l, today)); assertEquals("Next 6 Jan, 3 EMIs seen, from HDFC", loanFoot(l, false)); assertEquals("Next 6 Jan, 3 EMIs seen, from HDFC, out of budget", loanFoot(l, true))
     }
 
+    @Test fun aLoansOwnBillIsNoSecondLoan() {
+        // Bills hands its bills over with the bank's notices: a bill made from the loan, or saved under the loan's name, is that loan.
+        for (name in listOf("UNION Loan 0455", "Union Loan 0455", "Union Bank Of India", "UNION Loan 0455 (2)", "UNION Loan 455")) for (source in listOf("loan", "sms", "fixed")) {
+            val bill = Reminder("b", "2026-12-06", 31200.0, null, name, "HDFC 0001", true, "EMI loan", source)
+            assertEquals("$name $source", 1, loans(monthly("06", "UNION Loan 0455", 31200.0), listOf(bill)).size)
+        }
+    }
+
     @Test fun twoLoansOfOneLenderAreTwo() {
         val l = loans(monthly("05", "Asha Finance India P", 7450.0) + monthly("11", "Asha Finance India P", 3100.0))
         assertEquals(listOf(7450.0, 3100.0), l.map { it.emi }); assertEquals(listOf("Asha Finance India", "Asha Finance India"), l.map { it.name }); assertEquals(2, l.map { it.key }.distinct().size)
