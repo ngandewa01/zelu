@@ -53,6 +53,7 @@ class QaFacesTest {
     private fun lin(c: Int) = (c / 255.0).let { if (it <= .04045) it / 12.92 else ((it + .055) / 1.055).pow(2.4) }
     private val LIN = DoubleArray(256) { lin(it) }
     private fun light(c: Int) = .2126 * LIN[c shr 16 and 255] + .7152 * LIN[c shr 8 and 255] + .0722 * LIN[c and 255]
+    private fun fade(v: Int, at: Int, more: Double, to: Double): Int { val x = (v shr at) and 0xFF; return (x * (1 - more) + to).toInt().shl(at) }
     private fun art() {
         val all = (FACE_BANKS + PLAIN_FACES).flatMap { it.faces }; var low = 99.0; var slow = 0L; var sum = 0L; val worst = ArrayList<Pair<Double, String>>(); val need = sortedMapOf<String, Double>()
         // The card on a usual phone, on a narrow one, and there with large letters. Where its words can stand, in dp from its sides.
@@ -63,7 +64,7 @@ class QaFacesTest {
             val soft = Array(h) { yy -> IntArray(w) { xx -> var r = 0; var g = 0; var l = 0; for (j in 0..2) for (i in 0..2) { val c = px[(yy * 3 + j) * b.width + xx * 3 + i]; r += c shr 16 and 255; g += c shr 8 and 255; l += c and 255 }; (r / 9 shl 16) or (g / 9 shl 8) or (l / 9) } }
             val boxes = mapOf("name" to listOf(20f, 20f, minOf(20 + 240 * f, w - 66f), 20 + 22 * f), "network" to listOf(w - 20 - 46 * f, 20f, w - 20f, 20 + 20 * f), "due" to listOf(20f, h - 20 - 59 * f, minOf(20 + 130 * f, end), h - 20 - 34 * f), "amount" to listOf(20f, h - 20 - 30 * f, minOf(20 + 210 * f, end), h - 20f), "digits" to listOf(end, h - 20 - 22 * f, w - 20f, h - 20f))
             fun low(box: List<Float>, more: Double): Double { var c = 99.0; val to = if (x.pale) 255 * more else 0.0
-                for (yy in box[1].toInt() until box[3].toInt()) for (xx in box[0].toInt() until box[2].toInt()) { val v = soft[yy][xx]; fun ch(s: Int) = ((v shr s and 255) * (1 - more) + to).toInt() shl s; val l = light(ch(16) or ch(8) or ch(0)); c = minOf(c, (maxOf(l, ink) + .05) / (minOf(l, ink) + .05)) }; return c }
+                for (yy in box[1].toInt() until box[3].toInt()) for (xx in box[0].toInt() until box[2].toInt()) { val v = soft[yy][xx]; val l = light(fade(v, 16, more, to) or fade(v, 8, more, to) or fade(v, 0, more, to)); c = minOf(c, (maxOf(l, ink) + .05) / (minOf(l, ink) + .05)) }; return c }
             for ((r, box) in boxes) { val c = low(box, 0.0); if (c < 4.5) worst.add(c to "${x.id}${if (dark) " dark" else ""} $r ${w}x$h x$f"); low = minOf(low, c) }
             if (boxes.values.any { low(it, 0.0) < 4.5 }) { var m = 0.0; while (m < .5 && boxes.values.any { low(it, m) < 4.55 }) m += .01; need[x.id] = maxOf(need[x.id] ?: 0.0, x.calm + m * (1 - x.calm)) }
             b.recycle() }
