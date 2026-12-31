@@ -69,7 +69,8 @@ internal fun lastPaymentOf(b: Reminder, d: BillData): Row? = when {
 
 /** The account a bill is paid from: what you said, else the one its message names, else the one its last payment left. Null when unknown. */
 internal fun paidFrom(b: Reminder, d: BillData, last: Row?): String? = d.extras.from[billKey(b)]
-    ?: b.account.takeIf { it.isNotBlank() && dueType(b) != DueType.CARD && !LoanAccounts.isLoan(it) && LoanAccounts.loanOf(it, d.loans.keys) == null }
+    // The lender's own notice names the lender's bank, not the one that pays.
+    ?: b.account.takeIf { it.isNotBlank() && dueType(b) != DueType.CARD && (last == null || b.source == "loan" || loanOfBill(b, d.loans) == null) && !LoanAccounts.isLoan(it) && LoanAccounts.loanOf(it, d.loans.keys) == null }
     ?: last?.account?.takeIf { it.isNotBlank() && it != "manual" && !LoanAccounts.isLoan(it) }   // a loan's own account pays nothing
         ?.let { if (it.equals("cash", ignoreCase = true)) CASH else it }
 
