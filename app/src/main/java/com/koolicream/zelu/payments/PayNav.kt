@@ -22,6 +22,8 @@ internal object PayNav {
     var from: Rect? = null
     /** The payment just deleted from its page: its row slides away. */
     var leaving by mutableStateOf<String?>(null)
+    /** The day "Later" was pressed on the naming ticket: it stays away until the next one. */
+    var later by mutableStateOf<String?>(null)
     fun clear() { pick = PayPick(); searching = false; day = null }
 }
 
@@ -38,6 +40,15 @@ internal fun AppState.openPayment(r: Row, from: Rect? = null) { PayNav.from = fr
 
 /** Opens a shop's page: [name] as in Row.counterparty. */
 internal fun AppState.openShop(name: String, into: Boolean = false, from: Rect? = null) { PayNav.from = from; PayNav.shop = ShopRef(name, into) }
+
+private const val LATER = "naming_later"
+private fun AppState.payPrefs() = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
+internal fun AppState.readLater() { PayNav.later = payPrefs().getString(LATER, null) }
+/** Hides the naming ticket until tomorrow. It names nothing, and those payments still count. */
+internal fun AppState.nameLater() {
+    fun keep(day: String?) { PayNav.later = day; payPrefs().edit().putString(LATER, day).apply() }
+    keep(Dates.today()); message = LookMessage("Hidden until tomorrow") { keep(null) }
+}
 
 /** Opens the naming sheet for these payments, newest first; without a list, for every payment nothing could sort. */
 internal fun AppState.namePayments(list: List<Row>? = null) {

@@ -9,10 +9,13 @@ Each release lists what users see. Newest first.
 - The widget and the daily, weekly and monthly summaries follow that switch too.
 - Fewer things are taken for bills: a deposit that matures, a salary on its way, a loan's closing amount, and an insurance's cover.
 - One payment told twice by a bank, or by a bank and an app, counts once.
+- Payments: the bars are measured against the days in view and change as you swipe, so one big payment no longer flattens the rest.
+- Payments that need a name: "Later" hides the ticket until tomorrow, and "Skip" passes one over in the naming sheet.
+- A long category name of yours is shortened in the row above the list.
 - Shops written as web addresses read as names: "Amazon" for "www.amazon.in".
 - Accounts show the last four digits only.
 - A page you open keeps its own colour behind the clock, and what scrolls under its back button fades out.
-- Long names beside large amounts are shown whole.
+- A long name beside a large amount is shown whole, with the amount under it.
 - Save is in view at once on small phones when you add a payment.
 
 ## 1.6.02 (internal) — 2026-12-31

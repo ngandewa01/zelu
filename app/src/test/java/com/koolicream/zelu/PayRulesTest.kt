@@ -137,10 +137,32 @@ class PayRulesTest {
         assertEquals("Yest.", payDayShort("2026-12-19", today)); assertEquals("18 Dec", payDayShort("2026-12-18", today))
     }
 
+    @Test fun theBarsAreMeasuredAgainstTheDaysInView() {
+        val week = listOf(300.0, 900.0, 0.0, 1200.0, 450.0, 640.0, 210.0).map { it to 1f }
+        assertEquals(1200.0, stripTop(week), 0.0)
+        assertEquals("a big day in view is the full bar", 73000.0, stripTop(week.drop(1) + (73000.0 to 1f)), 0.0)
+        assertEquals("one out of view counts for nothing", 1200.0, stripTop(week + (73000.0 to 0f)), 0.0)
+        assertEquals(0.0, stripTop(listOf(0.0 to 1f)), 0.0); assertEquals(0.0, stripTop(emptyList()), 0.0)
+        // Sliding in, the scale only goes up, and never by a jump: a hundredth of the bar changes it by a few percent.
+        var last = stripTop(week)
+        for (i in 1..100) { val now = stripTop(week + (73000.0 to i / 100f)); assertTrue(now >= last && now / last < 1.05); last = now }
+        assertEquals(73000.0, last, 0.01)
+        // The same while the first day leaves at the other side.
+        last = stripTop(listOf(9000.0 to 1f, 300.0 to 1f, 200.0 to 1f))
+        for (i in 99 downTo 0) { val now = stripTop(listOf(9000.0 to i / 100f, 300.0 to 1f, 200.0 to 1f)); assertTrue(now <= last && last / now < 1.05); last = now }
+        assertEquals(300.0, last, 0.01)
+    }
+
+    @Test fun moreIsAlwaysTallerAndNoneIsLeast() {
+        assertEquals(72f, stripBar(1200.0, 1200.0)); assertEquals(36f, stripBar(600.0, 1200.0)); assertEquals(10f, stripBar(0.0, 1200.0)); assertEquals(10f, stripBar(0.0, 0.0))
+        var last = 10f; for (v in 1..200) { val h = stripBar(v * 10.0, 2000.0); assertTrue("$v", h > last); last = h }
+        assertTrue(stripBar(1.0, 100000.0) >= 14f)
+    }
+
     @Test fun theStripHasEveryDayAndFollowsWhatIsPicked() {
         val s = stripDays("2026-12-17", "2026-12-22", sample(), false, today)
-        assertEquals(6, s.size); assertEquals(1f, s[3].level); assertEquals(0L, s[1].paise); assertEquals(listOf(false, false, false, false, true, true), s.map { it.future })
+        assertEquals(6, s.size); assertEquals(0L, s[1].paise); assertEquals(listOf(false, false, false, false, true, true), s.map { it.future })
         assertEquals(240000L, stripDays("2026-12-17", today, payPicked(sample(), PayPick(MONEY_IN)), true, today)[2].paise)
-        assertTrue(stripDays("2026-12-01", "2026-12-03", emptyList(), false, today).all { it.level == 0f })
+        assertTrue(stripDays("2026-12-01", "2026-12-03", emptyList(), false, today).all { it.paise == 0L })
     }
 }
