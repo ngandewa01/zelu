@@ -7,10 +7,10 @@ package com.koolicream.zelu
 internal fun payMethod(r: Row): String {
     val a = r.account.trim()
     return when {
-        a.contains(" CC") -> a.split(" ").first() + " card"
+        a.contains(" CC") -> cardSaid(AccountBook.bankOf(a) ?: "Credit")
         UPI.containsMatchIn(r.raw) -> "UPI"
         a.equals("cash", ignoreCase = true) -> "Cash"
-        a.isNotEmpty() -> a.split(" ").first()
+        a.isNotEmpty() -> AccountBook.bankOf(a)?.let(::bankSaid) ?: a.split(" ").first()
         r.source == "manual" -> "Cash"
         else -> ""
     }
