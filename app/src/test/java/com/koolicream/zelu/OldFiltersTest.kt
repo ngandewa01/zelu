@@ -1,0 +1,41 @@
+package com.koolicream.zelu
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** What 1.5.75 read right and a later, stricter rule lost. Every message here is made up. */
+class OldFiltersTest {
+    private val ms = 1798468200000L   // 28 Dec 2026
+    private fun read(t: String, from: String = "AX-HDFCBK-S"): Txn? =
+        if (!Parser.isFinancialSender(from) || Parser.hasSuspiciousLink(t, from)) null else Parser.parseSms(t, ms, from)
+    private fun cat(t: Txn) = Classifier.classify(t, emptyList()).category
+
+    private val card = "Spent INR 640 Axis Bank Card no. XX4455 28-12-26 13:01:22 IST ZOMATO Avl Limit: INR 1,18,670."
+    private val upi = "Rs.640.00 debited from HDFC Bank A/c XX5997 on 28-12-26 to ZOMATO (UPI Ref No 636200002222)."
+
+    @Test fun aLineAfterAFinishedPaymentDoesNotDropIt() {
+        val lines = listOf("You have earned 12 reward points on this transaction.", "Your reward points balance is 1,204.", "Do not disclose your PIN or CVV to anyone.",
+            "Never share your OTP, PIN or security code with anyone.", "View your summary in the app.", "Manage your international transactions on the app.",
+            "For interest certificate or Form 16A, visit NetBanking.", "Convert it to EMI in the app.", "Reply EMI to split this bill.",
+            "If this was not approved by you, call 18000000000.", "If the transaction is not processed by you, call 18000000000.", "Charges may be levied for late payment.",
+            "If payment was not successful for the shop, money returns in 3 days.", "Autopay paused? Restart it in the app.")
+        val lost = lines.flatMap { l -> listOf(card, upi).map { "$it $l" } }.filter { t -> read(t)?.let { it.amount == 640.0 && it.counterparty == "Zomato" } != true }
+        assertEquals(emptyList<String>(), lost)
+    }
+
+    @Test fun whoWasPaidIsNotWhatHappened() {
+        assertEquals("REWARD POINTS CAFE", read("Rs.355.00 debited from HDFC Bank A/c XX5997 on 28-12-26 to REWARD POINTS CAFE (UPI Ref No 636200003300)")?.counterparty)
+        assertEquals("TIMED OUT CAFE", read("Rs.355.00 spent on your SBI Credit Card ending 7788 at TIMED OUT CAFE on 28/12/26. Trxn. not done by you? Report at https://sbicard.com/Dispute", "JM-SBICRD-S")?.counterparty)
+    }
+
+    @Test fun whatTheStricterRulesCaughtStaysOut() {
+        for (t in listOf("You spent Rs.18,499 at CROMA on 26-12-26 on HDFC Bank Card XX1291. Turn it into 6 easy instalments of Rs.3,199. Reply EMI 1291.",
+            "Rs.18,499 spent on HDFC Bank Card XX1291 at CROMA on 26-12-26. Convert it to EMI at 14% now. Reply EMI 1291.",
+            "Rs.500.00 debited from A/c XX5997 on 28-12-26 to VPA shop@ybl. The payment was not approved. Ref 636200001111",
+            "Secure code 118822 for Rs.6,499.00 at AJIO, HDFC Bank Card XX1291, 28-12-26 13:01. Do not disclose.",
+            "500 reward points credited to your HDFC Bank Card XX1291 on 28-12-26, worth Rs.125. Redeem now.",
+            "Your mandate of Rs.649.00 for NETFLIX, debited monthly from A/c XX5997, is cancelled on 28-12-26. Ref 636200001112",
+            "You have spent Rs.42,300 on your HDFC Bank Card XX1291 this quarter till 28-12-26. Spend Rs.7,700 more to earn a voucher.")) assertNull(t, read(t))
+    }
+}

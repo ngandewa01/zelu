@@ -728,7 +728,7 @@ object Parser {
     // "Your first try was declined; this one went through.": the failed try is news about an earlier attempt, and the
     // payment in this message did happen. The sentence about the failed try is set aside before the checks.
     private val RETRY_WORKED = Regex("""\b(?:this\s+(?:one|time|payment|attempt)|(?:second|next|later)\s+(?:try|attempt)|on\s+retry)\b[^.]{0,30}\b(?:went\s+through|succeeded|was\s+successful|is\s+successful|worked)\b""", RegexOption.IGNORE_CASE)
-    private val FAILED_SENTENCE = Regex("""[^.;]*\b(?:declined|failed|unsuccessful)\b[^.;]*[.;]?""", RegexOption.IGNORE_CASE)
+    private val FAILED_SENTENCE = Regex("""[^.;]*\b(?:declined|failed|unsuccessful|timed\s+out)\b[^.;]*[.;]?""", RegexOption.IGNORE_CASE)
 
     // A purchase on a pay-later account ("Rs.640 paid at Amazon using Amazon Pay Later on 28-12-26. Due on 05-01-27"):
     // money spent from an account of yours, even though the message also gives the date the bill is due.
@@ -751,7 +751,46 @@ object Parser {
         else -> null
     }
 
-    private fun screen(said: String, source: String): Screen? {
+    // A finished payment is one sentence with an amount beside "spent", "debited"..., your account or card, and the day, the
+    // reference, the time or what is left. The sentences after it can only add a line ("You have earned 12 reward points", "Do not
+    // disclose your PIN", "If this was not approved by you, call..."), so words that set aside an advert don't set aside the payment.
+    private val SENTENCES = Regex("""(?<!\b(?:rs|no|ref|inr|dr|mr|ms|mrs|smt|sri|st|pvt|ltd|co|acct|info|avl|bal|amt)[.]?)(?<=[.?!])\s+(?=[A-Z])""")
+    private val SETTLED_BY = Regex("""\b(?:ref|refno|utr|rrn|upi)\b[^.]{0,24}\d{6,}|\b\d{1,2}:\d{2}\b|\b(?:avl|avbl|avail\w*|bal|balance|limit|lmt|limt)\b[^\d]{0,20}\d""", RegexOption.IGNORE_CASE)
+    private val IF_SO = Regex("""^(?:if|in case|for failed|for any)\b""", RegexOption.IGNORE_CASE)
+    private val EMI_PITCH = Regex("""\bemis?\b|\binstal+ments?\b""", RegexOption.IGNORE_CASE)
+    private val DID_NOT = Regex("""\b(?:declined|failed|unsuccessful|revers(?:ed|al)|refund(?:ed)?)\b""", RegexOption.IGNORE_CASE)
+    private val NAMED_IN_CAPS = Regex("""\b((?i:at|to|from|for))\s+(?!EMIS?\b)[A-Z][A-Z0-9&.'*-]*(?:\s+[A-Z0-9&.'*-]+)*""")
+
+    /** Where the sentence of a finished payment ends in [text], or null when the message has no such sentence. */
+    private fun paymentEnd(text: String): Int? {
+        var from = 0
+        for (cut in SENTENCES.findAll(text).map { it.range.first } + text.length) {
+            val one = text.substring(from, cut)
+            if (verbNearAmount(one) && (YOUR_MASKED.containsMatchIn(one) || PAY_LATER_SPEND.containsMatchIn(one)) && !FUTURE_DEBIT.containsMatchIn(one) &&
+                (SETTLED_BY.containsMatchIn(one) || firstDate(one) != null)) return cut
+            from = cut
+        }
+        return null
+    }
+
+    /** [text] without the lines that only follow a finished payment; the text itself when there is no such payment, or none such line. */
+    private fun withoutAsides(text: String): String {
+        val end = paymentEnd(text) ?: return text
+        if (end >= text.length) return text
+        val settled = SETTLED_BY.containsMatchIn(text)
+        val rest = SENTENCES.split(text.substring(end).trim()).filterNot { s ->
+            if (IF_SO.containsMatchIn(s)) return@filterNot true
+            if (NOT_DONE.containsMatchIn(s) || NOT_HAPPENED.containsMatchIn(s) || DID_NOT.containsMatchIn(s)) return@filterNot false
+            // "Turn it into 6 instalments of Rs.3,199" is an offer about a payment told before, unless this message is the payment's own.
+            if (EMI_PITCH.containsMatchIn(s) && (!settled || AMOUNT.containsMatchIn(s))) return@filterNot false
+            NO_MONEY_MOVED.containsMatchIn(s) || PAY_CODE.containsMatchIn(s) || SPEND_SUMMARY.containsMatchIn(s) || (LEVY.containsMatchIn(s) && !AMOUNT.containsMatchIn(s))
+        }
+        return (listOf(text.take(end)) + rest).joinToString(" ")
+    }
+    private val LEVY = Regex("""\bcharges?\s+(?:may|might|could)\s+be\b""", RegexOption.IGNORE_CASE)
+
+    private fun screen(told: String, source: String): Screen? {
+        val said = withoutAsides(told)
         val raw = plainCardSpend(said) ?: said
         val text = if (RETRY_WORKED.containsMatchIn(raw)) FAILED_SENTENCE.replace(raw, " ") else raw
         if (INSURER_ACK.containsMatchIn(text)) return null
@@ -763,8 +802,10 @@ object Parser {
         // note when your bank's debit for the same amount is also there, so it is never counted twice.
         val billerOnly = isBillerOnly(source)
         if (billerOnly && !isOutgoingPayment(text)) return null
-        if (NOT_DONE.containsMatchIn(text) || CARD_BLOCKED.containsMatchIn(text) || CONVERTED_EMI.containsMatchIn(text)) return null
-        if (NO_MONEY_MOVED.containsMatchIn(text)) return null
+        // "REWARD POINTS CAFE" and "TIMED OUT CAFE" are who was paid, not what happened.
+        val unnamed = if (paymentEnd(text) != null) NAMED_IN_CAPS.replace(text, "$1 ") else text
+        if (NOT_DONE.containsMatchIn(unnamed) || CARD_BLOCKED.containsMatchIn(text) || CONVERTED_EMI.containsMatchIn(text)) return null
+        if (NO_MONEY_MOVED.containsMatchIn(unnamed)) return null
         // Text that only looks like a warning or a future step inside a real alert is set aside before the checks below.
         val safe = CHARGES_LATER.replace(SAFETY_LINE.replace(text, " "), " ")
         val core = AFTER_NOTE.replace(safe, " ")
