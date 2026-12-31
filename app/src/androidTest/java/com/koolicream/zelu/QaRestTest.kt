@@ -48,11 +48,14 @@ class QaRestTest {
     private fun said1(): String = plain(k.allText())
 
     @Test fun months() {
+        k.png = true
         k.step("seed") { k.seed(messages() + loan) { c -> MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 90000.0) } }
-        fun mem() = android.os.Debug.MemoryInfo().also { android.os.Debug.getMemoryInfo(it) }.let { "java ${it.getMemoryStat("summary.java-heap")} native ${it.getMemoryStat("summary.native-heap")} graphics ${it.getMemoryStat("summary.graphics")} all ${it.totalPss}" }
-        for (n in 1..6) k.step("month $n") { if (n % 2 == 1) start(); k.ui { k.s.monthCycleOpen = true }; k.settle(4000); if (n % 3 == 0) hit("Use the last working day"); k.settle(1500); k.log("MEM $n ${mem()}"); k.back(); k.settle(1000) }
+        k.step("a date") { start(); k.ui { k.s.monthCycleOpen = true }; k.settle(3000); k.shot("month_date"); ok("Continue is there", node0("Continue")) }
+        k.step("a working day") { hit("Use the last working day"); k.settle(2500); k.shot("month_working"); ok("Continue is there", node0("Continue")); hit("Saturday"); k.settle(500); hit("Continue"); k.settle(2500); k.shot("month_saved"); ok("saved", !MonthCycle.rule.fixed && MonthCycle.rule.payday && MonthCycle.rule.sat) }
         k.log("END")
     }
+    /** On the screen, not only in the page. */
+    private fun node0(w: String): Boolean { val high = k.app.resources.displayMetrics.heightPixels; return k.nodes().any { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains(w, true) && it.boundsInWindow.let { b -> b.height > 40 && b.bottom <= high + 200 } } }
 
     @Test fun rest() {
         k.png = true; k.log("today ${Dates.today()} ${k.app.resources.displayMetrics} text ${k.app.resources.configuration.fontScale}")
