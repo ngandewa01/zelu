@@ -270,6 +270,7 @@ fun ZeluApp() {
             registry.filter { it.value.first == "duplicate" }.entries.groupBy({ it.value.second }, { it.key })
         }
         restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) restoreUri = uri }
+        val smsQuestion = remember(context) { SmsQuestion(context) }
         val permLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { res ->
@@ -284,7 +285,8 @@ fun ZeluApp() {
             // Messages allowed: the reminders step comes next (Android before 13 has them on already, so it is skipped).
             if (askedSms && smsOk) scope.launch { delay(400); stage = if (Notifier.enabled(context)) Stage.SCAN else Stage.NOTIF }
             else if (!askedSms && stage == Stage.NOTIF) stage = Stage.SCAN
-            else if (askedSms) permDenied = true
+            // One "Don't allow": the button asks once more. Settings come only when Android no longer shows the question.
+            else if (askedSms) smsRefused = smsQuestion.refused()
         }
 
         storageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -415,7 +417,7 @@ fun ZeluApp() {
                 }
             }
             stage != Stage.APP -> {
-                OnboardFlow(stage, permDenied, scanDone, scanTotal, scanFound,
+                OnboardFlow(stage, smsRefused, scanDone, scanTotal, scanFound,
                     smsGiven = onbSms, notifGiven = onbNotif,
                     onBack = { },
                     onRestore = { restoreLauncher?.launch(arrayOf("*/*")) },
@@ -437,6 +439,7 @@ fun ZeluApp() {
                         if (sms) { perms.add(Manifest.permission.READ_SMS); perms.add(Manifest.permission.RECEIVE_SMS) }
                         if (notif && Build.VERSION.SDK_INT >= 33) perms.add("android.permission.POST_NOTIFICATIONS")
                         // Before Android 13 notifications are on already, so there is nothing to ask.
+                        if (sms) smsQuestion.asked()
                         if (perms.isNotEmpty()) permLauncher.launch(perms.toTypedArray())
                     })
                 // The restore dialog also opens here, for a new install that has a backup.
