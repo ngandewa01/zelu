@@ -2,7 +2,14 @@
 
 Each release lists what users see. Newest first.
 
-## 1.6.05 (not released yet)
+## 1.6.06 (not released yet)
+
+- A payment is read also when its message goes on right after the reference number, without a full stop ("Ref 636200000640 You have earned 12 reward points").
+- Money you send from one of your banks to another is a move in both, also when only one of them writes your full name.
+- Linked accounts: a finance company saved as a savings account by an older version is a loan.
+- First start: with large text on a narrow phone, "Continue" stays whole on "My month starts on".
+
+## 1.6.05 (internal) — 2026-12-31
 
 - An EMI counts once, however many messages tell of it: your bank's debit in two wordings, the loan account's "credited", and the lender's "payment received". Months already saved are put right when Zelu opens.
 - A lender's "payment received" is no longer taken for money that came in.

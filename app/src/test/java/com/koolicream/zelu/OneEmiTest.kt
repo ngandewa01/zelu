@@ -77,4 +77,15 @@ class OneEmiTest {
         for (acc in listOf("UNION Loan 0455", "UNION 0455")) for (l in counted(r("2026-12-02", loan, "HDFC 0001", ach, hour = 14), r("2026-12-02", loan, acc, credited, "VA-UNIONB-S", 16), r("2026-12-02", loan, acc, new, "VA-UNIONB-S", 17)))
             assertEquals(l.toString(), listOf("HDFC 0001"), l.map { it.account })
     }
+
+    @Test fun theBankTellsItWithoutTheLenderAndHoursLaterWithIt() {
+        // The first alert has only a code where the lender's name stands; this is what doubled on a real phone.
+        val code = "UPDATE: INR 7,450.00 debited from HDFC Bank XX0001 on 05-DEC-26. Info: ACH D- ABC1234567-1234XY5Z67890. Avl bal:INR 45,678.90"
+        val named = "PAYMENT ALERT! INR 7450.00 deducted from HDFC Bank A/C No 0001 towards Example Learn Finance India Pvt UMRN: HDFC7000000000000000"
+        fun read(raw: String, h: Int): Row { val ms = Dates.parse("2026-12-05").timeInMillis + h * 3_600_000L; val t = Parser.parseSms(raw, ms, "AX-HDFCBK-S")!!; val c = Classifier.classify(t, emptyList())
+            return Row(t.id, t.date, t.paise, t.direction, t.counterparty, t.ref, t.raw, t.source, t.account, c.kind, c.category, t.ms) }
+        val a = read(code, 11); val b = read(named, 15); assertEquals("EMI", b.category)
+        for (first in listOf(a, a.copy(category = "EMI"), a.copy(counterparty = "Payment", category = "EMI"))) for (l in counted(first, b))
+            assertEquals(l.toString(), listOf("Example Learn Finance India Pvt"), l.map { it.counterparty })
+    }
 }
