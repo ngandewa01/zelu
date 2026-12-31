@@ -230,9 +230,9 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
 // Menu > Settings > Month: the same question as on first launch, over the current screen.
 // Menu > Month starts on: the same gold wheel as the first-launch step, full screen, with a back button.
 @Composable internal fun MonthCycleSheet(rows: List<Row>, onClose: () -> Unit, onSaved: () -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = WholePage) {
-        PageWindow(whole = true)
-        Box(Modifier.fillMaxSize().background(Look.colors.page)
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
+        Box(Modifier.fillMaxSize().background(if (ZTheme.dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White)
             .statusBarsPadding().navigationBarsPadding()) {
             FlMonth(onNext = onSaved)
             Box(Modifier.padding(start = 8.dp, top = 4.dp)) { RvCircle(DIc.CaretLeft, "Back", onClick = onClose) }

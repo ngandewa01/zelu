@@ -93,24 +93,21 @@ import kotlinx.coroutines.launch
 
 @Suppress("UNUSED_PARAMETER")
 @Composable internal fun OnboardFlow(
-    stage: Stage, refused: SmsRefusal?, scanDone: Int, scanTotal: Int, scanFound: Int,
+    stage: Stage, denied: Boolean, scanDone: Int, scanTotal: Int, scanFound: Int,
     onBack: () -> Unit, onNext: () -> Unit, onAllow: (sms: Boolean, notif: Boolean) -> Unit, onRestore: () -> Unit = {}, onDemo: () -> Unit = {}, onSavePassword: (String) -> Unit = {},
     smsGiven: Boolean = false, notifGiven: Boolean = false, onSettings: () -> Unit = {},
 ) {
-    val denied = refused == SmsRefusal.ONLY_SETTINGS
     // First launch: the coin carries you through name, month, messages and reminders on a plain page.
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    // Only on a phone where the first questions were never answered: later starts without messages access go straight to Home.
-    val fresh = stage == Stage.SPLASH && !ctx.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).getBoolean("onboarded", false) && androidx.core.content.ContextCompat.checkSelfPermission(ctx,
+    val fresh = stage == Stage.SPLASH && androidx.core.content.ContextCompat.checkSelfPermission(ctx,
         android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED
     if (fresh || stage in FIRST_LAUNCH) {
-        androidx.compose.runtime.SideEffect { Opening.done = true }
         FirstLaunchFlow(stage) { s ->
             when (s) {
                 Stage.SPLASH -> FlIntro(onNext)
                 Stage.NAME -> FlName(onNext)
                 Stage.MONTH -> FlMonth(onNext)
-                Stage.PERM -> FlSms(refused, smsGiven, { onAllow(true, false) }, onSettings, onNext, onDemo, onRestore)
+                Stage.PERM -> FlSms(denied, smsGiven, { onAllow(true, false) }, onSettings, onNext, onDemo, onRestore)
                 Stage.NOTIF -> FlNudge(notifGiven, { onAllow(false, true) }, onNext)
                 Stage.SCAN -> FlScan(scanDone, scanTotal, scanFound)
                 else -> Box(Modifier.fillMaxSize())
@@ -209,8 +206,9 @@ import kotlinx.coroutines.launch
                     Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(10.dp)).clickable { onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
                 }
-                // While saved data loads the logo still stands (see OpeningLogo).
-                else -> {}
+                // Only a fresh install sees the animation; otherwise this shows for a moment while saved data loads.
+                else -> if (androidx.core.content.ContextCompat.checkSelfPermission(androidx.compose.ui.platform.LocalContext.current,
+                    android.Manifest.permission.READ_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) SplashBrand()
             }
             }
             }

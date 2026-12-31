@@ -85,10 +85,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var autoBackup by mutableStateOf(Backup.autoOn(context))
     var unreadList by mutableStateOf<List<RawSms>?>(null)
     var addFor by mutableStateOf<RawSms?>(null)
-    internal var addLeaving by mutableStateOf(false)   // the Add sheet is on its way down: the + under it turns back already
-    internal var justAdded by mutableStateOf<String?>(null)   // a payment saved a moment ago: its row on Home glows once
     var addNew by mutableStateOf(false)   // the "Add a transaction" form (cash and anything Zelu never saw a message for)
-    internal var addDraft: AddDraft? = null   // what the Add sheet held when the longer form was opened from it
     var addFull by mutableStateOf(false)  // the longer form: paid by a friend, split with people (opened from the Add page)
     var settingsOpen by mutableStateOf(false)   // the design's Settings page (the old menu is under More settings)
     var voiceOpen by mutableStateOf(false)   // Voice entry: say payments, check them, save
@@ -188,8 +185,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var manualLimits by mutableStateOf<Set<String>>(emptySet())
     var limitAskFor by mutableStateOf<String?>(null)
     fun refreshCardNetworks() { scope.launch { cardNetworks = withContext(Dispatchers.IO) { Storage.cardNetworks(context) } } }
-    /** Android's SMS question was answered with a no during the first launch, and whether it can be asked once more. */
-    internal var smsRefused by mutableStateOf<SmsRefusal?>(null)
+    var permDenied by mutableStateOf(false)
     var onbSms by mutableStateOf(false)
     var onbNotif by mutableStateOf(false)
     var detailRow by mutableStateOf<Row?>(null)
@@ -224,7 +220,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
-    fun noteMissed(n: Int) { missedCount = n; missedSeen = n; WholeRead.setMissed(context, n); Storage.setMissedSeen(context, n) }
+    fun noteMissed(n: Int) { missedCount = n; missedSeen = n; Storage.setMissedSeen(context, n) }
 
     fun backupNow() = withStorage {
         scope.launch {
@@ -582,7 +578,6 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 if (stage == Stage.SCAN) { scanDone = 0; scanTotal = inbox.size; scanFound = 0 }
                 added = (if (fresh) Ingest.rebuild(context, inbox, onProgress) else Ingest.ingest(context, inbox, onProgress)).added
                 Storage.setDataVersion(context, Storage.PARSER_VERSION)
-                if (!quick || fresh) WholeRead.done(context)
                 Storage.setReadStamp(context, System.currentTimeMillis(), inbox.filter { Parser.isFinancialSender(it.address) }.maxOfOrNull { it.date } ?: 0L)
             }
             // Refresh everything (balances, card limits, fixed plan, prefs too), not just the rows. Shown before the
@@ -591,8 +586,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             loading = false
             if (!quick || fresh || added > 0) {
                 missed = withContext(Dispatchers.IO) { Ingest.unreadable(context).size }
-                missedCount = missed; WholeRead.setMissed(context, missed)
-            } else if (missedCount == 0) missedCount = WholeRead.missed(context)
+                missedCount = missed
+            }
             if (stage == Stage.SCAN) finishFirstRun()
             if (notify) Toast.makeText(context, if (full) "Read everything again" else if (added == 0) "Nothing new in your messages" else plural(added, "new payment", "new payments") + " found", Toast.LENGTH_LONG).show()
         }

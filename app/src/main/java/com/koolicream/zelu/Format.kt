@@ -99,8 +99,8 @@ internal fun prettyDay(ymd: String): String {
     return ymd.substring(8, 10).toInt().toString() + " " + m[ymd.substring(5, 7).toInt() - 1]
 }
 
-/** The name shown for a category: "Unknown" (what nothing could sort) reads as "Not named", as on Payments and Insights; set from strings at start. */
-internal object CatNames { var uncategorised = "Not named" }
+/** The name shown for a category: "Unknown" (what nothing could sort) reads as "Uncategorised"; set from strings at start. */
+internal object CatNames { var uncategorised = "Uncategorised" }
 internal fun catName(c: String): String = when (c) { "Unknown" -> CatNames.uncategorised; "Travel" -> "Transport"; else -> c }   // saved as Travel, shown as the mock names it
 
 internal fun subtitleFor(t: Row): String = when (t.kind) {

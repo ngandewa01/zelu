@@ -29,7 +29,7 @@ internal class BillBook(val data: BillData, val now: BillMonth) {
 @Composable internal fun rememberBillBook(s: AppState): BillBook? {
     val ctx = LocalContext.current; val today = Dates.today(); val rule = MonthCycle.rule
     // The list is read again only when payments, bills, or the plan change; a tick, or a word about a bill, only sorts it anew.
-    val data by produceState<BillData?>(null, s.reminders, s.rows, s.fixedPlan, s.fixedPaid, today, LoansFace.version) {
+    val data by produceState<BillData?>(null, s.reminders, s.rows, s.fixedPlan, s.fixedPaid, today) {
         value = withContext(Dispatchers.Default) {
             try { loadBillData(ctx, s.reminders, s.rows, s.reminderState, today) } catch (e: Exception) { CrashLog.warn("BillBook", e); value }
         }

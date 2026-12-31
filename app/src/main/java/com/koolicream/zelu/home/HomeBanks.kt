@@ -123,12 +123,12 @@ import kotlinx.coroutines.withContext
     val soft = if (hero) c.onHero.copy(alpha = 0.72f) else c.ink2
     val trace = if (hero) c.onHero.copy(alpha = 0.16f) else c.ink.copy(alpha = 0.10f)
     val shape = RoundedCornerShape(24.dp)
-    val name = b?.name ?: "Add a bank"; val sub = b?.sub ?: "Savings or current"; val foot = (b?.foot ?: ADD_BANK_FOOT).let { if (Privacy.hideBalance) withoutAmounts(it) else it }; val about = b?.about == true
+    val name = b?.name ?: "Add a bank"; val sub = b?.sub ?: "Savings or current"; val foot = b?.foot ?: ADD_BANK_FOOT
     val turn = rememberEyeTurn(if (first) 6 else 7)
     val sum = if (b?.balance == null) "₹ —" else if (turn.hidden) HOME_MASK else money(b.balance)
     val big = (LocalConfiguration.current.screenWidthDp * 0.076f).coerceIn(26f, 30f)
     Box(modifier.growsFrom(0.98f, onClick = onClick).semantics(mergeDescendants = true) {
-            contentDescription = "$name, $sub, " + (if (blank) "balance not known yet" else if (Privacy.hideBalance) "balance hidden" else (if (about) "about " else "") + sum) + ", $foot" }
+            contentDescription = "$name, $sub, " + (if (blank) "balance not known yet" else if (Privacy.hideBalance) "balance hidden" else sum) + ", $foot" }
         .then(if (blank) Modifier.clip(shape).background(c.card.copy(alpha = 0.55f)) else Modifier.raised(shape, c.mid, if (hero) c.hero else c.card))
         .drawBehind {
             val px = 1.dp.toPx()
@@ -155,11 +155,7 @@ import kotlinx.coroutines.withContext
                 }
             }
             Spacer(Modifier.height(24.dp))
-            // "about" stands before a figure Zelu counted itself, as on the account's page.
-            Row {
-                if (about) Text("about", color = soft, style = Look.text(big * 0.46f, FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().padding(end = 6.dp))
-                FitText(sum, if (blank) c.ink3 else ink, big.sp, style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f, modifier = Modifier.alignByBaseline().weight(1f, fill = false).then(turn.modifier))
-            }
+            FitText(sum, if (blank) c.ink3 else ink, big.sp, style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f, modifier = turn.modifier)
             Text(evenAmounts(foot), color = soft, style = Look.text(13f), minLines = footLines, maxLines = 2, modifier = Modifier.padding(top = 12.dp))
         }
     }

@@ -132,14 +132,14 @@ internal fun payChips(items: List<PayItem>): List<String> {
     return sums.entries.filter { it.value > 0 }.sortedByDescending { it.value }.map { it.key } + (if (items.any { it.type == PayType.IN }) listOf(MONEY_IN) else emptyList())
 }
 
-/** [people]: names of those you split with, lend to or borrow from. [note]: the note on a payment, by its id. [words]: from [searchWords], when they are ready. */
-internal fun payPicked(items: List<PayItem>, p: PayPick, people: Set<String> = emptySet(), words: Map<String, String>? = null, note: (String) -> String? = { null }): List<PayItem> {
+/** [people]: names of those you split with, lend to or borrow from. [note]: the note on a payment, by its id. */
+internal fun payPicked(items: List<PayItem>, p: PayPick, people: Set<String> = emptySet(), note: (String) -> String? = { null }): List<PayItem> {
     val q = p.query.trim().lowercase()
     val kept = items.filter { i ->
         (p.chip == null || (if (p.chip == MONEY_IN) i.type == PayType.IN else i.type != PayType.MOVE && i.row.category == p.chip && (i.type == PayType.OUT || i.tag == PayTag.REFUND_LINKED))) &&
             (!p.unnamedOnly || i.unnamed) && (!p.peopleOnly || isWithPerson(i, people)) &&
             (p.accounts.isEmpty() || i.row.account in p.accounts || i.otherSide?.account in p.accounts) &&
-            (q.isEmpty() || paySearch(i, q, note(i.baseId), words?.get(i.id)))
+            (q.isEmpty() || paySearch(i, q, note(i.baseId)))
     }
     return if (p.largestFirst) kept.sortedByDescending { it.paise } else kept
 }
@@ -155,16 +155,11 @@ internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>>
         .map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
 
 /** [q] in small letters: part of the name, category, account, note or way of paying, or the start of the amount. */
-internal fun paySearch(i: PayItem, q: String, note: String?, words: String? = null): Boolean =
-    (words ?: wordsOf(i, note)).contains(q) || amountStarts(i.paise, q) || (i.paise != i.row.paise && amountStarts(i.row.paise, q))
-
-/** What a search reads of each payment, by its id. A search goes through every month, so this is made once and not at every letter. */
-internal fun searchWords(items: List<PayItem>, note: (String) -> String?): Map<String, String> = items.associate { it.id to wordsOf(it, note(it.baseId)) }
-
-private fun wordsOf(i: PayItem, note: String?): String {
+internal fun paySearch(i: PayItem, q: String, note: String?): Boolean {
     val r = i.row
-    return listOf(r.counterparty.orEmpty(), if (r.counterparty.isNullOrBlank()) r.category else "", catName(r.category), note.orEmpty(), r.account, AccountBook.displayName(r.account), AccountBook.bankOf(r.account)?.let(::bankSaid).orEmpty(),
-        i.otherSide?.account.orEmpty(), payMethod(r), if (r.source == "manual") r.raw else "").joinToString("\n").lowercase()
+    val words = listOf(r.counterparty.orEmpty(), if (r.counterparty.isNullOrBlank()) r.category else "", catName(r.category), note.orEmpty(), r.account, AccountBook.displayName(r.account), AccountBook.bankOf(r.account)?.let(::bankSaid).orEmpty(),
+        i.otherSide?.account.orEmpty(), payMethod(r), if (r.source == "manual") r.raw else "")
+    return words.any { it.lowercase().contains(q) } || amountStarts(i.paise, q) || (i.paise != r.paise && amountStarts(r.paise, q))
 }
 
 /** "375", "1,2" and "₹60.5" find amounts that start so. */

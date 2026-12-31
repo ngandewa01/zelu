@@ -27,8 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 
 @Composable internal fun SettingsPage(s: AppState) {
     val ctx = LocalContext.current
@@ -45,13 +43,13 @@ import androidx.compose.ui.semantics.heading
         Triple(PhMore.Receipt, "Backup and export") { go { s.menuSection = "Backup and privacy"; s.menuOpen = true } },
         Triple(PhMore.ShieldCheck, "Privacy") { go { s.privacyOpen = true } },
     )
-    Dialog({ close() }, WholePage) {
-        PageWindow(whole = true)
+    Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
         if (calc) CalculatorDialog { calc = false }
-        Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButton(PhMore.CaretLeft, "Back", true) { close() }
-                Text("Settings", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp).semantics { heading() })
+                Text("Settings", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
                 val name = Profile.name(ctx)

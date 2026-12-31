@@ -124,11 +124,7 @@ internal fun emiSaid(b: Reminder, words: Map<String, Boolean>, d: BillData): Boo
 private val BROKER = Regex("""\b(?:motilal|oswal|nuvama|anand rathi|geojit|share ?khan|5 ?paisa|angel one|zerodha|groww|upstox|broking|brokers?|securities|stocks?|demat|wealth|capital markets?)\b""", RegexOption.IGNORE_CASE)
 private val LENDER = Regex("""\b(?:financ(?:e|ial)|fincorp|finserv|fincap|finvest|finco|nbfc|housing fin|credit fin|leasing|micro ?finance|fincare|capital first|lending)\b""", RegexOption.IGNORE_CASE)
 /** A company that lends, by its name: "Asha Finance India", "Kaveri Fincorp". */
-internal fun namesLender(name: String?): Boolean = name != null && LENDER.containsMatchIn(name) && !notALender(name)
-
-private val LENT_BY_INSURER = Regex("""\bhousing fin""", RegexOption.IGNORE_CASE)   // LIC Housing Finance lends
-/** An insurer, a saving or a broker: what goes to them each month is never a loan's EMI. */
-internal fun notALender(name: String): Boolean = INSURER_WORD.containsMatchIn(name) && !LENT_BY_INSURER.containsMatchIn(name) || SAVING_WORD.containsMatchIn(name) || BROKER.containsMatchIn(name)
+internal fun namesLender(name: String?): Boolean = name != null && LENDER.containsMatchIn(name) && !INSURER_WORD.containsMatchIn(name) && !SAVING_WORD.containsMatchIn(name) && !BROKER.containsMatchIn(name)
 
 /** Companies that only carry a payment to someone else. What repeats under such a name may be a different biller each month. */
 private val PAY_SERVICE = Regex("""\b(?:bharat ?connect|bharat ?bill ?pay|bbps|bill ?desk|razorpay|pay ?u|cc ?avenue|cashfree|easebuzz|phone ?pe|google ?pay|gpay|paytm|mobikwik|freecharge|amazon ?pay|bhim|juspay|worldline|infibeam|npci)\b""", RegexOption.IGNORE_CASE)

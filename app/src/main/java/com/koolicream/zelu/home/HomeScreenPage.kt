@@ -86,7 +86,6 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
         if (!p.isNow || book == null) null
         else safeToSpend(s.monthlyBudget, v.total, book.now, book.data.rows, monthStart, monthEnd, Dates.today(), s.excludeEmi)
     }
-    val below = arrives(p)
     Column(Modifier.fillMaxWidth().testTag("home")) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(16.dp))
@@ -98,36 +97,26 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
             // The mock keeps 16 for the pace line even in the running month, when the line itself isn't shown.
             Spacer(Modifier.height(16.dp))
             v.pace?.let { PaceLine(it) }
-            if (v.pastMonth == null) Column(below) { Recent(s) }
+            if (v.pastMonth == null) Recent(s)
         }
-        Column(below) {
-            Spacer(Modifier.height(36.dp))
-            BankRow(s)
-            v.pastMonth?.let { name -> Column(Modifier.padding(horizontal = 16.dp)) { PastMonth(s, name, v) } }
-        }
+        Spacer(Modifier.height(36.dp))
+        BankRow(s)
+        v.pastMonth?.let { name -> Column(Modifier.padding(horizontal = 16.dp)) { PastMonth(s, name, v) } }
     }
     if (periodOpen) HomePeriodSheet(h.numbers, p, onPick = { periodOpen = false; s.showOnHome(it) }) { periodOpen = false }
     if (safeOpen && safe != null) SafeSheet(safe, s.monthlyBudget, onBills = { safeOpen = false; s.view = Tab.DUES }) { safeOpen = false }
-}
-
-/** What stands under the chart comes in softly when another period is chosen, as in the mock: it fades in and rises 10 in 0.3 seconds. */
-@Composable private fun arrives(key: Any): Modifier {
-    val still = noMotion(); val first = remember { arrayOf(key) }
-    val k = remember(key) { Animatable(if (still || first[0] == key) 1f else 0f) }
-    LaunchedEffect(k) { first[0] = key; k.animateTo(1f, tween(300, easing = Look.easeOut)) }
-    return Modifier.graphicsLayer { alpha = k.value; translationY = (1f - k.value) * 10.dp.toPx() }
 }
 
 @Composable private fun PeriodButton(v: HomeView, onClick: () -> Unit) {
     val c = Look.colors
     Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = onClick).testTag("home-period").semantics(mergeDescendants = true) { contentDescription = v.title + ", " + v.range + ", change period" },
         verticalAlignment = Alignment.CenterVertically) {
-        // A new title stands at once and only rises a little; the words are always the ones that go with the figure under them.
+        // A new title fades in as it rises a little; the words are always the ones that go with the figure under them.
         val still = noMotion(); val was = remember { arrayOf(v.title) }
         val come = remember(v.title) { Animatable(if (still || was[0] == v.title) 1f else 0f) }
         LaunchedEffect(come) { was[0] = v.title; come.animateTo(1f, tween(240, easing = Look.easeOut)) }
         Text(v.title, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.graphicsLayer { translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
+            modifier = Modifier.graphicsLayer { alpha = come.value; translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
         Spacer(Modifier.width(6.dp))
         LineIcon(LineIcons.DOWN, c.ink2, size = 16.dp)
     }
@@ -226,7 +215,7 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
         else {
             val lines = remember(list, today) { recentLines(list, today) }
             lines.forEachIndexed { i, l -> when (l) {
-                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex, order = i + 2, glow = s.justAdded == l.row.id, onGlown = { s.justAdded = null }) { s.openPayment(l.row, it) }
+                is RecentLine.Pay -> PayRow(l.row, l.time, topLine = i > 0, bottomLine = i < lines.lastIndex, order = i + 2) { s.openPayment(l.row, it) }
                 is RecentLine.Day -> GapRow(day = l.label, words = null)
                 is RecentLine.Quiet -> GapRow(day = null, words = "${l.hours} h quiet")
             } }

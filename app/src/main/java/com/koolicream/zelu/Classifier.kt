@@ -237,8 +237,6 @@ object Classifier {
     // Name-pattern heuristics: generalize to merchants we'll never have in any list.
     // "Sri Balaji Medicals", "Annapurna Supermarket", "Balaji Travels" all classify from
     // a generic word in the name. Checked after the exact dictionary, before giving up.
-    private val AT_SHOP = Regex("""\bat\s+([A-Za-z]{4,8})(?=\s|[.,;*_-]|$)""", RegexOption.IGNORE_CASE)
-    private val MANDATE_NO = Regex("""\bUMRN\b""", RegexOption.IGNORE_CASE)
     private val NAME_HINTS: List<Pair<Regex, String>> = listOf(
         Regex("""\b(hotels|grand\s+hotel|boutique\s+hotel|luxury\s+hotel|residency|regency|plaza|inns?|lodging|lodges?|hostels?|homestays?|visa|forex|travels?|tours|holidays|airlines|airways|aviation|railways?|irctc|bus\s*stand|roadways|rtc|resorts?|retreats?|suites?|rest\s*house|circuit\s*house|dharamshala|sarai|sarovar|getaways?|hideaways?|tourism|innkeeping|guest\s*services|travel\s*&\s*stay|stays?|escapes?)\b""", RegexOption.IGNORE_CASE) to "Travel",
         Regex("""\b(gyms?|fitness|yoga|crossfit|zumba|pilates|karate|taekwondo|badminton|swimming|sports\s+(?:academy|club))\b""", RegexOption.IGNORE_CASE) to "Fitness",
@@ -498,10 +496,6 @@ object Classifier {
         for ((word, category) in EMBEDDED) {
             if (joined.split(' ').any { it.length > word.length + 3 && it.contains(word) }) return Result(Kind.EXPENSE, category)
         }
-        // "At Blin On 28-12": the bank cut the shop's name. Only for a shop, never for someone money was sent to.
-        if (t.direction == Dir.DEBIT) Brands.cutShop(t.counterparty)?.takeIf { AT_SHOP.find(t.raw)?.groupValues?.get(1).equals(t.counterparty, true) }?.let { return Result(Kind.EXPENSE, it.second) }
-        // A mandate's number ("towards ASHA CAPITAL LTD UMRN: HDFC70…") stands for the same monthly debit as "ACH D-" does.
-        if (t.direction == Dir.DEBIT && MANDATE_NO.containsMatchIn(t.raw) && !notALender(t.counterparty ?: "")) return Result(Kind.EXPENSE, "EMI")
         // 3) Unguessable, including money sent to a person (rent, a maid, a shop's owner) -> counted as spend and asked
         //    once (then remembered per payee). Only your own accounts and card bills are transfers.
         return Result(Kind.EXPENSE, "Unknown")

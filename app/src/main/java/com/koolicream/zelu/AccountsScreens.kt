@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -187,11 +186,6 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
     var declineFor by remember { mutableStateOf<AccountBook.Acct?>(null) }
     val (known, unknown) = remember(book) { AccountBook.ordered(book) }
     val removed = remember(book) { book.filter { it.declined } }
-    // The same balance as on Home and the account's page, with whose word it is; a card's figure is what is free of its limit.
-    val ctx = LocalContext.current
-    val sums by androidx.compose.runtime.produceState<Map<String, Pair<String, String>>>(emptyMap(), book, rows) {
-        value = withContext(Dispatchers.Default) { accountSums(book, rows, Storage.loadBalances(ctx), Storage.typedBalanceTimes(ctx), Storage.loadLimits(ctx), Dates.today()) }
-    }
     androidx.activity.compose.BackHandler(!firstRun) { if (open != null) open = null else onDone() }
     androidx.activity.compose.BackHandler(open != null) { open = null }
     // In first launch this step looks like the others: a plain white (black in dark) page, the title centred in Inter,
@@ -207,8 +201,6 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 @Composable fun card(a: AccountBook.Acct, faded: Boolean = false) {
-                    // With large letters the sum goes under the name, so neither is squeezed.
-                    val large = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 290 }
                     Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
                         .clickable { open = a.key }.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -216,13 +208,13 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(accountTitle(a), color = if (faded) ZColor.Muted else ZColor.Ink, fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold, maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 MutedText(acctLine(a.type, a.count), 12)
                                 AccountBook.cardLink(book, a)?.let { Text(stringResource(R.string.looks_like_the_card_of, AccountBook.displayName(it.key)), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                             }
-                            if (!faded && !large) sums[a.key]?.let { (sum, what) -> AccountSum(sum, what, 15) }
+                            val bal = if (a.type == "card") a.limit else a.balance
+                            if (bal != null && !faded) Text(if (Privacy.hideBalance) Privacy.MASK else money(bal), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        if (!faded && large) sums[a.key]?.let { (sum, what) -> Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.End) { AccountSum(sum, what, 15) } }
                         if (a.parts.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             Text(stringResource(R.string.n_numbers, a.parts.size + 1), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -262,7 +254,7 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
             }
         }
         book.firstOrNull { it.key == open }?.let { a ->
-            AccountSheet(a, book, sum = sums[a.key], sample = rowsOfAccount(rows, a.key).maxByOrNull { it.date }, onClose = { open = null },
+            AccountSheet(a, book, sample = rowsOfAccount(rows, a.key).maxByOrNull { it.date }, onClose = { open = null },
                 onSave = { plan, msg -> open = null; onSave(plan, msg) },
                 onDecline = { declineFor = a }, onRestore = { open = null; onRestore(a.key) })
         }
@@ -272,29 +264,9 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
     }
 }
 
-/** An account's figure and, under it, what the figure is. */
-@Composable private fun AccountSum(sum: String, what: String, size: Int) {
-    Column(Modifier.padding(start = 10.dp).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.End) {
-        Text(if (Privacy.hideBalance) Privacy.MASK else sum, color = ZColor.Ink, fontSize = size.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-        MutedText(what, 12)
-    }
-}
-
-/** What Linked accounts says of each account: the sum, and in a word or two what it is ("Bank, 1 Dec", "Limit free"). */
-internal fun accountSums(book: List<AccountBook.Acct>, rows: List<Row>, balances: Map<String, Pair<Double, Long>>, typedAt: Set<Long>, limits: Map<String, Pair<Double, Long>>, today: String): Map<String, Pair<String, String>> {
-    val out = HashMap<String, Pair<String, String>>()
-    for (a in book) {
-        if (a.type == "card") { val free = limits[a.key]?.first; (free ?: limits[a.key + "#total"]?.first)?.let { out[a.key] = money(it) to (if (free != null) "Limit free" else "Limit") }; continue }
-        val bal = balances[a.key] ?: continue; val typed = bal.second in typedAt
-        val now = bankNow(a.key, bal, typed, rows, today) ?: continue
-        out[a.key] = money(now.rupees) to when { now.about -> "about now"; typed -> "You, " + dayMonth(Dates.fmtMs(now.wordMs)); else -> "Bank, " + dayMonth(Dates.fmtMs(now.wordMs)) }
-    }
-    return out
-}
-
 // Everything you can do to one account: its type, and which other accounts are really the same one.
 @Composable internal fun AccountSheet(
-    a: AccountBook.Acct, book: List<AccountBook.Acct>, sum: Pair<String, String>? = null, sample: Row? = null, onClose: () -> Unit,
+    a: AccountBook.Acct, book: List<AccountBook.Acct>, sample: Row? = null, onClose: () -> Unit,
     onSave: (AccountBook.Plan, String) -> Unit, onDecline: () -> Unit, onRestore: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -325,7 +297,8 @@ internal fun accountSums(book: List<AccountBook.Acct>, rows: List<Row>, balances
                             Text(accountTitle(a), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             MutedText(plural(a.count, if (a.type == "loan") "EMI" else "payment", if (a.type == "loan") "EMIs" else "payments"), 12)
                         }
-                        if (sum != null && !a.declined) AccountSum(sum.first, sum.second, 16)
+                        val bal = if (a.type == "card") a.limit else a.balance
+                        if (bal != null && !a.declined) Text(if (Privacy.hideBalance) Privacy.MASK else money(bal), color = ZColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     // People know an account by what its bank writes, not its number: the newest message is one tap away.
                     if (a.own.lastRaw.isNotBlank()) {

@@ -152,7 +152,7 @@
     <string name="tap_to_count_a_category">Tap to count a category as spending or leave it out of totals.</string>
     <string name="split_payment">Split with someone</string>
     <string name="amount">Amount ₹</string>
-    <string name="add_part">Add part</string>
+    <string name="add_part">＋ Add part</string>
     <string name="split_into_parts">Split into %1$s parts</string>
     <string name="split_removed">Split removed</string>
     <string name="unrecognised_senders">Unrecognised senders</string>
@@ -358,7 +358,6 @@
     <string name="nothing_leaves_your_phone">It all stays here.</string>
     <string name="continue_label">Continue</string>
     <string name="sms_is_needed_to_read">SMS is needed to read your bank alerts. Allow it in Settings › Apps › Zelu › Permissions, then reopen Zelu.</string>
-    <string name="sms_no_once">Without SMS, Zelu can\'t fill in your payments by itself.</string>
     <string name="ze">Ze</string>
     <string name="lu">lu</string>
     <string name="closed_reopen">❄ Closed · Reopen</string>
@@ -394,7 +393,7 @@
     <string name="mark_unsorted">Uncategorised</string>
     <string name="mark_refund">Refund to check</string>
     <string name="mark_duplicate">Possible duplicate</string>
-    <string name="unknown_label">Not named</string>
+    <string name="unknown_label">Uncategorised</string>
     <string name="message_label">Message</string>
     <string name="dup_same">Same</string>
     <string name="dup_two">Two payments</string>
@@ -817,7 +816,7 @@
     <string name="balance_drag_hint">Drag to inspect</string>
     <string name="balance_not_enough">Not enough balance messages in this period.</string>
     <string name="n_matching">%1$d matching · %2$s</string>
-    <string name="acct_uncategorised">Not named (%1$d)</string>
+    <string name="acct_uncategorised">Uncategorised (%1$d)</string>
     <string name="search_payments_hint">Search payments</string>
     <string name="search_merchant_hint">Search payee or amount</string>
     <string name="chip_all">All (%1$d)</string>
@@ -1241,7 +1240,6 @@
     <string name="fixed_only_monthly">Only your monthly payments</string>
     <string name="fl_call_you">What should Zelu\ncall you?</string>
     <string name="fl_month_day">My month\nstarts on day</string>
-    <string name="fl_month_why">Pick your payday. Your budget starts again on this day.</string>
     <string name="fl_month_wd">My month\nstarts on the</string>
     <string name="fl_working_day">working day</string>
     <string name="fl_this_month">This month</string>

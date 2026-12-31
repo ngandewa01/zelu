@@ -239,7 +239,7 @@ object Reconcile {
     private val UPI_WORD = Regex("""\bupi\b""", RegexOption.IGNORE_CASE)
     // "Sent Rs.500 From HDFC Bank" and "Rs.500 debited from a/c": how a message starts, without its figures. Two payments of the
     // same kind start with the same words.
-    internal fun opening(raw: String): String = raw.lowercase().filter { it in 'a'..'z' }.take(12)
+    private fun opening(raw: String): String = raw.lowercase().filter { it in 'a'..'z' }.take(12)
     // "WWW GREENSOCIETY COM" and "greensociety.payu" are one shop; a name missing on one side says nothing.
     private fun sameShopAs(a: String?, b: String?): Boolean {
         val x = norm(webName(a.orEmpty()) ?: a); val y = norm(webName(b.orEmpty()) ?: b)

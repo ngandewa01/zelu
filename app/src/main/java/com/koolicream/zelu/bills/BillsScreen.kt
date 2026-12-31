@@ -76,7 +76,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.layout.findRootCoordinates
 
 // Bills, exactly as in the approved mock (design/mock/final.html, the Chits layout): what is left to pay, a bar of the month's
 // bills, a ticket for each one still open, and the paid ones under them. What opens over it is in BillPages.kt and AddBill.kt.
@@ -132,12 +131,8 @@ import androidx.compose.ui.layout.findRootCoordinates
     LaunchedEffect(BillsUi.goTo, m) {
         val f = BillsUi.goTo?.let { m.find(it) } ?: return@LaunchedEffect
         if (held != null) return@LaunchedEffect
-        // After Undo it is first where it was, among the paid ones: the page waits until it is back in its place, and moves once.
-        val back = BillsUi.goBack == f.id
-        if (back && f.line.paid) delay(1500)
-        delay(60); BillsUi.goBack = null
+        delay(60)
         places.now[f.id]?.takeIf { it.isAttached }?.let { c -> val by = c.positionInRoot().y - under
-            if (back && by >= 0 && by + c.size.height < c.findRootCoordinates().size.height * 0.8f) return@let   // in sight already
             if (still) scroll.scrollBy(by) else scroll.animateScrollBy(by, tween(420, easing = Look.easeOut)) }
         lit = f.id; BillsUi.goTo = null
     }
@@ -304,20 +299,21 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Fl
     }
 }
 
-/** Four bills to a row, each its icon over its name; three or two with large letters, so that no name runs into the next. */
+/** Four bills to a row, each its icon over its name. */
 @Composable internal fun PickGrid(picks: List<BillPick>, onSheet: Boolean, onPick: (BillPick) -> Unit) {
-    val c = Look.colors; val each = LocalConfiguration.current.let { val room = it.screenWidthDp / it.fontScale; if (room >= 300f) 4 else if (room >= 210f) 3 else 2 }
+    val c = Look.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        picks.chunked(each).forEach { four ->
+        picks.chunked(4).forEach { four ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 four.forEach { p ->
                     Column(Modifier.weight(1f).pressable(0.95f) { onPick(p) }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         IconTile(billLine(p.icon), fill = if (onSheet) c.key else c.card, shades = c.low)
                         Spacer(Modifier.height(8.dp))
-                        WholeWords(p.name, c.ink, Look.text(13f, FontWeight.SemiBold, line = 1.2.em))
+                        // One long word stays whole and may stand out a little on a narrow phone.
+                        Text(p.name, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.2.em), textAlign = TextAlign.Center, softWrap = ' ' in p.name, overflow = TextOverflow.Visible, maxLines = if (' ' in p.name) 2 else 1, modifier = Modifier.wrapContentWidth(unbounded = ' ' !in p.name))
                     }
                 }
-                repeat(each - four.size) { Spacer(Modifier.weight(1f)) }
+                repeat(4 - four.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

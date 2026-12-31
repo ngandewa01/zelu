@@ -126,12 +126,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.graphics.toArgb
 
 @Composable internal fun AcctLogo(key: String, size: Int = 38) {
     val logo = bankLogoRes(key)
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.29f).dp)).background(if (logo != null) Color.White else ZColor.Tile), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.29f).dp)).background(Color.White), contentAlignment = Alignment.Center) {
         if (logo != null) androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo),
             contentDescription = null, modifier = Modifier.size((size * 0.68f).dp))
         else BankMark(key)
@@ -684,7 +682,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
         Row(
             modifier.clip(zRound(22.dp)).background(bg)
                 .border(if (selected) 1.5.dp else 1.dp, border, zRound(22.dp))
-                .clickable { onClick() }.semantics { this.selected = selected }.padding(start = 4.dp, end = endPad, top = 4.dp, bottom = 4.dp),
+                .clickable { onClick() }.padding(start = 4.dp, end = endPad, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(tileSize).clip(zIconShape()).background(ZColor.Tile), contentAlignment = Alignment.Center) {
@@ -701,7 +699,7 @@ internal fun treemap(values: List<Double>): List<TmCell> {
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.clip(zRound(22.dp)).background(bg)
             .border(if (selected) 1.5.dp else 1.dp, border, zRound(22.dp))
-            .clickable { onClick() }.semantics { this.selected = selected },
+            .clickable { onClick() },
     ) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -1063,11 +1061,7 @@ internal fun moneyInput(v: String): String {
 
 // A full-screen window over the app (Menu, a payment, All payments): no grey veil behind the clock. The page shows through a
 // clear status bar, with dark or light clock icons to match, on every Android version.
-/** How a page over the whole phone opens its window: with [PageWindow] with whole = true inside. From Android 11 on the window is made as tall as
- *  the phone itself, since one that sizes itself to its page ends above the bar at the bottom and shows what is behind. */
-internal val WholePage = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = android.os.Build.VERSION.SDK_INT >= 30, decorFitsSystemWindows = false)
-
-@Composable internal fun PageWindow(whole: Boolean = false) {
+@Composable internal fun PageWindow() {
     val v = androidx.compose.ui.platform.LocalView.current
     val dark = ZTheme.dark
     androidx.compose.runtime.SideEffect {
@@ -1077,13 +1071,12 @@ internal val WholePage = androidx.compose.ui.window.DialogProperties(usePlatform
             w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             // Android 15 starts this window below the clock yet makes the page as tall as the whole phone, so its bottom hung off
             // the screen: the window takes the whole phone, and the page keeps clear of the bars itself.
-            if (android.os.Build.VERSION.SDK_INT >= (if (whole) 30 else 35) && w.attributes.fitInsetsTypes != 0) {
+            if (android.os.Build.VERSION.SDK_INT >= 35 && w.attributes.fitInsetsTypes != 0) {
                 w.attributes = w.attributes.apply {
                     fitInsetsTypes = 0
                     layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 }
                 w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
-                if (whole) w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(ZColor.Paper.toArgb()))
             }
             // A dialog window only paints the bar colour, and dark clock icons, when it draws the system bars itself.
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)

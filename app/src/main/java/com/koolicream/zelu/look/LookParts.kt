@@ -82,13 +82,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.staticCompositionLocalOf
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
 
 // The parts every screen of the new look shares: round buttons, the top bar, the bottom bar and the sheet.
 
@@ -189,64 +182,45 @@ internal fun fitSize(measurer: TextMeasurer, text: String, style: TextStyle, wis
 
 private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SPEND to "Insights", Tab.DUES to "Bills")
 
-/** Sideways on a phone there is no height to spare: the bar stands at the right edge instead of over the page. */
-@Composable internal fun sideways(): Boolean = LocalConfiguration.current.let { it.screenHeightDp < 480 && it.screenWidthDp > it.screenHeightDp }
-
-/** The room the bar takes at the right edge when the phone is sideways. */
-internal val SideBarRoom = 84.dp
-
 /** The floating bar: four tabs round a black +, which turns into a cross while Add is open. [due]: bills late or due today. */
-@Composable internal fun ZeluBottomBar(view: Tab, due: Int, adding: Boolean, modifier: Modifier = Modifier, onAdd: () -> Unit, onAddHold: () -> Unit, onPick: (Tab) -> Unit) {
-    val c = Look.colors; val conf = LocalConfiguration.current; val density = LocalDensity.current; val measurer = rememberTextMeasurer()
-    val side = sideways()
-    // All four names in one size: 12, or as much smaller as the longest needs beside its neighbours when the phone's letters are large.
-    val room = with(density) { (if (side) 64.dp else (minOf(conf.screenWidthDp.dp - 24.dp, 560.dp) - 80.dp) / 4 - 2.dp).toPx() }; val widest = Look.text(12f, FontWeight.SemiBold)
-    val wish = 12f * minOf(1f, 1.3f / density.fontScale)
-    val size = remember(room, widest, density) { TABS.minOf { (_, name) -> fitSize(measurer, name, widest, wish, room) } }
-    val tab: @Composable (Tab, String, Modifier) -> Unit = { t, name, m -> BarTab(t, name, t == view, if (t == Tab.DUES) due else 0, size, m) { onPick(t) } }
-    if (side) Column(modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)).padding(vertical = 6.dp, horizontal = 6.dp).width(72.dp).raised(RoundedCornerShape(36.dp), c.high, c.bar).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        TABS.forEachIndexed { i, (t, name) -> if (i == 2) Box(Modifier.height(64.dp), contentAlignment = Alignment.Center) { PlusButton(adding, 56.dp, onAdd, onAddHold) }; tab(t, name, Modifier.fillMaxWidth().height(56.dp)) }
-    }
-    else Row(modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(12.dp).widthIn(max = 560.dp).fillMaxWidth()
-        .raised(RoundedCornerShape(36.dp), c.high, c.bar).height(72.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        TABS.forEachIndexed { i, (t, name) -> if (i == 2) Box(Modifier.width(72.dp), contentAlignment = Alignment.Center) { PlusButton(adding, 60.dp, onAdd, onAddHold) }; tab(t, name, Modifier.weight(1f).height(64.dp)) }
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class)
-@Composable private fun PlusButton(adding: Boolean, size: Dp, onAdd: () -> Unit, onAddHold: () -> Unit) {
+@Composable internal fun ZeluBottomBar(view: Tab, due: Int, adding: Boolean, modifier: Modifier = Modifier, onAdd: () -> Unit, onAddHold: () -> Unit, onPick: (Tab) -> Unit) {
     val c = Look.colors; val haptic = LocalHapticFeedback.current
-    val src = remember { MutableInteractionSource() }
-    val down by src.collectIsPressedAsState()
-    val k by animateFloatAsState(if (down) 0.94f else 1f, tween(140, easing = Look.easeOut), label = "plus")
-    val turn by animateFloatAsState(if (adding) 45f else 0f, tween(300, easing = Look.easeOut), label = "turn")
-    Box(Modifier.size(size).graphicsLayer { scaleX = k; scaleY = k }
-        .combinedClickable(src, null, role = Role.Button, onLongClickLabel = "Say a payment", onLongClick = {
-            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onAddHold() }, onClick = onAdd)
-        .testTag("add-transaction").semantics { contentDescription = "Add payment" }
-        .raised(CircleShape, c.mid, c.plus), contentAlignment = Alignment.Center) {
-        LineIcon(LineIcons.PLUS, c.onPlus, Modifier.rotate(turn), 28.dp, 2.4f)
-    }
-}
-
-@Composable private fun BarTab(tab: Tab, name: String, on: Boolean, due: Int, size: Float, modifier: Modifier, onPick: () -> Unit) {
-    val c = Look.colors
-    // The count's letters grow with the phone's up to 1.3 times, and its spot with them, so it stays whole inside the bar.
-    val more = LocalDensity.current.fontScale.coerceIn(1f, 1.3f); val own = LocalDensity.current.fontScale
-    Column(modifier.pressable(0.95f, role = Role.Tab, onClick = onPick).testTag("nav-" + tab.key)
-        .semantics { contentDescription = if (due > 0) "$name, $due need you" else name; selected = on },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(24.dp)) {
-            TabIcon(tab, on, if (on) c.ink else c.ink3, c.bar)
-            if (due > 0) Box(Modifier.offset(13.dp, (-8).dp).wrapContentSize(Alignment.TopStart, unbounded = true).background(c.bar, RoundedCornerShape(13.dp)).padding(2.dp)
-                .background(c.accent, RoundedCornerShape(11.dp)).height(18.dp * more).widthIn(min = 18.dp * more).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
-                Text(if (due > 99) "99+" else "$due", color = c.onAccent, style = Look.text(11f * more / own, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false,
-                    modifier = Modifier.clearAndSetSemantics {})
+    Row(modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(12.dp).widthIn(max = 560.dp).fillMaxWidth()
+        .raised(RoundedCornerShape(36.dp), c.high, c.bar).height(72.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        TABS.forEachIndexed { i, (tab, name) ->
+            if (i == 2) Box(Modifier.width(72.dp), contentAlignment = Alignment.Center) {
+                val src = remember { MutableInteractionSource() }
+                val down by src.collectIsPressedAsState()
+                val k by animateFloatAsState(if (down) 0.94f else 1f, tween(140, easing = Look.easeOut), label = "plus")
+                val turn by animateFloatAsState(if (adding) 45f else 0f, tween(300, easing = Look.easeOut), label = "turn")
+                Box(Modifier.size(60.dp).graphicsLayer { scaleX = k; scaleY = k }
+                    .combinedClickable(src, null, role = Role.Button, onLongClickLabel = "Say a payment", onLongClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onAddHold() }, onClick = onAdd)
+                    .testTag("add-transaction").semantics { contentDescription = "Add payment" }
+                    .raised(CircleShape, c.mid, c.plus), contentAlignment = Alignment.Center) {
+                    LineIcon(LineIcons.PLUS, c.onPlus, Modifier.rotate(turn), 28.dp, 2.4f)
+                }
+            }
+            val on = tab == view
+            Column(Modifier.weight(1f).height(64.dp).pressable(0.95f, role = Role.Tab) { onPick(tab) }.testTag("nav-" + tab.key)
+                .semantics { contentDescription = if (tab == Tab.DUES && due > 0) "$name, $due need you" else name; selected = on },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.size(24.dp)) {
+                    TabIcon(tab, on, if (on) c.ink else c.ink3, c.bar)
+                    if (tab == Tab.DUES && due > 0) Box(Modifier.offset(13.dp, (-8).dp).wrapContentSize(Alignment.TopStart, unbounded = true).background(c.bar, RoundedCornerShape(11.dp)).padding(2.dp)
+                        .background(c.accent, RoundedCornerShape(9.dp)).height(18.dp).widthIn(min = 18.dp).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+                        Text(if (due > 99) "99+" else "$due", color = c.onAccent, style = Look.text(11f, FontWeight.SemiBold, line = 18.sp, even = true), maxLines = 1, softWrap = false,
+                            modifier = Modifier.clearAndSetSemantics {})
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                // At the phone's normal text size every name fits at 12, also at 320 wide; at a larger one it shrinks rather than touch its neighbour.
+                val weight = if (on) FontWeight.SemiBold else FontWeight.Medium; val ink = if (on) c.ink else c.ink3
+                if (LocalDensity.current.fontScale <= 1.02f) Text(name, color = ink, style = Look.text(12f, weight), maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(unbounded = true).clearAndSetSemantics {})
+                else FitText(name, ink, 12.sp, fontWeight = weight, style = Look.text(12f), minScale = 0.45f, modifier = Modifier.clearAndSetSemantics {})
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(name, color = if (on) c.ink else c.ink3, style = Look.text(size, if (on) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(unbounded = true).clearAndSetSemantics {})
     }
 }
 
@@ -260,19 +234,11 @@ internal val SideBarRoom = 84.dp
     }
 }
 
-/** Slides the sheet round this down, then does what it is given. Outside a sheet it just does it. */
-internal val LocalSheetAway = staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
-
-/** For a choice in a sheet: the sheet slides down, is closed, and then the choice happens. */
-@Composable internal fun sheetGo(onDismiss: () -> Unit): (() -> Unit) -> Unit { val away = LocalSheetAway.current; return { f -> away { onDismiss(); f() } } }
-
 /** A sheet from the bottom, with a title, an optional line under it and a round close button. Say [over] when it opens over another sheet or an open page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun LookSheet(title: String, sub: String? = null, closeButton: Boolean = true, over: Boolean = false, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = Look.colors
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true); val scope = rememberCoroutineScope(); var leaving by remember { mutableStateOf(false) }
-    val away: (() -> Unit) -> Unit = { then -> if (!leaving) { leaving = true; scope.launch { state.hide(); then(); leaving = false } } }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.sheet, contentColor = c.ink,
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.sheet, contentColor = c.ink,
         tonalElevation = 0.dp, scrimColor = SheetScrim, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), contentWindowInsets = { WindowInsets(0) },
         dragHandle = { ClockInk(over); Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) } }) {
         Column(Modifier.fillMaxWidth().belowClock().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
@@ -281,9 +247,9 @@ internal val LocalSheetAway = staticCompositionLocalOf<(() -> Unit) -> Unit> { {
                     Text(evenAmounts(title), color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.semantics { heading() })
                     if (sub != null) Text(sub, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp))
                 }
-                if (closeButton) { Spacer(Modifier.width(12.dp)); RoundButton(LineIcons.CLOSE, "Close", fill = c.key) { away(onDismiss) } }
+                if (closeButton) { Spacer(Modifier.width(12.dp)); RoundButton(LineIcons.CLOSE, "Close", fill = c.key, onClick = onDismiss) }
             }
-            CompositionLocalProvider(LocalSheetAway provides away) { content() }
+            content()
         }
     }
 }
@@ -298,13 +264,13 @@ internal val LocalSheetAway = staticCompositionLocalOf<(() -> Unit) -> Unit> { {
 }
 
 /** A row that opens something, with a thin line under it. */
-@Composable internal fun SheetRow(icon: String?, text: String, detail: String? = null, warn: Boolean = false, onClick: () -> Unit) {
+@Composable internal fun SheetRow(icon: String?, text: String, detail: String? = null, onClick: () -> Unit) {
     val c = Look.colors
     Column(Modifier.fillMaxWidth().pressable(0.985f, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { LineIcon(icon, c.ink); Spacer(Modifier.width(12.dp)) }
             Text(text, color = c.ink, style = Look.text(15f, FontWeight.Medium), modifier = Modifier.weight(1f))
-            if (detail != null) Text(evenAmounts(detail), color = if (warn) c.warn else c.ink3, style = Look.text(13f, if (warn) FontWeight.Medium else FontWeight.Normal), modifier = Modifier.padding(horizontal = 12.dp))
+            if (detail != null) Text(evenAmounts(detail), color = c.ink3, style = Look.text(13f), modifier = Modifier.padding(horizontal = 12.dp))
             LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))

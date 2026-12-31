@@ -65,13 +65,10 @@ internal object BillsUi {
     var remove by mutableStateOf<BillFace?>(null)
     /** The bill just marked paid on its card at the top: an Undo then leaves the page where it is. */
     var fromCards: String? = null
-    var goBack: String? = null                               // set beside goTo by an Undo of "paid"
     var goTo by mutableStateOf<String?>(null)               // a bill to scroll to and light up, by id or key
     var card by mutableStateOf<String?>(null)               // the credit card in front of the stack
     var message by mutableStateOf<LookMessage?>(null)
     fun say(text: String, undo: (() -> Unit)? = null) { message = LookMessage(text, undo) }
-    /** The payments that pay this month's bills, so one of them is never taken for another bill's. */
-    var paying: Set<String> = emptySet()
 }
 
 /** Reads the bills again after one was added, changed or removed. */
@@ -103,26 +100,9 @@ internal fun notPaidMark(l: BillLine, today: String, rows: List<Row>): Boolean? 
 internal fun AppState.payBill(f: BillFace, paid: Boolean, say: Boolean = true) {
     val before = reminderState[f.id].takeUnless { f.id in tookBack }; val onCard = BillsUi.fromCards == f.id; BillsUi.fromCards = null
     tick(f.id, if (paid) true else notPaidMark(f.line, Dates.today(), rows))
-    // Not paid after all: what was added to spending for it goes too.
-    if (!paid && rows.any { it.id == billSpendId(f.id) }) forget(billSpendId(f.id))
     if (!say) return
-    if (paid) BillsUi.message = LookMessage((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); if (!onCard) { BillsUi.goBack = f.id; BillsUi.goTo = f.id } }.also {
-        // Cash, or an account Zelu can't read, sends no message: without this the month would look cheaper than it was.
-        if (offersBillSpend(f.line, rows, BillsUi.paying, Dates.today(), excludeEmi)) it.offer = ("Add " + (if (Privacy.hideBalance) "it" else moneyExact(f.bill.amount)) + " to spending") to { addBillSpend(f) }
-    }
+    if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); if (!onCard) BillsUi.goTo = f.id }
     else BillsUi.say("Marked not paid")
-}
-
-/** Counts a ticked bill as money spent today. */
-internal fun AppState.addBillSpend(f: BillFace) {
-    val cat = billSpendCategory(f.bill, rows) ?: return
-    val r = billSpendRow(f.bill, cat, context.getString(R.string.cash_label), context.getString(R.string.added_by_you_note), Dates.today(), System.currentTimeMillis())
-    scope.launch {
-        // Added before and taken back: the mark that hid it goes.
-        withContext(Dispatchers.IO) { Storage.clearOverride(context, r.id); Storage.addManualTxn(context, r, null) }
-        refreshRows()
-        BillsUi.say((if (Privacy.hideBalance) "Added" else "Added " + moneyExact(f.bill.amount)) + " to spending, " + catName(cat)) { forget(r.id) }
-    }
 }
 
 internal fun AppState.askBillTomorrow(f: BillFace) = BillNotes.setAsked(context, f.id, Dates.today())
