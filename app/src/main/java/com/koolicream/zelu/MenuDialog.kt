@@ -116,6 +116,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.em
 
 // The menu fits on one screen: a search that forgives typos, what needs fixing (or "All good"), one suggestion made
 // from your own data, four shortcuts learned from what you use, and seven topics with their status. A topic opens its
@@ -123,8 +124,8 @@ import androidx.compose.ui.semantics.heading
 @Composable
 internal fun MenuDialog(s: AppState, v: Filtered) {
     if (s.menuOpen) Dialog(onDismissRequest = { if (s.menuSection != null) s.menuSection = null else s.menuOpen = false },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        PageWindow()
+        properties = WholePage) {
+        PageWindow(whole = true)
         MenuPage(s, v)
     }
 }
@@ -552,7 +553,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
                                     Icon(e.icon, null, tint = ZColor.Ink, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Text(shortName(e), color = ZColor.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp)
+                                WholeWords(shortName(e), ZColor.Ink, androidx.compose.ui.text.TextStyle(fontFamily = Look.fonts.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 1.25.em))
                             }
                         }
                     }

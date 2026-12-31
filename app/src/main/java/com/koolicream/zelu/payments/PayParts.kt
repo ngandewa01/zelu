@@ -146,9 +146,10 @@ internal fun Modifier.riseIn(order: Int, on: Boolean = true, wait: Int = 0, step
 internal enum class PayButtonLook { INK, TINT, TEXT }
 @Composable internal fun PayButton(text: String, look: PayButtonLook, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color? = null, onClick: () -> Unit) {
     val c = Look.colors
+    // With large letters a word that has no room is drawn a little smaller, never cut.
     Box(modifier.height(44.dp).pressable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(24.dp))
         .background(when (look) { PayButtonLook.INK -> c.ink; PayButtonLook.TINT -> c.chip; PayButtonLook.TEXT -> Color.Transparent }).padding(horizontal = if (look == PayButtonLook.TEXT) 12.dp else 16.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = color ?: if (look == PayButtonLook.INK) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+        Text(text, color = color ?: if (look == PayButtonLook.INK) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.shrinks())
     }
 }
 
@@ -180,7 +181,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val quiet = i.type == PayType.MOVE || i.tag == PayTag.DUPLICATE || i.tag == PayTag.NOT_COUNTED || i.tag == PayTag.OUT_OF_BUDGET
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // On a narrow phone a long name takes more lines, as on Home, and no word is broken in two: a long word gets a little smaller.
-    val screen = LocalConfiguration.current.screenWidthDp; val narrow = screen < 350; val lines = if (narrow) 3 else 1
+    val screen = LocalConfiguration.current.screenWidthDp; val narrow = screen < 350 || LocalConfiguration.current.fontScale > 1.45f; val lines = if (narrow) 3 else 1
     val sumStyle = Look.text(16f, FontWeight.SemiBold, even = true); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
     val nameStyle = Look.text(16f, FontWeight.SemiBold, line = 1.3.em)
     fun longest(words: String, style: TextStyle) = if (words.isEmpty()) 0 else words.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }

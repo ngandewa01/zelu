@@ -57,6 +57,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 
 // The mock's small controls: the message bar with Undo, the confirm sheet, a switch, a chip and a text field.
 
@@ -163,4 +165,11 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { v
         val broken = r.didOverflowWidth || (0 until r.lineCount - 1).any { n -> r.getLineEnd(n).let { it in 1 until text.length && !text[it - 1].isWhitespace() && !text[it].isWhitespace() } }
         if (broken && scale > 0.5f) scale *= 0.94f else ready = true
     })
+}
+
+/** One line that is wider than its room is drawn as much smaller as it needs, in its middle. */
+internal fun Modifier.shrinks(): Modifier = layout { m, limits ->
+    val p = m.measure(Constraints(maxHeight = limits.maxHeight)); val k = if (p.width <= limits.maxWidth) 1f else limits.maxWidth.toFloat() / p.width
+    val wide = minOf(p.width, limits.maxWidth)
+    layout(wide, p.height) { p.placeWithLayer((wide - p.width) / 2, 0) { scaleX = k; scaleY = k } }
 }
