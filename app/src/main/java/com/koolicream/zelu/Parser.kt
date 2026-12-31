@@ -120,6 +120,8 @@ object Parser {
         if (s.count { it.isLetter() } < 2 || s.contains('@')) return null
         return cleanCp(s.replace(Regex("""(?i)^(?:the\s+|m/s[ .]*)"""), ""))
     }
+    // "deposited in HDFC Bank A/c XX4321 on 01-JAN-26 for NEFT RETURN-ASHA KULKARNI-rent-1234...": your own transfer, come back.
+    val SENT_BACK = Regex("""\bfor\s+(?:NEFT|RTGS|IMPS)\s+RETURN\b""", RegexOption.IGNORE_CASE)
     private val DEPOSITED_TO = Regex("""\b(?:RTGS|NEFT|IMPS) Money Deposited\b.{0,40}?\bTo\s+([A-Za-z][A-Za-z0-9 .&'-]{1,60}?)\s*[~=,;]""", RegexOption.IGNORE_CASE)
     // Billers (electricity, telecom, insurers, lenders) text bill reminders, so their sender ids are let in. A biller's own
     // "payment received" note repeats the debit your bank already sent, so from these senders only reminders are read.

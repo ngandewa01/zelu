@@ -73,6 +73,7 @@ object Reconcile {
     }
 
     private val ATM_NOT_GIVEN = Regex("""\b(?:cash\s+not\s+dispensed|not\s+dispensed|atm\b[^.]{0,30}\b(?:reversal|reversed|failed))\b""", RegexOption.IGNORE_CASE)
+    private val BANK_TRANSFER = Regex("""\b(?:NEFT|RTGS|IMPS|money transfer|online banking|net ?banking)\b""", RegexOption.IGNORE_CASE)
     fun pairRefunds(rows: List<Row>, answers: Map<String, Boolean>): Paired {
         fun norm(x: String?) = (x ?: "").lowercase().filter { it.isLetterOrDigit() }
         val expenses = rows.filter { it.kind == Kind.EXPENSE }
@@ -98,7 +99,12 @@ object Reconcile {
                 e.account == r.account && kotlin.math.abs(e.amount - r.amount) < 0.5 && e.date <= r.date && e.date >= Dates.shiftDays(r.date, -10) &&
                     (remaining[e.id] ?: 0.0) >= r.amount - 0.5 && e.category == "ATM / Cash"
             }
-            val known = named ?: atm
+            // "deposited ... for NEFT RETURN-...": the transfer of that sum from the same account, days before at most.
+            val back = if (named != null || atm != null || !Parser.SENT_BACK.containsMatchIn(r.raw)) null else expenses.filter { e ->
+                e.account == r.account && kotlin.math.abs(e.amount - r.amount) < 0.5 && e.date <= r.date && e.date >= Dates.shiftDays(r.date, -5) &&
+                    (remaining[e.id] ?: 0.0) >= r.amount - 0.5 && BANK_TRANSFER.containsMatchIn(e.raw)
+            }.maxByOrNull { it.date }
+            val known = named ?: atm ?: back
             if (known != null) {
                 remaining[known.id] = (remaining[known.id] ?: 0.0) - r.amount
                 paired[r.id] = known.category

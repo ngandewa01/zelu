@@ -94,4 +94,14 @@ class RealShapesTest {
         assertEquals(want, want.keys.associateWith { k -> read((if (k.contains(" On ")) "Sent Rs.207.35\nFrom HDFC Bank A/C *4321\nTo $k\n" else "UPI Mandate: Sent Rs.207.35\nfrom HDFC Bank A/c 4321\nTo $k\n") + "Ref 600112345678\nNot You? Call 18000000000/SMS BLOCK UPI to 7000000000", "VM-HDFCBK-S")?.counterparty })
         assertEquals("HILLVIEW TOLL PLAZA", read("Paid: Rs.117.4  At: HILLVIEW TOLL PLAZA On: 2026-01-01 10:12:33 Vehicle KA05MN4321   Via HDFC Bank NETC FASTag  Bal: Rs 437.5", "VM-HDFCBK-S")?.counterparty)
     }
+
+    @Test fun aReturnedNeftUndoesTheTransfer() {
+        val out = late("Amount Deducted! Rs.41270 from your HDFC Bank A/c XX4321 for NEFT transaction via HDFC Bank Online Banking. Not you?Call 18000000000", 0)
+        val back = late("Update! INR 41,270.00 deposited in HDFC Bank A/c XX4321 on 01-JAN-26 for NEFT RETURN-ASHA KULKARNI-rent-1234567890123456.Avl bal INR 90,000.00. Cheque deposits in A/C are subject to clearing", 60)
+        assertEquals(Kind.REFUND, back.kind)
+        val p = Reconcile.pairRefunds(listOf(out, back), emptyMap())
+        assertEquals(0, p.suggestions.size); assertEquals(out.category, p.rows.first { it.id == back.id }.category)
+        val shop = late("Sent Rs.41270.00\nFrom HDFC Bank A/C *4321\nTo HILL VIEW TRAVELS\nOn 01/01/26\nRef 600112345678", 0)
+        assertEquals("a shop paid the same sum is another payment", "Refund", Reconcile.pairRefunds(listOf(shop, back), emptyMap()).rows.first { it.id == back.id }.category)
+    }
 }
