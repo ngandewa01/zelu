@@ -193,6 +193,9 @@ private fun Modifier.swings(eye: () -> Float, angle: () -> Float) = drawWithCont
     }
 }
 
+/** "Today", "Wednesday 23 Dec". */
+internal fun dayName(x: InsightsData.Day): String = if (x.today) "Today" else WEEK_LONG[Dates.daysBetween(weekStart(x.date!!), x.date)] + " " + dayMonth(x.date)
+
 private fun spokenDay(d: DeskDay, weekday: Int): String {
     val x = d.day; val hidden = Privacy.hideBalance
     return WEEK_LONG[weekday] + " " + dayMonth(x.date!!) + (if (x.spent > 0) ", " + (if (hidden) "amount hidden" else money(x.spent) + " spent") else if (x.future) "" else ", nothing spent") +
@@ -242,8 +245,7 @@ private fun spokenDay(d: DeskDay, weekday: Int): String {
             }
         } else Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).semantics { liveRegion = LiveRegionMode.Polite }.padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                val i = p.days.indexOfFirst { it === d } % 7
-                Text(if (d.day.today) "Today" else WEEK_LONG[i.coerceAtLeast(0)] + " " + dayMonth(d.day.date!!), color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
+                Text(dayName(d.day), color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
                 FlowRow(Modifier.padding(top = 2.dp), Arrangement.spacedBy(6.dp)) {
                     if (d.day.spent > 0) { EyeText(9, money(d.day.spent), c.ink, Look.text(13f, FontWeight.SemiBold, even = true)); Text(plural(d.day.payments, "payment", "payments"), color = c.ink2, style = Look.text(13f)) }
                     d.bills.forEach { b -> Text(evenAmounts(b.name + when (b.state) { BillMarkState.PAID -> " paid"; BillMarkState.LATE -> " not paid"; else -> " " + (if (hidden) HOME_MASK else money(b.amount)) + " due" }), color = c.ink2, style = Look.text(13f)) }

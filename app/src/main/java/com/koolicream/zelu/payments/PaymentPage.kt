@@ -163,10 +163,10 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                     Text(listOf(payDayName(i.date, today), TxnTime.label(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.height(16.dp))
                     BigAmount(paid(i.paise, into), off, into)
-                    if (out && !i.unnamed && i.category.isNotEmpty()) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + (payMeta(i, accounts) ?: "") + ". Change" }
+                    if (canSort(i)) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + sortWord(i, accounts) + ". Change" }
                         .raised(RoundedCornerShape(20.dp), c.low, c.card).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         LineIcon(LineIcons.ofCategory(i.category), c.ink, size = 16.dp); Spacer(Modifier.width(8.dp))
-                        Text(payMeta(i, accounts) ?: "", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics { }); Spacer(Modifier.width(8.dp))
+                        Text(sortWord(i, accounts), color = c.ink, style = Look.text(14f, FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics { }); Spacer(Modifier.width(8.dp))
                         LineIcon(LineIcons.DOWN, c.ink3, size = 16.dp)
                     }
                 }

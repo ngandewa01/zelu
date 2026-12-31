@@ -73,6 +73,13 @@ class PayWordsTest {
         assertEquals("Rent money", payName(payItems(listOf(rows[0].copy(counterparty = "Rent money"), rows[1]), PayFacts(titled = setOf("o"))).single(), a))
     }
 
+    @Test fun aTransferYouChoseCanBeChangedBack() {
+        val a = PayAccounts(listOf("HDFC 0000", "SBI 1111")); fun item(r: Row) = payItems(listOf(r), PayFacts()).single()
+        for (c in listOf("Transfer", "Card bill")) { val i = item(row("Asha Mehta", 8000.0, Kind.TRANSFER, c, dir = Dir.DEBIT)); assertEquals(true, canSort(i)); assertEquals(c, sortWord(i, a)) }
+        assertEquals(true, canSort(item(row("Swiggy", 250.0)))); assertEquals("Food", sortWord(item(row("Swiggy", 250.0)), a))
+        assertEquals(false, canSort(item(row(null, 60000.0, Kind.TRANSFER, "Self transfer", dir = Dir.DEBIT)))); assertEquals(false, canSort(item(row("Asha Mehta", 1500.0, Kind.TRANSFER, "Transfer", dir = Dir.CREDIT))))
+    }
+
     @Test fun ordinals() = assertEquals("1st 2nd 3rd 4th 11th 12th 13th 21st 102nd 111th", listOf(1, 2, 3, 4, 11, 12, 13, 21, 102, 111).joinToString(" ") { nth(it) })
 
     @Test fun howItWasPaid() {
