@@ -92,7 +92,9 @@ class QaMockTest {
     }
 
     private fun first() { for (dark in listOf(false, true)) { val t = if (dark) "dark" else "light"
-        k.step("launch wipe $t") { k.wipe(); theme(dark); ZTheme.dark = dark; k.launch { k.roots().isNotEmpty() } }
-        for (st in listOf(Stage.SPLASH, Stage.NAME, Stage.MONTH, Stage.PERM, Stage.NOTIF, Stage.SCAN)) k.step("stage $st $t") { if (k.scenario == null) { k.wipe(); theme(dark); k.launch { k.roots().isNotEmpty() } }; k.ui { ZTheme.dark = dark; RowOpen.app?.stage = st }; k.settle(4000); k.shot("first_${st}_$t"); k.log("$st " + k.allText().take(300)) } }
+        for (st in listOf(Stage.NAME, Stage.MONTH, Stage.PERM, Stage.NOTIF)) k.step("stage $st $t") { k.wipe(); theme(dark); ZTheme.dark = dark; k.launch { k.roots().isNotEmpty() && RowOpen.app?.stage == Stage.NAME }; k.ui { ZTheme.dark = dark; RowOpen.app!!.stage = st }; k.settle(4500); k.shot("first_${st}_$t"); k.log("$st is ${RowOpen.app?.stage} " + k.allText().take(300)) }
+        k.step("splash $t") { k.wipe(); theme(dark); ZTheme.dark = dark; k.scenario?.close(); k.scenario = androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java); for (i in 0..11) { k.picture("splash${i}_$t"); Thread.sleep(150) } } }
+        for (dark in listOf(false, true)) { val t = if (dark) "dark" else "light"
+        k.step("scan $t") { k.wipe(); theme(dark); ZTheme.dark = dark; k.launch { k.roots().isNotEmpty() && RowOpen.app?.stage == Stage.NAME }; k.ui { RowOpen.app!!.let { it.scanTotal = 1840; it.scanDone = 1120; it.scanFound = 412; it.loading = true; it.stage = Stage.SCAN } }; for (i in 0..7) { k.picture("scan${i}_$t"); Thread.sleep(200) } } }
         k.log("END") }
 }

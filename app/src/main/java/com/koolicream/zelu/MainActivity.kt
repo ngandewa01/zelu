@@ -270,6 +270,7 @@ fun ZeluApp() {
     // One AppState for your data and one for sample data. It outlives the screen (a ViewModel), so where you are and what
     // was read survive the screen being rebuilt; its saved state survives Android closing the app in the background.
     val s: AppState = androidx.lifecycle.viewmodel.compose.viewModel(key = if (Demo.on) "zelu-demo" else "zelu")
+    RowOpen.app = s   // picture branch only: the first questions can be opened one by one
     // The launchers belong to this screen: the AppState lets go of them when it goes.
     DisposableEffect(s) { onDispose { s.restoreLauncher = null; s.notifLauncher = null; s.storageLauncher = null } }
     with(s) {
@@ -418,7 +419,7 @@ fun ZeluApp() {
         // The first read starts when Setting up opens, and starts again if Android closed the app while it ran.
         LaunchedEffect(stage) {
             // Without messages access there is nothing to read, so skip the reading screen and open the app.
-            if (stage == Stage.SCAN && !hasPerm()) stage = Stage.APP
+            if (stage == Stage.SCAN && !hasPerm() && !loading) stage = Stage.APP
             else if (stage == Stage.SCAN && !loading) rescan()
         }
         // Working out the accounts reads every payment, so it is done off the main thread.
