@@ -38,6 +38,25 @@ class QaUpTest {
         write()
     }
 
+    /** Made-up messages in the phone's own inbox. The phone lets this app write there once the shell has said so (WRITE_SMS). */
+    @Test fun inbox() {
+        val at = android.net.Uri.parse("content://sms/inbox")
+        for ((from, body, day) in INBOX) c.contentResolver.insert(at, android.content.ContentValues().apply { put("address", from); put("body", body); put("date", day); put("read", 1) })
+        val n = c.contentResolver.query(at, arrayOf("body"), null, null, null)?.use { q -> var k = 0; while (q.moveToNext()) if (INBOX.any { it.second == q.getString(0) }) k++; k }
+        android.util.Log.i("ZQA", (if (n == INBOX.size) "CHECK ok" else "FAILED") + " $n of ${INBOX.size} messages in the inbox")
+    }
+    private val INBOX = listOf(
+        Triple("VA-UNIONB-S", "Your Loan A/c *0455 Credited for Rs:31200.00 on 06-10-2026 11:20:30 by BRANCH Avl Bal Rs:12855.00. -Union Bank of India", 1791265860000L),
+        Triple("AX-HDFCBK-S", "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on 06-OCT-26. Info: ACH D- UNION BANK OF INDIA-0045510. Avl bal:INR 84,120.00", 1791254100000L),
+        Triple("VA-UNIONB-S", "Your Loan A/c *0455 Credited for Rs:31200.00 on 06-11-2026 11:20:30 by BRANCH Avl Bal Rs:12855.00. -Union Bank of India", 1793944260000L),
+        Triple("AX-HDFCBK-S", "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on 06-NOV-26. Info: ACH D- UNION BANK OF INDIA-0045511. Avl bal:INR 84,120.00", 1793932500000L),
+        Triple("VA-UNIONB-S", "Your Loan A/c *0455 Credited for Rs:31200.00 on 06-12-2026 11:20:30 by BRANCH Avl Bal Rs:12855.00. -Union Bank of India", 1796536260000L),
+        Triple("AX-HDFCBK-S", "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on 06-DEC-26. Info: ACH D- UNION BANK OF INDIA-0045512. Avl bal:INR 84,120.00", 1796524500000L),
+        Triple("VA-UNIONB-S", "Your Loan A/c *0455 Debited for Rs:23990.00 on 30-11-2026 23:10:11 by INT Avl Bal Rs:12855.00 -Union Bank of India", 1796060460000L),
+        Triple("AX-HDFCBK-S", "Txn Rs.320.00 On HDFC Bank Card 4821 At freshmart@ptys by UPI 635212345678 On 18-12 Not You? Call 18000000000", 1797600720000L),
+        Triple("AX-HDFCBK-S", "Rs.450.00 without OTP/PIN HDFC Bank Card x4821 At BOOK CORNER On 18-12-2026. Not you? Call 18000000000", 1797604320000L),
+        Triple("AX-HDFCBK-S", "Sent Rs.180.00 From HDFC Bank A/C *0001 To WWW GREENSOCIETY COM On 19/12/26 Ref 636200000777 Not You? Call 18000000000", 1797651120000L))
+
     /** A phone past its first questions, with nothing read yet: the app reads the phone's own inbox when it opens. */
     @Test fun begin() {
         Storage.eraseAll(c); MonthCycle.load(c); Storage.setAccountsConfirmed(c); Storage.saveMonthlyBudget(c, 60000.0); Profile.save(c, "Asha")
