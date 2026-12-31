@@ -235,6 +235,9 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+        // Android 15 and later: when Android makes the screen anew (its own dark mode, text size or language changed), the frame
+        // around the page keeps the clock strip and the bottom strip for itself, in the launch screen's colour. The page reaches under both.
+        if (android.os.Build.VERSION.SDK_INT >= 35) (findViewById<android.view.View>(android.R.id.content).parent as? android.view.View)?.run { fitsSystemWindows = false; setPadding(0, 0, 0, 0) }
     }
 }
 

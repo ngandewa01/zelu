@@ -111,14 +111,12 @@ class QaPaymentsTest {
                 }
                 st("bars") { window("new"); round("") }
                 st("bars anew") { k.nav(Tab.PAYEES); k.settle(900); k.scenario!!.recreate(); k.settle(4000); window("made anew"); round(" anew") }
-                st("bars cure") { k.scenario!!.onActivity { androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it.window, false) }; k.settle(900); window("asked again"); bars("asked")
-                    k.scenario!!.onActivity { a -> a.window.decorView.requestApplyInsets() }; k.settle(900); window("insets again"); bars("insets") }
             } else if (part == "keys") {
                 // With the phone's own keyboard up.
                 fun point(tag: String) { val n = k.nodes().firstOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == tag } ?: run { k.log("NO FIELD '$tag'"); return }
                     k.onUi { n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)?.action?.invoke(); n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.action?.invoke() }; k.settle(1800) }
                 st("search") { k.tap("Search payments"); k.settle(2500); point("pay-search"); k.shot("keys_search_$t"); k.type("", "swiggy"); k.settle(900); k.shot("keys_swiggy_$t"); k.type("", "zzz"); k.settle(900); k.shot("keys_none_$t"); k.back(); k.settle(900); k.shot("keys_closed_$t"); k.ui { PayNav.clear(); PayNav.searching = false } }
-                st("back") { k.tap("Search payments"); k.settle(1500); k.type("", "swiggy"); k.settle(900); k.scenario!!.recreate(); k.settle(4000); k.log("after turning: searching " + PayNav.searching + " tab " + k.s.view); k.back(); k.settle(900); k.log("after Back 1: searching " + PayNav.searching + " tab " + k.s.view); if (PayNav.searching) k.back(); k.settle(900); k.log("after Back: searching " + PayNav.searching + " tab " + k.s.view); k.shot("keys_back_$t"); PayNav.searching = false; k.ui { PayNav.clear() } }
+                st("back") { k.tap("Search payments"); k.settle(1500); k.type("", "swiggy"); k.settle(900); k.scenario!!.recreate(); k.settle(4000); k.log("after turning: searching " + PayNav.searching + " tab " + k.s.view); k.back(); k.settle(900); k.log("after Back 1: searching " + PayNav.searching + " tab " + k.s.view); if (PayNav.searching) k.back(); k.settle(900); k.log("after Back: searching " + PayNav.searching + " tab " + k.s.view); k.shot("keys_back_$t"); k.settle(2000); k.shot("keys_back_later_$t"); PayNav.searching = false; k.ui { PayNav.clear() } }
                 st("note") { openRow(one("Uber")); press("Note"); k.settle(2500); point("pay-note"); k.type("pay-note", "Airport, with Meera"); k.settle(700); k.shot("keys_note_$t"); k.back(); k.settle(900); k.shot("keys_noteclosed_$t"); gone() }
                 st("rename") { openRow(one("Uber")); k.tapTag("pay-name"); k.settle(2500); point("rename"); k.shot("keys_rename_$t"); k.back(); press("Close"); gone() }
                 st("split") { openRow(one("Uber")); press("Split"); k.settle(900); press("New name"); k.settle(2500); point("split-name"); k.type("split-name", "Asha"); k.settle(700); k.shot("keys_split_$t"); k.back(); gone() }
@@ -128,7 +126,7 @@ class QaPaymentsTest {
                 st("chip") { k.ui { PayNav.pick = PayPick(chip = "Food") }; k.settle(700); k.shot("chip_$t", 2); k.ui { PayNav.clear() }; k.relaunchTop() }
                 st("filter") { k.tap("Filter"); k.settle(800); k.shot("filter_$t"); k.back() }
                 st("filtered") { k.ui { PayNav.pick = PayPick(largestFirst = true, accounts = setOf(one("Amazon").account)) }; k.settle(700); k.shot("filtered_$t", 2); k.ui { PayNav.clear() }; k.relaunchTop() }
-                st("day") { k.onUi { PayNav.day = "2026-12-15" }; k.burst("day_tapped_$t", 5); k.settle(1500); k.shot("day_$t"); k.relaunchTop() }
+                st("day") { k.onUi { PayNav.day = "2026-12-15" }; k.burst("day_tapped_$t", 14); k.settle(1500); k.shot("day_$t"); k.relaunchTop() }
                 st("naming") { k.ui { k.s.namePayments() }; k.settle(1000); k.shot("naming_$t"); k.back() }
                 for ((n, r) in listOf("dmart" to { one("DMart", "2026-12-20") }, "twin" to { one("Swiggy", "2026-12-19", "19:44") }, "unnamed" to { one("RK Traders") }, "amazon" to { one("Amazon", "2026-12-09") }, "refund" to { one("Amazon refund") },
                     "loan" to { one("Home loan EMI", "2026-12") }, "meera" to { one("Meera K") }, "cash" to { one("Ramesh auto", "2026-12-20") }, "move" to { k.s.rows.first { it.kind == Kind.TRANSFER && it.direction == Dir.DEBIT } }))
