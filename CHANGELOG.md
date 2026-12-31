@@ -13,6 +13,7 @@ Each release lists what users see. Newest first.
 - Bills: after you mark a bill paid, Zelu offers to add it to your spending when it knows no payment of it.
 - Payments: a search looks through every month, not only the one in view.
 - One bank balance everywhere: Home, Linked accounts and the bank's page show the same figure.
+- Linked accounts: a lender your EMIs go to is listed as a loan, not as a savings account.
 - After one "Don't allow", Zelu can ask for SMS once more.
 - Loans, events and the older pages show their back button and name again.
 
