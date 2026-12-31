@@ -247,7 +247,7 @@ private class Gone(val key: String, val side: Float)
                     alpha = (layers + 1 - depth).coerceIn(0f, 1f)
                     if (k == 0) { translationX = x.value; if (!still) rotationZ = x.value / far * TILT; transformOrigin = TransformOrigin(0.5f, 0.9f) }
                     else if (off != null) { translationX = off.side * far * b; rotationZ = off.side * TILT * b }
-                }.clearAndSetSemantics { }) { CardFront(card, bill, looks[card.key] ?: PLAIN_FACES.faces[0], IntSize(constraints.maxWidth, with(density) { high.roundToPx() }), today) }
+                }.clearAndSetSemantics { }) { CardFront(card, bill, looks[card.key] ?: PLAIN_FACES.faces[0], IntSize(wide.toInt(), with(density) { high.roundToPx() }), today) }
             }
         }
     }
