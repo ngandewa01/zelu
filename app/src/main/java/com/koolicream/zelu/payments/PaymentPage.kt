@@ -2,7 +2,6 @@
 
 package com.koolicream.zelu
 
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -94,16 +94,14 @@ import kotlinx.coroutines.launch
                 w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (open && !leaving) c.page.toArgb() else android.graphics.Color.TRANSPARENT))
             }
         }
-        // The page starts under the clock; behind the clock is what was open before, dimmed.
-        val clock = WindowInsets.statusBars.getTop(LocalDensity.current)
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.statusBarsPadding()) {
+        // The page takes the whole phone, its own colour behind the clock too; its parts stay under the clock.
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }) {
             Box(Modifier.fillMaxSize().drawWithContent {
-                // Never over the clock: the back button's band slides up as the page scrolls, and the strip behind the clock stays whole.
-                if (k.value >= 1f) { clipRect { this@drawWithContent.drawContent() }; return@drawWithContent }
-                val out = 1f - k.value; val top = (from?.top?.minus(clock) ?: (size.height * 0.45f)).coerceIn(0f, size.height); val end = (from?.bottom?.minus(clock) ?: (size.height * 0.55f)).coerceIn(top, size.height)
+                if (k.value >= 1f) { drawContent(); return@drawWithContent }
+                val out = 1f - k.value; val top = (from?.top ?: (size.height * 0.45f)).coerceIn(0f, size.height); val end = (from?.bottom ?: (size.height * 0.55f)).coerceIn(top, size.height)
                 val hole = Path().apply { addRoundRect(RoundRect(Rect(8.dp.toPx() * out, top * out, size.width - 8.dp.toPx() * out, size.height - (size.height - end) * out), CornerRadius(20.dp.toPx() * out))) }
                 clipPath(hole) { this@drawWithContent.drawContent() }
-            }.background(c.page).semantics { paneTitle = name }) { content { after -> close(after) } }
+            }.background(c.page).statusBarsPadding().clipToBounds().semantics { paneTitle = name }) { content { after -> close(after) } }
         }
     }
 }
@@ -114,9 +112,12 @@ internal val PageTop = 72.dp
 /** The handle and the round back button over the top of a page. The handle leaves as the page scrolls ([scrolled], in pixels); the button stays. */
 @Composable internal fun PageBack(scrolled: () -> Int, onBack: () -> Unit) {
     val c = Look.colors
-    Column(Modifier.offset { IntOffset(0, -scrolled().coerceIn(0, 16.dp.roundToPx())) }.fillMaxWidth().background(c.page)) {
-        Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
-        Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", onClick = onBack) }
+    Column(Modifier.offset { IntOffset(0, -scrolled().coerceIn(0, 16.dp.roundToPx())) }.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().background(c.page)) {
+            Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
+            Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", onClick = onBack) }
+        }
+        PageFade(scrolled)
     }
 }
 

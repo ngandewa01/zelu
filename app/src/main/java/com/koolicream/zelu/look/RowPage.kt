@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -142,8 +143,8 @@ internal fun Modifier.growsFrom(scale: Float = 0.985f, label: String? = null, on
         val high = constraints.maxHeight.toFloat()
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = open() * (1f - (pull.value / high).coerceIn(0f, 1f)) }.background(SheetScrim.copy(alpha = 0.25f)))
         var top by remember { mutableFloatStateOf(0f) }
-        Box(Modifier.fillMaxSize().statusBarsPadding().onGloballyPositioned { top = it.positionOnScreen().y }
-            .graphicsLayer { translationY = pull.value; clip = true; shape = GrownOut(from, top, open()) }.background(c.page)) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { top = it.positionOnScreen().y }
+            .graphicsLayer { translationY = pull.value; clip = true; shape = GrownOut(from, top, open()) }.background(c.page).statusBarsPadding().clipToBounds()) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 80.dp, bottom = 24.dp)) { page.content() }
             // The Back button stays while the page scrolls under it; the little handle above it scrolls away.
             Box(Modifier.fillMaxWidth().offset { IntOffset(0, max(0, 16.dp.roundToPx() - scroll.value)) }
@@ -156,6 +157,7 @@ internal fun Modifier.growsFrom(scale: Float = 0.985f, label: String? = null, on
                     Spacer(Modifier.weight(1f)); actions()
                 }
             }
+            Box(Modifier.offset { IntOffset(0, 56.dp.roundToPx() + max(0, 16.dp.roundToPx() - scroll.value)) }) { PageFade { scroll.value } }
             Box(Modifier.align(Alignment.TopCenter).offset { IntOffset(0, 6.dp.roundToPx() - scroll.value) }.size(40.dp, 4.dp).background(c.line, CircleShape))
         }
     }

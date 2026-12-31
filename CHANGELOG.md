@@ -11,6 +11,8 @@ Each release lists what users see. Newest first.
 - One payment told twice by a bank, or by a bank and an app, counts once.
 - Shops written as web addresses read as names: "Amazon" for "www.amazon.in".
 - Accounts show the last four digits only.
+- A page you open keeps its own colour behind the clock, and what scrolls under its back button fades out.
+- Long names beside large amounts are shown whole.
 - Save is in view at once on small phones when you add a payment.
 
 ## 1.6.02 (internal) — 2026-12-31

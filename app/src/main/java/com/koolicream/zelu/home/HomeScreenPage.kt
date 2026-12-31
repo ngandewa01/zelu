@@ -139,8 +139,8 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     val measurer = rememberTextMeasurer(); val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
-        // As in the mock the arrows follow a wide figure a little past the margin, but never nearer the edge of the phone than 6.
-        val room = with(density) { (maxWidth + 10.dp - 116.dp).toPx() }
+        // A wide figure is drawn a little smaller, so the arrows still end at the margin.
+        val room = with(density) { (maxWidth - 116.dp).toPx() }
         val size = remember(final, room, style, density, wish) {
             val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
             if (w <= room) wish else wish * room / w * 0.995f
@@ -150,7 +150,7 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
             Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
                 modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).then(turn.modifier).clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
         }
-        // The arrows stand at the margin, or just after a figure that reaches them.
+        // The arrows stand at the margin.
         val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
         Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
             RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
