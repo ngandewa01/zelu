@@ -73,7 +73,8 @@ class QaPaymentsTest {
                 if (dark) continue
                 st("grow") { k.relaunchTop(); k.reveal("Swiggy"); k.ui { }; val n = k.nodes().first { k.words(it).startsWith("Swiggy") && it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) }
                     k.onUi { n.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke() }; k.burst("move_grow", 14); k.settle(900); k.shot("move_page"); press("Back", wait = false); k.burst("move_close", 6); gone() }
-                st("ring") { k.relaunchTop(); k.onUi { PayNav.day = "2026-12-18" }; k.burst("move_day", 22) }
+                st("ring") { k.relaunchTop(); k.onUi { PayNav.day = "2026-12-18" }; k.burst("move_day", 22); k.settle(900); k.onUi { k.scroll(-200_000f) }; k.burst("move_top", 8); k.settle(600)
+                    k.onUi { PayNav.day = "2026-12-01" }; k.burst("move_far", 14); k.settle(900); k.onUi { k.s.showOnHome(HomePeriod("m", 1)) }; k.burst("move_month", 12); k.ui { k.s.showOnHome(HomePeriod()) }; k.settle(900) }
                 st("stamp") { k.relaunchTop(); k.ui { k.s.namePayments() }; k.settle(1500); press("Food", wait = false); k.burst("move_stamp", 10); k.settle(900)
                     for (i in 1..5) { press("Shopping", wait = false); if (i == 5) k.burst("move_last", 12) else k.settle(1700) }; k.settle(500); k.shot("move_done"); press("Close", wait = false); k.burst("move_tear", 16) }
                 st("eye") { k.settle(1500); k.ui { }; k.onUi { Privacy.setBalance(k.app, true) }; k.burst("move_eye", 6); k.ui { Privacy.setBalance(k.app, false) } }
