@@ -1,1 +1,1 @@
-An update from 1.6.02 reads the phone's old messages again [app]
+1.6.03, full round 3 [unit] [app] [rel]
