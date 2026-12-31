@@ -130,7 +130,7 @@ import androidx.compose.ui.semantics.selected
 
 @Composable internal fun AcctLogo(key: String, size: Int = 38) {
     val logo = bankLogoRes(key)
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.29f).dp)).background(Color.White), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.29f).dp)).background(if (logo != null) Color.White else ZColor.Tile), contentAlignment = Alignment.Center) {
         if (logo != null) androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo),
             contentDescription = null, modifier = Modifier.size((size * 0.68f).dp))
         else BankMark(key)
