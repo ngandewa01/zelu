@@ -51,6 +51,28 @@ class InsightsNumbersTest {
         val long = of(HomePeriod("cus", 0, "2026-08-10", "2026-11-12")); assertNull(long.desk); assertEquals(4, long.lines.size); assertEquals(3000.0, long.spending.total, 0.0)
     }
 
+    /** With the year on one end only, twelve months read as one: "29 Jan – 27 Jan 2027". */
+    @Test fun aLongPeriodNamesTheYearOfBothItsEnds() {
+        val now = "2026-03-10"; val r = (1..12).map { pay("2025-%02d-05".format(it), 100.0) } + pay("2026-03-02", 50.0)
+        fun at(p: HomePeriod) = InsightsNumbers.of(InsightsInput(r, r, p, HomeNumbers(spendByDay(r), 0.0, now, "2025-01-05", true), null, now, { null }, true))
+        assertEquals("1 Apr ’25 – 31 Mar ’26", at(HomePeriod("12")).aside); assertEquals("1 Jan ’25 – 31 Mar ’26", at(HomePeriod("all")).aside); assertEquals("1 Jan – 31 Mar", at(HomePeriod("3")).aside)
+        assertEquals("20 Dec ’25 – 12 Jan ’26", at(HomePeriod("cus", 0, "2025-12-20", "2026-01-12")).desk?.title)
+        assertEquals("1 Mar 2025 – 9 Mar 2025", at(HomePeriod("cus", 0, "2025-03-01", "2025-03-09")).desk?.title)
+    }
+
+    /** The calendar shows the period chosen at the top, whatever it is. */
+    @Test fun theCalendarFollowsThePeriod() {
+        listOf("3", "6", "12").forEach { k -> val x = of(HomePeriod(k)); assertNull(x.desk); assertEquals(k.toInt(), x.lines.size); assertEquals(x.view.range, x.aside) }
+        assertEquals("October", of(HomePeriod("m", 2)).desk?.title)
+    }
+
+    @Test fun aDaysPaymentsAreWhatItsAmountIsMadeOf() {
+        val r = rows + pay("2026-12-10", 100.0, "Food", "Cafe") + pay("2026-12-10", 70.0, "Food", "Moved").copy(kind = Kind.TRANSFER)
+        val day = of(HomePeriod(), r).desk!!.days.first { it.day.date == "2026-12-10" }; val own = InsightsData.onDay(r, "2026-12-10")
+        assertTrue(day.opens); assertEquals(1000.0, day.day.spent, 0.0); assertEquals(day.day.spent, own.sumOf { InsightsData.counted(it) }, 0.0); assertEquals(setOf("Mall", "Cafe"), own.map { it.counterparty }.toSet())
+        assertEquals("Thursday 10 Dec", dayName(day.day)); assertEquals("Today", dayName(of(HomePeriod(), r).desk!!.days.first { it.day.today }.day))
+    }
+
     @Test fun nothingSpent() { val x = of(HomePeriod(), emptyList(), sms = false); assertTrue(x.empty); assertTrue(x.young) }
 
     @Test fun firstTwoWeeksByHand() {

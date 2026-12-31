@@ -50,6 +50,10 @@ private val WEEKDAYS = arrayOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
 /** "19 Dec", with the year when it isn't this one. */
 internal fun homeDate(d: String, today: String): String = dayMonth(d) + if (d.take(4) != today.take(4)) " " + d.take(4) else ""
+/** "1 Oct – 31 Dec", and "29 Jan ’26 – 27 Jan ’27" when the two ends are in different years: with a year on one end only, a whole year read as one month. */
+internal fun homeDates(from: String, to: String, today: String): String =
+    if (from.take(4) == to.take(4)) homeDate(from, today) + " – " + homeDate(to, today)
+    else listOf(from, to).joinToString(" – ") { dayMonth(it) + " ’" + it.substring(2, 4) }
 /** "Sat 19 Dec". */
 internal fun homeDay(d: String): String = WEEKDAYS[Dates.parse(d).get(Calendar.DAY_OF_WEEK) - 1] + " " + dayMonth(d)
 
@@ -122,7 +126,7 @@ internal class HomeNumbers(private val byDay: Map<String, Double>, private val p
                 is DayChart -> Triple(c.spent, c.start, c.end)
                 is MonthChart -> Triple(c.points.sumOf { it.total }, c.from, c.to)
             }
-            return HomeView(title, homeDate(a, today) + " – " + homeDate(b, today), total, c, if (p.isNow) null else pace(c, total), prev, next, pl, nl, past)
+            return HomeView(title, homeDates(a, b, today), total, c, if (p.isNow) null else pace(c, total), prev, next, pl, nl, past)
         }
         return when (p.kind) {
             "m" -> {
@@ -134,7 +138,7 @@ internal class HomeNumbers(private val byDay: Map<String, Double>, private val p
             "all" -> out("Spent since you started", monthsChart(first, now), false, false, "No earlier dates", "No later dates")
             "cus" -> {
                 val f = p.from; val t = p.to; val span = Dates.daysBetween(f, t) + 1
-                out("Spent " + homeDate(f, today) + " – " + homeDate(t, today), customChart(f, t), f > dataStart, t < today, "Previous " + plural(span, "day", "days"), "Next " + plural(span, "day", "days"))
+                out("Spent " + homeDates(f, t, today), customChart(f, t), f > dataStart, t < today, "Previous " + plural(span, "day", "days"), "Next " + plural(span, "day", "days"))
             }
             else -> {
                 val n = p.kind.toInt()

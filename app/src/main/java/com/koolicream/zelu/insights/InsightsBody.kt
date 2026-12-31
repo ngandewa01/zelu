@@ -137,7 +137,7 @@ private const val ARRIVED = 700f
     val c = Look.colors
     Row(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = gap.dp).heightIn(min = 32.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), maxLines = 1, modifier = Modifier.semantics { heading() })
-        if (aside != null) Text(aside, color = c.ink2, style = Look.text(13f), textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (aside != null) Text(aside, color = c.ink2, style = Look.text(13f), textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (link != null) { Spacer(Modifier.weight(1f)); Row(Modifier.offset(x = 8.dp).heightIn(min = 48.dp).growsFrom(0.97f, onClick = onLink).padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             Text(link, color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1); LineIcon(LineIcons.RIGHT, c.ink, size = 16.dp) } }
     }
@@ -181,12 +181,12 @@ private const val ARRIVED = 700f
 }
 
 /** A row of the white card: icon tile, name over a quiet line, and what it comes to. */
-@Composable private fun LineRow(divided: Boolean, icon: String, name: String, line: String?, spoken: String, onClick: (Rect) -> Unit, amount: @Composable () -> Unit = {}, end: @Composable () -> Unit) {
+@Composable internal fun LineRow(divided: Boolean, icon: String, name: String, line: String?, spoken: String, onClick: (Rect) -> Unit, amount: @Composable () -> Unit = {}, end: @Composable () -> Unit) {
     val c = Look.colors
     Row(Modifier.fillMaxWidth().drawBehind { if (divided) drawRect(c.line, size = Size(size.width, 1.dp.toPx())) }.heightIn(min = 64.dp).growsFrom(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = spoken }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         PageTile(icon); val large = LocalDensity.current.fontScale > 1.15f
         Column(Modifier.weight(1f).clearAndSetSemantics { }) {
-            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.padding(top = 2.dp)) { if (line != null) Text(line, color = c.ink2, style = Look.text(14f), maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis) else amount() }
         }
         Box(Modifier.clearAndSetSemantics { }) { end() }

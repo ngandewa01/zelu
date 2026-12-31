@@ -147,6 +147,9 @@ internal object InsightsData {
         return m.filterValues { it > 0.0 }
     }
 
+    /** What was spent on one day, the newest first: the same payments its amount is made of, a refund that took some of it off included. */
+    fun onDay(rows: List<Row>, date: String): List<Row> = rows.filter { it.date == date && counted(it) != 0.0 }.newestFirst()
+
     /** The three limits between the four shades: a quarter of the days that had spending falls in each. */
     fun shades(amounts: Collection<Double>): DoubleArray {
         val a = amounts.filter { it > 0 }.sorted()
