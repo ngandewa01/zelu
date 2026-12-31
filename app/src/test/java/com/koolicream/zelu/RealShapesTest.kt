@@ -127,7 +127,7 @@ class RealShapesTest {
 
     @Test fun aWordInsideALongerNameDoesNotDecide() {
         val want = mapOf("BLUE TIDE CHURCHGATE" to "Unknown", "ST MARYS CHURCH" to "Donation", "ASHA KALAMANDIR SAREES" to "Shopping", "HANUMAN MANDIR TRUST" to "Donation", "SUNIL AAKASH" to "Unknown", "KIRAN AKSHAY" to "Unknown", "MC DONALDS" to "Food", "Red Bus" to "Travel",
-            "AAKASH INSTITUTE" to "Education", "POLICYBAZAAR COM" to "Insurance", "BIG BAZAAR" to "Groceries", "Airtel Payments Bank Limited" to "Unknown", "AIRTEL" to "Bills")
+            "AAKASH INSTITUTE" to "Education", "POLICYBAZAAR COM" to "Insurance", "BIG BAZAAR" to "Groceries", "Airtel Payments Bank Limited" to "Bills", "AIRTEL" to "Bills")
         assertEquals(want, want.keys.associateWith { n -> late("Sent Rs.471.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0).category })
     }
 
@@ -135,5 +135,17 @@ class RealShapesTest {
         fun paid(n: String) = late("Sent Rs.37.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0)
         assertEquals(listOf(Kind.INVEST, "Investment"), paid("Jar Save daily").let { listOf(it.kind, it.category) })
         assertEquals("a shop with the word in its name", Kind.EXPENSE, paid("ASHA JAR AND POTS").kind)
+    }
+
+    @Test fun anAppPaidByNameIsABillUnlessACardWasPaid() {
+        fun paid(n: String, min: Int = 0, ref: Int = 78) = late("Sent Rs.2318.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 6001123456$ref", min)
+        for (n in listOf("PhonePe", "Google India Digital Serv", "Airtel Payments Bank Limited")) assertEquals(n, "Bills", paid(n).category)
+        assertEquals("a person paid through it", "Unknown", paid("RAVI RAO").category)
+        fun got(min: Int, id: String) = late("Payment of Rs 2,318.00 has been received on your ICICI Bank Credit Card XX7788 through Bharat Bill Payment System on 01-JAN-26.", min, "VM-ICICIT-S").copy(id = id)
+        fun kinds(vararg r: Row) = Reconcile.cardBillsByReceipt(r.toList()).filter { it.direction == Dir.DEBIT }.map { it.category }
+        assertEquals(listOf("Card bill"), kinds(got(15, "a"), paid("PhonePe")))
+        assertEquals(listOf("Card bill"), kinds(got(15, "a"), paid("Google India Digital Serv")))
+        // Two the same day with one receipt, and one three days later with its own.
+        assertEquals(listOf("Card bill", "Bills", "Card bill"), kinds(got(4335, "b"), paid("PhonePe", 4320, 79), got(5, "a"), paid("PhonePe", 0, 77), paid("PhonePe", 1)).sortedBy { it != "Card bill" }.let { listOf(it[0], it[2], it[1]) })
     }
 }

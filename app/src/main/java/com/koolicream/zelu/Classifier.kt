@@ -385,6 +385,9 @@ object Classifier {
 
     private val BILL_PAY = Regex("""\bbill ?pay\b""")
 
+    private val BILLS_IN_APP = Regex("""^(?:phonepe|google\s+pay|airtel\s+payments?\s+bank(?:\s+(?:ltd|limited))?)$""", RegexOption.IGNORE_CASE)
+    fun billsInApp(payee: String?): Boolean = BILLS_IN_APP.matches(payee.orEmpty().trim())
+
     fun classify(t: Txn, ownAccounts: List<String>): Result {
         val cp = (t.counterparty ?: "").lowercase()
 
@@ -531,6 +534,8 @@ object Classifier {
         if (t.direction == Dir.DEBIT) Brands.cutShop(t.counterparty)?.takeIf { AT_SHOP.find(t.raw)?.groupValues?.get(1).equals(t.counterparty, true) }?.let { return Result(Kind.EXPENSE, it.second) }
         // A mandate's number ("towards ASHA CAPITAL LTD UMRN: HDFC70…") stands for the same monthly debit as "ACH D-" does.
         if (t.direction == Dir.DEBIT && MANDATE_NO.containsMatchIn(t.raw) && !notALender(t.counterparty ?: "")) return Result(Kind.EXPENSE, "EMI")
+        // The app itself is named, not a shop or a person: a bill or a recharge paid inside it. A card's own "payment received" still wins (Reconcile.cardBillsByReceipt).
+        if (t.direction == Dir.DEBIT && billsInApp(t.counterparty)) return Result(Kind.EXPENSE, "Bills")
         // 3) Unguessable, including money sent to a person (rent, a maid, a shop's owner) -> counted as spend and asked
         //    once (then remembered per payee). Only your own accounts and card bills are transfers.
         return Result(Kind.EXPENSE, "Unknown")
