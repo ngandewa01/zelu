@@ -43,24 +43,32 @@ class QaFacesTest {
         k.nodes().firstOrNull { it.config.contains(SemanticsActions.OnClick) && it.positionOnScreen.y in a..b && k.words(it).split(" | ").distinct().joinToString(" ") == "Details" }?.let { x -> k.onUi { x.config[SemanticsActions.OnClick].action?.invoke() } } ?: k.log("FAILED no Details"); k.settle(1600) }
     private fun choice(name: String) = k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton && k.words(it).split(" | ").distinct().joinToString(" ") == name }
     private fun pick(name: String) { choice(name)?.let { x -> k.onUi { x.config[SemanticsActions.OnClick].action?.invoke() } } ?: k.log("FAILED no face '$name'"); k.settle(700) }
-    private fun toPicker() { for (i in 0..8) { val p = node("card-faces"); val H = k.app.resources.displayMetrics.heightPixels; if (p != null && p.positionOnScreen.y in 0f..H * .45f) break; k.scroll(p?.let { it.positionOnScreen.y - H * .25f } ?: 500f); k.settle(400) } }
+    /** Brings the picker whole into view on the page in front, not on Bills behind it. */
+    private fun toPicker() { val H = k.app.resources.displayMetrics.heightPixels
+        for (i in 0..8) { val p = node("card-faces"); if (p != null && p.positionOnScreen.y >= H * .1f && p.positionOnScreen.y + p.size.height < H * .92f) break
+            val f = k.nodes().lastOrNull { n -> n.config.contains(SemanticsActions.ScrollBy) && (n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.maxValue() > 0f } ?: false) } ?: break
+            k.onUi { f.config[SemanticsActions.ScrollBy].action?.invoke(0f, H * .3f) }; k.settle(500) } }
 
     // ---- the pictures behind the words ----
     private fun lin(c: Int) = (c / 255.0).let { if (it <= .04045) it / 12.92 else ((it + .055) / 1.055).pow(2.4) }
     private val LIN = DoubleArray(256) { lin(it) }
     private fun light(c: Int) = .2126 * LIN[c shr 16 and 255] + .7152 * LIN[c shr 8 and 255] + .0722 * LIN[c and 255]
     private fun art() {
-        val all = (FACE_BANKS + PLAIN_FACES).flatMap { it.faces }; var low = 99.0; var slow = 0L; var sum = 0L; val worst = ArrayList<Pair<Double, String>>()
+        val all = (FACE_BANKS + PLAIN_FACES).flatMap { it.faces }; var low = 99.0; var slow = 0L; var sum = 0L; val worst = ArrayList<Pair<Double, String>>(); val need = sortedMapOf<String, Double>()
         // The card on a usual phone, on a narrow one, and there with large letters. Where its words can stand, in dp from its sides.
         for ((w, h, f) in listOf(Triple(328, 190, 1f), Triple(288, 172, 1f), Triple(288, 172, 1.25f), Triple(380, 221, 1f))) for (dark in listOf(false, true)) for (x in all) { if (dark && !x.pale) continue
             val t = System.nanoTime(); val b = FaceArt.draw(x, dark, w * 3, h * 3); val took = System.nanoTime() - t; slow = maxOf(slow, took); sum += took
-            val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height); val ink = light(x.ink.toInt())
-            val end = w - 20f - 74 * f
-            for ((r, box) in mapOf("name" to listOf(20f, 20f, minOf(20 + 240 * f, w - 66f), 20 + 22 * f), "network" to listOf(w - 20 - 46 * f, 20f, w - 20f, 20 + 20 * f), "due" to listOf(20f, h - 20 - 59 * f, minOf(20 + 130 * f, end), h - 20 - 34 * f), "amount" to listOf(20f, h - 20 - 30 * f, minOf(20 + 210 * f, end), h - 20f), "digits" to listOf(end, h - 20 - 22 * f, w - 20f, h - 20f))) {
-                var c = 99.0; for (yy in (box[1] * 3).toInt() until (box[3] * 3).toInt()) for (xx in (box[0] * 3).toInt() until (box[2] * 3).toInt()) { val l = light(px[yy * b.width + xx]); c = minOf(c, (maxOf(l, ink) + .05) / (minOf(l, ink) + .05)) }
-                if (c < 4.5) worst.add(c to "${x.id}${if (dark) " dark" else ""} $r ${w}x$h x$f"); low = minOf(low, c) }
+            // A block of one dp, as the eye takes it: a hair of a line crossing another is not a ground.
+            val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height); val ink = light(x.ink.toInt()); val end = w - 20f - 74 * f
+            val soft = Array(h) { yy -> IntArray(w) { xx -> var r = 0; var g = 0; var l = 0; for (j in 0..2) for (i in 0..2) { val c = px[(yy * 3 + j) * b.width + xx * 3 + i]; r += c shr 16 and 255; g += c shr 8 and 255; l += c and 255 }; (r / 9 shl 16) or (g / 9 shl 8) or (l / 9) } }
+            val boxes = mapOf("name" to listOf(20f, 20f, minOf(20 + 240 * f, w - 66f), 20 + 22 * f), "network" to listOf(w - 20 - 46 * f, 20f, w - 20f, 20 + 20 * f), "due" to listOf(20f, h - 20 - 59 * f, minOf(20 + 130 * f, end), h - 20 - 34 * f), "amount" to listOf(20f, h - 20 - 30 * f, minOf(20 + 210 * f, end), h - 20f), "digits" to listOf(end, h - 20 - 22 * f, w - 20f, h - 20f))
+            fun low(box: List<Float>, more: Double): Double { var c = 99.0; val to = if (x.pale) 255 * more else 0.0
+                for (yy in box[1].toInt() until box[3].toInt()) for (xx in box[0].toInt() until box[2].toInt()) { val v = soft[yy][xx]; fun ch(s: Int) = ((v shr s and 255) * (1 - more) + to).toInt() shl s; val l = light(ch(16) or ch(8) or ch(0)); c = minOf(c, (maxOf(l, ink) + .05) / (minOf(l, ink) + .05)) }; return c }
+            for ((r, box) in boxes) { val c = low(box, 0.0); if (c < 4.5) worst.add(c to "${x.id}${if (dark) " dark" else ""} $r ${w}x$h x$f"); low = minOf(low, c) }
+            if (boxes.values.any { low(it, 0.0) < 4.5 }) { var m = 0.0; while (m < .5 && boxes.values.any { low(it, m) < 4.55 }) m += .01; need[x.id] = maxOf(need[x.id] ?: 0.0, x.calm + m * (1 - x.calm)) }
             b.recycle() }
         ok("every word reads on every face", worst.isEmpty(), "lowest %.2f".format(low)); worst.sortedBy { it.first }.take(60).forEach { k.log("LOW %.2f %s".format(it.first, it.second)) }
+        need.forEach { (a, b) -> k.log("NEEDS $a %.2f".format(b)) }
         k.log("DRAWING slowest ${slow / 1_000_000} ms, all ${sum / 1_000_000} ms")
         for (dark in listOf(false, true)) { val cols = 6; val rows = (all.size + cols - 1) / cols; val W = 328; val s = Bitmap.createBitmap(cols * (W + 8), rows * 198, Bitmap.Config.ARGB_8888); val c = Canvas(s); c.drawColor(if (dark) 0xFF121311.toInt() else 0xFFEDEDE7.toInt())
             all.forEachIndexed { i, x -> val b = FaceArt.draw(x, dark, W, 190); c.drawBitmap(b, i % cols * (W + 8f), i / cols * 198f, Paint()); b.recycle() }
