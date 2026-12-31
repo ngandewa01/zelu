@@ -74,7 +74,7 @@ case $what in
    starts first; adb exec-out screencap -p > out/perf_home.png
    say "warm starts"; for i in 1 2 3 4 5; do adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $O/com.koolicream.zelu.MainActivity | grep -E "LaunchState|TotalTime" | tr '\n' ' ' | tee -a out/perf.txt; echo >> out/perf.txt; sleep 2; done
    adb shell am force-stop $O; adb logcat -c; adb shell am start -W -n $O/com.koolicream.zelu.MainActivity >/dev/null; sleep 10; adb logcat -d -v time | grep -E "Displayed|Fully drawn|Choreographer|Davey" | tee -a out/perf.txt
-   fling() { for i in 1 2 3; do adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 180; sleep 1; done; for i in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/10)) $((W/2)) $((H*7/10)) 180; sleep 1; done; }
+   fling() { for q in 1 2 3; do adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 180; sleep 1; done; for q in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/10)) $((W/2)) $((H*7/10)) 180; sleep 1; done; }
    i=0; for x in 13 31 74 88; do i=$((i+1)); n=$(echo home payments insights bills | cut -d' ' -f$i); rs $O; adb shell input tap $((W*x/100)) $Y; sleep 3; gi open_$n $O; rs $O; fling; gi scroll_$n $O; adb exec-out screencap -p > out/perf_$n.png; done
    for k in 1 2; do rs $O; for x in 13 31 74 88 13; do adb shell input tap $((W*x/100)) $Y; sleep 1; done; gi tabs_$k $O; done
    rs $O; adb shell input tap $((W/2)) $Y; sleep 2; gi add_open $O; adb exec-out screencap -p > out/perf_add.png; adb shell input keyevent BACK; sleep 1
