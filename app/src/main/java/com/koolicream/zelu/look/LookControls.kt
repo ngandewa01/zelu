@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
 // The mock's small controls: the message bar with Undo, the confirm sheet, a switch, a chip and a text field.
 
 /** What the message bar says. [undo] null leaves out the Undo button. [offer]: one more thing to do about it, with its words, on a line of its own. */
-internal class LookMessage(val text: String, val undo: (() -> Unit)? = null, val offer: Pair<String, () -> Unit>? = null)
+internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { var offer: Pair<String, () -> Unit>? = null }
 
 /** The bar above the bottom bar that says what just happened. It leaves by itself after 3.6 seconds, or 8 with an offer to read. */
 @Composable internal fun LookToast(message: LookMessage?, modifier: Modifier = Modifier, onGone: () -> Unit) {
