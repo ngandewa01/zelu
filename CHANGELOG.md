@@ -5,6 +5,7 @@ Each release lists what users see. Newest first.
 ## 1.6.03 (internal) — 2026-12-31
 
 - Bills: your credit cards are on top, as a stack you swipe. Each shows what it was used for this month, its bill, the bank's limit and a limit of your own.
+- A card's bill paid from your bank account is no spending, also when its message never says it is a bill.
 - Two more HDFC card alerts are read: a card used by UPI, and one charged without a code.
 - A loan's own account is a loan everywhere. It no longer shows as a savings card on Home, and an EMI told by both banks counts once.
 - "Leave EMIs out of budget" is now a switch in the menu and in All settings. It is the same one as "Leave out" on a loan's page.
