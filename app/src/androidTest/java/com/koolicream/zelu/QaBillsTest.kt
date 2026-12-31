@@ -100,6 +100,18 @@ class QaBillsTest {
     }
     private fun top(t: String) { k.log("$t: " + k.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { x -> x.text } }.filter { it.startsWith("Left to pay") || it.startsWith("Paid in") || it.startsWith("Due in") || it.contains("bills") }.take(4) + " count ${k.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "nav-dues" }?.let { k.words(it) }}") }
 
+    /** Words that stand on the page but aren't drawn: looks for ink in the picture where each text says it is. */
+    private fun unseen(where: String) {
+        val b = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false); var n = 0; val lost = ArrayList<String>()
+        for (x in k.nodes()) { val t = x.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.trim() ?: continue
+            val l = x.positionOnScreen.x.toInt(); val u = x.positionOnScreen.y.toInt(); val r = l + x.size.width; val d = u + x.size.height
+            if (t.isEmpty() || x.size.width < 6 || l < 0 || r > b.width || u < 110 * den || d > b.height - 130 * den) continue
+            n++; var lo = 255; var hi = 0
+            for (py in u until d step 2) for (px in l until r step 2) { val p = b.getPixel(px, py); val g = (((p shr 16) and 255) * 3 + ((p shr 8) and 255) * 6 + (p and 255)) / 10; if (g < lo) lo = g; if (g > hi) hi = g }
+            if (hi - lo < 40) lost += t }
+        k.log("WORDS $where: $n looked at, not drawn: $lost")
+    }
+
     @Test fun bills() {
         k = QaKit(v); k.skipIntro = mode != "sms"
         k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
@@ -129,6 +141,11 @@ class QaBillsTest {
             k.step("mark paid undone") { fresh(); ticket("Gym membership", "Mark paid"); k.settle(1600); top("PAID"); k.tap("Undo"); k.settle(1500); top("UNDO"); k.shot("undone") }
             k.step("bar tap") { fresh(); k.tap("Society maintenance"); k.settle(500); k.picture("bar_tap"); k.settle(1500); k.shot("bar_tapped") }
             k.step("pay") { fresh(); ticket("Gym membership", "Pay"); k.settle(900); k.shot("pay") }
+            k.step("words stay") { fresh(); unseen("start")
+                for (i in 1..3) { hit("Next month"); k.settle(500); unseen("january $i"); hit("Previous month"); k.settle(500); unseen("december $i"); hit("Previous month"); k.settle(500); unseen("november $i"); hit("Next month"); k.settle(500); unseen("december again $i") }
+                k.scrollHome(); unseen("scrolled"); if (BillNotes.load(k.app).nudged.isEmpty()) ticket("Credit card", "Remind me"); k.settle(600); unseen("reminder set"); k.shot("words_reminder")
+                BillNotes.load(k.app).nudged.forEach { BillNotes.setNudged(k.app, it, false) }; k.settle(900); unseen("reminder off again"); k.shot("words_again"); k.relaunchTop()
+                press("Gym membership"); unseen("page"); hit("Mark paid"); k.settle(1500); unseen("page paid"); k.shot("words_page_paid"); hit("Not paid"); k.settle(1500); unseen("page not paid"); k.shot("words_page_unpaid"); k.back(); k.settle(700); unseen("back") }
             k.step("remove") { fresh(); press("Gym membership"); hit("Remove this bill"); k.settle(900); k.shot("remove_ask"); hit("Remove"); for (i in 1..14) { k.log("GONE $i ${System.currentTimeMillis() % 100000} ${BillNotes.load(k.app).gone} 5: ${k.allText().contains("5 bills left")} 6: ${k.allText().contains("6 bills left")} msg ${BillsUi.message?.text}"); Thread.sleep(150) }
                 run { val d = loadBillData(k.app, k.s.reminders, k.s.rows, k.s.reminderState, Dates.today()); val (a, z) = MonthCycle.range(Dates.todayMonth()); k.log("LIST " + billsBetween(d, a, z).left.map { it.bill.id + "/" + it.bill.source + "/" + billKey(it.bill) } + " spotted " + d.spotted.map { it.payee }) }
                 top("REMOVED"); k.shot("removed", 2); BillNotes.load(k.app).gone.forEach { BillNotes.setGone(k.app, it, null, false) } }
