@@ -68,8 +68,8 @@ internal fun lastPaymentOf(b: Reminder, d: BillData): Row? = when {
 
 /** The account a bill is paid from: what you said, else the one its message names, else the one its last payment left. Null when unknown. */
 internal fun paidFrom(b: Reminder, d: BillData, last: Row?): String? = d.extras.from[billKey(b)]
-    ?: b.account.takeIf { it.isNotBlank() && dueType(b) != DueType.CARD }
-    ?: last?.account?.takeIf { it.isNotBlank() && it != "manual" }
+    ?: b.account.takeIf { it.isNotBlank() && dueType(b) != DueType.CARD && !LoanAccounts.isLoan(it) && LoanAccounts.loanOf(it, d.loans.keys) == null }
+    ?: last?.account?.takeIf { it.isNotBlank() && it != "manual" && !LoanAccounts.isLoan(it) }   // a loan's own account pays nothing
         ?.let { if (it.equals("cash", ignoreCase = true)) CASH else it }
 
 /** How it is paid: "UPI", "Card", "Cash", "Autopay" or "Auto-debit", or null when no payment shows it. */
@@ -96,13 +96,13 @@ internal fun payAccountName(key: String): String = when {
 internal fun payAccountFull(key: String): String = when {
     key == CASH -> "Cash in hand"
     key == SOME_BANK -> SOME_BANK
-    else -> payAccountName(key) + (AccountBook.numberOf(key)?.takeIf { AccountBook.bankOf(key) != null }?.let { ", " + (if (isCardAccount(key)) "" else "Savings ") + "•• $it" } ?: "")
+    else -> payAccountName(key) + (AccountBook.lastDigits(key)?.takeIf { AccountBook.bankOf(key) != null }?.let { ", " + (when (AccountBook.guessType(key)) { "savings" -> "Savings "; "loan" -> "Loan "; else -> "" }) + "•• $it" } ?: "")
 }
 
 /** A bill's name on Bills: "Gym membership", and for a card its bank and last digits, "HDFC card •• 1291". */
 internal fun billName(b: Reminder): String {
     if (dueType(b) != DueType.CARD || b.account.isBlank()) return dueName(b)
-    return cardSaid(AccountBook.bankOf(b.account) ?: "Credit") + (AccountBook.numberOf(b.account)?.let { " •• $it" } ?: "")
+    return cardSaid(AccountBook.bankOf(b.account) ?: "Credit") + (AccountBook.lastDigits(b.account)?.let { " •• $it" } ?: "")
 }
 
 /** An EMI known only from its payments repeating, under a name that doesn't say it is a loan. */

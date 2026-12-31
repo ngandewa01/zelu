@@ -19,7 +19,7 @@ object Recap {
         val sp = context.getSharedPreferences("zelu_recap", Context.MODE_PRIVATE)
         if (MonthCycle.dayIndex(month, Dates.today()) > 3 || sp.getString("last", "") == month) return
         val prev = Dates.shiftMonth(month, -1)
-        val rows = Storage.loadRows(context)
+        val all = Storage.loadRows(context); val rows = LeaveOutEmis.counted(context, all)
         val totals = Analytics.categoryTotals(rows, prev, "All")
         val spent = totals.values.sum()
         val (pa, pb) = MonthCycle.range(prev)
@@ -35,7 +35,9 @@ object Recap {
             val d = Math.round((spent - before) / before * 100).toInt()
             if (d > 0) "$d% more than the month before" else if (d < 0) "${-d}% less than the month before" else "Same as the month before"
         } else ""
-        val kept = if (income > 0) (if (income >= spent) "Kept " + inr(income - spent) + " of " + inr(income) else "Spent " + inr(spent - income) + " more than came in") else ""
+        // What stayed with you: an EMI left out of your spending has still gone.
+        val gone = Analytics.categoryTotals(all, prev, "All").values.sum()
+        val kept = if (income > 0) (if (income >= gone) "Kept " + inr(income - gone) + " of " + inr(income) else "Spent " + inr(gone - income) + " more than came in") else ""
         val text = listOf(top, trend, kept).filter { it.isNotBlank() }.joinToString("\n")
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

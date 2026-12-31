@@ -134,9 +134,9 @@ object Notifier {
     fun amt(context: Context, v: Double): String = if (hidden(context)) Privacy.MASK else money(v)
 
     // "HDFC 5997" -> "HDFC (5997)", "HDFC CC 9065" -> "HDFC CC (9065)"
-    private fun prettyAcct(account: String): String = account.trim().let { a ->
+    private fun prettyAcct(account: String): String = AccountBook.displayName(account.trim()).let { a ->
         val k = a.lastIndexOf(' ')
-        if (k > 0) a.substring(0, k) + " (" + a.substring(k + 1) + ")" else a
+        if (k > 0 && a[k + 1].isDigit() && !a.startsWith("Account ending")) a.substring(0, k) + " (" + a.substring(k + 1) + ")" else a
     }
 
     // A rounded tile: the merchant's brand colour and mark, or the category colour with its emoji / initial.

@@ -2,6 +2,19 @@
 
 Each release lists what users see. Newest first.
 
+## 1.6.03 (internal) — 2026-12-31
+
+- A loan's own account is a loan everywhere. It no longer shows as a savings card on Home, and an EMI told by both banks counts once.
+- "Leave EMIs out of budget" is now a switch in the menu and in All settings. It is the same one as "Leave out" on a loan's page.
+- The widget and the daily, weekly and monthly summaries follow that switch too.
+- Fewer things are taken for bills: a deposit that matures, a salary on its way, a loan's closing amount, and an insurance's cover.
+- One payment told twice by a bank, or by a bank and an app, counts once.
+- Shops written as web addresses read as names: "Amazon" for "www.amazon.in".
+- Accounts show the last four digits only.
+- A page you open keeps its own colour behind the clock, and what scrolls under its back button fades out.
+- Long names beside large amounts are shown whole.
+- Save is in view at once on small phones when you add a payment.
+
 ## 1.6.02 (internal) — 2026-12-31
 
 - New Home: your month against your plan, what is safe to spend a day, your last payments, and your bank cards to swipe.

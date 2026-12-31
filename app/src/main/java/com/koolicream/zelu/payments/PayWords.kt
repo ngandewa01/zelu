@@ -55,20 +55,20 @@ internal class PayAccounts(all: Collection<String>, private val typeOf: (String)
     private val names: Map<String, String> = run {
         val plain = all.filter { it.isNotBlank() }.distinct().associateWith { bare(it) }
         val twice = plain.values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
-        plain.mapValues { (k, n) -> if (n in twice) AccountBook.numberOf(k)?.let { "$n $it" } ?: n else n }
+        plain.mapValues { (k, n) -> if (n in twice) AccountBook.lastDigits(k)?.let { "$n $it" } ?: n else n }
     }
     private fun bare(k: String): String {
         if (isCash(k)) return "Cash"
         val b = AccountBook.bankOf(k) ?: return AccountBook.displayName(k)
-        return if (typeOf(k) == "card") cardSaid(b) else bankSaid(b)
+        return if (typeOf(k) == "card") cardSaid(b) else bankSaid(b) + if (LoanAccounts.isLoan(k)) " loan" else ""
     }
     val keys: Set<String> get() = names.keys
     fun short(k: String): String = names[k] ?: bare(k)
     /** "Your bank, Savings •• 0000", "Credit card, •• 0000", "Cash in hand". */
     fun full(k: String): String {
         if (isCash(k)) return "Cash in hand"
-        val number = AccountBook.numberOf(k)?.let { "•• $it" }
-        val type = when (typeOf(k)) { "savings" -> "Savings"; "loan" -> "Loan"; "fd" -> "Fixed deposit"; "rd" -> "Recurring deposit"; "debit" -> "Debit card"; else -> null }
+        val number = AccountBook.lastDigits(k)?.let { "•• $it" }
+        val type = when (typeOf(k)) { "savings" -> "Savings"; "loan" -> if (LoanAccounts.isLoan(k)) null else "Loan"; "fd" -> "Fixed deposit"; "rd" -> "Recurring deposit"; "debit" -> "Debit card"; else -> null }
         if (AccountBook.bankOf(k) == null) return AccountBook.displayName(k)
         return bare(k) + (listOfNotNull(type, number).joinToString(" ").let { if (it.isEmpty() || number == null) "" else ", $it" })
     }

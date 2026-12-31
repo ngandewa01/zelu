@@ -14,7 +14,7 @@ internal fun scheduledDues(ctx: android.content.Context, sms: List<Reminder>, ro
  *  loan's next EMI ([emis]). */
 internal fun scheduledDues(sms: List<Reminder>, rows: List<Row>, today: String, plan: List<FixedItem>, notFixed: Set<String>, emis: List<Reminder>,
                            ticked: Set<String> = emptySet()): List<Reminder> {
-    val out = sms.toMutableList()
+    val out = withoutNamelessTwins(sms).toMutableList()
     fun addAll(list: List<Reminder>) { val before = out.toList(); list.forEach { if (!alreadyListed(before, it)) out += it } }
     addAll(planReminders(plan, rows, today, ticked = ticked))
     addAll(emis.map { it.copy(source = "loan", recurring = false) }
@@ -38,15 +38,30 @@ internal fun alreadyListed(list: Collection<Reminder>, bill: Reminder): Boolean 
     fun plain(s: String?) = (s ?: "").lowercase().split(NOT_WORD).filter { it.isNotEmpty() }
     fun word(w: List<String>) = w.firstOrNull { it.length >= 3 } ?: w.first()
     val b = plain(bill.counterparty)
-    if (b.isEmpty()) return false
+    // A message that names nobody is told apart by its amount alone.
+    if (b.isEmpty()) return list.any { sameNamelessBill(it, bill) }
     return list.any { r ->
         val a = plain(r.counterparty)
-        if (a.isEmpty() || kotlin.math.abs(Dates.daysBetween(r.dueDate, bill.dueDate)) > 5) return@any false
+        if (a.isEmpty()) return@any sameNamelessBill(r, bill)
+        if (kotlin.math.abs(Dates.daysBetween(r.dueDate, bill.dueDate)) > 5) return@any false
         val na = a.last().takeIf { it.length >= 3 && it.all(Char::isDigit) }; val nb = b.last().takeIf { it.length >= 3 && it.all(Char::isDigit) }
         if (na != null && nb != null && na != nb) return@any false
         val near = minOf(r.amount, bill.amount) >= maxOf(r.amount, bill.amount) * 0.6
         a.containsAll(b) || b.containsAll(a) || (near && (word(a) in b.joinToString(" ") || word(b) in a.joinToString(" ")))
     }
+}
+
+/** One bill in two messages, one of which names nobody ("Rs.7,800 will be debited from A/c XX0001"): the same amount within 3 days, and not from two different accounts. */
+private fun sameNamelessBill(a: Reminder, b: Reminder): Boolean = kotlin.math.abs(a.amount - b.amount) < 1.0 && kotlin.math.abs(Dates.daysBetween(a.dueDate, b.dueDate)) <= 3 &&
+    dueType(a) != DueType.CARD && dueType(b) != DueType.CARD && (a.account.isBlank() || b.account.isBlank() || AccountBook.bankOf(a.account) == AccountBook.bankOf(b.account))
+
+/** The bank's own "will be debited" and the lender's reminder are one bill: the one with a name stays, paid when either is. */
+internal fun withoutNamelessTwins(sms: List<Reminder>): List<Reminder> {
+    val (nameless, named) = sms.partition { it.counterparty.isNullOrBlank() && it.source != "manual" }
+    if (nameless.isEmpty() || named.isEmpty()) return sms
+    val gone = HashSet<String>(); val paid = HashSet<String>()
+    for (n in nameless) named.firstOrNull { it.id !in gone && sameNamelessBill(it, n) }?.let { gone += n.id; if (n.done) paid += it.id }
+    return if (gone.isEmpty()) sms else sms.filter { it.id !in gone }.map { if (it.id in paid && !it.done) it.copy(done = true) else it }
 }
 
 /** Fixed-plan items paid every 3, 6 or 12 months, as dues on their next date (this month's, if it falls now). A payment to

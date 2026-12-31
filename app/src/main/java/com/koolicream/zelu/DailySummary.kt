@@ -40,7 +40,7 @@ object DailySummary {
         val sp = context.getSharedPreferences("zelu_daily", Context.MODE_PRIVATE)
         if (sp.getString("last", "") == today) return
 
-        val rows = Storage.loadRows(context)
+        val rows = LeaveOutEmis.counted(context, Storage.loadRows(context))
         // The app may not be open, so the month rule (calendar or payday) is not loaded yet.
         MonthCycle.load(context)
         // Same totals as the app's screens: expenses less refunds, transfers excluded.

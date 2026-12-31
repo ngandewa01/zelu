@@ -1295,7 +1295,7 @@ internal fun searchCond(c: String, r: Row): Boolean {
                         .clickable { pick = r }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(rowTitle(r) + if (i == 0) "  · Best match" else "", color = ZColor.Ink, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            MutedText(prettyDate(r.date) + " · " + r.account, 12)
+                            MutedText(prettyDate(r.date) + " · " + AccountBook.displayName(r.account), 12)
                         }
                         Text((if (youOwe) "−" else "+") + money(r.amount), fontFamily = ZStyle.num, color = if (youOwe) ZColor.Ink else ZColor.Income, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }

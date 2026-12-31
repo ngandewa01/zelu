@@ -46,7 +46,7 @@ object WeeklySummary {
         val sp = context.getSharedPreferences("zelu_weekly", Context.MODE_PRIVATE)
         if (sp.getString("last", "") == today) return
 
-        val rows = Storage.loadRows(context)
+        val rows = LeaveOutEmis.counted(context, Storage.loadRows(context))
         // The app may not be open, so the month rule (calendar or payday) is not loaded yet.
         MonthCycle.load(context)
         val thisWeek = weekTotals(rows, today)

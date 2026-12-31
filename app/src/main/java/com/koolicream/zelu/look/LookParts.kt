@@ -157,6 +157,12 @@ internal val TopBarHeight = 64.dp
     }
 }
 
+/** The same fade under a page's Back button. It comes in as the page scrolls ([scrolled], in pixels), so nothing is washed out at rest. */
+@Composable internal fun PageFade(scrolled: () -> Int) {
+    val c = Look.colors
+    Box(Modifier.fillMaxWidth().height(16.dp).graphicsLayer { alpha = (scrolled() / 16.dp.toPx()).coerceIn(0f, 1f) }.background(Brush.verticalGradient(listOf(c.page, c.page.copy(alpha = 0f)))))
+}
+
 private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SPEND to "Insights", Tab.DUES to "Bills")
 
 /** The floating bar: four tabs round a black +, which turns into a cross while Add is open. [due]: bills late or due today. */

@@ -34,7 +34,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 98
+    const val PARSER_VERSION = 99
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -204,7 +204,7 @@ object Storage {
             if (row.kind == Kind.EXPENSE && row.category in catOff) row = row.copy(kind = Kind.IGNORE)
             return row
         }
-        val canon = Reconcile.dedupCrossBank(Reconcile.canonicalizeAccounts(expanded, apart))
+        val canon = LoanAccounts.label(Reconcile.dedupCrossBank(Reconcile.canonicalizeAccounts(expanded, apart)), loanDues.mapNotNull { it.counterparty }, overrides.keys)
         val retyped = if (retype.isEmpty()) canon else canon.map { r ->
             val n = retype[r.account]
             if (n == null) r else reapply(r.copy(account = n))
@@ -216,13 +216,21 @@ object Storage {
         val declined = reg.filter { it.value.first == "declined" }.keys
         val userSet = overrides.keys
         val paired = Reconcile.pairRefunds(
-            Reconcile.detectSelfTransfers(Reconcile.walletSpends(Reconcile.dedupEchoes(Reconcile.dedupBillers(Reconcile.inferEmiSeries(joined, userSet)))), userSet),
+            Reconcile.detectSelfTransfers(Reconcile.walletSpends(Reconcile.dedupEchoes(Reconcile.dedupBillers(LoanAccounts.joinHalves(Reconcile.inferEmiSeries(joined, userSet), userSet, loansWithDetails(context, joined))))), userSet),
             loadRefundLinks(context))
         lastRefunds = paired.suggestions
         val processed = paired.rows
+        loanNames = LoanAccounts.named(joined, loanDues.mapNotNull { it.counterparty })
         loanStatsCache = AccountBook.loanStats(processed) + loansFromNotices(context, processed)
         return (if (declined.isEmpty()) processed else processed.filter { it.account !in declined && (it.counterparty ?: "") !in declined }).newestFirst()
     }
+
+    // The loans your messages name, so a balance kept under a loan's number without the word is never shown as your money.
+    @Volatile private var loanNames: Set<String> = emptySet()
+
+    /** Lenders you typed loan details for: an EMI keeps that name when the loan's own bank reports it too. */
+    private fun loansWithDetails(context: Context, rows: List<Row>): Set<String> =
+        rows.asSequence().filter { it.category == "EMI" }.mapNotNull { it.counterparty }.filter { it.isNotBlank() }.distinct().filter { LoanBook.get(context, it) != null }.toSet()
 
     // The label an account takes once you say what it is: a savings account never carries "CC", a card always does.
     fun relabel(key: String, type: String): String = AccountBook.relabel(key, type)
@@ -891,7 +899,8 @@ object Storage {
             out
         }
         val d = hiddenKeys(context)
-        return if (d.isEmpty()) withJoined else withJoined.filterKeys { it !in d }
+        val loans = loanNames; val live = loadRows(context).mapTo(HashSet()) { it.account }
+        return withJoined.filterKeys { k -> k !in d && !LoanAccounts.isLoan(k) && (k in live || LoanAccounts.loanOf(k, loans) == null) }
     }
 
     private fun loadBalancesRaw(context: Context): Map<String, Pair<Double, Long>> = synchronized(lock) {

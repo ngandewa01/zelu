@@ -207,7 +207,7 @@ import java.util.Locale
                                 Text(AccountBook.displayName(a.key), color = if (faded) ZColor.Muted else ZColor.Ink, fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 MutedText(acctLine(a.type, a.count), 12)
-                                AccountBook.cardLink(book, a)?.let { Text(stringResource(R.string.looks_like_the_card_of, it.key), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                                AccountBook.cardLink(book, a)?.let { Text(stringResource(R.string.looks_like_the_card_of, AccountBook.displayName(it.key)), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                             }
                             val bal = if (a.type == "card") a.limit else a.balance
                             if (bal != null && !faded) Text(if (Privacy.hideBalance) Privacy.MASK else money(bal), color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)

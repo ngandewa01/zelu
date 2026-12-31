@@ -15,8 +15,8 @@ internal fun cardSaid(code: String): String = bankSaid(code).let { if (it.contai
 /** An account with its number, as said: "Yes Bank 1234", "HDFC card 9065", "Account ending 76". A name you typed stays as you typed it. */
 internal fun accountSaid(key: String): String {
     val bank = AccountBook.bankOf(key) ?: return AccountBook.displayName(key)
-    val rest = key.trim().removePrefix(bank)
-    return if (rest == key.trim()) key else if (AccountBook.guessType(key) == "card") cardSaid(bank) + rest.replaceFirst(" CC", "") else bankSaid(bank) + rest
+    val whole = AccountBook.displayName(key).trim(); val rest = whole.removePrefix(bank)
+    return if (rest == whole) whole else if (AccountBook.guessType(key) == "card") cardSaid(bank) + rest.replaceFirst(" CC", "") else bankSaid(bank) + rest
 }
 
 private val BANKS_SAID = mapOf("YES" to "Yes Bank", "UNION" to "Union Bank", "INDIAN" to "Indian Bank", "CENTRAL" to "Central Bank", "FEDERAL" to "Federal Bank", "CANARA" to "Canara Bank",

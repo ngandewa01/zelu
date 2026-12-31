@@ -56,7 +56,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -108,17 +107,17 @@ import kotlinx.coroutines.withContext
     LaunchedEffect(Unit) { k.animateTo(1f, tween(460, easing = Look.easeDrawer)) }
     val close: () -> Unit = { scope.launch { if (!still) k.animateTo(0f, tween(280, easing = BillsEaseIn)); onClosed() } }
     BackHandler { close() }
-    // Android 14 and older paint the strips behind the clock and under the page themselves: dimmed behind the clock, as on Android 15.
-    val covered by remember { derivedStateOf { k.value > 0.35f } }; val dim = SheetScrim.copy(alpha = 0.25f).compositeOver(c.page); val foot = c.page
-    DisposableEffect(covered, dim, foot) { ThemeChange.sheetStrips = if (covered) dim to foot else null; onDispose { ThemeChange.sheetStrips = null } }
+    // Android 14 and older paint the strips behind the clock and under the page themselves: in the page's own colour, as on Android 15.
+    val covered by remember { derivedStateOf { k.value > 0.35f } }; val paper = c.page
+    DisposableEffect(covered, paper) { ThemeChange.sheetStrips = if (covered) paper to paper else null; onDispose { ThemeChange.sheetStrips = null } }
     Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.pointerInput(Unit) { detectTapGestures { } }) {
-        Box(Modifier.statusBarsPadding().fillMaxSize().onPlaced { place = it.boundsInRoot() }.testTag("bill-page").drawWithContent {
+        Box(Modifier.fillMaxSize().onPlaced { place = it.boundsInRoot() }.testTag("bill-page").drawWithContent {
             val p = k.value
             if (p >= 1f) { drawContent(); return@drawWithContent }
             val px = 1.dp.toPx(); val r = from ?: Rect(0f, place.top + size.height * 0.45f, size.width, place.top + size.height * 0.55f)
             val top = ((r.top - place.top) * (1 - p)).coerceAtLeast(0f); val bottom = size.height - ((place.top + size.height - r.bottom) * (1 - p)).coerceAtLeast(0f); val side = 8 * px * (1 - p)
             clipPath(Path().apply { addRoundRect(RoundRect(Rect(side, top, size.width - side, maxOf(bottom, top + 1f)), CornerRadius(20 * px * (1 - p)))) }) { this@drawWithContent.drawContent() }
-        }.background(c.page)) { content(close) }
+        }.background(c.page).statusBarsPadding()) { content(close) }
     }
 }
 
@@ -128,7 +127,11 @@ import kotlinx.coroutines.withContext
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
         Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", fill = c.key, onClick = close) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) { content() }
+        val scroll = rememberScrollState()
+        Box(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) { content() }
+            PageFade { scroll.value }
+        }
     }
 }
 
