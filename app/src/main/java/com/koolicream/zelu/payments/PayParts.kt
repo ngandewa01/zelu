@@ -168,11 +168,18 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     // On a narrow phone a long name takes more lines, as on Home, and no word is broken in two: a long word gets a little smaller.
     val screen = LocalConfiguration.current.screenWidthDp; val narrow = screen < 350; val lines = if (narrow) 3 else 1
     val sumStyle = Look.text(16f, FontWeight.SemiBold, even = true); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    val nameStyle = Look.text(16f, FontWeight.SemiBold, line = 1.3.em)
+    fun longest(words: String, style: TextStyle) = if (words.isEmpty()) 0 else words.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+    // Where a word would not fit beside the amount, or it is a move with its two accounts to tell, the amount goes under them.
+    val under = narrow && (i.type == PayType.MOVE || with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f < maxOf(longest(name, nameStyle), longest(meta.orEmpty(), Look.text(14f))))
     fun whole(words: String, style: TextStyle): TextStyle {
         if (!narrow || words.isEmpty()) return style
-        val room = with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f
-        val longest = words.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
-        return if (longest <= room) style else style.copy(fontSize = style.fontSize * (room / longest).coerceAtLeast(0.76f))
+        val room = with(density) { (screen - 204).dp.toPx() } - 1f; val long = longest(words, style)
+        return if (!under || long <= room) style else style.copy(fontSize = style.fontSize * (room / long).coerceAtLeast(0.76f))
+    }
+    val amount: @Composable () -> Unit = {
+        Text(sum, color = if (quiet) c.ink3 else if (into) c.moneyIn else c.ink,
+            style = sumStyle.copy(textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
     }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).onGloballyPositioned { place[0] = it }
         .pressable(0.985f) { onClick(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }
@@ -193,17 +200,16 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         PayTile(i, name, 44.dp, 14.dp, 15f, 16.dp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
-            Text(name, color = c.ink, style = whole(name, Look.text(16f, FontWeight.SemiBold, line = 1.3.em)), maxLines = lines, overflow = TextOverflow.Ellipsis)
+            Text(name, color = c.ink, style = whole(name, nameStyle), maxLines = lines, overflow = TextOverflow.Ellipsis)
             // The tag stands beside the category, or under it where the two don't fit.
             SideOrUnder(Modifier.padding(top = 2.dp), under = 4.dp) {
                 if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = lines, softWrap = narrow)
                 else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
                 if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
             }
+            if (under) Box(Modifier.padding(top = 4.dp)) { amount() }
         }
-        Spacer(Modifier.width(8.dp))
-        Text(sum, color = if (quiet) c.ink3 else if (into) c.moneyIn else c.ink,
-            style = sumStyle.copy(textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
+        if (!under) { Spacer(Modifier.width(8.dp)); amount() }
     }
 }
 
