@@ -124,4 +124,10 @@ class RealShapesTest {
         assertEquals(listOf("Zomato", "Food"), paid("Zoma").let { listOf(it.counterparty, it.category) })
         assertEquals("a person's name stays as the bank gave it", listOf("ASHAK", "Unknown"), paid("ASHAK").let { listOf(it.counterparty, it.category) })
     }
+
+    @Test fun aWordInsideALongerNameDoesNotDecide() {
+        val want = mapOf("BLUE TIDE CHURCHGATE" to "Unknown", "ST MARYS CHURCH" to "Donation", "ASHA KALAMANDIR SAREES" to "Shopping", "HANUMAN MANDIR TRUST" to "Donation", "SUNIL AAKASH" to "Unknown", "KIRAN AKSHAY" to "Unknown", "MC DONALDS" to "Food", "Red Bus" to "Travel",
+            "AAKASH INSTITUTE" to "Education", "POLICYBAZAAR COM" to "Insurance", "BIG BAZAAR" to "Groceries", "Airtel Payments Bank Limited" to "Unknown", "AIRTEL" to "Bills")
+        assertEquals(want, want.keys.associateWith { n -> late("Sent Rs.471.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0).category })
+    }
 }

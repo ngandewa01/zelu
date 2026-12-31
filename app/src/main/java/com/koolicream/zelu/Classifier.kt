@@ -291,8 +291,20 @@ object Classifier {
     private val APP_FIRST_WORDS = setOf("notion", "slack", "zoom", "proton")
     private val APP_TAILS = setOf("inc", "technologies", "technology", "labs", "com", "ltd", "llc", "pte", "ag", "so", "hq", "us", "video", "communications", "mail", "vpn", "drive", "pass")
 
+    // "CHURCHGATE" is no church, and "KALAMANDIR" sells sarees.
+    private val WHOLE_WORDS = setOf("church", "mandir")
+    // "KIRAN AKSHAY" run together holds "kirana", but it takes only the start of the second word: not that shop. One more letter or two
+    // ("MC DONALDS" for "mcdonald") is fine.
+    private fun splitsWord(name: String, run: String): Boolean {
+        val words = name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        if (words.size < 2) return false
+        val joined = words.joinToString(""); val at = joined.indexOf(run); if (at < 0) return false
+        var end = 0
+        for (w in words) { end += w.length; if (end >= at + run.length) return end - (at + run.length) > 2 && end - w.length > at }
+        return false
+    }
     private fun has(hay: String, kw: String): Boolean {
-        if (kw.length > 5 || !kw.first().isLetterOrDigit() || !kw.last().isLetterOrDigit()) return hay.contains(kw)
+        if ((kw.length > 5 && kw !in WHOLE_WORDS) || !kw.first().isLetterOrDigit() || !kw.last().isLetterOrDigit()) return hay.contains(kw)
         var i = hay.indexOf(kw)
         while (i >= 0) {
             val before = if (i == 0) ' ' else hay[i - 1]
@@ -452,8 +464,11 @@ object Classifier {
         // words split at each lower->UPPER change, so "hospital", "medical"... are found.
         // The bank the money left from ("Airtel Payments Bank") says nothing about what it paid for.
         val raw = HELPLINE.replace(EMI_OFFER.replace(Parser.withoutPaymentsBank(t.raw), " "), " ")
-        val spaced = ((t.counterparty ?: "") + " " + raw).replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
-        val hay = ("$cp $raw $spaced").lowercase()
+        // A payee paid through "Airtel Payments Bank" is not Airtel's own bill either.
+        val payee = Parser.withoutPaymentsBank(t.counterparty ?: "")
+        val spaced = (payee + " " + raw).replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
+        val hay = ("$payee $raw $spaced").lowercase()
+        if (has(hay, "policybazaar") || has(hay, "policy bazaar")) return Result(Kind.EXPENSE, "Insurance")
         val joined = hay.replace("*", " ")
         // A bank fee or its tax ("towards Debit Card Annual Maint Chgs", "towards IGST on DC Annual Fee") is a bill.
         if (BANK_FEE.containsMatchIn(raw)) return Result(Kind.EXPENSE, "Bank charges")
@@ -480,6 +495,7 @@ object Classifier {
         }
         for ((category, words) in CATEGORIES) {
             val hit = words.firstOrNull { has(hay, it) } ?: continue
+            if (hit == "aakash" && !cpl.startsWith("aakash")) continue     // a person's name, unless the institute's comes first
             // "PG ELECTROPLAST" is a company, not a paying-guest stay; "NOTION PRESS" and "SLACK LINE" are not the apps.
             if (category == "Rent" && hit == "pg" && !PG_STAY.containsMatchIn(hay)) continue
             if (category == "Subscriptions" && hit in APP_FIRST_WORDS && cpl.split(Regex("[^a-z]+")).filter { it.isNotEmpty() && it != hit && it !in APP_TAILS }.isNotEmpty()) continue
@@ -495,12 +511,12 @@ object Classifier {
         // A payee written with a space or dash ("MC DONALDS", "Red Bus") still finds the word list's "mcdonald", "redbus".
         // "NOTION PRESS": the app's name only starts it, so it isn't looked for inside the run-together name either.
         val appStart = APP_FIRST_WORDS.firstOrNull { w -> cpl.split(Regex("[^a-z]+")).let { ws -> ws.firstOrNull() == w && ws.any { it.isNotEmpty() && it != w && it !in APP_TAILS } } }
-        val payeeRun = cp.filter { it.isLetterOrDigit() }.let { r -> if (appStart != null) r.lowercase().removePrefix(appStart) else r }
+        val payeeRun = payee.lowercase().filter { it.isLetterOrDigit() }.let { r -> if (appStart != null) r.lowercase().removePrefix(appStart) else r }
         if (payeeRun.length >= 6) {
             val all = CATEGORIES.entries.asSequence() + Brands.EXTRA.entries.asSequence() + Brands.LEGAL.entries.asSequence()
             for (e in all) for (w in e.value) {
                 val run = w.filter { it.isLetterOrDigit() }
-                if (run.length >= 6 && payeeRun.contains(run)) return Result(Kind.EXPENSE, e.key)
+                if (run.length >= 6 && w !in WHOLE_WORDS && w != "aakash" && payeeRun.contains(run) && !splitsWord(payee, run)) return Result(Kind.EXPENSE, e.key)
             }
         }
         // 2) Name-pattern heuristics (generalize to unknown local merchants).
