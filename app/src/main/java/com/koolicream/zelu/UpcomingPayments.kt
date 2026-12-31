@@ -509,7 +509,7 @@ internal object LoanBook {
                 LoanLabel(stringResource(R.string.lender))
                 FilledField(lender, { lender = it.take(60) }, "", KeyboardType.Text, Modifier.fillMaxWidth())
                 LoanLabel(stringResource(R.string.loan_last4))
-                FilledField(acct, { acct = it.filter { c -> c.isDigit() }.take(4) }, stringResource(R.string.example_value, "0126"), KeyboardType.Number, Modifier.fillMaxWidth())
+                FilledField(acct, { acct = it.filter { c -> c.isDigit() }.take(4) }, stringResource(R.string.example_value, "4321"), KeyboardType.Number, Modifier.fillMaxWidth())
             }
         }
     }

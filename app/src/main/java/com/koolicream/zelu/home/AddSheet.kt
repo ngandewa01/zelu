@@ -94,6 +94,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.widthIn
 
 // Add a payment, as in the mock: it grows as a circle out of the +, with Spent, Received and Transfer, who paid, what for, a
 // note, and a keypad that also adds sums.
@@ -117,6 +118,12 @@ internal fun addKey(v: String, k: Char): String = when (k) {
     else -> AmountCalc.key(v, k)
 }
 
+/** What was filled in on the Add sheet, for the longer form to go on with. */
+internal class AddDraft(val isIn: Boolean, val amount: String, val account: String?, val category: String, val note: String)
+
+/** A sum as you would type it: "250", or "99.50" with paise. */
+internal fun typedSum(v: Double): String = if (v <= 0) "" else if (v % 1.0 == 0.0) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)
+
 @Composable internal fun AddSheet(s: AppState) {
     val c = Look.colors; val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val density = LocalDensity.current; val focus = LocalFocusManager.current
     val cash = stringResource(R.string.cash_label); val still = rememberReduceMotion()
@@ -133,7 +140,8 @@ internal fun addKey(v: String, k: Char): String = when (k) {
     val total = AmountCalc.eval(sum).coerceAtLeast(0.0)
 
     LaunchedEffect(Unit) { open.animateTo(1f, tween(if (still) 200 else 460, easing = Look.easeOut)) }
-    fun close(then: () -> Unit = {}) { scope.launch { focus.clearFocus(); open.animateTo(0f, tween(if (still) 200 else 300)); s.addNew = false; then() } }
+    fun close(then: () -> Unit = {}) { s.addLeaving = true; scope.launch { focus.clearFocus(); open.animateTo(0f, tween(if (still) 200 else 300)); s.addNew = false; then() } }
+    DisposableEffect(Unit) { s.addLeaving = false; onDispose { s.addLeaving = false } }
     fun ask() { if (total > 0 && !saved) discard = true else close() }
     fun wrong() { scope.launch { for (x in listOf(-6f, 6f, -3f, 0f)) shake.animateTo(x, tween(75)) } }
     fun save() {
@@ -153,6 +161,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
             s.loadAll()
             delay(220)                                          // the tick draws first
             close {
+                s.justAdded = row.id
                 if (type != 2) { s.view = Tab.LEDGER; if (!s.homePeriod.isNow) s.showOnHome(HomePeriod()) }
                 val sumText = moneyExact(total)
                 s.message = LookMessage(when (type) {
@@ -170,13 +179,15 @@ internal fun addKey(v: String, k: Char): String = when (k) {
     val dim = SheetScrim.compositeOver(ZColor.Paper); val sheet = c.sheet
     DisposableEffect(covered, dim, sheet) { ThemeChange.sheetStrips = if (covered) dim to sheet else null; onDispose { ThemeChange.sheetStrips = null } }
 
+    val side = sideways()
     BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = "Add a payment" }) {
         val navBar = WindowInsets.navigationBars.getBottom(density)
         // From the handle to the foot of Save the sheet takes 688 with room to spare. On a shorter screen the keys, and then the gaps,
         // give way, so Save is there at once without scrolling.
         val short = with(density) { 688f + 110f * (fontScale - 1f).coerceAtLeast(0f) - (maxHeight - (navBar + WindowInsets.statusBars.getTop(density)).toDp()).value }.coerceAtLeast(0f)
-        val key = (56f - short / 4).coerceIn(44f, 56f).dp; val gap = if (short > 48f) 8.dp else 16.dp
-        val plus = with(density) { Offset(maxWidth.toPx() / 2, maxHeight.toPx() - navBar - 48.dp.toPx()) }       // the middle of the +
+        // Sideways the choices stand on the left and the keys on the right, so both are there at once.
+        val key = if (side) ((maxHeight.value - 152f) / KEYS.chunked(4).size).coerceIn(40f, 56f).dp else (56f - short / 4).coerceIn(44f, 56f).dp; val gap = if (short > 48f) 8.dp else 16.dp
+        val plus = with(density) { if (side) Offset(maxWidth.toPx() - 42.dp.toPx(), maxHeight.toPx() / 2) else Offset(maxWidth.toPx() / 2, maxHeight.toPx() - navBar - 48.dp.toPx()) }       // the middle of the +
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = open.value }.background(SheetScrim).pointerInput(Unit) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.changes.any { it.pressed && !it.previousPressed }) ask() } } }
             .clearAndSetSemantics { })
         Box(Modifier.fillMaxSize().drawWithContent {
@@ -187,45 +198,51 @@ internal fun addKey(v: String, k: Char): String = when (k) {
             }
         }.graphicsLayer { if (still) alpha = open.value; translationY = drag.coerceAtLeast(0f) }.statusBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             val pull = rememberDraggableState { drag += it }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.sheet).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+            Column(Modifier.widthIn(max = if (side) 840.dp else 640.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.sheet).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                 .imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 Box(Modifier.fillMaxWidth().height(24.dp).draggable(pull, Orientation.Vertical, onDragStopped = { v ->
                     if (drag > 160 * density.density || v > 1200) { if (total > 0) { drag = 0f; discard = true } else close() }
                     else { val back = Animatable(drag); back.animateTo(0f, tween(300, easing = Look.easeDrawer)) { drag = value } }
                 }), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
-                Row(Modifier.fillMaxWidth().padding(bottom = gap), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Segments(listOf("Spent", "Received", "Transfer"), type, Modifier.weight(1f)) { if (it != type) { type = it; cat = if (it == 1) "Income" else "Food" } }
-                    RoundButton(LineIcons.CLOSE, "Close", fill = c.key) { ask() }
-                }
-                Column(Modifier.fillMaxWidth().padding(vertical = gap - 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) {
-                        if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f, even = true), maxLines = 1)
+                val form: @Composable () -> Unit = {
+                    Row(Modifier.fillMaxWidth().padding(bottom = gap), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Segments(listOf("Spent", "Received", "Transfer"), type, Modifier.weight(1f)) { if (it != type) { type = it; cat = if (it == 1) "Income" else "Food" } }
+                        RoundButton(LineIcons.CLOSE, "Close", fill = c.key) { ask() }
                     }
-                    val shown = moneyExact(total)
-                    Text(shown, color = c.ink, style = Look.text(if (shown.length > 9) 40f else 56f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.02).em), maxLines = 1, softWrap = false,
-                        modifier = Modifier.offset(shake.value.dp).testTag("add-amount").semantics { liveRegion = LiveRegionMode.Polite })
+                    Column(Modifier.fillMaxWidth().padding(vertical = gap - 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) {
+                            if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f, even = true), maxLines = 1)
+                        }
+                        val shown = moneyExact(total)
+                        Text(shown, color = c.ink, style = Look.text(if (shown.length > 9) 40f else 56f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.02).em), maxLines = 1, softWrap = false,
+                            modifier = Modifier.offset(shake.value.dp).testTag("add-amount").semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                    Label("Paid by")
+                    Chips(!side) { for ((k, i) in listOf("UPI" to LineIcons.UPI, "Cash" to LineIcons.CASH, "Card" to LineIcons.CARD)) LookChip(k, by == k, i) { by = k } }
+                    if (type == 2) {
+                        val accounts = remember(s.rows, s.balances) { (listOf(cash) + s.rows.map { it.account } + s.balances.keys).filter { it.isNotBlank() && it != "manual" }.distinct() }
+                        Label("Moved to")
+                        Chips(!side) { accounts.forEach { a -> LookChip(accountSaid(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
+                    } else {
+                        Label("What for")
+                        val cats = remember(type) { if (type == 1) (listOf("Income") + IncomeCats.all).distinct()
+                            else (spendCategories() + CustomCats.names).distinct() }
+                        Chips(!side) { cats.forEach { k -> LookChip(catName(k), cat == k, LineIcons.ofCategory(k)) { cat = k } } }
+                    }
+                    NoteField(note, gap, onDone = { focus.clearFocus() }) { note = it.take(80) }
                 }
-                Label("Paid by")
-                Chips { for ((k, i) in listOf("UPI" to LineIcons.UPI, "Cash" to LineIcons.CASH, "Card" to LineIcons.CARD)) LookChip(k, by == k, i) { by = k } }
-                if (type == 2) {
-                    val accounts = remember(s.rows, s.balances) { (listOf(cash) + s.rows.map { it.account } + s.balances.keys).filter { it.isNotBlank() && it != "manual" }.distinct() }
-                    Label("Moved to")
-                    Chips { accounts.forEach { a -> LookChip(accountSaid(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
-                } else {
-                    Label("What for")
-                    val cats = remember(type) { if (type == 1) (listOf("Income") + IncomeCats.all).distinct()
-                        else (spendCategories() + CustomCats.names).distinct() }
-                    Chips { cats.forEach { k -> LookChip(catName(k), cat == k, LineIcons.ofCategory(k)) { cat = k } } }
+                val keys: @Composable () -> Unit = {
+                    KEYS.chunked(4).forEachIndexed { i, line ->
+                        if (i > 0) Spacer(Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { line.forEach { k -> Key(k, saved, Modifier.weight(1f).height(key)) { if (k == 's') save() else sum = addKey(sum, k) } } }
+                    }
+                    // What the mock's sheet has no room for stays one tap away.
+                    if (type != 2) Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).pressable { s.addDraft = AddDraft(type == 1, typedSum(total), accountFor(by, s.rows, s.balances.keys, cash).takeIf { it != "manual" }, cat, note.trim()); close { s.addFull = true } }, contentAlignment = Alignment.Center) {
+                        Text("Another day or account, or split it", color = c.ink2, style = Look.text(14f, FontWeight.Medium), textAlign = TextAlign.Center)
+                    }
                 }
-                NoteField(note, gap, onDone = { focus.clearFocus() }) { note = it.take(80) }
-                KEYS.chunked(4).forEachIndexed { i, line ->
-                    if (i > 0) Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { line.forEach { k -> Key(k, saved, Modifier.weight(1f).height(key)) { if (k == 's') save() else sum = addKey(sum, k) } } }
-                }
-                // What the mock's sheet has no room for stays one tap away.
-                if (type != 2) Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).pressable { close { s.addFull = true } }, contentAlignment = Alignment.Center) {
-                    Text("Another day or account, or split it", color = c.ink2, style = Look.text(14f, FontWeight.Medium), textAlign = TextAlign.Center)
-                }
+                if (side) Row(Modifier.fillMaxWidth().padding(end = 8.dp), Arrangement.spacedBy(24.dp)) { Column(Modifier.weight(1f)) { form() }; Column(Modifier.weight(1f)) { keys() } }
+                else { form(); keys() }
             }
         }
     }
@@ -234,11 +251,11 @@ internal fun addKey(v: String, k: Char): String = when (k) {
 
 @Composable private fun Label(text: String) = Text(text, color = Look.colors.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(vertical = 8.dp).semantics { heading() })
 
-/** A row of chips that runs to the edges of the sheet and scrolls sideways. */
-@Composable private fun Chips(content: @Composable () -> Unit) {
+/** A row of chips that scrolls sideways, to the edges of the sheet when nothing stands beside it ([edges]). */
+@Composable private fun Chips(edges: Boolean, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = maxWidth + 32.dp
-        Row(Modifier.wrapWide(wide).horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) { content() }
+        val over = if (edges) 16.dp else 0.dp; val wide = maxWidth + over * 2
+        Row(Modifier.wrapWide(wide).horizontalScroll(rememberScrollState()).padding(start = over, end = over, top = 2.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 

@@ -71,4 +71,10 @@ class OneEmiTest {
         val all = LoanAccounts.joinHalves(listOf(r("2026-12-02", loan, "HDFC 0001", ach), back, r("2026-12-05", loan, "HDFC 0001", ach.replace("112277", "998877"))), emptySet())
         assertEquals(listOf("2026-12-05"), all.filter { it.kind == Kind.EXPENSE }.map { it.date }); assertEquals(0, all.count { it.kind == Kind.INCOME })
     }
+
+    @Test fun theLoanTellsItTwiceInItsNewAndOldWords() {
+        val new = "Dear Customer, Your Loan A/c *0455 credited for Rs.31200.00 on 02-12-2026 17:13:13. Outstanding Balance is Rs. -4113273.00. -Union Bank of India."
+        for (acc in listOf("UNION Loan 0455", "UNION 0455")) for (l in counted(r("2026-12-02", loan, "HDFC 0001", ach, hour = 14), r("2026-12-02", loan, acc, credited, "VA-UNIONB-S", 16), r("2026-12-02", loan, acc, new, "VA-UNIONB-S", 17)))
+            assertEquals(l.toString(), listOf("HDFC 0001"), l.map { it.account })
+    }
 }
