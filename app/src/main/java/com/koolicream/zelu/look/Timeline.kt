@@ -44,6 +44,14 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.composed
 
 // The payment time line and the section heading, shared by Home and Payments.
 
@@ -74,13 +82,13 @@ import androidx.compose.ui.unit.sp
  * One payment on the time line: its time, the rail, a letter tile, the name over a quiet line, and the amount. Without [what]
  * the quiet line is the category, "Received" or "Refund".
  */
-@Composable internal fun PayRow(r: Row, time: String, topLine: Boolean, bottomLine: Boolean, what: String? = null, order: Int = 0, onClick: (androidx.compose.ui.geometry.Rect) -> Unit) {
+@Composable internal fun PayRow(r: Row, time: String, topLine: Boolean, bottomLine: Boolean, what: String? = null, order: Int = 0, glow: Boolean = false, onGlown: () -> Unit = {}, onClick: (androidx.compose.ui.geometry.Rect) -> Unit) {
     val c = Look.colors; val into = r.direction == Dir.CREDIT
     val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
     val what = what ?: if (r.kind == Kind.REFUND) "Refund" else if (into) "Received" else catName(r.category)
     val turn = rememberEyeTurn(order)
     val sum = if (turn.hidden) (if (into) "+" else "") + HOME_MASK else (if (into) "+" else "") + moneyExact(r.amount)
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).growsFrom(onClick = onClick)
+    Row(Modifier.fillMaxWidth().glows(glow, onGlown).height(IntrinsicSize.Min).heightIn(min = 72.dp).growsFrom(onClick = onClick)
         .semantics(mergeDescendants = true) { contentDescription = "$name, $what, ${time}, " + (if (Privacy.hideBalance) "amount hidden" else sum) }, verticalAlignment = Alignment.CenterVertically) {
         Text(time, color = c.ink2, style = Look.text(sideSize(), even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(64.dp).clearAndSetSemantics { })
         Spacer(Modifier.width(8.dp))
@@ -96,6 +104,17 @@ import androidx.compose.ui.unit.sp
             Text(what, color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
         }
+    }
+}
+
+/** The accent sweeps in behind a row from the left and fades out again, 1.4 seconds in all, as the mock shows a payment just added. */
+private fun Modifier.glows(on: Boolean, onDone: () -> Unit): Modifier = if (!on) this else composed {
+    val k = remember { Animatable(0f) }; val c = Look.colors.accent; val done = rememberUpdatedState(onDone)
+    LaunchedEffect(Unit) { k.animateTo(1f, tween(1400, easing = LinearEasing)); done.value() }
+    drawBehind {
+        val t = k.value; val wide = Look.easeOut.transform((t / 0.3f).coerceAtMost(1f)); val o = 6.dp.toPx(); val v = 4.dp.toPx()
+        drawRoundRect(c.copy(alpha = 0.34f * (1f - ((t - 0.3f) / 0.7f).coerceAtLeast(0f))), androidx.compose.ui.geometry.Offset(-o, v),
+            androidx.compose.ui.geometry.Size((size.width + 2 * o) * wide, size.height - 2 * v), androidx.compose.ui.geometry.CornerRadius(12.dp.toPx()))
     }
 }
 

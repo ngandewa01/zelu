@@ -347,13 +347,15 @@ internal fun AddTransactionDialog(s: AppState) {
         if (!addFull) return
         val screen = androidx.compose.ui.platform.LocalContext.current
         val cash = stringResource(R.string.cash_label)
-        var isIn by remember { mutableStateOf(false) }
-        var amtText by remember { mutableStateOf("") }
+        // What was typed on the Add sheet comes along.
+        val draft = remember { addDraft.also { addDraft = null } }
+        var isIn by remember { mutableStateOf(draft?.isIn == true) }
+        var amtText by remember { mutableStateOf(draft?.amount ?: "") }
         var payee by remember { mutableStateOf("") }
         var day by remember { mutableStateOf(Dates.today()) }
-        var account by remember { mutableStateOf(cash) }
-        var category by remember { mutableStateOf<String?>(null) }
-        var note by remember { mutableStateOf("") }
+        var account by remember { mutableStateOf(draft?.account ?: cash) }
+        var category by remember { mutableStateOf(draft?.category) }
+        var note by remember { mutableStateOf(draft?.note ?: "") }
         var pickAccount by remember { mutableStateOf(false) }
         var catOpen by remember { mutableStateOf(false) }
         var newCat by remember { mutableStateOf(false) }
@@ -415,7 +417,7 @@ internal fun AddTransactionDialog(s: AppState) {
                 return
             }
             val dir = if (isIn) Dir.CREDIT else Dir.DEBIT
-            val name = payee.trim().ifBlank { null }
+            val name = payee.trim().ifBlank { note.trim() }.ifBlank { null }   // named by its note, as on the Add sheet
             val id = "cash-" + java.util.UUID.randomUUID().toString().take(12)
             // The chosen day at the time of day it is now, so the row sorts and shows a time like any other.
             val cal = Dates.parse(day).apply {

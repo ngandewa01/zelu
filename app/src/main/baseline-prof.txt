@@ -1,0 +1,3 @@
+# Zelu's own screens, compiled ahead when the app is installed, so the first opening of a tab doesn't stand still.
+HSPLcom/koolicream/zelu/**->**(**)**
+Lcom/koolicream/zelu/**;

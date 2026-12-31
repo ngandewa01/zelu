@@ -52,6 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // The sheets of Payments and the payment page: filter, naming, rename, category and split.
 
@@ -62,6 +64,7 @@ import kotlinx.coroutines.delay
     val n = remember(items, d) { payTotals(payPicked(items, d, people) { id -> Notes.byId[id] }).count }
     val used = remember(items, start) { (items.flatMap { listOfNotNull(it.row.account, it.otherSide?.account) } + start.accounts).filter { it.isNotBlank() }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
     LookSheet("Filter", onDismiss = onDismiss) {
+        val away = LocalSheetAway.current
         PayLabel("Order")
         PaySeg(listOf("Newest first", "Largest first"), if (d.largestFirst) 1 else 0, Modifier.padding(bottom = 16.dp)) { d = d.copy(largestFirst = it == 1) }
         if (used.isNotEmpty()) {
@@ -83,7 +86,7 @@ import kotlinx.coroutines.delay
         val any = d.largestFirst || d.peopleOnly || d.accounts.isNotEmpty()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PayButton("Clear all", PayButtonLook.TEXT, enabled = any) { d = d.copy(largestFirst = false, peopleOnly = false, accounts = emptySet()) }
-            PayButton("Show " + plural(n, "payment", "payments"), PayButtonLook.INK, Modifier.weight(1f).height(48.dp).testTag("pay-show")) { onApply(d) }
+            PayButton("Show " + plural(n, "payment", "payments"), PayButtonLook.INK, Modifier.weight(1f).height(48.dp).testTag("pay-show")) { away { onApply(d) } }
         }
     }
 }
@@ -103,12 +106,14 @@ import kotlinx.coroutines.delay
     val c = Look.colors; val still = noMotion(); val today = Dates.today()
     val all = rememberPayItems(s)
     val list = remember(ids) { all.filter { it.id in ids }.let { l -> ids.mapNotNull { id -> l.firstOrNull { it.id == id } } } }
+    // Each answer can be taken back: how everything stood before the last one, and before the first.
+    var last by remember(ids) { mutableStateOf<Named?>(null) }; var before by remember(ids) { mutableStateOf<Map<String, String?>?>(null) }
     val named = remember(ids) { mutableStateListOf<String>() }; val skipped = remember(ids) { mutableStateListOf<String>() }
     fun left() = list.filter { i -> i.id !in named }
     /** The next one not looked at yet. When the rest were skipped the sheet ends by itself, without saying all are named. */
     fun next() = left().firstOrNull { it.id !in skipped }.also { n ->
         if (n == null && skipped.isNotEmpty() && left().isNotEmpty()) { val rest = left().size
-            if (named.isNotEmpty()) s.message = LookMessage(named.size.toString() + " named, $rest left without a name")
+            if (named.isNotEmpty()) s.message = LookMessage(named.size.toString() + " named, $rest left without a name", before?.let { b -> { s.putBack(b) } })
             onDismiss() }
     }
     var now by remember(ids) { mutableStateOf(list.firstOrNull()) }
@@ -119,10 +124,12 @@ import kotlinx.coroutines.delay
     LaunchedEffect(enter) { enter.animateTo(1f, tween(300, easing = Look.easeOut)) }
     LaunchedEffect(picked) {
         val label = picked ?: return@LaunchedEffect; val i = now ?: return@LaunchedEffect
+        val was = withContext(Dispatchers.IO) { Storage.snapshot(s.context) }; if (before == null) before = was
         s.payCategory(i, NAMING.first { it.first == label }.second, quiet = true)
         if (!still) { delay(320); fly.animateTo(1f, tween(320, easing = payEaseIn)); delay(40) }
         val name = i.row.counterparty?.trim()?.lowercase()
-        list.forEach { if (it.id == i.id || (!name.isNullOrEmpty() && it.row.counterparty?.trim()?.lowercase() == name)) named += it.id }
+        val done = list.filter { it.id !in named && (it.id == i.id || (!name.isNullOrEmpty() && it.row.counterparty?.trim()?.lowercase() == name)) }.map { it.id }
+        named += done; last = Named(i, label, done, was)
         fly.snapTo(0f); next().let { if (it != null || left().isEmpty()) now = it }; picked = null
     }
     val i = now
@@ -132,7 +139,9 @@ import kotlinx.coroutines.delay
             list.forEach { x -> val k by animateFloatAsState(if (x.id in named) 1f else 0f, tween(300, easing = Look.easeOut), label = "pip")
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(c.line)) { Box(Modifier.fillMaxWidth(k).height(4.dp).background(c.ink)) } }
         }
-        if (i == null) { AllNamed(list.size, onDismiss); return@LookSheet }
+        val away = LocalSheetAway.current
+        fun undo() { val l = last ?: return; if (picked != null) return; last = null; s.putBack(l.was); named.removeAll(l.ids); now = l.item; if (named.isEmpty()) before = null }
+        if (i == null) { AllNamed(list.size, { away(onDismiss) }, ::undo); return@LookSheet }
         Box(Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("naming-card")) {
             Column(Modifier.fillMaxWidth().heightIn(min = 184.dp).graphicsLayer {
                 translationX = size.width * 1.1f * fly.value; rotationZ = 8f * fly.value; alpha = (1f - fly.value) * enter.value; translationY = (1f - enter.value) * 8.dp.toPx(); val k = 0.98f + 0.02f * enter.value; scaleX = k; scaleY = k
@@ -154,21 +163,29 @@ import kotlinx.coroutines.delay
             picked?.let { Stamp(it.uppercase(), Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
         }
         NamingGrid(picked) { label, _ -> if (picked == null) picked = label }
+        last?.let { l -> Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+            Text(payName(l.item) + " filed as " + l.label, color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            PayButton("Undo", PayButtonLook.TEXT, enabled = picked == null) { undo() }
+        } }
     }
 }
 
-@Composable private fun AllNamed(n: Int, onDone: () -> Unit) {
+/** The last answer given in the naming sheet: the payments it filed, and how everything stood before it. */
+private class Named(val item: PayItem, val label: String, val ids: List<String>, val was: Map<String, String?>)
+
+@Composable private fun AllNamed(n: Int, onDone: () -> Unit, onUndo: () -> Unit) {
     val c = Look.colors; val still = noMotion()
     val pen = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!still) pen.animateTo(1f, tween(500, 150, Look.easeOut)) }
     val tick = remember { PathMeasure().apply { setPath(LineIcons.path(LineIcons.CHECK), false) } }
-    Column(Modifier.fillMaxWidth().height(280.dp).riseIn(0), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 280.dp).riseIn(0), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
         Box(Modifier.padding(bottom = 8.dp).size(72.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(36.dp)) { scale(size.width / 24f, Offset.Zero) { drawPath(Path().also { tick.getSegment(0f, tick.length * pen.value, it, true) }, c.onAccent, style = Stroke(2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
         }
         Text(if (n == 1) "1 named" else "All $n named", color = c.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title))
         Text("Zelu will name these shops by itself next time.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center)
         WideButton("Back to Home", solid = true, Modifier.padding(top = 8.dp), onClick = onDone)
+        WideButton("Undo the last one", solid = false, onClick = onUndo)
     }
 }
 
@@ -223,9 +240,10 @@ import kotlinx.coroutines.delay
     val rows = (all.size + 3) / 4
     val high = ((LocalConfiguration.current.screenHeightDp - 172 - 8 * (rows - 1)) / rows).coerceIn(58, 76).dp
     LookSheet("Category", payName(i), onDismiss = onDismiss) {
+        val go = sheetGo(onDismiss)
         Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             all.chunked(4).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.category, high, Modifier.weight(1f)) { onDismiss(); if (k != i.category) onPick(k) } }
+                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.category, high, Modifier.weight(1f)) { go { if (k != i.category) onPick(k) } } }
                 repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
             } }
         }
