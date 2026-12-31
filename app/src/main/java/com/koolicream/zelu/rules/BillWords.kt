@@ -21,8 +21,9 @@ internal data class ChitText(val title: String, val sub: String, val warn: Boole
 /**
  * The ticket of an unpaid bill. [from]: the account it is paid from ("Cash" for cash), or null when Zelu doesn't know it, and then
  * the line says when it is due. [byHand]: nothing ticks it off by itself (typed in, paid in cash, or no bank SMS), so once late it asks.
+ * [payable]: Zelu knows the UPI ID it is paid to, so it has Pay.
  */
-internal fun chitText(l: BillLine, today: String, name: String, from: String?, auto: Boolean, byHand: Boolean, reminded: Boolean, amount: (Double) -> String): ChitText {
+internal fun chitText(l: BillLine, today: String, name: String, from: String?, auto: Boolean, byHand: Boolean, reminded: Boolean, payable: Boolean = false, amount: (Double) -> String): ChitText {
     val b = l.bill; val days = Dates.daysBetween(today, b.dueDate); val card = dueType(b) == DueType.CARD
     val cash = from == "Cash"; val ask = days < 0 && (byHand || cash)
     val sub = when {
@@ -35,8 +36,8 @@ internal fun chitText(l: BillLine, today: String, name: String, from: String?, a
     val acts = when {
         ask -> listOf(ChitAct.YES_PAID, ChitAct.NOT_YET)
         card -> listOf(if (reminded) ChitAct.REMINDER_SET else ChitAct.REMIND, ChitAct.CARD_PAID)
-        cash -> listOf(ChitAct.PAID)
-        else -> listOf(ChitAct.PAID, ChitAct.PAY)
+        payable && !cash && !auto -> listOf(ChitAct.PAID, ChitAct.PAY)
+        else -> listOf(ChitAct.PAID)
     }
     val big = card && days > 0
     return ChitText(if (ask) "Did you pay $name?" else name, sub, !ask && days < 0 && !card, acts, big, if (big) "$days" else amount(b.amount), when {
