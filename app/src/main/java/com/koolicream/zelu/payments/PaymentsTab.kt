@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -163,7 +164,12 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     LaunchedEffect(PayNav.day, days) { PayNav.day?.let { d -> val i = strip.indexOfFirst { d in it.from..it.to }; PayNav.day = null; if (i >= 0) jump(strip[i], i) } }
     // Another period starts at the top.
     val periodSeen = remember { arrayOf(period) }
-    LaunchedEffect(period) { if (periodSeen[0] != period) { periodSeen[0] = period; list.scrollToItem(0) } }
+    LaunchedEffect(period) {
+        if (periodSeen[0] == period) return@LaunchedEffect
+        // On the way up the strip must not follow the days that pass: it stands on the last day.
+        periodSeen[0] = period; moving = true; column = strip.indexOfLast { !it.future }
+        try { list.scrollToItem(0); withFrameNanos { }; withFrameNanos { } } finally { moving = false }
+    }
     // Taken up a moment after the screen is there, so it comes before the tabs' own Back also when the screen is made anew with the search open.
     var backCloses by remember { mutableStateOf(false) }; LaunchedEffect(PayNav.searching) { backCloses = PayNav.searching }
     if (backCloses) BackHandler { closeSearch() }
@@ -378,7 +384,8 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
 
 @Composable private fun Strip(cols: List<StripColumn>, picked: Int, playKey: String, grow: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, onPick: (Int) -> Unit) {
     val c = Look.colors; val still = noMotion(); val density = LocalDensity.current
-    val row = rememberLazyListState()
+    // Coming into view, or for another period, it is drawn at the picked day from the first frame.
+    val row = remember(playKey) { androidx.compose.foundation.lazy.LazyListState((picked - 3).coerceAtLeast(0)) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val w = ((maxWidth - 16.dp) / 7).coerceAtLeast(44.dp)
         val middle = with(density) { ((maxWidth - w) / 2 - 8.dp).roundToPx() }
@@ -394,7 +401,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
             itemsIndexed(cols, key = { _, d -> d.from }) { i, d ->
                 val on = i == picked
                 val tall by androidx.compose.animation.core.animateDpAsState(if (d.future || d.paise <= 0) 10.dp else maxOf(14f, Math.round(d.level * 72).toFloat()).dp, tween(480, easing = Look.easeOut), label = "bar")
-                val fill by animateColorAsState(when { on -> c.accent; d.future -> Color.Transparent; d.paise <= 0 -> c.ink.copy(alpha = 0.09f); else -> c.ink.copy(alpha = 0.22f) }, tween(200, easing = Look.easeOut), label = "fill")
+                val fill by animateColorAsState(when { on -> c.accent; d.future -> Color.Transparent; else -> c.ink.copy(alpha = if (d.paise <= 0) 0.09f else 0.22f).compositeOver(c.page) }    /* solid, so that grey turns straight into the accent */, tween(200, easing = Look.easeOut), label = "fill")
                 Column(Modifier.width(w).pressable(0.94f, enabled = !d.future) { onPick(i) }.semantics(mergeDescendants = true) { selected = on; contentDescription = d.name + ", " + if (d.future) "still to come" else if (d.paise > 0) (if (Privacy.hideBalance) "amount hidden" else payMoney(d.paise)) else "nothing" }
                     .padding(top = 4.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Canvas(Modifier.size(26.dp, 76.dp)) {
