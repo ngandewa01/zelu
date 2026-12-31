@@ -38,7 +38,7 @@ internal fun foundLoans(d: BillData, now: BillMonth, next: BillMonth?, all: List
     val said = notices.filter { LoanLink.isLoanName(it.counterparty) && Dates.daysBetween(it.dueDate, today) <= 45 }.groupBy { it.counterparty!! }.mapValues { e -> e.value.maxBy { it.dueDate } }
     val charged = all.filter { LoanAccounts.isLoan(it.account) && Dates.daysBetween(it.date, today) <= STOPPED }.map { it.account }.distinct()
     for (label in (said.keys + charged).distinct()) {
-        if (!isLoan(label) || found.any { it.payee == label || it.label != null && LoanAccounts.loanOf(label.replace(" Loan ", " "), listOf(it.label!!)) != null }) continue
+        if (!isLoan(label) || found.any { sameLoan(it.payee, label) || it.label?.let { l -> sameLoan(l, label) } == true }) continue
         // The bank's one loan without a number, and this bank's one number, are the same loan.
         val bank = AccountBook.bankOf(label)
         val same = found.filter { it.label == null && bank != null && bankIn(it.payee) == bank }
@@ -47,6 +47,13 @@ internal fun foundLoans(d: BillData, now: BillMonth, next: BillMonth?, all: List
     }
     return found.mapNotNull { f -> f.shown(d, now, next, all, today, lender, type) }
         .sortedWith(compareBy<FoundLoan> { when (it.now) { LoanNow.LATE, LoanNow.SOON, LoanNow.DUE, LoanNow.PAID -> 0; LoanNow.UNKNOWN -> 1; LoanNow.QUIET -> 2 } }.thenBy { it.due ?: "9" }.thenByDescending { it.emi ?: 0.0 })
+}
+
+/** "UNION Loan 0455" and "Union Loan 455 (2)" are one loan: the same bank and the same last digits. */
+private fun sameLoan(a: String, b: String): Boolean {
+    fun parts(n: String) = Regex("""(?i)^(.+?)\s+loan\s+(\d{3,})(?: \(\d+\))?$""").find(n.trim())?.let { (AccountBook.bankOf(it.groupValues[1].uppercase()) ?: it.groupValues[1].uppercase()) to it.groupValues[2] }
+    val x = parts(a); val y = parts(b); if (x == null || y == null) return a.equals(b, true)
+    return x.first == y.first && (x.second.endsWith(y.second) || y.second.endsWith(x.second))
 }
 
 /** The bank a lender's name starts with: "Union Bank Of India" is UNION, "HDFC Ltd" HDFC. */
