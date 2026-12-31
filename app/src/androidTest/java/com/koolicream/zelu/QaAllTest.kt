@@ -48,7 +48,7 @@ class QaAllTest {
             for ((tab, name) in tabs) { k.nav(tab); if (tab == Tab.SPEND) k.waitFor(15_000) { k.has("insights") }; if (tab == Tab.DUES && n == "november") { k.settle(1500); k.tap("Previous month") }; k.settle(3000); k.log("SAYS $n $name: " + said(26)); k.picture("sum_${n}_$name") }
             val c = k.app; val s = k.s; val today = Dates.today(); val b = loadBillData(c, s.reminders, s.rows, s.reminderState, today)
             if (n == "december" || n == "november") { val (from, to) = MonthCycle.range(if (n == "december") Dates.todayMonth() else Dates.shiftMonth(Dates.todayMonth(), -1)); val m = billsBetween(b, from, to)
-                if (n == "november") { k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(1500); k.reveal("Calendar"); k.settle(1500); k.log("CALENDAR " + k.nodes().map { k.words(it) }.filter { "bill" in it }.take(4)); k.picture("sum_november_calendar") }
+                if (n == "november") { k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(1500); k.reveal("Calendar"); k.settle(1500); k.log("CALENDAR " + k.nodes().map { k.words(it) }.filter { "bill" in it }.take(4)); k.reveal("bills this month"); k.settle(900); k.picture("sum_november_calendar") }
                 k.log("RULES $n $from..$to bills left ${m.left.size} ${m.leftSum} paid ${m.paid.size} ${m.paidSum} needYou ${m.needYou}") } }
 
         if (part == "back") {
