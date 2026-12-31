@@ -191,8 +191,17 @@ object Reconcile {
             } ?: continue
             used.add(match.id); move.add(match.id)
         }
+        // Your FASTag was filled ("Rs.471 credited to HDFC Bank NETC FASTag") minutes after the same sum left your bank, under
+        // whatever name: that debit is the money moved to the tag. The tolls taken from it are the spending.
+        for (f in rows) {
+            if (f.direction != Dir.CREDIT || f.ms <= 0 || !f.account.endsWith("FASTag")) continue
+            val d = rows.filter { it.direction == Dir.DEBIT && it.kind == Kind.EXPENSE && it.id !in move && it.id !in userSet && it.account.isNotBlank() && !it.account.endsWith("FASTag") &&
+                it.paise == f.paise && it.ms > 0 && f.ms - it.ms in -TAG_FILL_MS..TAG_FILL_MS }.minByOrNull { kotlin.math.abs(f.ms - it.ms) } ?: continue
+            move.add(d.id)
+        }
         return rows.map { if (it.id in move) it.copy(kind = Kind.TRANSFER, category = "Transfer") else it }
     }
+    private const val TAG_FILL_MS = 15 * 60_000L
 
     private val LONG_NUMBER = Regex("""\d{9,}""")
     // The time of day written in a message, in minutes ("10:15:44", "2026-12-28:20:40:02", "18:01"), or null.
@@ -454,6 +463,7 @@ object Reconcile {
         }
         fun canonical(acct: String): String {
             if (LoanAccounts.isLoan(acct)) return acct   // a loan's own account stays a loan, whatever else ends in its number
+            if (acct.endsWith("FASTag")) return acct     // the tag holds its own money: a toll never leaves the savings account
             val (bank0, cc0, last4) = parse(acct)
             if (isDc(acct) && last4.isNotEmpty()) {
                 // A debit card belongs to its bank's savings account when that bank has only one. With two or more it stays

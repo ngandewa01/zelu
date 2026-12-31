@@ -189,6 +189,12 @@ object Parser {
     // "Call toll free 1800..." is a helpline, not a toll.
     private val FASTAG = Regex("""\b(fastt?ag|toll(?![\s-]*free)|netc)\b""", RegexOption.IGNORE_CASE)
 
+    // HDFC ends its FASTag texts with its own short link, which SKIP drops elsewhere because loan offers carry it too:
+    // "Alert! Paid Rs.117.4 toll for KA05MN4321 at ...", "Toll Paid! Rs.85.0 for ...", "Paid: Rs.117.4 At: ... Via HDFC Bank NETC FASTag",
+    // and the tag being filled, "Rs.471 credited to HDFC Bank NETC FASTag 3416...".
+    val TOLL_PAID = Regex("""\btoll\s+paid\b|\bpaid\s+(?:rs\.?|inr|₹)\s?[\d,.]+\s+toll\b|\bpaid\b.{0,160}\bvia\b.{0,30}\bfastt?ag\b""", RegexOption.IGNORE_CASE)
+    val TAG_FILLED = Regex("""\bcredited\s+to\b.{0,30}\bfastt?ag\s+\d""", RegexOption.IGNORE_CASE)
+
     // OTPs, offers and loan promos contain amounts too; they are not transactions.
     private val SKIP = Regex(
         """\b(otp|one[- ]time password|do not share|offer|pre-?approved|loan offer|will be debited|""" +
@@ -849,7 +855,8 @@ object Parser {
         // A finished payment from your own account or card: words that are only a name, a note or a footer don't drop it.
         val doneFromYours = !future && verbNearAmount(check) && (YOUR_MASKED.containsMatchIn(check) || PAY_LATER_SPEND.containsMatchIn(check))
         if (!doneFromYours && (PROMO_MONEY.containsMatchIn(check) || NO_MONEY_SOFT.containsMatchIn(check))) return null
-        val skipped = SKIP.findAll(check).any { !(doneFromYours && SKIP_SOFT.matches(it.value.trim())) }
+        val tagText = bankOfSender(source) != null && (TOLL_PAID.containsMatchIn(check) || TAG_FILLED.containsMatchIn(check))
+        val skipped = SKIP.findAll(check).any { !(doneFromYours && SKIP_SOFT.matches(it.value.trim())) && !(tagText && it.value.trim().equals("hdfcbk.io", true)) }
         if (text.isEmpty() || (skipped && !isEmiDebit && !anyFee)) return null
         if (future || (duesOnly && !anyFee)) return null
         return Screen(billerOnly, feeDone, loanCredit, isEmiDebit, fee)
@@ -1518,8 +1525,14 @@ object Parser {
         return if (parsed.take(7) > arrived.take(7)) arrived else parsed
     }
 
+    private val MONTH_FIRST = Regex("""\b\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2}:\d{2}\s*[AP]M\b""", RegexOption.IGNORE_CASE)
     private fun parseDate(text: String, receivedMs: Long?): String {
-        val m = firstDate(text)
+        var m = firstDate(text)
+        // "on 3/11/2026 9:12:33 AM" (HDFC's tag texts) puts the month first: with both ways possible, the day nearest the message's arrival is right.
+        if (m != null && receivedMs != null && m.first in 1..12 && m.second in 1..12 && MONTH_FIRST.containsMatchIn(text)) {
+            fun off(d: Int, mo: Int) = kotlin.math.abs(GregorianCalendar(IST).apply { clear(); set(m!!.third, mo - 1, d) }.timeInMillis - receivedMs)
+            if (off(m.second, m.first) < off(m.first, m.second)) m = Triple(m.second, m.first, m.third)
+        }
         if (m != null) {
             val dd = m.first
             val mm = m.second
