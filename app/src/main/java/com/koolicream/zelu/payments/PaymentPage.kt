@@ -173,7 +173,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                 val twin = remember(all, i) { if (i.tag == PayTag.DUPLICATE) duplicateChoices(i.row, s.rows).firstOrNull { it.date == i.date }?.let { TxnTime.label(it) } else null }
                 payTagLine(i, twin)?.let { Text(it, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().rise(1).padding(top = 8.dp)) }
                 if (i.ways > 1) SplitCard(s, i, Modifier.rise(1)) { over = Over.SPLIT }
-                if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on) { label, cat -> on = label; s.payCategory(i, cat) } }
+                if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on, onMore = { over = Over.CATEGORY }) { on = it; s.payCategory(i, it) } }
                 val early = remember(all, i) { likelyTwin(i.row, s.rows) }
                 if (early != null && early.second > 0) Row(Modifier.rise(2).padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(LineIcons.COPY, c.ink, size = 20.dp); Spacer(Modifier.width(12.dp))
@@ -286,7 +286,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
         Column(m.heightIn(min = 76.dp).pressable(0.94f, onClick = go), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(52.dp).raised(CircleShape, c.low, if (on) c.ink else c.card), contentAlignment = Alignment.Center) { LineIcon(icon, if (on) c.page else c.ink) }
             Spacer(Modifier.height(8.dp))
-            Text(word, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+            WholeWords(word, c.ink2, Look.text(13f, FontWeight.SemiBold))
         }
     }
     Box(modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {

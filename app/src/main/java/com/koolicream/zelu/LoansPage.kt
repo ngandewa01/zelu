@@ -367,7 +367,7 @@ private fun loanName(n: String): String {
 }
 
 
-/** Lenders you pay an EMI to by mandate ("deducted ... towards Kisetsu Saison Finance India P UMRN ..."): an EMI-category
+/** Lenders you pay an EMI to by mandate ("deducted ... towards ASHA FINANCE UMRN ..."): an EMI-category
  *  payee seen in at least two different months, at amounts within 15% of each other, counts as a loan. */
 internal fun emiLenders(rows: Collection<Row>): Set<String> =
     rows.filter { it.category == "EMI" && it.direction == Dir.DEBIT && !(it.counterparty ?: "").isBlank() }.groupBy { it.counterparty!! }

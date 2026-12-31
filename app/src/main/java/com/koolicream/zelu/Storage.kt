@@ -34,7 +34,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 101
+    const val PARSER_VERSION = 102
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -216,7 +216,7 @@ object Storage {
         val declined = reg.filter { it.value.first == "declined" }.keys
         val userSet = overrides.keys
         val paired = Reconcile.pairRefunds(
-            Reconcile.detectSelfTransfers(Reconcile.walletSpends(Reconcile.dedupEchoes(Reconcile.dedupBillers(LoanAccounts.joinHalves(Reconcile.inferEmiSeries(joined, userSet), userSet, loansWithDetails(context, joined))))), userSet),
+            Reconcile.detectSelfTransfers(Reconcile.cardBillsByReceipt(Reconcile.walletSpends(Reconcile.dedupEchoes(Reconcile.dedupBillers(LoanAccounts.joinHalves(Reconcile.inferEmiSeries(joined, userSet), userSet, loansWithDetails(context, joined))))), userSet), userSet),
             loadRefundLinks(context))
         lastRefunds = paired.suggestions
         val processed = withoutBillTwins(paired.rows)
@@ -464,7 +464,7 @@ object Storage {
     internal fun zeluPrefNames(context: Context): List<String> {
         val dir = java.io.File(context.applicationInfo.dataDir, "shared_prefs")
         val onDisk = dir.listFiles()?.map { it.name.removeSuffix(".xml") }.orEmpty()
-        val known = listOf(PREFS, "zelu_backup", "zelu_recap", "zelu_profile", "zelu_month", "loan_terms", "zelu_theme", "zelu_ui", "zelu_card_limits", "zelu_card_faces", "zelu_cards", "zelu_bill_notes")
+        val known = listOf(PREFS, "zelu_backup", "zelu_recap", "zelu_profile", "zelu_month", "loan_terms", "zelu_theme", "zelu_ui", "zelu_reading", "zelu_card_limits", "zelu_card_faces", "zelu_cards", "zelu_bill_notes")
         return (onDisk.filter { isZeluPref(it) } + known).distinct()
     }
     internal fun isZeluPref(name: String) = name.startsWith("zelu_") || name.startsWith("demo_") || name == "loan_terms" || name == "revamp_home"

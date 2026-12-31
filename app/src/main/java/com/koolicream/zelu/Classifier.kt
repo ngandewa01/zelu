@@ -237,7 +237,7 @@ object Classifier {
     // Name-pattern heuristics: generalize to merchants we'll never have in any list.
     // "Sri Balaji Medicals", "Annapurna Supermarket", "Balaji Travels" all classify from
     // a generic word in the name. Checked after the exact dictionary, before giving up.
-    private val AT_SHOP = Regex("""\bat\s+([A-Za-z]{4,8})(?=\s|[.,;*_-]|$)""", RegexOption.IGNORE_CASE)
+    private val AT_SHOP = Regex("""\b(?:at\s+|fvg?[.:]?\s*)([A-Za-z]{4,8})(?=\s|[.,;*_-]|$)""", RegexOption.IGNORE_CASE)
     private val MANDATE_NO = Regex("""\bUMRN\b""", RegexOption.IGNORE_CASE)
     private val NAME_HINTS: List<Pair<Regex, String>> = listOf(
         Regex("""\b(hotels|grand\s+hotel|boutique\s+hotel|luxury\s+hotel|residency|regency|plaza|inns?|lodging|lodges?|hostels?|homestays?|visa|forex|travels?|tours|holidays|airlines|airways|aviation|railways?|irctc|bus\s*stand|roadways|rtc|resorts?|retreats?|suites?|rest\s*house|circuit\s*house|dharamshala|sarai|sarovar|getaways?|hideaways?|tourism|innkeeping|guest\s*services|travel\s*&\s*stay|stays?|escapes?)\b""", RegexOption.IGNORE_CASE) to "Travel",
@@ -291,8 +291,20 @@ object Classifier {
     private val APP_FIRST_WORDS = setOf("notion", "slack", "zoom", "proton")
     private val APP_TAILS = setOf("inc", "technologies", "technology", "labs", "com", "ltd", "llc", "pte", "ag", "so", "hq", "us", "video", "communications", "mail", "vpn", "drive", "pass")
 
+    // "CHURCHGATE" is no church, and "KALAMANDIR" sells sarees.
+    private val WHOLE_WORDS = setOf("church", "mandir")
+    // "KIRAN AKSHAY" run together holds "kirana", but it takes only the start of the second word: not that shop. One more letter or two
+    // ("MC DONALDS" for "mcdonald") is fine.
+    private fun splitsWord(name: String, run: String): Boolean {
+        val words = name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        if (words.size < 2) return false
+        val joined = words.joinToString(""); val at = joined.indexOf(run); if (at < 0) return false
+        var end = 0
+        for (w in words) { end += w.length; if (end >= at + run.length) return end - (at + run.length) > 2 && end - w.length > at }
+        return false
+    }
     private fun has(hay: String, kw: String): Boolean {
-        if (kw.length > 5 || !kw.first().isLetterOrDigit() || !kw.last().isLetterOrDigit()) return hay.contains(kw)
+        if ((kw.length > 5 && kw !in WHOLE_WORDS) || !kw.first().isLetterOrDigit() || !kw.last().isLetterOrDigit()) return hay.contains(kw)
         var i = hay.indexOf(kw)
         while (i >= 0) {
             val before = if (i == 0) ' ' else hay[i - 1]
@@ -362,6 +374,8 @@ object Classifier {
     // Filling your FASTag ("recharge of HDFC Bank FASTag", "Rs 500 added to your FASTag"): money moved to the tag, not spent.
     // The tolls taken from the tag later are the spend.
     private val FASTAG_LOAD = Regex("""fast\s?t?ag.{0,60}\b(?:recharge[ds]?|top-?up|topped up|re-?load(?:ed)?|load(?:ed)?|added|credited)\b|\b(?:recharge[ds]?|top-?up|re-?load(?:ed)?|add(?:ed)? money)\b.{0,60}fast\s?t?ag""", RegexOption.IGNORE_CASE)
+    // "To Bharat Connect FASTag Re", "To HDFC BANK FASTAG": the tag filled by UPI.
+    private val TO_FASTAG = Regex("""\bsent\b.{0,60}\bto\s+(?:[A-Za-z][A-Za-z0-9.]*\s+){0,4}fast\s?t?ag\b""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     private val WALLET_LOAD = Regex("""\badd(?:ed)? money\b|\bwallet (?:top-?up|load|recharge)\b|\b(?:top-?up|load(?:ed)?) (?:your |to )?wallet\b""", RegexOption.IGNORE_CASE)
     // "chargeback credit", "UPI/REV/": money given back for a disputed or reversed payment.
     private val CARD_REFUND = Regex("""\bchargeback\b|\bupi/rev/|\bdispute (?:ref|resolved|credit)\b""", RegexOption.IGNORE_CASE)
@@ -378,7 +392,8 @@ object Classifier {
         if (t.direction == Dir.DEBIT && (CARD_BILL.containsMatchIn(t.raw) || CARD_BILL_BBPS.containsMatchIn(t.raw) || CRED.containsMatchIn(t.raw) || (BNPL.containsMatchIn(t.raw) && !BNPL_SPEND.containsMatchIn(t.raw)))) {
             return Result(Kind.TRANSFER, "Card bill")
         }
-        if (FASTAG_LOAD.containsMatchIn(t.raw)) return Result(Kind.TRANSFER, "Transfer")
+        if (t.direction == Dir.DEBIT && Parser.TOLL_PAID.containsMatchIn(t.raw)) return Result(Kind.EXPENSE, "FASTag")
+        if (FASTAG_LOAD.containsMatchIn(t.raw) || Parser.TAG_FILLED.containsMatchIn(t.raw) || (t.direction == Dir.DEBIT && TO_FASTAG.containsMatchIn(t.raw))) return Result(Kind.TRANSFER, "Transfer")
 
         // A fee the bank or card took (annual fee, late payment, minimum balance, SMS, ATM charges) is its own spend;
         // "charges may apply" on an ordinary payment is not.
@@ -424,6 +439,7 @@ object Classifier {
             if (CASH_DEPOSIT.containsMatchIn(t.raw)) return Result(Kind.TRANSFER, "ATM / Cash")
             // Cash the ATM didn't give, put back: the withdrawal is undone, so it is a refund of it, not income.
             if (Regex("""(?i)\bcash\s+not\s+dispensed\b|\bnot\s+dispensed\b""").containsMatchIn(t.raw)) return Result(Kind.REFUND, "Refund")
+            if (Parser.SENT_BACK.containsMatchIn(t.raw)) return Result(Kind.REFUND, "Refund")
             if (Parser.REFUND.containsMatchIn(t.raw) || CARD_REFUND.containsMatchIn(t.raw)) return Result(Kind.REFUND, "Refund")
             // Cashback and reward credits are money in, even when they land on a card.
             if (CASHBACK.containsMatchIn(t.raw)) return Result(Kind.INCOME, "Income")
@@ -448,8 +464,11 @@ object Classifier {
         // words split at each lower->UPPER change, so "hospital", "medical"... are found.
         // The bank the money left from ("Airtel Payments Bank") says nothing about what it paid for.
         val raw = HELPLINE.replace(EMI_OFFER.replace(Parser.withoutPaymentsBank(t.raw), " "), " ")
-        val spaced = ((t.counterparty ?: "") + " " + raw).replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
-        val hay = ("$cp $raw $spaced").lowercase()
+        // A payee paid through "Airtel Payments Bank" is not Airtel's own bill either.
+        val payee = Parser.withoutPaymentsBank(t.counterparty ?: "")
+        val spaced = (payee + " " + raw).replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
+        val hay = ("$payee $raw $spaced").lowercase()
+        if (has(hay, "policybazaar") || has(hay, "policy bazaar")) return Result(Kind.EXPENSE, "Insurance")
         val joined = hay.replace("*", " ")
         // A bank fee or its tax ("towards Debit Card Annual Maint Chgs", "towards IGST on DC Annual Fee") is a bill.
         if (BANK_FEE.containsMatchIn(raw)) return Result(Kind.EXPENSE, "Bank charges")
@@ -476,6 +495,7 @@ object Classifier {
         }
         for ((category, words) in CATEGORIES) {
             val hit = words.firstOrNull { has(hay, it) } ?: continue
+            if (hit == "aakash" && !cpl.startsWith("aakash")) continue     // a person's name, unless the institute's comes first
             // "PG ELECTROPLAST" is a company, not a paying-guest stay; "NOTION PRESS" and "SLACK LINE" are not the apps.
             if (category == "Rent" && hit == "pg" && !PG_STAY.containsMatchIn(hay)) continue
             if (category == "Subscriptions" && hit in APP_FIRST_WORDS && cpl.split(Regex("[^a-z]+")).filter { it.isNotEmpty() && it != hit && it !in APP_TAILS }.isNotEmpty()) continue
@@ -491,12 +511,12 @@ object Classifier {
         // A payee written with a space or dash ("MC DONALDS", "Red Bus") still finds the word list's "mcdonald", "redbus".
         // "NOTION PRESS": the app's name only starts it, so it isn't looked for inside the run-together name either.
         val appStart = APP_FIRST_WORDS.firstOrNull { w -> cpl.split(Regex("[^a-z]+")).let { ws -> ws.firstOrNull() == w && ws.any { it.isNotEmpty() && it != w && it !in APP_TAILS } } }
-        val payeeRun = cp.filter { it.isLetterOrDigit() }.let { r -> if (appStart != null) r.lowercase().removePrefix(appStart) else r }
+        val payeeRun = payee.lowercase().filter { it.isLetterOrDigit() }.let { r -> if (appStart != null) r.lowercase().removePrefix(appStart) else r }
         if (payeeRun.length >= 6) {
             val all = CATEGORIES.entries.asSequence() + Brands.EXTRA.entries.asSequence() + Brands.LEGAL.entries.asSequence()
             for (e in all) for (w in e.value) {
                 val run = w.filter { it.isLetterOrDigit() }
-                if (run.length >= 6 && payeeRun.contains(run)) return Result(Kind.EXPENSE, e.key)
+                if (run.length >= 6 && w !in WHOLE_WORDS && w != "aakash" && payeeRun.contains(run) && !splitsWord(payee, run)) return Result(Kind.EXPENSE, e.key)
             }
         }
         // 2) Name-pattern heuristics (generalize to unknown local merchants).
