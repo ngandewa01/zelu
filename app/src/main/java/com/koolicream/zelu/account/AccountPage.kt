@@ -114,7 +114,7 @@ internal fun bookName(e: BookEntry, accounts: PayAccounts, titled: Boolean): Str
 internal fun bookMeta(e: BookEntry): String? { val r = e.row; return when {
     e.twice -> "Duplicate, not counted"
     isUnnamed(r) -> null
-    r.kind == Kind.TRANSFER -> if (r.category.isBlank() || r.category == "Transfer") "Between your accounts" else catName(r.category)
+    r.kind == Kind.TRANSFER -> if (r.category in setOf("", " ", "Transfer", "Self transfer")) "Between your accounts" else catName(r.category)
     r.kind == Kind.REFUND -> "Refund"; r.kind == Kind.BORROWED -> "Borrowed"; r.kind == Kind.LENT -> "Lent"
     e.into -> "Received"
     else -> catName(r.category)

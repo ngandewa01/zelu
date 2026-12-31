@@ -65,7 +65,8 @@ internal fun AppState.typeBalance(account: String, amount: Double) {
     LookSheet("How Zelu got this", face.name + ", " + face.sub, over = true, onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().background(c.key, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp).testTag("how-sums")) {
             Fact((if (w.typed) "You typed, " else "Your bank said, ") + homeDate(w.date, today), paid(w.paise), first = true)
-            if (book.since > 0) { Fact("Came in since", paid(book.cameIn, plus = true), color = c.moneyIn); Fact("Went out since", "−" + paid(book.wentOut)) }
+            if (book.cameIn > 0) Fact("Came in since", paid(book.cameIn, plus = true), color = c.moneyIn)
+            if (book.wentOut > 0) Fact("Went out since", "−" + paid(book.wentOut))
             if (book.state == BookNow.COUNTED) Fact("Now, about", paid(book.now!!), total = true)
         }
         Text(when {
