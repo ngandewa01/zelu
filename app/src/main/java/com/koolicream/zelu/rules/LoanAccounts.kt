@@ -92,6 +92,10 @@ internal object LoanAccounts {
     private val LOAN_CREDITED = Regex("""\bloan\s*a(?:/c|cc?t?|ccount)(?:\s*no\.?)?\s*:?\s*[*xX#\d]{3,}\s*(?:is\s+|has\s+been\s+|was\s+)?credited\b""", RegexOption.IGNORE_CASE)
     private val NO_LENDER = Regex("""^(?:(?:loan\s+)?(?:emi\s+)?payment|loan(?:\s+emi)?|emi|instal+ment|autopay|auto[- ]?debit|nach|ach|your|the|customer|loan\s+account.*)$""", RegexOption.IGNORE_CASE)
     private const val SPAN = 3
+    private val SENT = Regex("""^\s*(?:sent|you(?:'ve| have)?\s+(?:sent|paid))\b|\b(?:upi|vpa|imps|neft|rtgs)\b""", RegexOption.IGNORE_CASE)
+    private val TAKEN = Regex("""\b(?:ach|nach|ecs|umrn|e-?mandate|auto[- ]?debit)\b""", RegexOption.IGNORE_CASE)
+    /** True for money you sent, false for money a mandate took, null when the message doesn't say. */
+    private fun sentOrTaken(r: Row): Boolean? = if (TAKEN.containsMatchIn(r.raw)) false else if (SENT.containsMatchIn(r.raw)) true else null
 
     /** Told by the lender (or anyone but the bank the money left), so it is never a payment of its own. */
     private fun fromLender(r: Row): Boolean = r.account.isBlank() || isLoan(r.account) || AccountBook.numberOf(r.account) == null || LOAN_CREDITED.containsMatchIn(r.raw) || RECEIPT.containsMatchIn(r.raw) ||
@@ -120,13 +124,15 @@ internal object LoanAccounts {
         if (emis.isEmpty()) return rows
         val drop = HashSet<String>(); val undone = HashSet<String>(); val moved = HashSet<String>(); val renamed = HashMap<String, String>()
         fun near(a: Row, b: Row, days: Int) = kotlin.math.abs(Dates.daysBetween(a.date, b.date)) <= days
+        // A payment you sent yourself is never the autopay told again.
+        fun oneWay(a: Row, b: Row): Boolean { val x = sentOrTaken(a); val y = sentOrTaken(b); return x == null || y == null || x == y }
         fun other(a: Row, b: Row) = Reconcile.opening(a.raw) != Reconcile.opening(b.raw) || Parser.senderCore(a.source) != Parser.senderCore(b.source)
         for ((_, l) in emis) {
             if (l.size < 2) continue
             val kept = ArrayList<Row>(); val told = HashMap<String, MutableList<Row>>()
             fun join(k: Row, r: Row) { drop += r.id; told.getOrPut(k.id) { ArrayList() } += r; if (lenderIn(k) == null && k.id !in renamed) lenderIn(r)?.let { renamed[k.id] = it } }
             for (r in l.filter { !fromLender(it) }.sortedWith(compareBy<Row> { it.date }.thenBy { it.ms })) {
-                val same = kept.firstOrNull { k -> near(k, r, SPAN) && k.account == r.account && oneLender(k, r) && other(k, r) && told[k.id].orEmpty().all { t -> other(t, r) } }
+                val same = kept.firstOrNull { k -> near(k, r, SPAN) && k.account == r.account && oneLender(k, r) && oneWay(k, r) && other(k, r) && told[k.id].orEmpty().all { t -> other(t, r) } }
                 // The money went to an account at the loan's own bank first, and the EMI left from there.
                 val through = if (same != null) null else kept.firstOrNull { k -> near(k, r, SPAN) && k.account != r.account && k.id !in moved && LABEL.matches(k.counterparty ?: "") && k.counterparty == r.counterparty &&
                     (AccountBook.bankOf(k.account) == AccountBook.bankOf(k.counterparty!!)) != (AccountBook.bankOf(r.account) == AccountBook.bankOf(k.counterparty)) }

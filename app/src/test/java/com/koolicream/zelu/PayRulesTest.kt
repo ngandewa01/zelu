@@ -103,6 +103,11 @@ class PayRulesTest {
         assertEquals(listOf("Big Bazaar"), find("1,59")); assertEquals(listOf("Q55"), find("₹60.5")); assertEquals(emptyList<String>(), find("0.5")); assertEquals(emptyList<String>(), find("nothing"))
     }
 
+    @Test fun wordsMadeOnceFindTheSamePayments() {
+        val note = { id: String -> if (id == sample().first().baseId) "Office" else null }; val words = searchWords(sample(), note)
+        for (q in listOf("swig", "groc", "sbi", "office", "1,59", "₹60.5", "cash", "nothing", "a", "food")) assertEquals(q, names(payPicked(sample(), PayPick(query = q), note = note)), names(payPicked(sample(), PayPick(query = q), words = words)))
+    }
+
     @Test fun searchFindsANoteAndASplitsWholeAmount() {
         val l = items(row("Dinner", 400.0, id = "a#1"), row("Ravi", 600.0, Kind.LENT, "Lent", id = "a#2"))
         assertEquals(1, payPicked(l, PayPick(query = "office")) { if (it == "a") "Office party" else null }.size)

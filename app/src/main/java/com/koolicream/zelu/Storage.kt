@@ -34,7 +34,7 @@ object Storage {
     private const val BUDGET_FILE = "category_budgets.json" // category -> monthly budget cap
 
     // Bump when parser/classifier changes so history rebuilds on next open.
-    const val PARSER_VERSION = 100
+    const val PARSER_VERSION = 101
 
     data class Settings(val bankSenders: String, val ownAccounts: String)
 
@@ -219,7 +219,7 @@ object Storage {
             Reconcile.detectSelfTransfers(Reconcile.walletSpends(Reconcile.dedupEchoes(Reconcile.dedupBillers(LoanAccounts.joinHalves(Reconcile.inferEmiSeries(joined, userSet), userSet, loansWithDetails(context, joined))))), userSet),
             loadRefundLinks(context))
         lastRefunds = paired.suggestions
-        val processed = paired.rows
+        val processed = withoutBillTwins(paired.rows)
         loanNames = LoanAccounts.named(joined, loanDues.mapNotNull { it.counterparty })
         loanStatsCache = AccountBook.loanStats(processed) + loansFromNotices(context, processed)
         return (if (declined.isEmpty()) processed else processed.filter { it.account !in declined && (it.counterparty ?: "") !in declined }).newestFirst()

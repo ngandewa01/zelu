@@ -270,6 +270,7 @@ fun ZeluApp() {
             registry.filter { it.value.first == "duplicate" }.entries.groupBy({ it.value.second }, { it.key })
         }
         restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) restoreUri = uri }
+        val smsQuestion = remember(context) { SmsQuestion(context) }
         val permLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { res ->
@@ -284,7 +285,8 @@ fun ZeluApp() {
             // Messages allowed: the reminders step comes next (Android before 13 has them on already, so it is skipped).
             if (askedSms && smsOk) scope.launch { delay(400); stage = if (Notifier.enabled(context)) Stage.SCAN else Stage.NOTIF }
             else if (!askedSms && stage == Stage.NOTIF) stage = Stage.SCAN
-            else if (askedSms) permDenied = true
+            // One "Don't allow": the button asks once more. Settings come only when Android no longer shows the question.
+            else if (askedSms) smsRefused = smsQuestion.refused()
         }
 
         storageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -415,7 +417,7 @@ fun ZeluApp() {
                 }
             }
             stage != Stage.APP -> {
-                OnboardFlow(stage, permDenied, scanDone, scanTotal, scanFound,
+                OnboardFlow(stage, smsRefused, scanDone, scanTotal, scanFound,
                     smsGiven = onbSms, notifGiven = onbNotif,
                     onBack = { },
                     onRestore = { restoreLauncher?.launch(arrayOf("*/*")) },
@@ -437,6 +439,7 @@ fun ZeluApp() {
                         if (sms) { perms.add(Manifest.permission.READ_SMS); perms.add(Manifest.permission.RECEIVE_SMS) }
                         if (notif && Build.VERSION.SDK_INT >= 33) perms.add("android.permission.POST_NOTIFICATIONS")
                         // Before Android 13 notifications are on already, so there is nothing to ask.
+                        if (sms) smsQuestion.asked()
                         if (perms.isNotEmpty()) permLauncher.launch(perms.toTypedArray())
                     })
                 // The restore dialog also opens here, for a new install that has a backup.
@@ -709,7 +712,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
             val said = remember(undo, s.message) { s.message ?: undo?.let { LookMessage(it.first) { undoLast() } } }
-            LookToast(said, Modifier.align(Alignment.BottomCenter)) { if (s.message != null) s.message = null else undo = null }
+            LookToast(said, Modifier.align(Alignment.BottomCenter).zIndex(3.5f)) { if (s.message != null) s.message = null else undo = null }
             // A page opened over Home; Back closes it.
             androidx.activity.compose.BackHandler(page != null) { back() }
             // Back is one step: another tab goes back to the start tab first; on the start tab it asks before leaving.
@@ -739,7 +742,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             DatePickHost()
             TimePickHost()
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
-            when (val p = page) {
+            // A page covers the top bar and the bottom bar, so its own Back and name can be seen and pressed.
+            if (page != null) Box(Modifier.fillMaxSize().zIndex(3f)) { when (val p = page) {
                 // The design's card wallet, opened on the tapped card (the old card page is no longer used here).
                 is Page.Card -> CardWalletPage(s, p.account, onRowClick = { detailRow = it }, onBack = { back() })
                 is Page.Account -> androidx.compose.runtime.key(p.account) { AccountPage(s, p.account) { back() } }
@@ -809,7 +813,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             .sortedByDescending { it.date }.take(150); newEventOpen = true })
                 }
                 null -> {}
-            }
+            } }
             if (addNew) Box(Modifier.fillMaxSize().zIndex(4f)) { AddSheet(s) }
         }
     } }
