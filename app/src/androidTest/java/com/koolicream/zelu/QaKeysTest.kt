@@ -42,7 +42,7 @@ class QaKeysTest {
         k.step("seed") { QaHomeTest().seedFor(k) }
         for ((skin, dark) in listOf(Skin.FLICKBOOK to false)) {
             fun fresh() { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); k.launch(); k.settle(2500) }
-            if (!bank) k.step("add") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("2", "5", "0")) k.tap(x); where("SHUT", *parts); k.picture("add_shut")
+            if (!bank) k.step("add") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("2", "5", "0")) k.key(x); k.amountIs("₹250", "keys"); where("SHUT", *parts); k.picture("add_shut")
                 finger("add-note"); k.settle(2500); where("OPEN", *parts); k.picture("add_open")
                 k.sh("input text Chai"); k.settle(1200); where("TYPED", *parts); k.picture("add_typed")
                 drag(0.42f, 0.12f); where("PULLED UP", *parts); k.picture("add_up")
@@ -52,7 +52,7 @@ class QaKeysTest {
                 k.log("Groceries by finger " + finger("Groceries")); k.picture("add_chip")
                 k.press(k.app.resources.displayMetrics.widthPixels * 0.92f, high - 78 * d); k.settle(1500); where("DONE", *parts); k.picture("add_done")
                 k.log("Save by finger " + (finger("Save payment") || run { drag(0.6f, 0.2f); finger("Save payment") })); k.settle(2500); val r = k.s.rows.firstOrNull { it.counterparty == "Chai" }; k.log("SAVED ${r?.amount} ${r?.category}"); k.picture("add_saved") }
-            if (!bank) k.step("add then save") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("7", "0")) k.tap(x); finger("add-note"); k.settle(2500); k.sh("input text Tea"); k.settle(900)
+            if (!bank) k.step("add then save") { fresh(); k.tapTag("add-transaction"); k.settle(1200); for (x in listOf("7", "0")) k.key(x); k.amountIs("₹70", "keys save"); finger("add-note"); k.settle(2500); k.sh("input text Tea"); k.settle(900)
                 // Save without closing the keyboard first.
                 if (!finger("Save payment")) { drag(0.42f, 0.10f); drag(0.42f, 0.10f); where("LOOKING FOR SAVE", "add-note", "Save payment"); k.picture("add_find_save"); k.log("Save after pulling " + finger("Save payment")) }
                 k.settle(2500); val r = k.s.rows.firstOrNull { it.counterparty == "Tea" }; k.log("SAVED WITH KEYBOARD ${r?.amount}"); if (k.s.addNew) { k.back(); k.settle(900); where("BACK ONCE", *parts); k.picture("add_back") } }

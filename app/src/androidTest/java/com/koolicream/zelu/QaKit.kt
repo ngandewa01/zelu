@@ -193,6 +193,22 @@ internal class QaKit(val tag: String) {
         val n = nodes().filter { it.config.contains(SemanticsActions.OnClick) && words(it).contains(w, true) }.sortedBy { it.size.width * it.size.height }.getOrNull(nth) ?: run { log("NO BUTTON '$w'"); return false }
         onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(); return true
     }
+    /** The key or button said exactly so, in the thing in front: words alone also match the tabs behind a sheet ("2 need you"). */
+    fun exact(w: String): SemanticsNode? = nodes().lastOrNull { n -> n.config.contains(SemanticsActions.OnClick) && n.size.width > 0 && n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it == w } == true }
+    fun key(w: String): Boolean { val n = exact(w) ?: run { log("FAILED no key '$w'"); return false }; onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(120); return true }
+    fun shownAmount(): String = nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "add-amount" }?.config?.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: "nothing"
+    /** The amount on the Add sheet has to be [want]. */
+    fun amountIs(want: String, where: String) { val got = shownAmount(); log((if (got == want) "AMOUNT ok " else "FAILED amount ") + "$where: $got, wanted $want") }
+    /** Real touches on the keys [w], [down] ms each and [gap] ms from one to the next; [roll]: the next finger lands before the last one leaves. */
+    fun touchKeys(w: List<String>, down: Long, gap: Long, roll: Boolean = false) {
+        val at = w.map { k -> exact(k)!!.let { it.positionOnScreen.x + it.size.width / 2f to it.positionOnScreen.y + it.size.height / 2f } }
+        fun one(p: Pair<Float, Float>) { val d = android.os.SystemClock.uptimeMillis(); send(0, p.first, p.second, d); Thread.sleep(down); send(1, p.first, p.second, d) }
+        if (!roll) { at.forEach { one(it); Thread.sleep(gap - down) }; return }
+        val props = Array(2) { i -> android.view.MotionEvent.PointerProperties().apply { id = i; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+        fun ev(d: Long, action: Int, ps: List<Pair<Int, Pair<Float, Float>>>) { val e = android.view.MotionEvent.obtain(d, android.os.SystemClock.uptimeMillis(), action, ps.size, Array(ps.size) { props[ps[it].first] }, Array(ps.size) { i -> android.view.MotionEvent.PointerCoords().apply { x = ps[i].second.first; y = ps[i].second.second; pressure = 1f; size = 1f } }, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0); inst.uiAutomation.injectInputEvent(e, true); e.recycle() }
+        for (two in at.chunked(2)) { if (two.size == 1) { one(two[0]); continue }; val d = android.os.SystemClock.uptimeMillis(); val x = 0 to two[0]; val y = 1 to two[1]
+            ev(d, 0, listOf(x)); Thread.sleep(down / 2); ev(d, 5 or (1 shl 8), listOf(x, y)); Thread.sleep(down / 2); ev(d, 6, listOf(x, y)); Thread.sleep(down / 2); ev(d, 1, listOf(y)); Thread.sleep(gap - down) }
+    }
     fun tapTag(t: String): Boolean { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == t && it.config.contains(SemanticsActions.OnClick) } ?: run { log("NO TAG '$t'"); return false }
         onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; settle(); return true }
     /** Presses something by its tag even when it is a choice (radio) and not a plain button. */

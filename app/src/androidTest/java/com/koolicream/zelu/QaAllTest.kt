@@ -64,7 +64,25 @@ class QaAllTest {
                 val c = k.app; val now = Dates.today(); val hour = System.currentTimeMillis()
                 Storage.saveRows(c, listOf(Row("qa-late-sms", now, paiseOf(4000.0), Dir.DEBIT, "Sunita K", null, "Paid at 2:40 PM", "sms", "Your bank 0000", Kind.EXPENSE, "Family", hour))); k.scenario?.close(); k.scenario = null; k.launch(); k.settle(3500); line("its message came") ; k.picture("safe_home_message")
                 Storage.saveRows(c, Storage.loadRows(c).filter { it.id != "qa-late-sms" }, replace = true) }
+            k.step("safe paid five days before the tick") { open(); val c = k.app; val b = k.s.reminders.first { it.counterparty == "House help" && it.dueDate == "2026-12-15" }; Storage.setReminderDone(c, b.id, null)
+                Storage.saveRows(c, listOf(Row("qa-early-sms", "2026-12-15", paiseOf(4000.0), Dir.DEBIT, "Sunita K", null, "Paid at 9:10 AM", "sms", "Your bank 0000", Kind.EXPENSE, "Family", Dates.parse("2026-12-15").timeInMillis + 33_000_000L))); k.scenario?.close(); k.scenario = null; k.launch(); k.settle(3500); line("paid early, not ticked"); k.picture("safe_early_before")
+                k.nav(Tab.DUES); k.settle(2500); k.tap("Mark paid"); k.settle(2500); line("ticked five days later"); k.picture("safe_early_ticked"); k.tapTag("home-safe"); k.settle(900); k.picture("safe_early_sheet"); k.back(); k.settle(700)
+                Storage.saveRows(c, Storage.loadRows(c).filter { it.id != "qa-early-sms" }, replace = true) }
             k.step("safe after a tick taken back") { open(); val b = k.s.reminders.first { it.counterparty == "House help" && it.dueDate == "2026-12-15" }; Storage.setReminderDone(k.app, b.id, null); k.scenario?.close(); k.scenario = null; k.launch(); k.settle(3500); line("start"); k.nav(Tab.DUES); k.settle(2500); k.tap("Mark paid"); k.settle(1200); k.tap("Undo"); k.settle(2500); line("undone"); k.log("MARK ${Storage.loadReminderState(k.app)[b.id]}") }
+        }
+
+        // Real fingers on the Add sheet's pad, slow, quick and overlapping: what is shown, and what is saved.
+        if (part == "pad") {
+            val words = mapOf('+' to "Plus", '-' to "Minus", '<' to "Delete last digit", 'o' to "00")
+            fun keys(t: String) = t.map { words[it] ?: "$it" }
+            val sums = listOf("1o+8o" to 900_00L, "12345" to 12_345_00L, "987.50" to 987_50L, "5o-75" to 425_00L, "111111" to 111_111_00L, "4o4<<6" to 4_006_00L.let { 406_00L }, "120+80" to 200_00L)
+            for ((name, d, g, roll) in listOf(Quad("normal", 70L, 280L, false), Quad("quick", 45L, 110L, false), Quad("very quick", 25L, 60L, false), Quad("two thumbs", 60L, 110L, true))) for (round in 1..2) k.step("pad $name $round") {
+                open(); for ((t, want) in sums) { val before = k.s.rows.map { it.id }.toSet()
+                    k.tapTag("add-transaction"); k.settle(1100); k.touchKeys(keys(t), d, g, roll); k.settle(500); val w = moneyExact(want / 100.0)
+                    k.amountIs(w, "$name $t"); if (round == 1 && (t == "1o+8o" || k.shownAmount() != w)) k.picture("pad_${name.replace(' ', '_')}_" + t.replace("+", "p").replace("-", "m").replace("<", "d"))
+                    k.touchKeys(listOf("Save payment"), 60, 200); k.waitFor(6000) { k.s.rows.any { it.id !in before } }; k.settle(900)
+                    val new = k.s.rows.filter { it.id !in before }; k.log((if (new.size == 1 && new[0].paise == want) "SAVED ok " else "FAILED saved ") + "$name $t: ${new.map { it.amount }}")
+                    new.forEach { r -> k.ui { k.s.forget(r.id) } }; k.settle(700) } }
         }
 
         if (part == "duty") {
@@ -87,3 +105,5 @@ k.step("tapped reminder") { open(); val c = k.app; nm.cancelAll(); DueReminders.
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
 }
+
+private data class Quad(val name: String, val down: Long, val gap: Long, val roll: Boolean)

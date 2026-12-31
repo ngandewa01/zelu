@@ -68,7 +68,7 @@ class QaHomeTest {
             k.step("home $t") { theme(skin, dark); k.launch(); k.settle(9000); k.shot("home_${mode}_$t", 3); k.toEnd("home-banks"); k.shot("banks_${mode}_$t") }
             fun fresh() { theme(skin, dark); k.ui { k.s.showOnHome(HomePeriod()) }; k.launch(); k.settle(1200) }
             if (mode == "new") { k.step("period $t") { k.tapTag("home-period"); k.settle(700); k.picture("per_new_$t"); k.back() }
-                k.step("first $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); for (x in "250") k.tap("$x"); k.tap("Save payment"); k.settle(1300); k.shot("saved_new_$t"); Storage.setOverride(k.app, k.s.rows.first().id, Kind.IGNORE, Storage.DELETED) } }
+                k.step("first $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); for (x in "250") k.key("$x"); k.amountIs("₹250", "first"); k.key("Save payment"); k.settle(1300); k.shot("saved_new_$t"); Storage.setOverride(k.app, k.s.rows.first().id, Kind.IGNORE, Storage.DELETED) } }
             if (mode != "sms") continue
             k.step("month $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(3500); k.shot("past_$t", 3) }
             k.step("three $t") { fresh(); k.ui { k.s.showOnHome(HomePeriod("3")) }; k.settle(3500); k.shot("three_$t") }
@@ -78,10 +78,10 @@ class QaHomeTest {
             k.step("safe sheet $t") { fresh(); k.tapTag("home-safe"); k.settle(700); k.shot("safe_$t"); k.back() }
             k.step("menu sheet $t") { fresh(); k.tap("Menu"); k.settle(700); k.shot("menu_$t"); k.back() }
             k.step("slide $t") { fresh(); k.slideChart("slide_$t") }
-            k.step("add $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); k.shot("add_$t"); for (x in listOf("1", "2", "0", "Plus", "8", "0")) k.tap(x); k.shot("add_sum_$t", 2)
-                k.tap("Close"); k.settle(700); k.shot("add_discard_$t"); k.tap("Keep editing"); k.settle(600); k.tap("Received"); k.settle(500); k.picture("add_in_$t"); k.tap("Transfer"); k.settle(500); k.picture("add_move_$t"); k.tap("Spent"); k.settle(400)
+            k.step("add $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); k.shot("add_$t"); for (x in listOf("1", "2", "0", "Plus", "8", "0")) k.key(x); k.amountIs("₹200", "120 + 80"); k.shot("add_sum_$t", 2)
+                k.tap("Close"); k.settle(700); k.shot("add_discard_$t"); k.tap("Keep editing"); k.settle(600); k.tap("Received"); k.settle(500); k.amountIs("₹200", "received"); k.picture("add_in_$t"); k.tap("Transfer"); k.settle(500); k.amountIs("₹200", "transfer"); k.picture("add_move_$t"); k.tap("Spent"); k.settle(400)
                 k.type("add-note", "Chai"); k.settle(300); k.tap("Save payment"); k.settle(1300); k.shot("saved_$t")
-                val got = k.s.rows.firstOrNull { it.counterparty == "Chai" }; k.log("SAVED ${got?.amount} ${got?.account} ${got?.category} ${got?.date}"); k.tap("Undo"); k.settle(1200); k.log("AFTER UNDO " + k.s.rows.count { it.counterparty == "Chai" }) }
+                val got = k.s.rows.firstOrNull { it.counterparty == "Chai" }; k.log((if (got?.paise == 20_000L) "" else "FAILED ") + "SAVED ${got?.amount} ${got?.account} ${got?.category} ${got?.date}"); k.tap("Undo"); k.settle(1200); k.log("AFTER UNDO " + k.s.rows.count { it.counterparty == "Chai" }) }
             k.step("leave $t") { fresh(); k.back(); k.settle(600); k.shot("leave_$t"); k.tap("Stay") }
             k.step("tabs again $t") { fresh(); k.scrollHome(); for (x in listOf(Tab.LEDGER, Tab.PAYEES, Tab.SPEND, Tab.DUES, Tab.LEDGER)) repeat(2) { k.nav(x, true) }; k.log("TABS AGAIN ok"); k.picture("tabs_again_$t") }
             for ((nm, tab) in listOf("payments" to Tab.PAYEES, "insights" to Tab.SPEND, "bills" to Tab.DUES)) k.step("tab $nm $t") { k.nav(tab); k.settle(900); k.shot("tab_${nm}_$t") }

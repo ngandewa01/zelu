@@ -47,8 +47,8 @@ class QaStripTest {
             st("add back") { k.tapTag("add-transaction"); k.settle(1000); k.back(); k.settle(500) }
             st("add typed and back") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.picture("typing_$t"); k.back(); k.settle(900); look("$t keyboard put away"); k.back(); k.settle(700) }
             st("add closed with keyboard") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.tap("Close"); k.settle(900) }
-            st("add saved with keyboard") { k.tapTag("add-transaction"); k.settle(1000); k.tap("5"); k.touchTag("add-note"); k.settle(2200); k.tap("Save payment"); k.settle(1800) }
-            st("add discarded") { k.tapTag("add-transaction"); k.settle(1000); k.tap("5"); k.tap("Close"); k.settle(700); look("$t question open"); k.tap("Discard"); k.settle(900) }
+            st("add saved with keyboard") { k.tapTag("add-transaction"); k.settle(1000); k.key("5"); k.touchTag("add-note"); k.settle(2200); k.tap("Save payment"); k.settle(1800) }
+            st("add discarded") { k.tapTag("add-transaction"); k.settle(1000); k.key("5"); k.tap("Close"); k.settle(700); look("$t question open"); k.tap("Discard"); k.settle(900) }
             st("menu") { k.tap("Menu"); k.settle(900); k.back(); k.settle(500) }
             st("menu closed") { k.tap("Menu"); k.settle(900); k.tap("Close"); k.settle(500) }
             st("period") { k.tapTag("home-period"); k.settle(900); k.back(); k.settle(500) }
