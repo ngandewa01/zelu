@@ -714,6 +714,18 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
+    /** Files a bill's payments under the category given for each, and new ones to [payee] under the first (sayEmi). */
+    fun fileEmi(to: List<Pair<String, String>>, payee: String) {
+        if (to.isEmpty()) return
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                to.forEach { (id, cat) -> Storage.setOverride(context, id, Kind.EXPENSE, cat) }
+                Storage.setPayeeRule(context, payee, Kind.EXPENSE, to.first().second)
+            }
+            refreshRows()
+        }
+    }
+
     /** The message shape of a payment that has no payee name of its own, or null. */
     private fun shapeOf(id: String): String? = rows.firstOrNull { it.id == id }
         ?.takeIf { it.counterparty.isNullOrBlank() }?.let { MessageShape.key(it.raw, it.source) }

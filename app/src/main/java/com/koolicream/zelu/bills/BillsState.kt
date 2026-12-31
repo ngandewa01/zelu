@@ -124,6 +124,16 @@ internal fun AppState.toggleReminder(f: BillFace) {
     if (on && notifBlocked) fixNotif()
 }
 
+/** Your word on whether a bill is an EMI. Its payments follow, past and new, so spending and bills never disagree. */
+internal fun AppState.sayEmi(f: BillFace, yes: Boolean) {
+    val name = f.bill.counterparty?.trim() ?: return; val before = BillNotes.load(context).emi[name.lowercase()]
+    val mine = rows.filter { it.direction == Dir.DEBIT && it.kind == Kind.EXPENSE && (it.category == "EMI") != yes && (it.counterparty.equals(name, true) || sameCompany(it.counterparty, name)) && it.amount in f.bill.amount * 0.4..f.bill.amount * 2.5 }
+    val was = mine.map { it.id to it.category }; val cat = if (yes) "EMI" else "Bills"
+    fun set(word: Boolean?, to: (String) -> String) { BillNotes.setEmi(context, name, word); fileEmi(was.map { (id, old) -> id to to(old) }, name) }
+    set(yes) { cat }
+    BillsUi.say(if (yes) "Counted as an EMI" else "Not an EMI now") { set(before) { it } }
+}
+
 internal fun AppState.removeBill(f: BillFace) {
     fun set(gone: Boolean) { BillNotes.setGone(context, f.key, f.bill.counterparty, gone); scope.launch { rereadBills() } }
     BillsUi.open = null; set(true)

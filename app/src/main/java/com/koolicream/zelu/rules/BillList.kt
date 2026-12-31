@@ -41,17 +41,31 @@ internal fun billsBetween(d: BillData, from: String, to: String): BillMonth {
     // A bill you removed doesn't come back because its payments repeat, or an autopay has its name.
     val gone = if (d.extras.gone.isEmpty()) emptyList() else (d.extras.goneNames + d.bills.filter { billKey(it) in d.extras.gone }.mapNotNull { it.counterparty }).map { it.trim() }.filter { it.length >= 3 }.distinct()
     fun removed(name: String) = gone.any { it.equals(name.trim(), ignoreCase = true) || FixedPlan.samePayee(name, it) }
-    val listed = if (gone.isEmpty()) d.bills else d.bills.filter { (it.source != "repeat" && it.source != "mandate") || !removed(it.counterparty ?: "") }
-    val src = BillSources(withYourChanges(listed, d.extras), rows, d.plan, if (gone.isEmpty()) d.spotted else d.spotted.filter { !removed(it.payee.ifBlank { it.name }) }, d.ticked, d.loans,
+    // A loan's own dates tell its EMIs; that its payments also repeat, maybe under an older amount, adds no second bill.
+    fun loanAgain(name: String, amount: Double) = d.loans.isNotEmpty() && loanOfBill(Reminder("", d.today, amount, null, name, "", false, "", "repeat"), d.loans) != null
+    val respelled = oldSpellings(d.spotted, rows)
+    val found = d.bills.filter { b -> (gone.isEmpty() || (b.source != "repeat" && b.source != "mandate") || !removed(b.counterparty ?: "")) && billKey(b) !in d.extras.gone &&
+        !(b.source == "repeat" && (loanAgain(b.counterparty ?: "", b.amount) || respelled.any { b.id.startsWith("repeat-$it-") })) }
+    fun one(l: List<DatedBill>) = oneBillEach(l, d.loans, rows) { d.marks[it.id] == true || it.id in d.extras.edits || billKey(it) in d.extras.edits }
+    val listed = one(found.map { DatedBill(it) }).map { it.bill }
+    val spotted = d.spotted.filter { it.payee !in respelled && !removed(it.payee.ifBlank { it.name }) && !loanAgain(it.payee.ifBlank { it.name }, it.amount) }
+    val src = BillSources(withYourChanges(listed, d.extras), rows, d.plan, spotted, d.ticked, d.loans,
         if (gone.isEmpty()) d.mandates else d.mandates.filter { !removed(it.merchant) })
     if (from > d.today) {
         val guesses = cardGuesses(src.bills, d.today, MonthCycle.range(MonthCycle.monthOf(d.today)).second, from, to)
-        return billsNextMonth(withYourChanges(src.next(from, to) + guesses, d.extras).filter { it.dueDate in from..to }, guesses.mapTo(HashSet()) { it.id }, from, to)
+        return withEmisSaid(d, billsNextMonth(withYourChanges(one(src.next(from, to).map { DatedBill(it) }).map { it.bill } + guesses, d.extras).filter { it.dueDate in from..to }, guesses.mapTo(HashSet()) { it.id }, from, to))
     }
-    val dated = src.upTo(from, to)
+    val dated = one(src.upTo(from, to))
     val yours = if (d.extras.gone.isEmpty() && d.extras.edits.isEmpty()) dated else dated.mapNotNull { b -> withYourChanges(listOf(b.bill), d.extras).firstOrNull()?.let { b.copy(bill = it) } }
     val f = BillFacts(yours, rows, d.marks, d.today, d.markedOn, d.askedOn, src.bills)
-    return if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to)
+    return withEmisSaid(d, if (to < d.today) billsPastMonth(f, from, to) else billsThisMonth(f, from, to))
+}
+
+/** Each bill told whether it is an EMI: by your word, else by what its payments are filed under. */
+private fun withEmisSaid(d: BillData, m: BillMonth): BillMonth {
+    var any = false
+    val lines = m.all.map { l -> emiSaid(l.bill, d.extras.emi, d).let { e -> if (e == null) l else { any = true; l.copy(bill = l.bill.copy(emi = e)) } } }
+    return if (any) BillMonth(lines) else m
 }
 
 internal fun BillLine.state(today: String): BillStanding = if (paid) BillStanding.PAID else if (bill.dueDate < today) BillStanding.LATE else BillStanding.DUE

@@ -999,7 +999,7 @@ object Parser {
     private val M_SCHED = Regex("""\b(scheduled|will be debited|pre-?debit|upcoming)\b""", RegexOption.IGNORE_CASE)
     private val M_OTP = Regex("""\b(otp|one[- ]time password|offer|cashback|click|apply now)\b""", RegexOption.IGNORE_CASE)
     private val M_NAME = listOf(
-        Regex("""towards\s+(.+?)\s*(?:auto ?pay\b|from\b|for\b|of\b|\.|,|$)""", RegexOption.IGNORE_CASE),
+        Regex("""towards\s+(.+?)\s*(?:auto ?pay\b|from\b|for\b|of\b|(?:is|has|was|will)\s+(?:been|be|scheduled|due|set|created|registered)\b|(?:scheduled|via|umrn|umn)\b|on\s+\d|\.|,|$)""", RegexOption.IGNORE_CASE),
         Regex("""auto ?pay\s+for\s+(.+?)\s+(?:debit|of|is|has|for|from)\b""", RegexOption.IGNORE_CASE),
         Regex("""mandate\s+(?:on|for|with|to|towards)\s+(.+?)\s+(?:for|of|from|is|has|worth|rs|inr|₹)\b""", RegexOption.IGNORE_CASE),
         Regex("""merchant\s*(?:name)?\s*[:\-]\s*(.+?)(?:\.|,|\s{2}|$)""", RegexOption.IGNORE_CASE),
@@ -1078,6 +1078,7 @@ object Parser {
         var cp = canonicalMerchant(text)
             ?: ACH_PAYEE.find(text)?.groupValues?.get(1)?.let { titleCase(it.trim()) }
             ?: billerName(text, source)
+            ?: comingPayee(text)
             ?: CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         // A message about a loan names the loan, never a savings account of yours.
         if (loanNo != null) {
@@ -1101,8 +1102,16 @@ object Parser {
         return Reminder(id, dueDate, amount, minAmount, cp, account, recurring, text, source)
     }
 
+    // Who a coming autopay is for: "will be deducted on 01/01/27 For NETFLIX mandate", "towards ACH D- ASHA FINANCE INDIA P".
+    private val FOR_MANDATE = Regex("""\bfor\s+(?!(?:the|your|a|an|upi|e-?)\b)([A-Za-z][A-Za-z0-9 .&'\-]{2,60}?)\s+(?:e-?|upi )?mandate\b""", RegexOption.IGNORE_CASE)
+    private val TOWARDS_ACH = Regex("""\btowards\s+(?:NACH|ACH|ECS)[ /-]*(?:DR|D)?[-/ ]+([A-Za-z][A-Za-z0-9 .&']{2,60}?)(?=\s*(?:umrn|umn|mandate|ref|on\s+\d)\b|\s*[-.,;:/]|\s*$)""", RegexOption.IGNORE_CASE)
+    private val TOWARDS_FAILED = Regex("""\btowards\s+([A-Za-z][A-Za-z0-9 .&'\-]{2,40}?)\s+(?:could|was|is|has|will)\b""", RegexOption.IGNORE_CASE)
+    private fun comingPayee(text: String): String? = (FOR_MANDATE.find(text) ?: TOWARDS_ACH.find(text) ?: TOWARDS_FAILED.find(text) ?: TOWARDS_PAYEE.find(text))?.groupValues?.get(1)?.let { cleanCp(it) }
+        ?.takeIf { n -> n.length >= 3 && !NOT_A_NAME.containsMatchIn(n) }?.let { if (it == it.uppercase()) titleCase(it) else it }
+    private val NOT_A_NAME = Regex("""\b(?:your|a/?c|account|loan|card|payment|nach|ach|ecs|emi|premium|policy|dues?|bill|mandate|minimum|auto ?pay|upi|si|standing|instructions?)\b""", RegexOption.IGNORE_CASE)
+
     private val POLICY_NO = Regex("""\bpolicy\s*(?:no\.?|number|#)?\s*:?\s*(?:XX|x+|\*+)?(\d{4,})""", RegexOption.IGNORE_CASE)
-    private val INSURER = Regex("""\b(?:LIC|HDFC Life|ICICI Pru(?:dential)?(?: Life)?|SBI Life|Max Life|Tata AIA|Bajaj Allianz|Kotak Life|Star Health|Niva Bupa|Care Health|Aditya Birla Health|PNB MetLife|Canara HSBC)\b""", RegexOption.IGNORE_CASE)
+    private val INSURER = Regex("""\b(?:LIC|HDFC Life|HDFC Ergo|ICICI Lombard|ICICI Pru(?:dential)?(?: Life)?|SBI Life|Max Life|Tata AIA|Bajaj Allianz|Kotak Life|Star Health|Niva Bupa|Care Health|Aditya Birla Health|PNB MetLife|Canara HSBC)\b""", RegexOption.IGNORE_CASE)
 
     // Electricity, gas, water, internet, DTH, society and school bills, named for who sends them: the biller list by word in
     // the message or by sender ("MSEDCL", "BESCOM"), "Your <NAME> electricity bill", or the kind of bill ("Society

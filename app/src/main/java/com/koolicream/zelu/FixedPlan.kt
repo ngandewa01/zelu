@@ -109,6 +109,8 @@ object FixedPlan {
                 val amounts = run.map { it.amount }.sorted()
                 val usual = amounts[amounts.size / 2]
                 if (amounts.any { kotlin.math.abs(it - usual) > usual * 0.15 }) continue
+                // A payment service carries many billers: only the very same amount each time is one bill.
+                if (isPayService(payee) && amounts.any { kotlin.math.abs(it - usual) >= 1.0 }) continue
                 val days = run.map { it.date.substring(8, 10).toInt() }.sorted()
                 val day = days[days.size / 2]
                 if (days.any { kotlin.math.abs(it - day) > 5 }) continue
