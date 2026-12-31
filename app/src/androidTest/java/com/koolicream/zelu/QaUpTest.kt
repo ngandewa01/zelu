@@ -69,6 +69,22 @@ class QaUpTest {
         android.util.Log.i("ZQA", "BEGIN version ${Storage.dataVersion(c)} of ${Storage.PARSER_VERSION}")
     }
 
+    /** EMIs an older version saved twice, whose messages are gone from the phone: made up, in the shapes seen in 1.6.03. */
+    @Test fun doubles() {
+        var n = 0
+        fun r(d: String, h: Int, who: String?, acc: String, from: String, paise: Long, raw: String) = Row("qa-double-${n++}", d, paise, Dir.DEBIT, who, null, raw, from, acc, Kind.EXPENSE, "EMI", Dates.parse(d).timeInMillis + h * 3_600_000L)
+        val ach = { d: String -> "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on $d. Info: ACH D- UNION BANK OF INDIA-UBIN00004551${n}77. Avl bal:INR 84,120.00" }
+        val umrn = "PAYMENT ALERT! INR 31200.00 deducted from HDFC Bank A/C No 0001 towards UNION BANK OF INDIA UMRN: HDFC7021408260011223"
+        val cred = { d: String -> "Your Loan A/c *0455 Credited for Rs:31200.00 on $d 11:20:30 by BRANCH Avl Bal Rs:12855.00. -Union Bank of India" }
+        val saison = "PAYMENT ALERT! INR 7450.00 deducted from HDFC Bank A/C No 0001 towards ASHA SAISON FINANCE INDIA P UMRN: HDFC7021408260099887"
+        val got = "Your Payment of Loan EMI for Rs. 7450 for Loan Account XXXXXX1234 has been received. Team Asha Saison"
+        val rows = listOf(r("2026-08-06", 14, "UNION Loan 0455", "HDFC 0001", "AX-HDFCBK-S", 3120000L, ach("06-08-26")), r("2026-08-06", 15, "UNION Loan 0455", "UNION 0455", "VA-UNIONB-S", 3120000L, cred("06-08-2026")),
+            r("2026-09-06", 14, "UNION Loan 0455", "HDFC 0001", "AX-HDFCBK-S", 3120000L, ach("06-09-26")), r("2026-09-06", 16, "UNION Loan 0455", "HDFC 0001", "AX-HDFCBK-S", 3120000L, umrn),
+            r("2026-08-05", 11, "Payment", "", "VM-SAISON-S", 745000L, got), r("2026-08-05", 14, "Asha Saison Finance India P", "HDFC 0001", "AX-HDFCBK-S", 745000L, saison),
+            r("2026-09-05", 11, "Payment", "SAISON 1234", "VM-SAISON-S", 745000L, got), r("2026-09-05", 14, "Asha Saison Finance India P", "HDFC 0001", "AX-HDFCBK-S", 745000L, saison))
+        android.util.Log.i("ZQA", "SAVED ${Storage.saveRows(c, rows)} of ${rows.size} doubles")
+    }
+
     @Test fun write() {
         val o = JSONObject(); o.put("read by", Storage.dataVersion(c)); o.put("rules", Storage.PARSER_VERSION)
         o.put("payments", JSONArray(Storage.loadRows(c).sortedBy { it.id }.map { "${it.id} ${it.date} ${it.direction} ${it.paise} ${it.kind} ${it.category} ${it.counterparty} ${it.account}" }))

@@ -31,7 +31,7 @@ class QaLoansTest {
     private fun cards() = k.nodes().filter { it.config.getOrNull(SemanticsProperties.TestTag) == "loan-card" }.map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "" }
     private fun fresh(msgs: List<RawSms>, dark: Boolean = false, out: Boolean = false, hide: Boolean = false) {
         k.seed(msgs, dark); k.ui { BillsUi.off = 0; BillsUi.open = null; BillsUi.message = null; CardsFace.last = null; LoansFace.last = null }
-        k.launch(); k.settle(900); k.onUi { k.s.excludeEmi = out }; if (hide) k.tap("Hide amounts"); k.nav(Tab.DUES); k.waitFor(9000) { k.has("bills") }; k.settle(1800) }
+        k.launch(); k.settle(900); k.onUi { k.s.excludeEmi = out }; if (hide) k.tap("Hide amounts"); k.nav(Tab.DUES); k.waitFor(9000) { k.has("bills") }; k.settle(1800); k.scrollHome() }
     private fun next() { k.nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "loan-row" }?.let { n -> val y = n.positionOnScreen.y + n.size.height / 2; val W = k.app.resources.displayMetrics.widthPixels; k.swipe(W * .85f, W * .2f, y, false) }; k.settle(900) }
     private fun emis() = Storage.loadRows(k.app).filter { it.category == "EMI" && it.kind == Kind.EXPENSE && it.date.startsWith("2026-12") }
 
