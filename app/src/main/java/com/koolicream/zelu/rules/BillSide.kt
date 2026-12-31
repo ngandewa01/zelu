@@ -10,7 +10,7 @@ internal fun billKey(b: Reminder): String {
         b.source == "manual" -> "man-" + id.removePrefix("man-").substringBefore('-')
         b.source == "plan" || b.source == "repeat" -> id.replace(Regex("-\\d{4}-\\d{2}$"), "")
         dueType(b) == DueType.CARD && b.account.isNotBlank() -> "card-" + (AccountBook.numberOf(b.account) ?: b.account.lowercase())
-        name.isNotEmpty() -> "name-$name"
+        name.isNotEmpty() -> "name-$name" + (if ('~' in id) id.substring(id.indexOf('~')) else "")   // a second mandate of the same company
         else -> id
     }
 }
@@ -27,7 +27,8 @@ internal data class BillEdit(val amount: Double, val day: Int, val every: String
 /** What you said about bills, by [billKey] ([nudged]: by bill id; [edits]: by either). [from] holds an account, [CASH] or [SOME_BANK];
  *  [goneNames]: what the removed ones were called, since a removed bill itself is no longer read. */
 internal data class BillExtras(val remind: Map<String, Boolean> = emptyMap(), val nudged: Set<String> = emptySet(), val from: Map<String, String> = emptyMap(),
-                               val edits: Map<String, BillEdit> = emptyMap(), val gone: Set<String> = emptySet(), val goneNames: Set<String> = emptySet())
+                               val edits: Map<String, BillEdit> = emptyMap(), val gone: Set<String> = emptySet(), val goneNames: Set<String> = emptySet(),
+                               /** By name in small letters: whether you said it is an EMI. */ val emi: Map<String, Boolean> = emptyMap())
 
 internal const val CASH = "Cash"
 /** "Your bank", for someone Zelu knows no account of. */

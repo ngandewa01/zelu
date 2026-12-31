@@ -174,7 +174,7 @@ internal class BillSources(
         }
         val auto = live.mapNotNull { m -> val d0 = m.nextDate ?: return@mapNotNull null
             (if (d0 in from..to) d0 else if (d0 < from) monthlyDateIn(d0, from, to) else null)?.let {
-                DatedBill(Reminder("auto-${m.key}-$it", it, m.amount ?: 0.0, null, m.merchant, m.account, true, "autopay", "mandate")) } }
+                DatedBill(Reminder("auto-${m.key}-$it", it, m.amount ?: 0.0, null, m.merchant, m.account, true, autopayWords(m), "mandate")) } }
         // Paid early (January's rent on 31 December) is no longer to come.
         return mergeBills(known + yours, planBillsIn(plan, rows, from, to, ticked), emis, auto, sms, planBillsIn(spotted, rows, from, to, source = "repeat")).map { it.bill }.filter { !it.done }
     }

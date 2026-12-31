@@ -8,6 +8,10 @@ Each release lists what users see. Newest first.
 - "Leave EMIs out of budget" is now a switch in the menu and in All settings. It is the same one as "Leave out" on a loan's page.
 - The widget and the daily, weekly and monthly summaries follow that switch too.
 - Fewer things are taken for bills: a deposit that matures, a salary on its way, a loan's closing amount, and an insurance's cover.
+- Bills: a loan has one EMI a month, whatever its messages say, and the interest a bank adds to it is no bill and no spending.
+- Bills: one insurance policy is listed once, however its messages spell it. Two policies of one insurer stay two.
+- Bills: a finance company's autopay is an EMI. On a bill's page, "This is a loan's EMI" puts it right either way.
+- Bills: payments through a payment service, such as Bharat Connect, no longer make up a monthly bill.
 - One payment told twice by a bank, or by a bank and an app, counts once.
 - Payments: the bars are measured against the days in view and change as you swipe, so one big payment no longer flattens the rest.
 - Payments that need a name: "Later" hides the ticket until tomorrow, and "Skip" passes one over in the naming sheet.

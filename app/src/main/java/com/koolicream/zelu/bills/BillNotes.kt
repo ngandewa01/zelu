@@ -29,7 +29,9 @@ internal object BillNotes {
 
     /** Everything else, by [billKey] or by bill id. */
     fun load(c: Context) = BillExtras(all(c, "remind").mapValues { it.value == "on" }, all(c, "nudged").keys, all(c, "from"),
-        all(c, "edit").mapNotNull { (k, v) -> BillEdit.decode(v)?.let { k to it } }.toMap(), all(c, "gone").keys, all(c, "gone").values.toSet())
+        all(c, "edit").mapNotNull { (k, v) -> BillEdit.decode(v)?.let { k to it } }.toMap(), all(c, "gone").keys, all(c, "gone").values.toSet(), all(c, "emi").mapValues { it.value == "yes" })
+    /** Whether a name's bill is an EMI, in your word; null goes back to what Zelu thinks. */
+    fun setEmi(c: Context, name: String, yes: Boolean?) = put(c, "emi|" + name.trim().lowercase(), yes?.let { if (it) "yes" else "no" })
     fun setRemind(c: Context, key: String, on: Boolean) = put(c, "remind|$key", if (on) "on" else "off")
     /** "Remind me" on this one bill, by its id. */
     fun setNudged(c: Context, id: String, on: Boolean) = put(c, "nudged|$id", if (on) "1" else null)

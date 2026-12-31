@@ -27,7 +27,7 @@ object Rebuild {
         }
         for (m in mandates) archive(m.source, m.raw, m.lastMs)
         // A bill line made from an AutoPay comes back from that AutoPay; one you added yourself is stored elsewhere.
-        for (r in reminders) if (!r.id.startsWith("mand-") && r.source != "manual") archive(r.source, r.raw, noonOf(r.dueDate))
+        for (r in reminders) if ((!r.id.startsWith("mand-") || '~' in r.id) && r.source != "manual") archive(r.source, r.raw, noonOf(r.dueDate))
         return Plan(messages.sortedByDescending { it.date }, keep)
     }
 
