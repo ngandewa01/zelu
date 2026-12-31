@@ -66,6 +66,8 @@ case $what in
   for x in 31 74 88 13; do n=$((n+1)); adb shell input tap $((W*x/100)) $Y; sleep 6; adb exec-out screencap -p > out/rel_tab$n.png; done
   adb shell input tap $((W/2)) $Y; sleep 4; adb exec-out screencap -p > out/rel_add.png; adb shell input keyevent BACK; sleep 2; adb shell input tap $((W*90/100)) 170; sleep 4; adb exec-out screencap -p > out/rel_menu.png
   adb logcat -d -v time | grep -E "FATAL|AndroidRuntime|has died" | head -40 | tee out/rel_crash.txt; adb shell pidof $O | tee out/rel_pid.txt ;;
+ stack) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a $1; done
+   timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.CardStackTest $R > out/stack.txt 2>&1; grep -E "^INSTRUMENTATION_STATUS: test=|STATUS_CODE: -|AssertionError|Exception:|^OK|Failures" out/stack.txt | head -40 ;;
  cards) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
    adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaCardsTest#cards -e v $m -e mode $m | tee out/cards-$m.txt; done ;;
  account) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
