@@ -194,7 +194,7 @@ class MainActivity : FragmentActivity() {
         applyRecentsPrivacy()
         securityPrefs().registerOnSharedPreferenceChangeListener(lockPrefListener)
         val sp = getSharedPreferences("zelu_theme", MODE_PRIVATE)
-        // Until you choose, light and dark follow the phone; the switch at the top always wins.
+        // Until you choose, light and dark follow the phone; the switch in the menu always wins.
         ZTheme.dark = darkChosen(this)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
