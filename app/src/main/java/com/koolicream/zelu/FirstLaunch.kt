@@ -110,7 +110,7 @@ import kotlin.math.sin
 private object Fl {
     val dark get() = ZTheme.dark
     // The same page colour as the launch screen and Home, so the background doesn't change on the way in.
-    val page get() = if (dark) Color(0xFF0B0B0B) else Color(0xFFF5F5F5)
+    val page get() = Look.colors.page
     val ink get() = if (dark) Color(0xFFF5F5F5) else Color(0xFF111111)
     val soft get() = if (dark) Color(0xFFA1A1A6) else Color(0xFF6B6B6B)
     val bubble get() = if (dark) Color(0xFF1A1A1A) else Color.White
@@ -421,11 +421,13 @@ private fun wdLabel(i: Int) = listOf("3rd last", "2nd last", "Last", "1st", "2nd
     val dens = androidx.compose.ui.platform.LocalDensity.current.density
     Column(Modifier.fillMaxSize().onGloballyPositioned { colTop = it.positionInWindow().y }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.CenterEnd) { FlSkip { onNext() } }
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(16.dp))
         Text(stringResource(if (wd) R.string.fl_month_wd else R.string.fl_month_day), color = Fl.ink, fontSize = 34.sp,
             fontWeight = FontWeight.Medium, lineHeight = 37.sp, letterSpacing = (-.5).sp, textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = textIn; translationY = (1 - textIn) * 10.dp.toPx() })
-        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.fl_month_why), color = Fl.soft, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp).graphicsLayer { alpha = textIn })
+        Spacer(Modifier.height(8.dp))
         val scope = rememberCoroutineScope()
         Box(Modifier.fillMaxWidth().height(if (wd) 244.dp else 260.dp).onGloballyPositioned { wheelTop = it.positionInWindow().y }
             .semantics {
@@ -719,14 +721,14 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
 @Composable internal fun FlSms(refused: SmsRefusal?, smsGiven: Boolean, onAllow: () -> Unit, onSettings: () -> Unit, onNext: () -> Unit,
                                onDemo: () -> Unit, onRestore: () -> Unit) {
     val denied = refused == SmsRefusal.ONLY_SETTINGS
-    // the coin the month screen left behind moves to its resting place at the left edge before the first message
+    // the coin the month screen left behind moves to its resting place past the left edge before the first message
     val from = remember { if (FlCoin.x.isNaN()) null else floatArrayOf(FlCoin.x, FlCoin.y, FlCoin.r, if (FlCoin.edge) 1f else 0f) }
     val IN = if (from != null) 800f else 0f
     val P = 1700f; val S0 = 300f + IN; val end = S0 + SMS_ROWS.size * P
     val ms = sceneClock(end + 600f)
     var origin by remember { mutableStateOf(Offset.Zero) }
     val m = rememberTextMeasurer()
-    val head = out(cl(ms / 450f)); val tail = out(cl((ms - end) / 400f))
+    val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))   // the buttons are there at once, the coin plays above them
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(80.dp))
         Text(stringResource(R.string.fl_sms_head), color = Fl.ink, fontSize = 31.sp, fontWeight = FontWeight.Medium, lineHeight = 36.sp,
@@ -735,7 +737,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
         Spacer(Modifier.height(24.dp))
         val ink = Fl.ink; val soft = Fl.soft; val bub = if (Fl.dark) Color(0xFF141416) else Color(0xFFF7F7F7); val inc = Fl.income; val dark = Fl.dark
         Canvas(Modifier.fillMaxWidth().height(208.dp).onGloballyPositioned { origin = it.positionInWindow() }) {
-            val w = size.width; val rowH = 64.dp.toPx(); val gap = 72.dp.toPx(); val R = 32.dp.toPx(); val x0 = -24.dp.toPx() - R * .6f
+            val w = size.width; val rowH = 64.dp.toPx(); val gap = 72.dp.toPx(); val R = 32.dp.toPx(); val x0 = -24.dp.toPx() - R * 1.05f
             val y0 = rowH / 2; var drawn = false
             SMS_ROWS.forEachIndexed { i, d ->
                 val t = ms - S0 - i * P; if (t < 0) return@forEachIndexed
@@ -773,7 +775,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
                     val p = io(back); for (g in 3 downTo 0) { val pg = max(0f, p - g * .03f)
                         coin(Offset(lerp(w + R + 44.dp.toPx(), x0, pg), y0), R, (1 - pg) * 7f * PI.toFloat(), alpha = if (g == 0) 1f else .12f * (4 - g) / 4) } }
             }
-            // between swings, and after the last, the coin rests half past the left edge; the next screen picks it up there
+            // between swings, and after the last, the coin rests just past the left edge; the next screen picks it up there
             if (!drawn) {
                 if (from != null && ms < IN) {
                     val k = io(cl(ms / IN))
@@ -809,7 +811,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
         Triple(stringResource(R.string.nudge_safe), stringResource(R.string.nudge_safe_sub), "8:30"))
     val IN = 900f; val rings = floatArrayOf(1150f, 1850f, 2550f); val end = 3050f
     val ms = sceneClock(end + 500f)
-    val head = out(cl(ms / 450f)); val tail = out(cl((ms - end) / 400f))
+    val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))   // the buttons are there at once, the coin plays above them
     val from = remember { if (FlCoin.x.isNaN()) null else floatArrayOf(FlCoin.x, FlCoin.y, FlCoin.r) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val rowBg = if (Fl.dark) Color(0xFF141416) else Color(0xFFF6F6F6)

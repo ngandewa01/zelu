@@ -54,6 +54,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.style.TextAlign
 
 // The sheets that open from Home and from the menu button: the period, safe to spend, and the menu with the theme choice.
 
@@ -67,10 +72,11 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
     val choices = listOf("This month" to HomePeriod(), "Last month" to HomePeriod("m", 1), "Last 3 months" to HomePeriod("3"), "Last 6 months" to HomePeriod("6"),
         "Last 12 months" to HomePeriod("12"), "All time" to HomePeriod("all"))
     LookSheet(title, if (MonthCycle.rule.payday) "Months run payday to payday" else "Months run from the 1st", onDismiss = onDismiss) {
+        val away = LocalSheetAway.current; var picked by remember { mutableStateOf(now) }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         choices.forEach { (name, p) ->
             val off = n.onlyThisMonth && !p.isNow
-            PeriodRow(name, if (off) "Needs more history" else remember(n, p) { n.rangeOf(p) }, !custom && now == p, !off) { onPick(p) }
+            PeriodRow(name, if (off) "Needs more history" else remember(n, p) { n.rangeOf(p) }, !custom && picked == p, !off) { custom = false; picked = p; away { onPick(p) } }
         }
         PeriodRow("Custom dates", if (n.onlyThisMonth) "Needs more history" else if (now.kind == "cus") remember(n, now) { n.rangeOf(now) } else "Pick dates", custom, !n.onlyThisMonth) { custom = true }
         AnimatedVisibility(custom, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -81,19 +87,21 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
                 }
                 val wrong = n.customError(from, to)
                 Text(wrong.orEmpty(), color = c.warn, style = Look.text(13f), modifier = Modifier.padding(vertical = 8.dp).heightIn(min = 20.dp).semantics { liveRegion = LiveRegionMode.Polite })
-                WideButton("Apply", solid = true, enabled = wrong == null) { onPick(n.custom(from, to)) }
+                WideButton("Apply", solid = true, enabled = wrong == null) { away { onPick(n.custom(from, to)) } }
             }
         }
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable private fun PeriodRow(name: String, range: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val c = Look.colors
     Column(Modifier.fillMaxWidth().selectable(on, enabled = enabled, role = Role.RadioButton, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, color = if (enabled) c.ink else c.ink3, style = Look.text(16f, if (on) FontWeight.SemiBold else FontWeight.Medium), modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            Text(range, color = c.ink3, style = Look.text(13f, even = true))
+            FlowRow(Modifier.weight(1f).padding(vertical = 4.dp), Arrangement.SpaceBetween) {
+                Text(name, color = if (enabled) c.ink else c.ink3, style = Look.text(16f, if (on) FontWeight.SemiBold else FontWeight.Medium), modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                Text(range, color = c.ink3, style = Look.text(13f, even = true), modifier = Modifier.align(Alignment.CenterVertically))
+            }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (on) LineIcon(LineIcons.CHECK, c.ink, size = 20.dp, stroke = 2.4f) }
         }
@@ -132,8 +140,9 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
     }
     LookSheet(title, closeButton = false, onDismiss = onDismiss) {
         Text(evenAmounts(body), color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(bottom = 24.dp))
-        WideButton("Got it", solid = true, onClick = onDismiss)
-        WideButton("Open Bills", solid = false, Modifier.padding(top = 8.dp), onClick = onBills)
+        val away = LocalSheetAway.current
+        WideButton("Got it", solid = true) { away(onDismiss) }
+        WideButton("Open Bills", solid = false, Modifier.padding(top = 8.dp)) { away(onBills) }
     }
 }
 
@@ -142,24 +151,28 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
     val c = Look.colors; val ctx = LocalContext.current
     var inside by remember { mutableStateOf<String?>(null) }
     val askSms = rememberSmsAsk(s)
-    fun go(f: () -> Unit) { onDismiss(); f() }
     when (inside) {
         "sms" -> LookSheet("Bank SMS and accounts", onDismiss = onDismiss) {
+            val go = sheetGo(onDismiss)
             if (!s.smsOk) SheetRow(LineIcons.SMS, "Let Zelu read bank SMS") { go { askSms() } }
             else SheetRow(LineIcons.SMS, "Bank messages") { go { s.menuSection = "Bank messages"; s.menuOpen = true } }
             SheetRow(LineIcons.LIST, "Accounts and cards") { go { s.stage = Stage.ACCOUNTS } }
         }
         "plan" -> LookSheet("Payday and monthly plan", onDismiss = onDismiss) {
+            val go = sheetGo(onDismiss)
             SheetRow(LineIcons.CALENDAR, "Month starts on", MonthCycle.describe().removePrefix("Payday, ").replaceFirstChar { it.uppercase() }) { go { s.monthCycleOpen = true } }
             SheetRow(LineIcons.TREND, "Monthly plan", if (s.monthlyBudget > 0) amount(s.monthlyBudget) else "Not set") { go { s.budgetDlg = true } }
         }
         else -> LookSheet("Menu", onDismiss = onDismiss) {
+            val go = sheetGo(onDismiss)
             Text("Theme", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 8.dp))
+            // The tick moves to the choice, the sheet slides down, and then the page takes the new look.
+            var picked by remember { mutableStateOf(Look.skin) }
             Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-                Skin.entries.forEach { k -> ThemeCard(k, k == Look.skin, Modifier.weight(1f).fillMaxHeight()) {
+                Skin.entries.forEach { k -> ThemeCard(k, k == picked, Modifier.weight(1f).fillMaxHeight()) {
+                    picked = k
                     PALETTES.indexOfFirst { it.name == k.label }.takeIf { it >= 0 }?.let { i ->
-                        onDismiss()
-                        if (k != Look.skin) ThemeChange.run(null) { ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) } }
+                        go { if (k != Look.skin) ThemeChange.run(null) { ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) } } }
                 } }
             }
             SheetRow(LineIcons.TAG, "Categories and names") { go { s.catsOpen = true } }
@@ -167,7 +180,9 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
             SheetRow(LineIcons.CALENDAR, "Payday and monthly plan") { inside = "plan" }
             Box(Modifier.testTag("leave-emis")) { SwitchRow(LineIcons.EYE_OFF, LeaveOutEmis.TITLE, LeaveOutEmis.ABOUT, s.excludeEmi) { s.excludeEmi = it } }
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            SheetRow(LineIcons.FILE, "Save a backup file") { go { s.menuSection = "Backup and privacy"; s.menuOpen = true } }
+            // Everything is kept on this phone only, so the row says when nothing is kept anywhere else.
+            val saved by produceState(true) { value = withContext(Dispatchers.IO) { Backup.lastAny(s.context) > 0 } }
+            SheetRow(LineIcons.FILE, "Save a backup file", if (saved) null else "Never saved", warn = !saved) { go { s.menuSection = "Backup and privacy"; s.menuOpen = true } }
             SheetRow(LineIcons.MENU, "All settings") { go { s.settingsOpen = true } }
         }
     }
@@ -190,7 +205,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
                     }
                 }
             }
-            Text(skin.label, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, fonts.figure, line = 1.2.em), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+            WholeWords(skin.label, c.ink, Look.text(16f, FontWeight.SemiBold, fonts.figure, line = 1.2.em), Modifier.padding(top = 8.dp), TextAlign.Start)
             Text(skin.about, color = c.ink2, style = Look.text(12f, line = 1.35.em), modifier = Modifier.padding(top = 8.dp))
         }
         if (on) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).size(24.dp).background(c.ink, CircleShape), contentAlignment = Alignment.Center) { LineIcon(LineIcons.CHECK, c.page, size = 14.dp, stroke = 2.6f) }

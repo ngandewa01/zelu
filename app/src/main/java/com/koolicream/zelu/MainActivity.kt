@@ -89,6 +89,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 
 class MainActivity : FragmentActivity() {
     // App lock: asks for fingerprint, face or the phone's own PIN / pattern when opening, and again after the app
@@ -173,8 +176,9 @@ class MainActivity : FragmentActivity() {
         CatNames.uncategorised = getString(R.string.unknown_label)
         super.onCreate(savedInstanceState)
         // Android 15 draws every app behind the clock, but forgets it when it makes this screen again (the phone turning dark, another
-        // text size): the page then ended below the clock, with the window's own colour there. So ask for it each time.
-        if (android.os.Build.VERSION.SDK_INT >= 35) androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        // text size): the page then ended below the clock, with the window's own colour there. So ask for it each time. From Android 10
+        // on it is asked for too, so the page runs on behind the bottom bar to the edge of the screen on every phone.
+        if (android.os.Build.VERSION.SDK_INT >= 29) androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         DeepLink.read(intent)
         ReviewPrompt.recordOpen(this)
         MonthCycle.load(this)
@@ -194,8 +198,13 @@ class MainActivity : FragmentActivity() {
         ZTheme.dark = darkChosen(this)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
-        IncomeCats.load(this)
         Demo.load(this)
+        // The phone's launch logo gives way to the same logo drawn by Zelu (OpeningLogo), which stays until Home is ready.
+        if (savedInstanceState == null || locked) Opening.done = locked
+        if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { logo ->
+            // Its own way out fades the logo and lets the window behind show through: this only uncovers the same picture.
+            logo.animate().alpha(0f).setDuration(120).withEndAction { logo.remove(); barIcons() }.start()
+        }
         setContent {
             val scheme = if (ZTheme.dark)
                 androidx.compose.material3.darkColorScheme(primary = ZColor.Accent, onPrimary = ZColor.AccentInk,
@@ -205,17 +214,17 @@ class MainActivity : FragmentActivity() {
             else androidx.compose.material3.lightColorScheme(primary = ZColor.Accent, onPrimary = ZColor.AccentInk,
                 background = ZColor.Paper, surface = ZColor.Card, onSurface = ZColor.Ink, onBackground = ZColor.Ink,
                 surfaceVariant = ZColor.Card, onSurfaceVariant = ZColor.Muted, outline = ZColor.Line)
-            val view = androidx.compose.ui.platform.LocalView.current
             // Wherever the page doesn't reach for a moment, as beside a keyboard coming up, the window has the page's colour.
             val paper = ZColor.Paper
             DisposableEffect(paper) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(paper.toArgb())); onDispose { } }
             val strip = ThemeChange.strip; val topStrip = ThemeChange.topStrip; val sheetStrips = ThemeChange.sheetStrips
             androidx.compose.runtime.SideEffect {
-                val c = androidx.core.view.WindowCompat.getInsetsController(window, view)
-                c.isAppearanceLightStatusBars = !(topStrip?.second ?: ZTheme.dark)
-                c.isAppearanceLightNavigationBars = !(strip?.second ?: ZTheme.dark)
-                // Android 14 and older paint the clock strip themselves (grey by default): give it the page colour.
-                if (android.os.Build.VERSION.SDK_INT < 35) {
+                barIcons(topStrip?.second ?: ZTheme.dark, strip?.second ?: ZTheme.dark)
+                // Android 9 and older paint the clock strip themselves (grey by default): give it the page colour.
+                if (android.os.Build.VERSION.SDK_INT in 29..34) {
+                    @Suppress("DEPRECATION") window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    @Suppress("DEPRECATION") window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                } else if (android.os.Build.VERSION.SDK_INT < 29) {
                     @Suppress("DEPRECATION") window.statusBarColor = (sheetStrips?.first ?: topStrip?.first ?: ZColor.Paper).toArgb()
                     @Suppress("DEPRECATION") window.navigationBarColor = (sheetStrips?.second ?: strip?.first ?: ZColor.Paper).toArgb()
                 }
@@ -228,7 +237,7 @@ class MainActivity : FragmentActivity() {
             // Sample data runs the whole app on its own storage; switching it rebuilds the app from scratch.
             val demoOn = Demo.on
             val appContext = androidx.compose.runtime.remember(demoOn) { if (demoOn) DemoContext(this) else this }
-            MaterialTheme(colorScheme = scheme, typography = zTypography()) {
+            MaterialTheme(colorScheme = scheme, typography = zTypography()) { Box(Modifier.fillMaxSize()) {
                 if (locked) LockScreen { askUnlock() }
                 else androidx.compose.runtime.CompositionLocalProvider(LocalContext provides appContext, androidx.compose.foundation.LocalIndication provides PressScale) {
                     androidx.compose.runtime.key(demoOn) {
@@ -238,12 +247,20 @@ class MainActivity : FragmentActivity() {
                             Box(Modifier.weight(1f)) { ZeluApp() }
                         } else ZeluApp()
                     }
+                    OpeningLogo()
                 }
-            }
+            } }
         }
+    }
+
+    /** The clock and the buttons at the bottom, light on dark or dark on light. */
+    private fun barIcons(top: Boolean = ThemeChange.topStrip?.second ?: ZTheme.dark, bottom: Boolean = ThemeChange.strip?.second ?: ZTheme.dark) {
+        val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        c.isAppearanceLightStatusBars = !top; c.isAppearanceLightNavigationBars = !bottom
     }
 }
 
+/** Whether the first page is ready to be seen after a start. Home sets it once its figures are in, the first-launch screens at once. */
 @Composable
 fun ZeluApp() {
     val context = LocalContext.current
@@ -310,12 +327,15 @@ fun ZeluApp() {
                     // Allowed in Android settings: carry on instead of leaving them on "Open settings".
                     if (stage == Stage.PERM && smsOk) { onbSms = true; stage = if (Notifier.enabled(context)) Stage.SCAN else Stage.NOTIF }
                     // Catch up on anything the phone held back while Zelu was closed.
-                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
+                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = !WholeRead.due(context))
                 }
             }
             lifecycleOwner.lifecycle.addObserver(obs)
             onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
         }
+
+        // Anything but Home (the first questions, the accounts page) has nothing to wait for.
+        LaunchedEffect(stage) { if (stage != Stage.SPLASH && stage != Stage.APP) Opening.done = true }
 
         // Best-effort local reminder on open: nudge about bills due within 3 days.
         LaunchedEffect(stage, reminders) {
@@ -335,7 +355,7 @@ fun ZeluApp() {
             // Coming back after Android closed the app in the background (or the theme changed): stay on the screen you were on.
             if (stage == Stage.APP || stage == Stage.ACCOUNTS) {
                 smsOk = hasPerm()
-                if (smsOk && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
+                if (smsOk && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = !WholeRead.due(context))
                 return@LaunchedEffect
             }
             // Setup was finished before (with or without SMS, maybe with only bills typed in): open straight to the app.
@@ -343,7 +363,7 @@ fun ZeluApp() {
             val ui = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
             if (ui.getBoolean("onboarded", false) || reminders.isNotEmpty()) {
                 smsOk = hasPerm(); stage = Stage.APP
-                if (smsOk) rescan()
+                if (smsOk) rescan(quick = !WholeRead.due(context))
                 return@LaunchedEffect
             }
             // The person is already answering the first-run questions (with animations off the start screen can finish
@@ -528,23 +548,26 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         }
         // Bills with their marks, read once for Home's safe line and the count on the Bills tab.
         val book = rememberBillBook(s)
-        InsightsAhead(s, book)
+        InsightsAhead(s, book); PaymentsAhead(s)
+        // The start waits for the safe amount and the count on Bills, so Home comes whole; if they are slow, it comes without them.
+        LaunchedEffect(book != null) { if (book == null) delay(1500); androidx.compose.runtime.withFrameNanos { }; Opening.done = true }
         val due = book?.now?.needYou ?: 0
         var menuSheet by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxSize().then(rememberThemeStage()).zPage()) {
+        val side = sideways(); val beside = if (side) SideBarRoom else 0.dp
+        Box(Modifier.fillMaxSize().then(rememberThemeStage()).zPage().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             // The top bar is drawn over the page, so what scrolls slides under it and under the clock.
             ZeluTopBar(when (view) { Tab.LEDGER -> null; Tab.PAYEES -> "Payments"; Tab.DUES -> "Bills"; else -> "Insights" }, onMenu = { menuSheet = true },
-                Modifier.align(Alignment.TopCenter).zIndex(1f))
+                Modifier.align(Alignment.TopCenter).zIndex(1f).padding(end = beside))
             if (menuSheet) MenuSheet(s) { menuSheet = false }
             Column(
-                Modifier.fillMaxSize()
+                Modifier.fillMaxSize().padding(end = beside)
                     // Payments is a long list that scrolls by itself (a LazyColumn). A list like that inside a page that also
                     // scrolls crashes the app, so on Payments the page stays still and the list fills the rest of the screen.
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.verticalScroll(pageScroll))
                     .then(if (view == Tab.PAYEES) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = when (view) { Tab.LEDGER, Tab.PAYEES -> 0.dp; Tab.DUES, Tab.SPEND -> 16.dp; else -> 18.dp })
-                    .padding(top = TopBarHeight + if (view == Tab.LEDGER || view == Tab.PAYEES) 0.dp else 8.dp, bottom = when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER, Tab.SPEND -> 136.dp; else -> 120.dp }),
+                    .padding(top = TopBarHeight + if (view == Tab.LEDGER || view == Tab.PAYEES) 0.dp else 8.dp, bottom = if (side) 24.dp else when (view) { Tab.PAYEES -> 0.dp; Tab.DUES, Tab.LEDGER, Tab.SPEND -> 136.dp; else -> 120.dp }),
             ) {
                 val advActiveTop = type != "all" || cat != "All" || query.isNotBlank() || account != "All" || excludeEmi
                 // Bills and Payments ask for messages access in their own cards.
@@ -708,7 +731,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 }
             }
-            ZeluBottomBar(view, due, addNew, Modifier.align(Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) frames.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
+            ZeluBottomBar(view, due, addNew && !addLeaving, Modifier.align(if (side) Alignment.CenterEnd else Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) frames.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
             val said = remember(undo, s.message) { s.message ?: undo?.let { LookMessage(it.first) { undoLast() } } }

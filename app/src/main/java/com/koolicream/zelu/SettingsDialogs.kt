@@ -131,7 +131,7 @@ internal fun HelpDialog(s: AppState) {
                             f.steps.forEachIndexed { i, st ->
                                 Spacer(Modifier.height(10.dp))
                                 Row(verticalAlignment = Alignment.Top) {
-                                    Box(Modifier.size(22.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size((22f * androidx.compose.ui.platform.LocalConfiguration.current.fontScale.coerceIn(1f, 1.6f)).dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
                                         Text((i + 1).toString(), color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                     Spacer(Modifier.width(10.dp))
@@ -177,7 +177,7 @@ internal fun HelpDialog(s: AppState) {
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.still_stuck_report_a_problem), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { helpOpen = false; reportOpen = true }.padding(vertical = 8.dp))
+                        modifier = Modifier.weight(1f).padding(end = 12.dp).clickable { helpOpen = false; reportOpen = true }.padding(vertical = 8.dp))
                     Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { helpOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
                         Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                     }

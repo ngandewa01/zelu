@@ -7,8 +7,7 @@ Each release lists what users see. Newest first.
 - An EMI counts once, however many messages tell of it: your bank's debit in two wordings, the loan account's "credited", and the lender's "payment received". Months already saved are put right when Zelu opens.
 - A lender's "payment received" is no longer taken for money that came in.
 - An EMI that came back unpaid no longer counts, and neither does the money put back.
-- Bills: every loan Zelu finds has an account card under your credit cards, with its EMI, the next date and how many EMIs it has seen. A tap opens the loan.
-- Loans are also found from the bank's EMI notices, from interest alone, from an EMI that names no lender, and when one lender has two of them.
+- Bills: two loans of one lender each have their bill, and so has an EMI whose message names no lender.
 - Shops whose name the bank cuts off are known again, like "Blin" for Blinkit. "Google India Digital" reads Google Pay.
 - Payments: "What was this?" keeps its question mark beside a long amount.
 - Bills: after you mark a bill paid, Zelu offers to add it to your spending when it knows no payment of it.

@@ -145,7 +145,7 @@ internal fun CategoriesDialog(s: AppState) {
                         }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                             CatDot(c, 30.dp)
                             Spacer(Modifier.width(12.dp))
-                            Text(c, color = if (counts) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(catName(c), color = if (counts) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(if (counts) "Counted" else "Not counted", color = if (counts) ZColor.Income else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
