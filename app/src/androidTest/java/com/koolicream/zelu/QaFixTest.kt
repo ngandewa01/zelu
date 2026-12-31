@@ -117,7 +117,7 @@ class QaFixTest {
     }
 
     /** One loan, two policies of one insurer, a finance company and a payment service, each told several times. */
-    @Test fun mixed() {
+    @Test fun many() {
         k.png = true; val d = k.app.resources.displayMetrics.density
         k.step("mixed bills") { k.sh("settings put system font_scale 1.0"); k.settle(1500); k.seed(mixed()) { c -> MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 90000.0) }
             theme(Skin.FLICKBOOK, false); k.ui { k.s.excludeEmi = false }; k.nav(Tab.DUES); k.settle(3000); k.picture("mix_bills"); up(500 * d); k.picture("mix_low")
