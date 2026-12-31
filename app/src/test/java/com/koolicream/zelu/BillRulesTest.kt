@@ -64,8 +64,8 @@ class BillRulesTest {
 
     // ---- loans ----
     @Test fun anEmiFarAboveTheUsualShowsTheUsual() {
-        val rows = listOf("2026-10-05", "2026-11-05", "2026-12-05").mapIndexed { i, d -> row("$i", d, 7450.0, "HDFC Loan 7781", cat = "EMI") }
-        assertEquals(7450.0, shownAmount(bill("e", "2027-01-05", 900000.0, "HDFC Loan 7781", raw = "loan EMI"), rows), 0.0)
+        val rows = listOf("2026-10-05", "2026-11-05", "2026-12-05").mapIndexed { i, d -> row("$i", d, 15100.0, "HDFC Loan 7781", cat = "EMI") }
+        assertEquals(15100.0, shownAmount(bill("e", "2027-01-05", 900000.0, "HDFC Loan 7781", raw = "loan EMI"), rows), 0.0)
         assertEquals(20000.0, shownAmount(bill("e", "2027-01-05", 20000.0, "HDFC Loan 7781", raw = "loan EMI"), rows), 0.0)
         assertEquals(900000.0, shownAmount(bill("e", "2027-01-05", 900000.0, "Gym"), rows), 0.0)
         assertNull(usualEmi("", rows))

@@ -1,8 +1,8 @@
 Zelu 1.6.05
 - Each EMI counts once, also in the months already saved.
-- A lender's "payment received" is no longer counted as money in.
+- Payments that 1.6.04 skipped are back, and money moved between your own accounts is no spending.
 - After you mark a bill paid, Zelu offers to add it to your spending.
 - Search in Payments looks through every month.
 - One bank balance everywhere.
-- Shop names cut off by the bank are known again.
-- Back buttons on loans, events and older pages are back.
+- Zelu opens faster: it reads only your new messages.
+- About 50 smaller fixes from the test list.

@@ -18,6 +18,8 @@ Each release lists what users see. Newest first.
 - A new reading of your messages no longer loses an old payment whose message is gone when a later one has the same words, and what you said about a payment stays with it.
 - After one "Don't allow", Zelu can ask for SMS once more.
 - Loans, events and the older pages show their back button and name again.
+- A normal start reads only new messages. The whole inbox is read after an update, after a restore and once a week.
+- About 50 smaller faults from the test list are fixed.
 
 ## 1.6.04 (internal) — 2026-12-31
 
