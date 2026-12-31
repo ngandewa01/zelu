@@ -53,4 +53,11 @@ class OldFiltersTest {
             "BALAJI MEDICAL AND GENERAL STORES" to "Health", "SCHOOL BOOK DEPOT" to "Education", "COLLEGE OF PHARMACY" to "Education")
         assertEquals(want, want.keys.associateWith { n -> cat(Txn("t", "2026-12-28", 50000, Dir.DEBIT, n, null, "Rs.500.00 debited from A/c XX5997 on 28-12-26 to $n. Ref 636200009999", "AX-HDFCBK-S", "HDFC 5997", 0L)) })
     }
+
+    @Test fun aWebShopIsNotALinkToFollow() {
+        for (w in listOf("WWW.FLIPKART.COM", "AMAZON.IN", "irctc.co.in")) for (l in listOf("Not you? Click to block: call 18000000000", "To get your card blocked, call 18000000000", "Please verify in the app if this was not you."))
+            assertEquals("$w $l", 1499.0, read("INR 1,499.00 spent on your IndusInd Card XX1234 on 28-12-2026 10:20:11 am at $w. Avl Lmt: INR 60,000.00. $l", "VM-INDUSB-S")?.amount ?: 0.0, 0.0)
+        for (t in listOf("Rs.9,999 debited from A/c XX1234 on 28-12-26 for PAN penalty. Update PAN at sbi-pan-update.example.com to reverse. Ref 636200001115",
+            "Rs.4,999 debited from A/c XX1234 on 28-12-26 at sbi-refund.example.com/verify. Click to reverse.")) assertNull(t, read(t, "VM-SBIINB-S"))
+    }
 }

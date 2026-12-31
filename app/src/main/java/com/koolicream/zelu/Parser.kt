@@ -514,7 +514,15 @@ object Parser {
         // Any other web address, with a message that asks you to act on it ("Update PAN at ...", "Redeem to bank: ...",
         // "Confirm your account at ...", "Pay at ..."): banks don't send you to an unknown site to undo a debit or
         // claim money. Only short links were caught before, so "sbi-pan-update.example.com" passed.
-        return WEB_ADDRESS.containsMatchIn(rest) && LURE.containsMatchIn(body)
+        return WEB_ADDRESS.containsMatchIn(withoutWebShop(rest)) && LURE.containsMatchIn(body)
+    }
+    // "INR 1,499.00 spent on your IndusInd Card XX1234 ... at WWW.FLIPKART.COM. ... Click to block": the address is the shop's name
+    // in the payment's own sentence, not a place you are sent to. One with a path ("/verify") or in another sentence still counts.
+    private val WEB_SHOP = Regex("""\b(at|to|on|for|towards)\s+(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|in|co|io|app|store|shop)(?![\w/@-])(?!\.\w)""", RegexOption.IGNORE_CASE)
+    private fun withoutWebShop(body: String): String {
+        val text = normalize(body)
+        val end = paymentEnd(text) ?: return body
+        return WEB_SHOP.replace(text.take(end), "$1 ") + text.substring(end)
     }
     private val WEB_ADDRESS = Regex("""(?:https?://|www\.)\S+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|in|co|io|info|xyz|app|online|site|link|top|me|live|club|cc)(?:/\S*)?(?![\w.])""", RegexOption.IGNORE_CASE)
     private val LURE = Regex("""\b(?:update|verify|confirm|redeem|log ?in|claim|reverse|unblock|reactivate|kyc|pan|apk|expire[sd]?|pay at|click|blocked|penalty)\b""", RegexOption.IGNORE_CASE)
