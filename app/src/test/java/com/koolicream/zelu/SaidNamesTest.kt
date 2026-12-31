@@ -13,6 +13,11 @@ class SaidNamesTest {
         assertEquals("Account ending 76", accountSaid("76")); assertEquals("HDFC savings", accountSaid("HDFC savings")); assertEquals("Cash", accountSaid("Cash"))
     }
 
+    @Test fun cardsNameTheirBankInFull() {
+        assertEquals(listOf("Standard Chartered card", "South Indian Bank card", "City Union Bank card", "J&K Bank card", "CSB Bank card", "slice card", "Amex card", "OneCard", "HSBC card", "IOB card"),
+            listOf("SCB", "SIB", "CUB", "JKB", "CSB", "NESFB", "AMEX", "ONECARD", "HSBC", "IOB").map(::cardSaid))
+    }
+
     @Test fun theMocksEightComeFirst() {
         val c = spendCategories()
         assertEquals(listOf("Food", "Groceries", "Transport", "Shopping", "Bills", "Health", "Family", "Other"), c.take(8).map(::catName)); assertEquals(c.size, c.distinct().size)

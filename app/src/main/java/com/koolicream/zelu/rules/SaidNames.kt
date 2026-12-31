@@ -21,4 +21,5 @@ internal fun accountSaid(key: String): String {
 
 private val BANKS_SAID = mapOf("YES" to "Yes Bank", "UNION" to "Union Bank", "INDIAN" to "Indian Bank", "CENTRAL" to "Central Bank", "FEDERAL" to "Federal Bank", "CANARA" to "Canara Bank",
     "BOI" to "Bank of India", "BOB" to "Bank of Baroda", "BOM" to "Bank of Maharashtra", "AU" to "AU Bank", "AXIS" to "Axis", "INDUSIND" to "IndusInd", "BANDHAN" to "Bandhan Bank",
-    "SARASWAT" to "Saraswat Bank", "SURYODAY" to "Suryoday Bank", "UTKARSH" to "Utkarsh Bank", "NAINITAL" to "Nainital Bank", "DHANLAXMI" to "Dhanlaxmi Bank", "ONECARD" to "OneCard", "UCO" to "UCO Bank")
+    "SARASWAT" to "Saraswat Bank", "SURYODAY" to "Suryoday Bank", "UTKARSH" to "Utkarsh Bank", "NAINITAL" to "Nainital Bank", "DHANLAXMI" to "Dhanlaxmi Bank", "ONECARD" to "OneCard", "UCO" to "UCO Bank",
+    "SCB" to "Standard Chartered", "SIB" to "South Indian Bank", "CUB" to "City Union Bank", "JKB" to "J&K Bank", "CSB" to "CSB Bank", "NESFB" to "slice", "AMEX" to "Amex")

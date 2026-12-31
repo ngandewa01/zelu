@@ -716,8 +716,9 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
     drawText(l, topLeft = Offset(when { right -> x - l.size.width; center -> x - l.size.width / 2; else -> x }, y - l.size.height / 2), alpha = alpha)
 }
 
-@Composable internal fun FlSms(denied: Boolean, smsGiven: Boolean, onAllow: () -> Unit, onSettings: () -> Unit, onNext: () -> Unit,
+@Composable internal fun FlSms(refused: SmsRefusal?, smsGiven: Boolean, onAllow: () -> Unit, onSettings: () -> Unit, onNext: () -> Unit,
                                onDemo: () -> Unit, onRestore: () -> Unit) {
+    val denied = refused == SmsRefusal.ONLY_SETTINGS
     // the coin the month screen left behind moves to its resting place at the left edge before the first message
     val from = remember { if (FlCoin.x.isNaN()) null else floatArrayOf(FlCoin.x, FlCoin.y, FlCoin.r, if (FlCoin.edge) 1f else 0f) }
     val IN = if (from != null) 800f else 0f
@@ -785,7 +786,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.fl_sms_trust), color = Fl.soft, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp,
             modifier = Modifier.padding(horizontal = 8.dp).graphicsLayer { alpha = tail })
-        if (denied) Text(stringResource(R.string.sms_is_needed_to_read), color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center,
+        if (refused != null && !smsGiven) Text(stringResource(if (denied) R.string.sms_is_needed_to_read else R.string.sms_no_once), color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.weight(1f))
         FlButton(stringResource(when { smsGiven -> R.string.continue_label; denied -> R.string.open_settings; else -> R.string.allow_sms_access }), tail) {

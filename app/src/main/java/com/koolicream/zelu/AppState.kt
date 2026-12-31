@@ -185,7 +185,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var manualLimits by mutableStateOf<Set<String>>(emptySet())
     var limitAskFor by mutableStateOf<String?>(null)
     fun refreshCardNetworks() { scope.launch { cardNetworks = withContext(Dispatchers.IO) { Storage.cardNetworks(context) } } }
-    var permDenied by mutableStateOf(false)
+    /** Android's SMS question was answered with a no during the first launch, and whether it can be asked once more. */
+    var smsRefused by mutableStateOf<SmsRefusal?>(null)
     var onbSms by mutableStateOf(false)
     var onbNotif by mutableStateOf(false)
     var detailRow by mutableStateOf<Row?>(null)

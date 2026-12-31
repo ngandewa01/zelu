@@ -358,6 +358,7 @@
     <string name="nothing_leaves_your_phone">It all stays here.</string>
     <string name="continue_label">Continue</string>
     <string name="sms_is_needed_to_read">SMS is needed to read your bank alerts. Allow it in Settings › Apps › Zelu › Permissions, then reopen Zelu.</string>
+    <string name="sms_no_once">Without SMS, Zelu can\'t fill in your payments by itself.</string>
     <string name="ze">Ze</string>
     <string name="lu">lu</string>
     <string name="closed_reopen">❄ Closed · Reopen</string>

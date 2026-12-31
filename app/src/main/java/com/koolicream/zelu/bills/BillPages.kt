@@ -95,6 +95,7 @@ import kotlinx.coroutines.withContext
     BillsUi.add?.let { d -> AddBillSheet(s, book, d) { BillsUi.add = null } }
     BillsUi.pay?.let { f -> PaySheet(f, onMark = { s.payBill(f, true) }) { BillsUi.pay = null } }
     BillsUi.remove?.let { f -> ConfirmSheet("Remove " + f.name + "?", "Past payments stay in Payments.", "Keep bill", "Remove", over = true, onGo = { s.removeBill(f) }) { BillsUi.remove = null } }
+    remember(book) { BillsUi.paying = book?.now?.all?.mapNotNullTo(HashSet()) { it.pay?.id } ?: emptySet() }
     // One message bar at a time: the newer one takes the place of the other.
     LaunchedEffect(BillsUi.message) { if (BillsUi.message != null) s.message = null }
     LaunchedEffect(s.message) { if (s.message != null) BillsUi.message = null }
@@ -227,6 +228,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val w = card ?: return
     CardMeter(w.limit, w.used)
     f.from?.let { PageFacts(listOf("Paid from" to payAccountFull(it))) }
+    CardsFace.last?.cards?.firstOrNull { it.first.owns(b.account) }?.let { FacePicker(it.first, Modifier.padding(top = 24.dp).then(rise(5, !noMotion()))) }
     CardSpends(s, w.recent)
 }
 
@@ -286,6 +288,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     CardMeter(card.limitTotal, card.limitLeft?.let { l -> card.limitTotal?.let { (it - l).coerceAtLeast(0.0) } })
     val (limit, note) = bankLimitWords(card, ::billAmount)
     PageFacts(listOf("Bill" to "No message from the bank yet", "Bank’s credit limit" to limit) + if (card.limitTotal == null && card.limitLeft != null) listOf("Whole limit" to "Not in its messages") else emptyList())
+    FacePicker(card, Modifier.padding(top = 24.dp).then(rise(5, !noMotion())))
     CardSpends(s, remember(card, s.rows) { s.rows.filter { card.owns(it.account) }.newestFirst().take(12) })
 }
 

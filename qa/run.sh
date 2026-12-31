@@ -71,5 +71,9 @@ case $what in
  account) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
    adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaAccountTest#account -e v $m -e mode $m | tee out/account-$m.txt; done ;;
  flows) adb shell settings put global animator_duration_scale 1; timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.AppFlowsTest $R 2>&1 | grep -E "INSTRUMENTATION_STATUS: test=|STATUS_CODE|^Tests|^OK|FAIL|Exception|AssertionError|Not seen|crash|Process|shortMsg|longMsg" | awk '!s[$0]++ || /STATUS_CODE/' | head -90 | tee out/flows.txt; adb logcat -d -v time | grep -A14 "FATAL EXCEPTION" | head -40 | tee out/flows_crash.txt ;;
+
+ five) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
+   [ -n "$SIDE" ] && adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1
+   adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaFiveTest#five -e v $m -e mode $m | tee out/five-$m.txt; done ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0

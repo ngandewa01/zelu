@@ -34,6 +34,8 @@ class QaFixTest {
         RawSms("AD-KEKAHR-S", "Your salary of Rs.95,000 for December is scheduled to be credited on 26-12-2026.", at("2026-12-19", 12, 0))) +
         (1..18).filter { it != 7 && it != 14 }.map { n -> upi(listOf("SRI BALAJI KIRANA", "SWIGGY", "BLINKIT", "MEDPLUS")[n % 4], if (n == 10) "64000.00" else "${120 + (n * 397) % 1400}.00", "2026-12-%02d".format(n), 13, 10 + n) }
 
+    private fun openAsha() { up(500 * k.app.resources.displayMetrics.density); val n = top().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains("Asha Finance", true) }.maxByOrNull { it.size.width * it.size.height }
+        if (n == null) k.log("CHECK FAILED no Asha ticket") else k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() }; k.settle(1800); ok(k.has("bill-page"), "the bill's page is open"); k.log("page: " + k.words(top().first()).take(200)) }
     private fun mix(): List<BillLine> { val (a, b) = MonthCycle.range(MonthCycle.monthOf(Dates.today())); return billsBetween(loadBillData(k.app, Storage.loadReminders(k.app), k.s.rows, k.s.reminderState, Dates.today()), a, b).all }
     private fun mixed(): List<RawSms> = listOf("09" to "SEP", "10" to "OCT", "11" to "NOV").flatMap { (m, w) -> listOf(
         RawSms(H, "UPDATE: INR 25,600.00 debited from HDFC Bank XX0001 on 24-$w-26. Info: ACH D- UNION BANK OF INDIA-00455$m. Avl bal:INR 84,120.00", at("2026-$m-24", 8, 5)),
@@ -111,20 +113,25 @@ class QaFixTest {
             press("Name them"); k.settle(900); press("Skip"); press("Bills"); k.settle(1500); for (i in 1..n) if (k.s.sortIds != null) press("Skip"); k.settle(700); k.picture("named_some"); k.log("toast " + k.s.message?.text + " left " + k.s.rows.count { isUnnamed(it) }) }
         k.step("long name") { k.s.rows.filter { it.amount == 64000.0 }.forEach { Storage.setOverride(k.app, it.id, Kind.EXPENSE, "Home interiors and renovation") }; k.launch(); k.settle(1500); k.nav(Tab.PAYEES); k.settle(2500); k.picture("chips"); up(260 * d); k.picture("chips_up") }
         k.step("small letters") { k.sh("settings put system font_scale 1.3"); k.settle(1500); theme(Skin.FLICKBOOK, false); k.picture("home_big"); up(420 * d); k.picture("recent_big"); k.nav(Tab.PAYEES); k.settle(2500); k.picture("ticket_big"); up(260 * d); k.picture("rows_big"); k.nav(Tab.LEDGER); k.settle(900); k.tapTag("add-transaction"); k.settle(1500); k.picture("add_big"); k.back(); k.sh("settings put system font_scale 1.0") }
-        // One loan, two policies of one insurer, a finance company and a payment service, each told several times.
+        k.log("END")
+    }
+
+    /** One loan, two policies of one insurer, a finance company and a payment service, each told several times. */
+    @Test fun many() {
+        k.png = true; val d = k.app.resources.displayMetrics.density
         k.step("mixed bills") { k.sh("settings put system font_scale 1.0"); k.settle(1500); k.seed(mixed()) { c -> MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 90000.0) }
             theme(Skin.FLICKBOOK, false); k.ui { k.s.excludeEmi = false }; k.nav(Tab.DUES); k.settle(3000); k.picture("mix_bills"); up(500 * d); k.picture("mix_low")
             val l = mix(); l.forEach { k.log("  mix ${it.bill.dueDate} ${it.bill.amount} '${it.bill.counterparty}' ${it.bill.source} ${it.part} ${dueType(it.bill)}") }
             fun n(w: String) = l.count { (it.bill.counterparty ?: "").contains(w, true) }
             ok(n("Loan 0455") == 1 && n("Union") == 1, "one bill for the loan"); ok(l.filter { (it.bill.counterparty ?: "").contains("Suraksha", true) }.map { it.bill.amount }.sorted() == listOf(990.0, 1450.0), "two policies, each once")
             ok(n("Asha Finance") == 1 && l.any { (it.bill.counterparty ?: "").contains("Asha Finance", true) && dueType(it.bill) == DueType.EMI }, "the finance company is one EMI"); ok(n("Bharat") == 0, "no bill from the payment service"); ok(l.none { it.bill.counterparty.isNullOrBlank() }, "every bill has a name") }
-        k.step("emi by hand") { k.nav(Tab.LEDGER); k.nav(Tab.DUES); k.settle(2500); up(-9000f); press("Asha Finance"); k.settle(1500); k.toEnd("bill-emi"); k.settle(700); k.picture("emi_row_on")
+        k.step("emi by hand") { k.nav(Tab.LEDGER); k.nav(Tab.DUES); k.settle(2500); openAsha(); k.toEnd("bill-emi"); up(900 * d); k.picture("emi_row_on")
             fun type() = mix().first { (it.bill.counterparty ?: "").contains("Asha Finance", true) }.let { dueType(it.bill) }
             fun filed() = k.s.rows.filter { (it.counterparty ?: "").contains("Asha", true) }.map { it.category }.toSet()
 
             press("loan’s EMI"); k.settle(2500); k.picture("emi_row_off"); ok(type() != DueType.EMI && filed() == setOf("Bills"), "said it is no EMI: ${type()} ${filed()}")
-            k.launch(); k.settle(2500); ok(type() != DueType.EMI && filed() == setOf("Bills"), "kept after a restart"); k.nav(Tab.DUES); k.settle(2500); up(-9000f); press("Asha Finance"); k.settle(1500); k.toEnd("bill-emi"); press("loan’s EMI"); k.settle(2500)
-            ok(type() == DueType.EMI && filed() == setOf("EMI"), "and that it is one again: ${type()} ${filed()}"); press("Undo"); k.settle(2500); ok(type() != DueType.EMI && filed() == setOf("Bills"), "Undo: ${type()} ${filed()}"); k.back() }
+            k.launch(); k.settle(2500); ok(type() != DueType.EMI && filed() == setOf("Bills"), "kept after a restart"); k.nav(Tab.DUES); k.settle(2500); openAsha(); k.toEnd("bill-emi"); press("loan’s EMI"); k.settle(2500)
+            ok(type() == DueType.EMI && filed() == setOf("EMI"), "and that it is one again: ${type()} ${filed()}"); k.settle(2000); press("loan’s EMI"); k.settle(300); press("Undo"); k.settle(2500); ok(type() == DueType.EMI && filed() == setOf("EMI"), "Undo: ${type()} ${filed()}"); k.back() }
         k.log("END")
     }
 }
