@@ -89,6 +89,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.mutableStateOf
 
 // The parts every screen of the new look shares: round buttons, the top bar, the bottom bar and the sheet.
 
