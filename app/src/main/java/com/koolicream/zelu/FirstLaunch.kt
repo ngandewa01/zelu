@@ -721,6 +721,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
     drawText(l, topLeft = Offset(when { right -> x - l.size.width; center -> x - l.size.width / 2; else -> x }, y - l.size.height / 2), alpha = alpha)
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable internal fun FlSms(refused: SmsRefusal?, smsGiven: Boolean, onAllow: () -> Unit, onSettings: () -> Unit, onNext: () -> Unit,
                                onDemo: () -> Unit, onRestore: () -> Unit) {
     val denied = refused == SmsRefusal.ONLY_SETTINGS
@@ -799,7 +800,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
         FlButton(stringResource(when { smsGiven -> R.string.continue_label; denied -> R.string.open_settings; else -> R.string.allow_sms_access }), tail) {
             when { smsGiven -> onNext(); denied -> onSettings(); else -> onAllow() }
         }
-        if (!smsGiven) androidx.compose.foundation.layout.Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!smsGiven) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
             FlLink(stringResource(R.string.fl_add_myself), tail) { onNext() }
             FlLink(stringResource(R.string.fl_restore), tail) { onRestore() }
         }
