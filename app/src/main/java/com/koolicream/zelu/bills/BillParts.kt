@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -347,18 +348,37 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
 
 @Composable internal fun PaidCard(f: BillFace, modifier: Modifier, onOpen: (Rect?) -> Unit) {
     val c = Look.colors; var at by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val line = paidLine(f.line, f.outOfBudget)
+    val line = paidLine(f.line, f.outOfBudget); val stampText = Look.text(11f, FontWeight.SemiBold, Look.fonts.word, spacing = 0.06f.em)
     Box(modifier.onPlaced { at = it }.pressable(0.98f) { onOpen(at?.takeIf { it.isAttached }?.boundsInRoot()) }.semantics(mergeDescendants = true) { contentDescription = f.name + ", " + billAmount(f.bill.amount) + ", paid, " + line }
         .raised(RoundedCornerShape(20.dp), c.low, c.card).heightIn(min = 96.dp)) {
         Column(Modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 12.dp).clearAndSetSemantics { }) {
             Text(f.name, color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             FitText(billAmount(f.bill.amount), c.ink2, 17.sp, Modifier.padding(top = 2.dp), style = Look.text(17f, FontWeight.SemiBold, even = true))
             Spacer(Modifier.weight(1f).heightIn(min = 2.dp))
-            Text(line, color = c.ink3, style = Look.text(12f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(line, color = c.ink3, style = Look.text(12f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearOfStamp(line, Look.text(12f), stampText))
         }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f; alpha = 0.7f }.border(1.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
-            Text("PAID", color = c.ink3, style = Look.text(11f, FontWeight.SemiBold, Look.fonts.word, spacing = 0.06f.em), maxLines = 1, softWrap = false)
+            Text("PAID", color = c.ink3, style = stampText, maxLines = 1, softWrap = false)
         }
+    }
+}
+
+/**
+ * Room under a paid card's last words ([line]) when they run as far as the PAID stamp, so the stamp stands below them and covers
+ * none ("11 Dec, out of budget"). A short date keeps its place beside the stamp. The stamp is 10 from the right and 12 from the
+ * bottom, turned by 12 degrees.
+ */
+@Composable private fun Modifier.clearOfStamp(line: String, style: TextStyle, stamp: TextStyle): Modifier {
+    val m = rememberTextMeasurer()
+    return layout { measurable, limits ->
+        val p = measurable.measure(limits)
+        val said = m.measure(line, style, overflow = TextOverflow.Ellipsis, maxLines = 2, constraints = Constraints(maxWidth = limits.maxWidth), layoutDirection = layoutDirection, density = this)
+        val paid = m.measure("PAID", stamp, softWrap = false, maxLines = 1, layoutDirection = layoutDirection, density = this).size
+        val w = paid.width + 15.dp.toPx(); val h = paid.height + 5.dp.toPx()
+        val left = limits.maxWidth + 6.dp.toPx() - w - 4.dp.toPx()                        // the words end 16 from the card's edge, the stamp 10
+        val top = h / 2 + (h * 0.978f + w * 0.208f) / 2 + 2.dp.toPx()                     // how far the turned stamp reaches above the words' foot
+        val up = if (limits.hasBoundedWidth) (0 until said.lineCount).filter { said.getLineRight(it) > left }.maxOfOrNull { top - (said.size.height - said.getLineBottom(it)) } ?: 0f else 0f
+        layout(p.width, p.height + up.coerceAtLeast(0f).roundToInt()) { p.place(0, 0) }
     }
 }
 

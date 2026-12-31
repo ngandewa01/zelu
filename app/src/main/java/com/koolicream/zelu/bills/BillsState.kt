@@ -71,22 +71,31 @@ internal object BillsUi {
 /** Reads the bills again after one was added, changed or removed. */
 internal suspend fun AppState.rereadBills() { reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) } }
 
+/** Bills whose tick was taken back: "not paid" on screen, with nothing stored. */
+private val tookBack = HashSet<String>()
+
 /**
  * Ticks a bill, or takes the tick off. The lists change at once; what is stored follows. [paid] null takes your word back
- * altogether, so a payment that comes in later can still tick the bill; "not paid" is kept only against a payment Zelu saw.
+ * altogether, so a payment that comes in later can still tick the bill: it reads as not paid here until everything is read again.
  */
 private fun AppState.tick(id: String, paid: Boolean?) {
+    if (paid == null) tookBack += id else tookBack -= id
     BillNotes.setMarked(context, id, if (paid == true) Dates.today() else null)
-    reminderState = if (paid == null) reminderState - id else reminderState + (id to paid)
+    reminderState = reminderState + (id to (paid == true))
     markReminder(id, paid)
 }
 
-/** What "Not paid" stores for a bill: "no" when a payment, your plan or its age would say otherwise, else nothing at all. */
-internal fun notPaidMark(l: BillLine, today: String, rows: List<Row>): Boolean? =
-    if (l.pay != null || (l.bill.done && l.bill.source in setOf("plan", "loan", "repeat")) || l.bill.dueDate < Dates.shiftDays(today, -30)) false else null
+/**
+ * What "Not paid" stores for a bill: "no" when it would still count as paid without your word (a payment, even one that also
+ * fits another bill, your plan, or its age), else nothing at all.
+ */
+internal fun notPaidMark(l: BillLine, today: String, rows: List<Row>): Boolean? {
+    val stillPaid = l.pay != null || (l.bill.done && (!l.ticked || l.bill.source in setOf("plan", "loan", "repeat"))) || Reconcile.paidBy(l.bill, rows) != null
+    return if (stillPaid || l.bill.dueDate < Dates.shiftDays(today, -30)) false else null
+}
 
 internal fun AppState.payBill(f: BillFace, paid: Boolean, say: Boolean = true) {
-    val before = reminderState[f.id]
+    val before = reminderState[f.id].takeUnless { f.id in tookBack }
     tick(f.id, if (paid) true else notPaidMark(f.line, Dates.today(), rows))
     if (!say) return
     if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); BillsUi.goTo = f.id }

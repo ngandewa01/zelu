@@ -424,7 +424,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     fun markReminder(id: String, done: Boolean?) {
         scope.launch {
             withContext(Dispatchers.IO) { Storage.setReminderDone(context, id, done) }
-            reminderState = withContext(Dispatchers.IO) { Storage.loadReminderState(context) }
+            // With your word taken back nothing is stored: the bill stays unpaid on screen while its list is read again.
+            reminderState = withContext(Dispatchers.IO) { Storage.loadReminderState(context) }.let { if (done == null) it + (id to false) else it }
             reminders = withContext(Dispatchers.IO) { Storage.loadReminders(context) }
         }
     }

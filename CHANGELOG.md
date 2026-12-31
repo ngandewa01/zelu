@@ -12,6 +12,11 @@ Each release lists what users see. Newest first.
 - A new bottom bar on every tab, with a count of bills that are late or due today.
 - A new Add payment sheet: who paid, what for, a note, and a keypad that adds sums. Undo right after saving.
 - Notices such as a new account found now wait at the top of Bills, so Home stays about your month.
+- New Payments: the days as a strip, categories and search on top, UPI payments to name one by one, and a page for each payment and shop.
+- New Insights: a map of your spending by category, a calendar with your bills and events, and what moved most.
+- New Bills: tickets for what is late or due, a bar of the month's bills, and the paid ones below. Add, edit, pay or remove a bill.
+- Home, Bills, Insights, the reminders and the widget now read one list of bills, so they always agree.
+- What is safe to spend no longer goes up when you mark a bill paid: its money stays held back until the payment is counted.
 
 ## 1.6.00 (internal) — 2026-12-29
 
