@@ -1,0 +1,80 @@
+package com.koolicream.zelu
+
+import android.app.NotificationManager
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// The four screens as one app, on the mock's own payments and bills (20 Dec 2026, 2:30 PM). part = looks | sums | back | duty.
+@RunWith(AndroidJUnit4::class)
+class QaAllTest {
+    private val args = InstrumentationRegistry.getArguments()
+    private val v = args.getString("v") ?: "all"
+    private val mode = args.getString("mode") ?: "sms"
+    private val part = args.getString("part") ?: "looks"
+
+    @Test fun all() {
+        val k = QaKit(v); k.png = true
+        val tabs = listOf(Tab.LEDGER to "home", Tab.PAYEES to "payments", Tab.SPEND to "insights", Tab.DUES to "bills")
+        fun open(skin: Skin = Skin.FLICKBOOK, dark: Boolean = false) { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); PayNav.clear(); k.launch(); k.settle(2500); k.ui { k.s.showOnHome(HomePeriod()); k.s.view = Tab.LEDGER }; k.settle(1500) }
+        fun now(): MainActivity? { var a: MainActivity? = null; k.inst.runOnMainSync { a = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull() }; return a }
+        fun again() { k.scenario!!.recreate(); k.settle(3500); now()?.let { k.act = it } }
+        fun said(n: Int) = k.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { t -> t.text } ?: it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("") }.filter { it.isNotBlank() }.distinct().take(n).joinToString(" | ")
+        k.step("seed") { QaInsightsTest().seedFor(k) }
+
+        if (part == "looks") for ((t, skin, dark) in listOf(Triple("flick_light", Skin.FLICKBOOK, false), Triple("flick_dark", Skin.FLICKBOOK, true), Triple("chit_light", Skin.CHIT_BOARD, false), Triple("chit_dark", Skin.CHIT_BOARD, true))) {
+            k.step("tabs $t") { open(skin, dark); for ((tab, n) in tabs) { k.nav(tab); if (tab == Tab.SPEND) k.waitFor(15_000) { k.has("insights") }; k.settle(2500); k.shot("${n}_$t", if (tab == Tab.PAYEES) 1 else 3) } }
+            k.step("twice $t") { open(skin, dark); for ((tab, _) in tabs + tabs.first()) repeat(2) { k.nav(tab, true); k.settle(300) }; k.log("TWICE ok") }
+            k.step("payment $t") { open(skin, dark); k.reveal("Recent"); k.tap("DMart"); k.settle(1500); k.shot("payment_$t", 2); k.back(); k.settle(900); k.picture("payment_back_$t") }
+            k.step("shop $t") { open(skin, dark); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(1500); k.tap("Groceries"); k.settle(1800); k.shot("category_$t", 2); k.tap("BigBasket"); k.settle(1500); k.shot("shop_$t"); k.back(); k.settle(900); k.back(); k.settle(900) }
+            k.step("bill $t") { open(skin, dark); k.nav(Tab.DUES); k.settle(2500); k.tap("Electricity"); k.settle(2000); k.shot("bill_$t", 2); k.back(); k.settle(900); k.picture("bill_back_$t") }
+            k.step("sheets $t") { open(skin, dark); k.tapTag("add-transaction"); k.settle(1200); k.picture("add_$t"); k.back(); k.settle(700); k.tap("Menu"); k.settle(900); k.picture("menu_$t"); k.back(); k.settle(700); k.tapTag("home-period"); k.settle(900); k.picture("period_$t"); k.back(); k.settle(700); k.tapTag("home-safe"); k.settle(900); k.picture("safe_$t"); k.back() }
+        }
+
+        if (part == "sums") for ((n, p) in listOf("december" to HomePeriod(), "november" to HomePeriod("m", 1), "three" to HomePeriod("3"), "all" to HomePeriod("all"))) k.step("sums $n") {
+            open(); k.ui { k.s.showOnHome(p) }; k.settle(2500)
+            for ((tab, name) in tabs) { k.nav(tab); if (tab == Tab.SPEND) k.waitFor(15_000) { k.has("insights") }; if (tab == Tab.DUES && n == "november") { k.settle(1500); k.tap("Previous month") }; k.settle(3000); k.log("SAYS $n $name: " + said(26)); k.picture("sum_${n}_$name") }
+            val c = k.app; val s = k.s; val today = Dates.today(); val b = loadBillData(c, s.reminders, s.rows, s.reminderState, today)
+            if (n == "december" || n == "november") { val (from, to) = MonthCycle.range(if (n == "december") Dates.todayMonth() else Dates.shiftMonth(Dates.todayMonth(), -1)); val m = billsBetween(b, from, to)
+                k.log("RULES $n $from..$to bills left ${m.left.size} ${m.leftSum} paid ${m.paid.size} ${m.paidSum} needYou ${m.needYou}") } }
+
+        if (part == "back") {
+            k.step("search kept") { open(); k.nav(Tab.PAYEES); k.settle(1500); k.tap("Search"); k.settle(1500); k.log("searching ${PayNav.searching} on ${k.s.view}"); again(); k.log("after remaking: searching ${PayNav.searching} on ${k.s.view}"); k.picture("back_search")
+                k.back(); k.settle(900); if (PayNav.searching) { k.back(); k.settle(900) }; k.log("BACK 1 -> searching ${PayNav.searching} on ${k.s.view}"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
+            k.step("category kept") { open(); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(1500); k.tap("Groceries"); k.settle(1800); again(); k.settle(1500); k.picture("back_category"); k.back(); k.settle(1500); k.log("BACK 1 -> on ${k.s.view}"); k.picture("back_category_1"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
+            k.step("bill kept") { open(); k.nav(Tab.DUES); k.settle(2500); k.tap("Electricity"); k.settle(1800); again(); k.settle(1500); k.log("bill open ${BillsUi.open != null}"); k.picture("back_bill"); k.back(); k.settle(1500); k.log("BACK 1 -> bill open ${BillsUi.open != null} on ${k.s.view}"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
+            k.step("payment over bills") { open(); k.reveal("Recent"); k.tap("DMart"); k.settle(1500); again(); k.settle(1000); k.log("payment open ${k.s.detailRow != null}"); k.back(); k.settle(1200); k.log("BACK 1 -> payment open ${k.s.detailRow != null} on ${k.s.view}") }
+            k.step("add from every tab") { for ((tab, n) in tabs) { open(); k.nav(tab); k.settle(1500); k.tapTag("add-transaction"); k.settle(1200); k.tap("7"); k.tap("Save payment"); k.settle(2500); k.log("ADDED from $n, now on ${k.s.view}, rows ${k.s.rows.count { it.source == "manual" && it.paise == 700L }}"); k.picture("added_$n") } }
+            k.step("paid from bills") { open(); k.nav(Tab.DUES); k.settle(2500); k.log("before: " + said(14)); k.reveal("Electricity"); k.tap("Paid"); k.settle(1500); k.picture("bills_paid"); k.log("after: " + said(14)); k.nav(Tab.LEDGER); k.settle(2000); k.log("home: " + said(14)); k.picture("bills_paid_home") }
+        }
+
+        if (part == "duty") {
+            val nm = k.app.getSystemService(NotificationManager::class.java)
+            fun shown() = nm.activeNotifications.map { it.notification }.filter { it.channelId == "dues" || it.actions?.any { a -> a.title == "Mark paid" } == true }
+            k.step("reminders") { open(); val c = k.app; nm.cancelAll(); DueReminders.check(c); k.settle(1500); shown().forEach { k.log("REMINDS ${it.extras.getCharSequence("android.title")} / ${it.extras.getCharSequence("android.text")}") }; k.log("REMINDERS ${shown().size}")
+                k.nav(Tab.DUES); k.settle(2500); k.log("BILLS " + said(40)); k.picture("duty_bills") }
+            k.step("mark paid") { open(); val c = k.app; nm.cancelAll(); DueReminders.check(c); k.settle(1500); val one = shown().firstOrNull(); k.log("PRESS on ${one?.extras?.getCharSequence("android.title")}"); one?.actions?.first { it.title == "Mark paid" }?.actionIntent?.send(); k.settle(3000); k.log("REMINDERS LEFT ${shown().size}")
+                k.scenario?.close(); k.scenario = null; open(); k.nav(Tab.DUES); k.settle(2500); k.log("BILLS " + said(40)); k.picture("duty_paid"); nm.cancelAll(); DueReminders.check(c); k.settle(1500); shown().forEach { k.log("STILL REMINDS ${it.extras.getCharSequence("android.title")}") } }
+            k.step("widget") { open(); val c = k.app; val m = AppWidgetManager.getInstance(c); val host = AppWidgetHost(c, 77); val id = host.allocateAppWidgetId(); val ok = m.bindAppWidgetIdIfAllowed(id, ComponentName(c, ZeluWidget::class.java)); k.log("BOUND $ok")
+                if (ok) { host.startListening(); lateinit var box: FrameLayout; val d = c.resources.displayMetrics.density
+                    for ((t, dark, hide) in listOf(Triple("light", false, false), Triple("dark", true, false))) { k.prefs("zelu_theme").edit().putBoolean("dark", dark).commit()
+                        k.onUi { box = FrameLayout(k.act!!); box.setBackgroundColor(0xFF6688AA.toInt()); val w = host.createView(c, id, m.getAppWidgetInfo(id)); box.addView(w, FrameLayout.LayoutParams((330 * d).toInt(), (200 * d).toInt()).apply { topMargin = (90 * d).toInt(); leftMargin = (15 * d).toInt() }); k.act!!.addContentView(box, ViewGroup.LayoutParams(-1, -1)) }
+                        ZeluWidget.refresh(c); k.settle(2500); val out = ArrayList<String>(); k.onUi { fun go(x: View) { if (x.visibility != View.VISIBLE) return; if (x is TextView) out.add(x.text.toString()); if (x is ViewGroup) for (i in 0 until x.childCount) go(x.getChildAt(i)) }; go(box) }
+                        k.log("WIDGET $t: " + out.joinToString(" | ")); k.picture("widget_$t"); k.onUi { (box.parent as ViewGroup).removeView(box) } }
+                    host.stopListening(); host.deleteAppWidgetId(id) }
+                val b = loadBillData(c, Storage.loadReminders(c), Storage.loadRows(c), Storage.loadReminderState(c), Dates.today()); billsBetween(b, Dates.today(), Dates.shiftDays(Dates.today(), 10)).left.forEach { k.log("NEXT ${billName(it.bill)} ${it.bill.amount} ${it.bill.dueDate} estimate ${it.estimate}") } }
+            k.step("tapped reminder") { open(); k.sh("am start -n ${k.app.packageName}/com.koolicream.zelu.MainActivity --es ${DeepLink.EXTRA_OPEN} ${DeepLink.DUES}"); k.settle(2500); k.log("AFTER TAP on ${k.s.view}") }
+        }
+        k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
+    }
+}

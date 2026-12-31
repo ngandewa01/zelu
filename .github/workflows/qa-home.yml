@@ -1,0 +1,244 @@
+name: Rebuild checks
+# Test branch only. Builds the app, runs its unit tests, and takes pictures of Home on an emulator with made-up data.
+# Reads the code only: no secrets, no release, nothing published. The commit message says which part to run.
+on:
+  push:
+    branches: ['test/rebuild-*-qa']
+permissions:
+  contents: read
+jobs:
+  unit:
+    if: contains(github.event.head_commit.message, '[unit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency: { group: "unit-${{ github.ref }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - run: ./gradlew testDebugUnitTest --no-daemon -q --continue 2>&1 | grep -v "^w:" | tail -120 || true
+      - name: Failed tests
+        if: always()
+        run: |
+          python3 - <<'P'
+          import glob,xml.etree.ElementTree as E
+          n=f=0
+          for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              r=E.parse(x).getroot(); n+=int(r.get('tests')); f+=int(r.get('failures'))+int(r.get('errors'))
+              for c in r.iter('testcase'):
+                  for e in c.findall('failure')+c.findall('error'): print('FAILED',c.get('classname'),c.get('name'),(e.text or '')[:500])
+          print('TESTS',n,'FAILED',f)
+          P
+  build:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - run: mkdir -p ~/.android && cp qa/debug.keystore ~/.android/debug.keystore && echo ANDROID_USER_HOME=$HOME/.android >> $GITHUB_ENV
+      - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -80
+      - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, retention-days: 1, path: apk }
+  old:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { ref: 72c4492e3f6882eabe425ae19edbba45ef8cc1c5, path: old }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: The version on Google Play now, with the same filling and reading tests
+        run: |
+          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
+          T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
+          cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/old.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/old-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: old, retention-days: 1, path: apk }
+  oldtwo:
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { ref: e7f1c096ca4714245881b313abbee8ee0ffc8ccb, path: old }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: The prepared 1.6.02, with the same filling and reading tests
+        run: |
+          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
+          T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
+          cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/oldtwo.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/oldtwo-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: oldtwo, retention-days: 1, path: apk }
+  release:
+    if: contains(github.event.head_commit.message, '[rel]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - name: The shrunk build as it goes to Google Play, but signed with the throwaway key
+        run: |
+          mkdir -p ~/.android apk && cp qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
+          ./gradlew assembleRelease --no-daemon -q 2>&1 | grep -v "^w:" | tail -60
+          cp app/build/outputs/apk/release/*.apk apk/release.apk && ls -la apk
+      - uses: actions/upload-artifact@v4
+        with: { name: release, retention-days: 1, path: apk }
+  screens:
+    needs: [build, old, oldtwo]
+    if: contains(github.event.head_commit.message, '[app]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {"n": "sums", "run": "all sms sums", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "sumsnew", "run": "all 'hand new' sums", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "duty", "run": "all sms duty", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "back", "run": "all sms back", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "back35", "run": "all sms back", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "duty35", "run": "all sms duty", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "looks360", "run": "all sms looks", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "looks320", "run": "all sms looks", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "looks35", "run": "all sms looks", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "up", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "uptwo", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
+          - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "sms360a", "run": "home sms flick_light", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "sms360b", "run": "home sms flick_dark", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "sms360c", "run": "home sms chit_light", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "sms360d", "run": "home sms chit_dark", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "nosms360", "run": "home 'new hand'", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "strip34", "run": "strip", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "strip35", "run": "strip", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "keys360", "run": "keys", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "keys35", "run": "keys", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "keys320", "run": "keys", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bflick", "run": "bills flick", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bchit", "run": "bills chit", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bacts", "run": "bills acts", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bmore", "run": "bills more", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bbars35", "run": "bills bars", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "bbars34", "run": "bills bars", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bbars320", "run": "bills bars", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bnosms", "run": "bills 'new hand'", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pf360", "run": "pay f360 sms flick look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pc360", "run": "pay c360 sms chit look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pf320", "run": "pay f320 sms flick look", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pdf360", "run": "pay df360 sms flick do", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pdc320", "run": "pay dc320 sms chit do", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pk360", "run": "pay k360 sms flick keys", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pk320", "run": "pay k320 sms chit keys", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pk35", "run": "pay k35 sms flick keys", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pdo35", "run": "pay do35 sms flick do", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pb35", "run": "pay b35 sms flick bars", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pbc35", "run": "pay bc35 sms chit bars", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pnew360", "run": "pay new360 new flick look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "phand320", "run": "pay hand320 hand flick look", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "ipage360", "run": "insights still sms", "size": "1080x4941", "den": "480", "api": 34, "old": "old"}
+          - {"n": "ipage320", "run": "insights few sms", "size": "960x4941", "den": "480", "api": 34, "old": "old"}
+          - {"n": "istates", "run": "insights still 'new hand empty'", "size": "1080x4941", "den": "480", "api": 34, "old": "old"}
+          - {"n": "iphone", "run": "insights phone sms", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "istrip35", "run": "insights strip sms", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "istrip34", "run": "insights strip sms", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+    concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: old, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: oldtwo, path: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/share/swift
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SIZE: ${{ matrix.size }}
+          DEN: ${{ matrix.den }}
+          DATE: '122014302026.00'
+          OLD: ${{ matrix.old }}
+        with:
+          api-level: ${{ matrix.api || 34 }}
+          profile: pixel_6
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash qa/run.sh ${{ matrix.run }}
+      - name: Results
+        if: always()
+        run: bash qa/emit.sh out
+  relscreens:
+    needs: [build, release]
+    if: contains(github.event.head_commit.message, '[rel]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {"n": "rel", "run": "rel", "size": "1080x2400", "den": "480"}
+    concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/share/swift
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SIZE: ${{ matrix.size }}
+          DEN: ${{ matrix.den }}
+          DATE: '122014302026.00'
+        with:
+          api-level: 34
+          profile: pixel_6
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash qa/run.sh ${{ matrix.run }}
+      - name: Results
+        if: always()
+        run: bash qa/emit.sh out
