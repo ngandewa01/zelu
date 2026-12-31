@@ -419,6 +419,7 @@ private fun wdLabel(i: Int) = listOf("3rd last", "2nd last", "Last", "1st", "2nd
     val textIn = out(cl((enter - 1900f) / 400f)) * changing
     var colTop by remember { mutableFloatStateOf(0f) }; var wheelTop by remember { mutableFloatStateOf(0f) }
     val dens = androidx.compose.ui.platform.LocalDensity.current.density
+    val scope = rememberCoroutineScope()
     // On a short phone or with large letters the page scrolls above its buttons, which always stay in sight.
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).onGloballyPositioned { colTop = it.positionInWindow().y }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -430,7 +431,6 @@ private fun wdLabel(i: Int) = listOf("3rd last", "2nd last", "Last", "1st", "2nd
         Text(stringResource(R.string.fl_month_why), color = Fl.soft, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp).graphicsLayer { alpha = textIn })
         Spacer(Modifier.height(8.dp))
-        val scope = rememberCoroutineScope()
         Box(Modifier.fillMaxWidth().height(if (wd) 244.dp else 260.dp).onGloballyPositioned { wheelTop = it.positionInWindow().y }
             .semantics {
                 // TalkBack: read the choice, swipe up or down to change it
