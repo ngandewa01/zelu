@@ -93,7 +93,7 @@ import kotlinx.coroutines.withContext
         LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().testTag("home-banks")) {
             itemsIndexed(all, key = { _, b -> b?.key ?: "add-a-bank" }) { i, b ->
-                BankLeaf(b, first = i == 0, footLines, Modifier.width(wide)) { if (b == null) typing = "" else if (b.balance == null) typing = b.key else s.open(Page.Account(b.key)) }
+                BankLeaf(b, first = i == 0, footLines, Modifier.width(wide)) { at -> if (b == null) typing = "" else { AccountNav.from = at; s.open(Page.Account(b.key)) } }
             }
         }
     }
@@ -115,7 +115,7 @@ import kotlinx.coroutines.withContext
 }
 
 /** One card: a perforated left edge, fine rings like a passbook's print, and a footer that says where the balance is from. Null is "Add a bank". */
-@Composable private fun BankLeaf(b: BankCard?, first: Boolean, footLines: Int, modifier: Modifier, onClick: () -> Unit) {
+@Composable private fun BankLeaf(b: BankCard?, first: Boolean, footLines: Int, modifier: Modifier, onClick: (androidx.compose.ui.geometry.Rect) -> Unit) {
     val c = Look.colors
     val blank = b?.balance == null
     val hero = first && !blank
@@ -127,7 +127,7 @@ import kotlinx.coroutines.withContext
     val turn = rememberEyeTurn(if (first) 6 else 7)
     val sum = if (b?.balance == null) "₹ —" else if (turn.hidden) HOME_MASK else money(b.balance)
     val big = (LocalConfiguration.current.screenWidthDp * 0.076f).coerceIn(26f, 30f)
-    Box(modifier.pressable(0.98f, onClick = onClick).semantics(mergeDescendants = true) {
+    Box(modifier.growsFrom(0.98f, onClick = onClick).semantics(mergeDescendants = true) {
             contentDescription = "$name, $sub, " + (if (blank) "balance not known yet" else if (Privacy.hideBalance) "balance hidden" else sum) + ", $foot" }
         .then(if (blank) Modifier.clip(shape).background(c.card.copy(alpha = 0.55f)) else Modifier.raised(shape, c.mid, if (hero) c.hero else c.card))
         .drawBehind {
