@@ -143,7 +143,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
         }
         val away = LocalSheetAway.current
         fun undo() { val l = last ?: return; if (picked != null) return; last = null; s.putBack(l.was); named.removeAll(l.ids); now = l.item; if (named.isEmpty()) before = null }
-        if (i == null) { AllNamed(list.size, { away(onDismiss) }, ::undo); return@LookSheet }
+        if (i == null) { AllNamed(list.size, { away(onDismiss) }, { undo() }); return@LookSheet }
         Box(Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("naming-card")) {
             Column(Modifier.fillMaxWidth().heightIn(min = 184.dp).graphicsLayer {
                 translationX = size.width * 1.1f * fly.value; rotationZ = 8f * fly.value; alpha = (1f - fly.value) * enter.value; translationY = (1f - enter.value) * 8.dp.toPx(); val k = 0.98f + 0.02f * enter.value; scaleX = k; scaleY = k

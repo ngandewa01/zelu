@@ -60,6 +60,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
@@ -152,6 +155,10 @@ internal class CardsFace(val cards: List<Pair<CreditCard, CardBill?>>) {
 /** The page of a card without a bill opens under this id and the card's key. */
 internal const val CARD_PAGE = "card:"
 
+/** Opens the page of this card: its bill's, or its own when it has none. Everything that opens a card goes through here with the card itself. */
+private fun openCard(card: CreditCard, bill: CardBill?, from: Rect?) { BillsUi.card = card.key
+    BillsUi.open = if (bill != null) OpenBill(bill.face.id, BillKind.CARD, bill.off, from) else OpenBill(CARD_PAGE + card.key, BillKind.CARD, 0, from) }
+
 @Composable internal fun CardStack(s: AppState, face: CardsFace, play: Boolean, onPaid: (CardBill) -> Unit) {
     val list = face.cards; if (list.isEmpty()) return
     val ctx = LocalContext.current; val c = Look.colors; val today = Dates.today(); val still = noMotion()
@@ -160,12 +167,11 @@ internal const val CARD_PAGE = "card:"
     val (card, bill) = list[at]
     var limitFor by remember { mutableStateOf<CreditCard?>(null) }
     val own = remember(card, CardLimits.version) { CardLimits.of(ctx, card) }
-    fun open(from: Rect?) { BillsUi.open = if (bill != null) OpenBill(bill.face.id, BillKind.CARD, bill.off, from) else OpenBill(CARD_PAGE + card.key, BillKind.CARD, 0, from) }
     // Each card keeps its face, whatever its place in the stack.
     val looks = remember(face, CardFacesKept.version) { CardFacesKept.of(ctx, list.map { it.first }) }
     Column(Modifier.fillMaxWidth().padding(bottom = 32.dp).testTag("cards")) {
         Text(if (list.size == 1) "Credit card" else "Credit cards", color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.padding(bottom = 12.dp).semantics { heading() })
-        Box(Modifier.billRiseIn(0, play)) { Deck(list, at, looks, today, still, onFront = { BillsUi.card = list[it].first.key }, onOpen = ::open) }
+        Box(Modifier.billRiseIn(0, play)) { Deck(list, at, looks, today, still, onFront = { BillsUi.card = list[it].first.key }, onOpen = { i, from -> openCard(list[i].first, list[i].second, from) }) }
         Row(Modifier.fillMaxWidth().padding(top = 16.dp).billRiseIn(1, play), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(card.fullName.replace("•• ", "••\u00A0"), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
@@ -177,7 +183,7 @@ internal const val CARD_PAGE = "card:"
             if (bill != null && !bill.paid) add(PageAct(LineIcons.CHECK, "Paid") { BillsUi.card = card.key; BillsUi.fromCards = bill.face.id; onPaid(bill) })
             if (bill != null && !bill.paid) add(PageAct(LineIcons.BELL, if (bill.face.remind) "Reminder" else "Remind me", bill.face.remind) { s.toggleReminder(bill.face) })
             add(PageAct(LineIcons.FILTER, if (own == null) "Set limit" else "Limit") { limitFor = card })
-            add(PageAct(LineIcons.CARD, "Details") { open(null) })
+            add(PageAct(LineIcons.CARD, "Details") { openCard(card, bill, null) })
         }
         // Four words side by side: past this size they would break in the middle.
         val d = LocalDensity.current
@@ -199,8 +205,12 @@ private class Gone(val key: String, val side: Float)
 /**
  * The cards on top of each other. The front one follows the finger, tilting; let go past a quarter of the way, or with a flick, and
  * it slides off, tucks in behind the others, and the next comes forward. Swiping left goes on, swiping right goes back.
+ *
+ * [onOpen] is told which card was touched: the front one, one whose edge shows behind it, or the one just coming forward. It is
+ * never given as `::open`: two references to a local function count as equal whatever they hold, so Compose kept the first, and
+ * every card opened the one that had been on top.
  */
-@Composable private fun Deck(list: List<Pair<CreditCard, CardBill?>>, front: Int, looks: Map<String, CardFace>, today: String, still: Boolean, onFront: (Int) -> Unit, onOpen: (Rect?) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+@Composable private fun Deck(list: List<Pair<CreditCard, CardBill?>>, front: Int, looks: Map<String, CardFace>, today: String, still: Boolean, onFront: (Int) -> Unit, onOpen: (Int, Rect?) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val n = list.size; val layers = minOf(n - 1, 2); val high = (maxWidth / 1.72f).coerceIn(172.dp, 236.dp)
     val density = LocalDensity.current; val scope = rememberCoroutineScope()
     val wide = constraints.maxWidth.toFloat(); val far = wide * 1.12f; val flick = with(density) { 700.dp.toPx() }
@@ -212,9 +222,16 @@ private class Gone(val key: String, val side: Float)
     // counted from there, a quick swipe back could end up as another one on.
     val pull = remember { floatArrayOf(0f) }; val slide = remember { arrayOf<Job?>(null) }
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // Where the finger came down, for the edges of the cards behind, and the card that is sliding in.
+    val touch = remember { floatArrayOf(Float.NaN) }; val coming = remember { intArrayOf(0) }
+    fun touched(): Int {
+        val y = touch[0]; touch[0] = Float.NaN; val peek = with(density) { PEEK.dp.toPx() }
+        due[0]?.let { bring -> due[0] = null; slide[0]?.cancel(); gone = null; scope.launch { bring() }; return coming[0] }
+        return if (y.isNaN() || y < 0f || y >= layers * peek) front else Math.floorMod(front + layers - (y / peek).toInt(), n)
+    }
     fun turn(side: Float) {   // side -1: off to the left, the next card comes; 1: to the right, the one before
         val to = Math.floorMod(front + if (side < 0) 1 else -1, n); val left = list[front].first.key
-        due[0] = { onFront(to); pull[0] = 0f; x.snapTo(0f) }
+        coming[0] = to; due[0] = { onFront(to); pull[0] = 0f; x.snapTo(0f) }
         slide[0] = scope.launch {
             if (!still) { x.animateTo(side * far, tween(210, easing = Look.easeOut)); gone = Gone(left, side); back.snapTo(1f) }
             due[0]?.let { due[0] = null; it() }
@@ -224,14 +241,15 @@ private class Gone(val key: String, val side: Float)
     val (card, bill) = list[front]
     val said = card.name + (card.last4?.let { ", ending in $it" } ?: "") + ". " + (bill?.takeIf { !it.paid }?.let { "Bill " + (if (Privacy.hideBalance) "amount hidden" else billAmount(it.face.bill.amount)) + ", " + cardDueWords(it.face.bill.dueDate, today) } ?: cardBillWords(bill, today) { if (Privacy.hideBalance) "hidden amount" else money(it) })
     Box(Modifier.fillMaxWidth().height(high + (PEEK * layers).dp).onPlaced { place = it }.testTag("card-deck")
-        .draggable(rememberDraggableState { d -> pull[0] = (pull[0] + d).coerceIn(-far, far); scope.launch { x.snapTo(pull[0]) } }, Orientation.Horizontal, enabled = n > 1, onDragStarted = {
+        .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.changedToDownIgnoreConsumed() }?.let { touch[0] = it.position.y } } }
+        .draggable(rememberDraggableState { d -> pull[0] = (pull[0] + d).coerceIn(-far, far); scope.launch { x.snapTo(pull[0]) } }, Orientation.Horizontal, enabled = n > 1, onDragStarted = { touch[0] = Float.NaN
             val open = due[0]; if (open == null) pull[0] = x.value else { due[0] = null; slide[0]?.cancel(); gone = null; open() }
         }, onDragStopped = { v ->
             val at = pull[0]; val side = if (abs(v) > flick) sign(v) else sign(at)
             if (side != 0f && side == sign(at) && (abs(v) > flick || abs(at) > wide * 0.26f)) turn(side)
             else scope.launch { if (still) x.snapTo(0f) else x.animateTo(0f, tween(260, easing = Look.easeOut)) }
         })
-        .pressable(0.985f, label = "Open card") { onOpen(place?.takeIf { it.isAttached }?.boundsInRoot()) }
+        .pressable(0.985f, label = "Open card") { onOpen(touched(), place?.takeIf { it.isAttached }?.boundsInRoot()) }
         .semantics { contentDescription = said
             if (n > 1) { stateDescription = "Card ${front + 1} of $n"
                 customActions = listOf(CustomAccessibilityAction("Next card") { onFront(Math.floorMod(front + 1, n)); true }, CustomAccessibilityAction("Previous card") { onFront(Math.floorMod(front - 1, n)); true }) } }) {

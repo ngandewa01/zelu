@@ -155,8 +155,8 @@ import androidx.compose.ui.layout.findRootCoordinates
         Column(Modifier.fillMaxWidth().graphicsLayer { if (side[1] != 0) { translationX = slide.value * side[1] * 24.dp.toPx(); alpha = 1f - slide.value } }) {
             when {
                 none -> NoBills(s, play, askSms)
-                m.off != 0 -> OtherMonth(m, today, ::open)
-                else -> ThisMonth(s, m, today, play, places, lit, tearing, onLit = { lit = null }, ::open, ::act)
+                m.off != 0 -> OtherMonth(m, today, { f, from -> open(f, from) })
+                else -> ThisMonth(s, m, today, play, places, lit, tearing, onLit = { lit = null }, { f, from -> open(f, from) }, { f, a -> act(f, a) })
             }
         }
     }

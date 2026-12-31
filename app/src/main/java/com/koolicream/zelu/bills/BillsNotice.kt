@@ -88,7 +88,7 @@ private fun rememberNo(s: AppState, key: String, id: String) = hints(s).let { p 
     return Notice(LineIcons.PEOPLE, "Paying " + niceName(p.name) + " back? " + billAmount(r.amount) + " on " + prettyDate(r.date) + ", you owe " + billAmount(p.borrowedLeft), "Yes, settle it", {
         val key = "b:" + p.name.lowercase().trim()
         s.setRepayment(key, (s.repaid[key] ?: 0.0) + r.amount); s.decide(r.id, Kind.TRANSFER, "Repayment", r.counterparty, false); done()
-    }, "Not this", ::done)
+    }, "Not this", { done() })
 }
 
 /** The first read stopped before the oldest messages: says from when, and offers the rest. */
