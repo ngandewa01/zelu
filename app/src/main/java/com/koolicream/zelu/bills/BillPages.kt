@@ -33,7 +33,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +56,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -105,6 +108,9 @@ import kotlinx.coroutines.withContext
     LaunchedEffect(Unit) { k.animateTo(1f, tween(460, easing = Look.easeDrawer)) }
     val close: () -> Unit = { scope.launch { if (!still) k.animateTo(0f, tween(280, easing = BillsEaseIn)); onClosed() } }
     BackHandler { close() }
+    // Android 14 and older paint the strips behind the clock and under the page themselves: dimmed behind the clock, as on Android 15.
+    val covered by remember { derivedStateOf { k.value > 0.35f } }; val dim = SheetScrim.copy(alpha = 0.25f).compositeOver(c.page); val foot = c.page
+    DisposableEffect(covered, dim, foot) { ThemeChange.sheetStrips = if (covered) dim to foot else null; onDispose { ThemeChange.sheetStrips = null } }
     Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.pointerInput(Unit) { detectTapGestures { } }) {
         Box(Modifier.statusBarsPadding().fillMaxSize().onPlaced { place = it.boundsInRoot() }.testTag("bill-page").drawWithContent {
             val p = k.value
@@ -195,7 +201,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val seen = history.count { it > 0 }
     if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
     PageFacts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
-        b.minAmount?.let { "Minimum due" to billAmount(it) }))
+        b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual" && !s.smsOk) "Added" to "By you" else null))
     val c = Look.colors
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(5, !noMotion()))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
