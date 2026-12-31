@@ -74,7 +74,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "cards", "run": "cards look", "size": "1080x2400", "den": "480"}
+          - {"n": "look", "run": "cards look", "size": "1080x2400", "den": "480"}
+          - {"n": "small", "run": "cards look", "size": "960x2133", "den": "480"}
+          - {"n": "big", "run": "cards look", "size": "1080x2400", "den": "480", "font": "1.5", "api": 35}
+          - {"n": "acts", "run": "cards acts", "size": "1080x2400", "den": "480"}
+          - {"n": "bills", "run": "bills 'flick acts'", "size": "1080x2400", "den": "480"}
+          - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
@@ -90,6 +95,7 @@ jobs:
           SIZE: ${{ matrix.size }}
           DEN: ${{ matrix.den }}
           DATE: '122014302026.00'
+          FONT: ${{ matrix.font }}
           OLD: ${{ matrix.old }}
         with:
           api-level: ${{ matrix.api || 34 }}
