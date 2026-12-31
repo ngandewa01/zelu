@@ -115,7 +115,7 @@ internal class CardsFace(val cards: List<Pair<CreditCard, CardBill?>>) {
             val out = Storage.hiddenAccounts(ctx) + s.registry.filterValues { it.first != "accepted" }.keys
             val cards = creditCards(s.rows, spendRowsOf(s), s.reminders + b.data.bills, s.limits, s.manualLimits, types, out, s.cardNetworks, from, to)
             val now = b.face(ctx, 0, s.excludeEmi); val next = b.face(ctx, 1, s.excludeEmi)
-            CardsFace(inOrder(cards.map { it to billOf(it, now, next, b.data.marks, b.auto) })).also { CardsFace.last = it }
+            CardsFace(inOrder(cards.map { it to billOf(it, now, next, b.data.bills, b.data.marks, b.auto, to, b.data.markedOn) })).also { CardsFace.last = it }
         } catch (e: Exception) { CrashLog.warn("CardStack", e); value ?: CardsFace(emptyList()) } }
     }
     return face
@@ -146,7 +146,7 @@ internal const val CARD_PAGE = "card:"
             if (list.size > 1) { Spacer(Modifier.width(12.dp)); Dots(list.size, at) }
         }
         val acts = buildList {
-            if (bill != null && !bill.paid) add(PageAct(LineIcons.CHECK, "Paid") { onPaid(bill) })
+            if (bill != null && !bill.paid) add(PageAct(LineIcons.CHECK, "Paid") { BillsUi.card = card.key; onPaid(bill) })
             if (bill != null && !bill.paid) add(PageAct(LineIcons.BELL, if (bill.face.remind) "Reminder" else "Remind me", bill.face.remind) { s.toggleReminder(bill.face) })
             add(PageAct(LineIcons.FILTER, if (own == null) "Set limit" else "Limit") { limitFor = card })
             add(PageAct(LineIcons.CARD, "Details") { open(null) })
@@ -178,19 +178,22 @@ private class Gone(val key: String, val side: Float)
     val wide = constraints.maxWidth.toFloat(); val far = wide * 1.12f; val flick = with(density) { 700.dp.toPx() }
     val x = remember { Animatable(0f) }; val back = remember { Animatable(0f) }; var gone by remember { mutableStateOf<Gone?>(null) }
     val tuck = remember { arrayOf<Job?>(null) }
+    // What is still to do when a card has slid off. A finger that is back sooner does it at once, so quick swipes all count.
+    val due = remember { arrayOf<(suspend () -> Unit)?>(null) }; val slide = remember { arrayOf<Job?>(null) }
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     fun turn(side: Float) {   // side -1: off to the left, the next card comes; 1: to the right, the one before
         val to = Math.floorMod(front + if (side < 0) 1 else -1, n); val left = list[front].first.key
-        scope.launch {
+        due[0] = { onFront(to); x.snapTo(0f) }
+        slide[0] = scope.launch {
             if (!still) { x.animateTo(side * far, tween(210, easing = Look.easeOut)); gone = Gone(left, side); back.snapTo(1f) }
-            onFront(to); x.snapTo(0f)
+            due[0]?.let { due[0] = null; it() }
             if (!still) { tuck[0]?.cancel(); tuck[0] = scope.launch { back.animateTo(0f, tween(420, easing = Look.easeOut)); gone = null } }
         }
     }
     val (card, bill) = list[front]
     val said = card.name + (card.last4?.let { ", ending in $it" } ?: "") + ". " + (bill?.takeIf { !it.paid }?.let { "Bill " + (if (Privacy.hideBalance) "amount hidden" else billAmount(it.face.bill.amount)) + ", " + cardDueWords(it.face.bill.dueDate, today) } ?: cardBillWords(bill, today) { if (Privacy.hideBalance) "hidden amount" else money(it) })
     Box(Modifier.fillMaxWidth().height(high + (PEEK * layers).dp).onPlaced { place = it }.testTag("card-deck")
-        .draggable(rememberDraggableState { d -> scope.launch { x.snapTo((x.value + d).coerceIn(-far, far)) } }, Orientation.Horizontal, enabled = n > 1, onDragStopped = { v ->
+        .draggable(rememberDraggableState { d -> scope.launch { x.snapTo((x.value + d).coerceIn(-far, far)) } }, Orientation.Horizontal, enabled = n > 1, onDragStarted = { due[0]?.let { due[0] = null; slide[0]?.cancel(); gone = null; it() } }, onDragStopped = { v ->
             val side = if (abs(v) > flick) sign(v) else sign(x.value)
             if (side != 0f && side == sign(x.value) && (abs(v) > flick || abs(x.value) > wide * 0.26f)) turn(side)
             else scope.launch { if (still) x.snapTo(0f) else x.animateTo(0f, tween(260, easing = Look.easeOut)) }

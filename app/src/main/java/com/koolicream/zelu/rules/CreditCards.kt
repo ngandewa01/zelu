@@ -100,14 +100,15 @@ internal class CardBill(val face: BillFace, val off: Int, val paid: Boolean)
  * The bill to show on [card]: its newest statement, this month's or one that already came for next month. A newer statement carries
  * whatever an older one left unpaid, so the older is never shown beside it. A guess at a coming bill is never shown as a bill.
  */
-internal fun billOf(card: CreditCard, now: BillsFace, next: BillsFace?, marks: Map<String, Boolean>, auto: Set<String>): CardBill? {
+internal fun billOf(card: CreditCard, now: BillsFace, next: BillsFace?, bills: List<Reminder>, marks: Map<String, Boolean>, auto: Set<String>, monthEnd: String, markedOn: Map<String, String> = emptyMap()): CardBill? {
+    fun paid(b: Reminder) = marks[b.id] ?: (b.id in auto || b.done)
     fun mine(m: BillsFace) = m.all.filter { it.kind == BillKind.CARD && !it.line.estimate && card.owns(it.bill.account) }
     val here = mine(now).map { CardBill(it, 0, it.line.paid) }
-    val coming = next?.let(::mine).orEmpty().filter { n -> here.none { it.face.id == n.id } }.map { f ->
-        val paid = marks[f.id] ?: (f.id in auto || f.bill.done)
-        CardBill(if (paid) BillFace(f.line.copy(part = BillPart.PAID), f.name, f.from, f.how, f.auto, f.tag, f.remind, f.nudged) else f, 1, paid)
-    }
-    return (here + coming).maxByOrNull { it.face.bill.dueDate }
+    val coming = next?.let(::mine).orEmpty().filter { n -> !paid(n.bill) && here.none { it.face.id == n.id } }.map { CardBill(it, 1, false) }
+    // Paid before its month began: Bills leaves it out of what is to come, but the card still says so.
+    val early = bills.filter { it.dueDate > monthEnd && dueType(it) == DueType.CARD && card.owns(it.account) && paid(it) }
+        .map { CardBill(BillFace(BillLine(it, BillPart.PAID, paidOn = markedOn[it.id]), billName(it), null, null, false, null, false, false), 1, true) }
+    return (here + coming + early).maxByOrNull { it.face.bill.dueDate }
 }
 
 /** Cards with a bill to pay first, the soonest in front; then the ones used most this month, then the ones used last. */
