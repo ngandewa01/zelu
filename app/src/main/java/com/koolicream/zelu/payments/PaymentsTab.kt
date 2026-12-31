@@ -86,6 +86,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.foundation.layout.offset
 
 // Payments, exactly as in the approved mock (design/mock/final.html, layout Timeline): the shared period and its figure, the
 // payments that still need a name, a bar for every day, the category chips with search and filter, then every payment by day.
@@ -339,14 +340,16 @@ private const val STUB = 80; private const val BITE = 9f
                 Text(if (n == 1) "What was this for?" else "What were these for?", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                 val turn = payTurn()
                 // "Later" stands on the quiet line, so the two buttons keep their place on a small phone. Its touch area is 48 high.
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden) + (if (n == 1) " in one payment" else " in $n payments"), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.weight(1f).then(turn.modifier))
+                val sum: @Composable (Modifier) -> Unit = { m -> Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden) + (if (n == 1) " in one payment" else " in $n payments"), color = c.ink2, style = Look.text(13f, even = true), modifier = m.then(turn.modifier)) }
+                val later: @Composable () -> Unit = {
                     Box(Modifier.height(18.dp).wrapContentHeight(unbounded = true)) {
                         Box(Modifier.height(48.dp).pressable(enabled = !stamped, onClick = onLater).semantics { contentDescription = "Later, hide until tomorrow" }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             Text("Later", color = c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
                         }
                     }
                 }
+                if (veryLarge()) { sum(Modifier.padding(top = 4.dp)); Box(Modifier.offset(x = (-8).dp).padding(top = 12.dp)) { later() } }
+                else Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { sum(Modifier.weight(1f)); later() }
                 Spacer(Modifier.weight(1f))
                 SideOrUnder(Modifier.padding(top = 12.dp), pull = 12.dp) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)

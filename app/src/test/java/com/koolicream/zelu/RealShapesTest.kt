@@ -127,7 +127,71 @@ class RealShapesTest {
 
     @Test fun aWordInsideALongerNameDoesNotDecide() {
         val want = mapOf("BLUE TIDE CHURCHGATE" to "Unknown", "ST MARYS CHURCH" to "Donation", "ASHA KALAMANDIR SAREES" to "Shopping", "HANUMAN MANDIR TRUST" to "Donation", "SUNIL AAKASH" to "Unknown", "KIRAN AKSHAY" to "Unknown", "MC DONALDS" to "Food", "Red Bus" to "Travel",
-            "AAKASH INSTITUTE" to "Education", "POLICYBAZAAR COM" to "Insurance", "BIG BAZAAR" to "Groceries", "Airtel Payments Bank Limited" to "Unknown", "AIRTEL" to "Bills")
+            "AAKASH INSTITUTE" to "Education", "POLICYBAZAAR COM" to "Insurance", "BIG BAZAAR" to "Groceries", "Airtel Payments Bank Limited" to "Bills", "AIRTEL" to "Bills")
         assertEquals(want, want.keys.associateWith { n -> late("Sent Rs.471.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0).category })
+    }
+
+    @Test fun moneyPutIntoJarIsSavings() {
+        fun paid(n: String) = late("Sent Rs.37.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0)
+        assertEquals(listOf(Kind.INVEST, "Investment"), paid("Jar Save daily").let { listOf(it.kind, it.category) })
+        assertEquals("a shop with the word in its name", Kind.EXPENSE, paid("ASHA JAR AND POTS").kind)
+    }
+
+    @Test fun anAppPaidByNameIsABillUnlessACardWasPaid() {
+        fun paid(n: String, min: Int = 0, ref: Int = 78) = late("Sent Rs.2318.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 6001123456$ref", min)
+        for (n in listOf("PhonePe", "Google India Digital Serv", "Airtel Payments Bank Limited")) assertEquals(n, "Bills", paid(n).category)
+        assertEquals("a person paid through it", "Unknown", paid("RAVI RAO").category)
+        fun got(min: Int, id: String) = late("Payment of Rs 2,318.00 has been received on your ICICI Bank Credit Card XX7788 through Bharat Bill Payment System on 01-JAN-26.", min, "VM-ICICIT-S").copy(id = id)
+        fun kinds(vararg r: Row) = Reconcile.cardBillsByReceipt(r.toList()).filter { it.direction == Dir.DEBIT }.map { it.category }
+        assertEquals(listOf("Card bill"), kinds(got(15, "a"), paid("PhonePe")))
+        assertEquals(listOf("Card bill"), kinds(got(15, "a"), paid("Google India Digital Serv")))
+        // Two the same day with one receipt, and one three days later with its own.
+        assertEquals(listOf("Card bill", "Bills", "Card bill"), kinds(got(4335, "b"), paid("PhonePe", 4320, 79), got(5, "a"), paid("PhonePe", 0, 77), paid("PhonePe", 1)).sortedBy { it != "Card bill" }.let { listOf(it[0], it[2], it[1]) })
+    }
+
+    @Test fun amazonPayIsAskedAboutEachTime() {
+        fun paid(n: String) = late("Sent Rs.894.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0).let { listOf(it.counterparty, it.category) }
+        assertEquals(listOf("Amazon Pay", "Unknown"), paid("AMAZON PAY"))
+        assertEquals(listOf("Amazon", "Shopping"), paid("Amazon India"))
+        assertEquals(true, Classifier.askedEachTime("AMAZON PAY"))
+        assertEquals(false, Classifier.askedEachTime("Amazon"))
+    }
+
+    @Test fun aChoiceForATransferWithNoNameFollowsThatAccount() {
+        fun to(end: String, day: String) = MessageShape.key("Rs. 17350.00 debited from HDFC Bank A/c **4321 on $day to A/c **$end (UPI Ref No 600112345678). Not You? Call 18000000000", "VM-HDFCBK-S")
+        assertEquals(to("9876", "05-01"), to("9876", "05-02"))
+        assertEquals(false, to("9876", "05-01") == to("6543", "05-01"))
+        val net = "Amt Deducted! Rs.61390 from your HDFC Bank A/c XX4321 for Money Transfer via HDFC Bank Online Banking. Not you?Call 18000000000"
+        assertNull("says nothing of who got it", MessageShape.key(net, "VM-HDFCBK-S"))
+        assertEquals("a choice saved by an older version still holds", true, MessageShape.olderKey(net, "VM-HDFCBK-S")!!.startsWith(MessageShape.PREFIX))
+    }
+
+    @Test fun aPublicBodyThatPaysYouIsIncome() {
+        fun from(n: String) = late("Dear Customer, INR 13,725.00 credited to your A/c No XX4321 on 01/01/2026 through NEFT with UTR KKBKH00123456789 by $n, INFO: BATCHID:0012 $n-SBI", 0, "VM-SBIINB-S").let { listOf(it.counterparty, it.kind) }
+        assertEquals(listOf("GREEN HILL ZILLA PARISHAD", Kind.INCOME), from("GREEN HILL ZILLA PARISHAD"))
+        assertEquals("a person's money is a transfer", listOf("ASHA KULKARNI", Kind.TRANSFER), from("ASHA KULKARNI"))
+    }
+
+    @Test fun hdfcsNoticeOfTomorrowsAutopayIsAnUpcomingBill() {
+        fun notice(day: String, minutes: Int = 0) = Parser.parseMandate("HDFC Bank: Upcoming mandate set for $day 12:00 AM ,your account will be debited with Rs 186.00towards Example Music for Autopay.kindly maintain sufficient Balance", at + minutes * 60_000L, "VM-HDFCBK-S")
+        assertEquals(listOf("2026-01-02", 186.0, "Example Music", "scheduled"), notice("01/02/26").let { listOf(it?.nextDate, it?.amount, it?.merchant, it?.status) })
+        assertEquals("2026-01-23", notice("01/23/26", 21 * 24 * 60)?.nextDate)
+        val sbi = Parser.parseMandate("Dear UPI User, UPI AutoPay for Example Music debit of Rs.186.00 is scheduled on .02/01/26, 60ab12cd34ef56@example. Please ensure sufficient balance in your account. -SBI", at, "VM-SBIUPI-S")
+        assertEquals(listOf("2026-01-02", 186.0, "Example Music"), listOf(sbi?.nextDate, sbi?.amount, sbi?.merchant))
+    }
+
+    @Test fun moreNamesTheBankWritesInItsOwnWay() {
+        assertEquals("HILLVIEW ELECTRONIC", late("Spent Rs.7310 From HDFC Bank Card x4321 At ..HILLVIEW ELECTRONIC_ On 2026-01-01:17:32:47 Bal Rs.5120.4 Not You? Call 18000000000/SMS BLOCK DC 4321 to 7000000000", 0).counterparty)
+        assertEquals("2ND 3RD LANE", late("Rs.312.45 spent on HDFC Bank Card x4321 at 2ND 3RD LANE,6-3-12A, on 2026-01-01:17:24:21 Avl bal: 5120.4.Not You? Call 18000000000 / SMS BLOCK DC 4321 to 7000000000", 0).counterparty)
+        assertEquals("EXAMPLE PAYMENTS INDIA PRIVA", late("Received! INR 1.00 in HDFC Bank A/c xx4321 On 01-01-26 For IMPS -EXAMPLE PAYMENTS INDIA PRIVA- 600112345678 Avl bal INR 5,120.40", 0).counterparty)
+        fun paid(n: String) = late("Sent Rs.471.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0)
+        assertEquals(listOf("Go Digit General Insuranc", "Insurance"), paid("Go Digit General Insuranc").let { listOf(it.counterparty, it.category) })
+        assertEquals(listOf("Groceries", "Food", "Donation", "Groceries"), listOf("Geddit Convenience Private limited", "ANNA KI BANDI", "SRI KANYAKAPARAMESHWARI", "KANYAKAPARAMESHWARI KIRANA").map { paid(it).category })
+    }
+
+    @Test fun oneCardBillInAnAppDoesNotMakeAllOfThemOne() {
+        assertEquals(true, Classifier.onlyThisOne("PhonePe", "Card bill"))
+        assertEquals(false, Classifier.onlyThisOne("Google Pay", "Insurance"))
+        assertEquals("a person you send money to follows", false, Classifier.onlyThisOne("ASHA KULKARNI", "Transfer"))
     }
 }

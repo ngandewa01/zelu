@@ -2,10 +2,21 @@
 
 Each release lists what users see. Newest first.
 
+## 1.6.07 (not released yet)
+
+- Money put into Jar is savings, not spending.
+- PhonePe, Google Pay and Airtel's bank paid by name are Bills, unless a card says its bill was paid. Amazon Pay keeps its own name and asks each time.
+- A transfer with no name: what you say of one follows only the same account, and one that says nothing of who got it is asked about each time.
+- Transfer and Card bill can be picked as a payment's category. Transfer for a person covers money both ways, for family.
+- HDFC's notice the day before an autopay is an upcoming bill.
+- Money from a public body is income, and more shop names are read.
+
 ## 1.6.06 (not released yet)
 
 - A payment is read also when its message goes on right after the reference number, without a full stop ("Ref 636200000640 You have earned 12 reward points").
 - Money you send from one of your banks to another is a move in both, also when only one of them writes your full name.
+- Thirteen fixes from real bank messages: a bank's toll texts count under FASTag, a NEFT that came back undoes the transfer, one transfer or NPS payment told twice counts once, a card bill paid through an app counts as the card's bill, "Pay Total Due" is a bill, and more names after "To" are read.
+- Large letters on a narrow phone: the first-start buttons, the naming card, the quick amounts, the menu and Recent keep their words whole.
 - Linked accounts: a finance company saved as a savings account by an older version is a loan.
 
 ## 1.6.05 (internal) — 2026-12-31
