@@ -128,8 +128,6 @@ object AccountBook {
             val reg = registry[k]
             val stat = all.getValue(k)
             val type = reg?.takeIf { it.first == "accepted" || it.first == "declined" }?.second?.takeIf { it.isNotBlank() }
-                // Versions up to 1.6.04 saved a finance company as a savings account when you pressed Continue on Linked accounts.
-                ?.takeIf { it != "savings" || k !in loans || k in labels }
                 ?: guessType(k).let { g -> if (g == "savings") stat.looks ?: g else g }
             Acct(k, type, all.getValue(k), partsOf[k].orEmpty().sortedByDescending { it.stat.count },
                 balances[k]?.first, limits[k]?.first ?: limits["$k#total"]?.first, reg?.first == "declined")

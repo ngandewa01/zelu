@@ -767,11 +767,10 @@ object Parser {
         else -> null
     }
 
-    // HDFC ends the payment with its reference and no full stop, so what follows a long number starts a sentence too.
     // A finished payment is one sentence with an amount beside "spent", "debited"..., your account or card, and the day, the
     // reference, the time or what is left. The sentences after it can only add a line ("You have earned 12 reward points", "Do not
     // disclose your PIN", "If this was not approved by you, call..."), so words that set aside an advert don't set aside the payment.
-    private val SENTENCES = Regex("""(?<!\b(?:rs|no|ref|inr|dr|mr|ms|mrs|smt|sri|st|pvt|ltd|co|acct|info|avl|bal|amt)[.]?)(?<=[.?!])\s+(?=[A-Z])|(?<=\d{9})\s+(?!(?:On|Avl|Avail|Bal|Not|From|To|At|By|Via|Is|Of)\b)(?=[A-Z][a-z]+\s)""")
+    private val SENTENCES = Regex("""(?<!\b(?:rs|no|ref|inr|dr|mr|ms|mrs|smt|sri|st|pvt|ltd|co|acct|info|avl|bal|amt)[.]?)(?<=[.?!])\s+(?=[A-Z])""")
     private val SETTLED_BY = Regex("""\b(?:ref|refno|utr|rrn|upi)\b[^.]{0,24}\d{6,}|\b\d{1,2}:\d{2}\b|\b(?:avl|avbl|avail\w*|bal|balance|limit|lmt|limt)\b[^\d]{0,20}\d""", RegexOption.IGNORE_CASE)
     private val IF_SO = Regex("""^(?:if|in case|for failed|for any)\b""", RegexOption.IGNORE_CASE)
     private val EMI_PITCH = Regex("""\bemis?\b|\binstal+ments?\b""", RegexOption.IGNORE_CASE)

@@ -171,13 +171,11 @@ object Reconcile {
             used.add(match.id); move.add(d.id); move.add(match.id)
         }
         val credits = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.INCOME && it.account.isNotBlank() && it.id !in userSet }
-        // Money that came from yourself (your own name) is already a move where it came in; the bank it left is found with it.
-        val arrived = credits + rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Transfer" && it.account.isNotBlank() && it.id !in userSet && it.id !in used }
         for (d in rows) {
             if (d.direction != Dir.DEBIT || d.kind != Kind.EXPENSE || d.account.isBlank() || d.id in move || d.id in userSet) continue
             // Without a shared reference, the same amount is only a move between your accounts when nothing says
             // otherwise: rent paid to a landlord and a client's payment into another bank are two payments, not one move.
-            val match = arrived.firstOrNull { c ->
+            val match = credits.firstOrNull { c ->
                 c.id !in used && c.amount == d.amount && c.account != d.account && nearDay(c.date, d.date) && couldBeOwnMove(d, c)
             } ?: continue
             used.add(match.id); move.add(d.id); move.add(match.id)
