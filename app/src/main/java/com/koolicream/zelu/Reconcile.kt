@@ -586,6 +586,10 @@ object Reconcile {
             if (conflict(a.ref, b.ref) || conflict(a.account, b.account)) return true
             val na = numbers(a); val nb = numbers(b)
             if (na.isNotEmpty() && nb.isNotEmpty() && na.intersect(nb).isEmpty()) return true
+            // The limit or balance left after each: a message sent twice shows the same figure, a second purchase a lower one.
+            fun left(r: Row) = Parser.limitFromTxn(r.raw) ?: Parser.balanceFromTxn(r.raw)
+            val la = left(a); val lb = left(b)
+            if (la != null && lb != null && kotlin.math.abs(la - lb) > 0.5) return true
             val ta = minuteOf(a.raw); val tb = minuteOf(b.raw)
             return ta != null && tb != null && kotlin.math.abs(ta - tb) > 10
         }

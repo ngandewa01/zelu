@@ -81,4 +81,10 @@ class RealShapesTest {
         assertEquals("another sum", 2, Reconcile.dedupBillers(listOf(units(3, "4,870.00"), sent)).size)
         assertEquals("units nobody's bank told of", 1, Reconcile.dedupBillers(listOf(units(3))).size)
     }
+
+    @Test fun twoEqualPurchasesAreToldApartByTheLimitLeft() {
+        fun spent(left: String, min: Int) = late("Rs 12,499.00 spent on ICICI Bank Card XX7788 on 01-Jan-26 at AMAZON PAY IN E. Avl Lmt: Rs $left. To dispute, call 18000000/SMS BLOCK 7788 to 9000000000.", min, "VM-ICICIT-S")
+        assertEquals(2, Reconcile.dedupBillers(listOf(spent("2,10,000.00", 0), spent("1,97,501.00", 5))).size)
+        assertEquals(1, Reconcile.dedupBillers(listOf(spent("2,10,000.00", 0), spent("2,10,000.00", 5).copy(id = "again"))).size)
+    }
 }
