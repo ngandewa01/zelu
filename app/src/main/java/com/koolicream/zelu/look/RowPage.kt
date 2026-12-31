@@ -63,8 +63,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
@@ -110,8 +113,18 @@ internal fun Modifier.growsFrom(scale: Float = 0.985f, label: String? = null, on
     fun leave() { if (leaving) return; leaving = true; scope.launch { if (!still) open.animateTo(0f, tween(280, easing = EaseIn)); onClosed() } }
     fun back() { if (!onBack()) leave() }
     LaunchedEffect(Unit) { if (!still) open.animateTo(1f, tween(460, easing = Look.easeDrawer)) }
-    Dialog({ back() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // The window takes the whole phone, so what was open before stays dimmed behind the clock too. Before Android 11 it can't.
+    val whole = android.os.Build.VERSION.SDK_INT >= 30
+    Dialog({ back() }, DialogProperties(usePlatformDefaultWidth = whole, decorFitsSystemWindows = false)) {
         PageWindow()
+        val view = LocalView.current
+        SideEffect {
+            if (whole) (view.parent as? DialogWindowProvider)?.window?.let { w ->
+                if (w.attributes.fitInsetsTypes != 0) w.attributes = w.attributes.apply { fitInsetsTypes = 0; layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+                w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT); w.setElevation(0f)
+                w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            }
+        }
         RowPageBody(from, { open.value }, still, playKey, ::back, ::leave, { leaving = true; onClosed() }, actions, content)
     }
 }

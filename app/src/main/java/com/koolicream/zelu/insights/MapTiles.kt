@@ -65,7 +65,8 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
     }
 
     private fun face(e: MapEntry, b: MapTile): TileFace {
-        fun room(s: TileSize) = when (s) { TileSize.BIG -> b.w - 2 * s.pad; TileSize.MID -> b.w - 2 * MID_SIDE; TileSize.SMALL -> b.w - s.pad - RIGHT }
+        // A small tile is made exactly as wide as its words need: a hair more, so rounding never says that they don't fit.
+        fun room(s: TileSize) = 0.05f + when (s) { TileSize.BIG -> b.w - 2 * s.pad; TileSize.MID -> b.w - 2 * MID_SIDE; TileSize.SMALL -> b.w - s.pad - RIGHT }
         // Words that nearly fill a tile stand in its middle, so they never touch one side only.
         fun left(s: TileSize, l: List<String>) = min(s.pad, max(RIGHT, (b.w - max(l.maxOf { wide(it, s.name1) }, short(e.value, s.amount))) / 2))
         // Big, as the mock decides it, when the whole name and amount do fit.
