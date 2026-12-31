@@ -73,6 +73,7 @@ object Reconcile {
     }
 
     private val ATM_NOT_GIVEN = Regex("""\b(?:cash\s+not\s+dispensed|not\s+dispensed|atm\b[^.]{0,30}\b(?:reversal|reversed|failed))\b""", RegexOption.IGNORE_CASE)
+    private val BANK_TRANSFER = Regex("""\b(?:NEFT|RTGS|IMPS|money transfer|online banking|net ?banking)\b""", RegexOption.IGNORE_CASE)
     fun pairRefunds(rows: List<Row>, answers: Map<String, Boolean>): Paired {
         fun norm(x: String?) = (x ?: "").lowercase().filter { it.isLetterOrDigit() }
         val expenses = rows.filter { it.kind == Kind.EXPENSE }
@@ -98,7 +99,12 @@ object Reconcile {
                 e.account == r.account && kotlin.math.abs(e.amount - r.amount) < 0.5 && e.date <= r.date && e.date >= Dates.shiftDays(r.date, -10) &&
                     (remaining[e.id] ?: 0.0) >= r.amount - 0.5 && e.category == "ATM / Cash"
             }
-            val known = named ?: atm
+            // "deposited ... for NEFT RETURN-...": the transfer of that sum from the same account, days before at most.
+            val back = if (named != null || atm != null || !Parser.SENT_BACK.containsMatchIn(r.raw)) null else expenses.filter { e ->
+                e.account == r.account && kotlin.math.abs(e.amount - r.amount) < 0.5 && e.date <= r.date && e.date >= Dates.shiftDays(r.date, -5) &&
+                    (remaining[e.id] ?: 0.0) >= r.amount - 0.5 && BANK_TRANSFER.containsMatchIn(e.raw)
+            }.maxByOrNull { it.date }
+            val known = named ?: atm ?: back
             if (known != null) {
                 remaining[known.id] = (remaining[known.id] ?: 0.0) - r.amount
                 paired[r.id] = known.category
@@ -161,21 +167,23 @@ object Reconcile {
         val used = HashSet<String>()
         val creditsByRef = rows.filter {
             it.direction == Dir.CREDIT && (it.kind == Kind.INCOME || (it.kind == Kind.TRANSFER && it.category == "Transfer")) && it.account.isNotBlank() &&
-                !it.ref.isNullOrBlank() && it.id !in userSet
-        }.groupBy { it.ref }
+                it.id !in userSet
+        }.flatMap { c -> moveNumbers(c).map { it to c } }.groupBy({ it.first }, { it.second })
         for (d in rows) {
-            if (d.direction != Dir.DEBIT || d.kind != Kind.EXPENSE || d.account.isBlank() || d.ref.isNullOrBlank() || d.id in userSet) continue
-            val match = creditsByRef[d.ref]?.firstOrNull { c ->
+            if (d.direction != Dir.DEBIT || d.kind != Kind.EXPENSE || d.account.isBlank() || d.id in userSet) continue
+            val match = moveNumbers(d).firstNotNullOfOrNull { creditsByRef[it] }?.firstOrNull { c ->
                 c.id !in used && kotlin.math.abs(c.amount - d.amount) < 0.5 && c.account != d.account
             } ?: continue
             used.add(match.id); move.add(d.id); move.add(match.id)
         }
         val credits = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.INCOME && it.account.isNotBlank() && it.id !in userSet }
+        // Money that came from yourself (your own name) is already a move where it came in; the bank it left is found with it.
+        val arrived = credits + rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Transfer" && it.account.isNotBlank() && it.id !in userSet && it.id !in used }
         for (d in rows) {
             if (d.direction != Dir.DEBIT || d.kind != Kind.EXPENSE || d.account.isBlank() || d.id in move || d.id in userSet) continue
             // Without a shared reference, the same amount is only a move between your accounts when nothing says
             // otherwise: rent paid to a landlord and a client's payment into another bank are two payments, not one move.
-            val match = credits.firstOrNull { c ->
+            val match = arrived.firstOrNull { c ->
                 c.id !in used && c.amount == d.amount && c.account != d.account && nearDay(c.date, d.date) && couldBeOwnMove(d, c)
             } ?: continue
             used.add(match.id); move.add(d.id); move.add(match.id)
@@ -191,9 +199,22 @@ object Reconcile {
             } ?: continue
             used.add(match.id); move.add(match.id)
         }
+        // Your FASTag was filled ("Rs.471 credited to HDFC Bank NETC FASTag") minutes after the same sum left your bank, under
+        // whatever name: that debit is the money moved to the tag. The tolls taken from it are the spending.
+        for (f in rows) {
+            if (f.direction != Dir.CREDIT || f.ms <= 0 || !f.account.endsWith("FASTag")) continue
+            val d = rows.filter { it.direction == Dir.DEBIT && it.kind == Kind.EXPENSE && it.id !in move && it.id !in userSet && it.account.isNotBlank() && !it.account.endsWith("FASTag") &&
+                it.paise == f.paise && it.ms > 0 && f.ms - it.ms in -TAG_FILL_MS..TAG_FILL_MS }.minByOrNull { kotlin.math.abs(f.ms - it.ms) } ?: continue
+            move.add(d.id)
+        }
         return rows.map { if (it.id in move) it.copy(kind = Kind.TRANSFER, category = "Transfer") else it }
     }
+    private const val TAG_FILL_MS = 15 * 60_000L
 
+    // The payment's number: its reference, or, where the bank writes no "Ref" before it, the 12 digits after UPI, IMPS or MB ("Dr Rs471.00 on
+    // 01-01-26 10:15 by MB 600112345678 Fv. ...", "credited ... from VPA asha@example (UPI 600112345678)").
+    private fun moveNumbers(r: Row): List<String> = if (!r.ref.isNullOrBlank()) listOf(r.ref) else UPI_NUMBER.findAll(r.raw).map { it.groupValues[1] }.toList()
+    private val UPI_NUMBER = Regex("""\b(?:UPI|IMPS|by\s+MB)\D{0,3}(\d{12})(?!\d)""", RegexOption.IGNORE_CASE)
     private val LONG_NUMBER = Regex("""\d{9,}""")
     // The time of day written in a message, in minutes ("10:15:44", "2026-12-28:20:40:02", "18:01"), or null.
     private val CLOCK = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)""")
@@ -261,8 +282,32 @@ object Reconcile {
         return if (a.counterparty.isNullOrBlank() || b.counterparty.isNullOrBlank()) otherSender else sameShopAs(a.counterparty, b.counterparty)
     }
 
+    // "Amt Deducted! Rs.61390 from your HDFC Bank A/c XX4321 for IMPS txn via HDFC Bank Online Banking": the bank's site saying it took
+    // the transfer; the transfer's own message ("IMPS INR 61,390.00 sent from HDFC Bank A/c XX4321 ... Ref-6001...") follows.
+    private val TAKEN_ONLINE = Regex("""\bdeducted!.{0,90}\bfor\s+(IMPS|NEFT|RTGS|money transfer)\b.{0,40}\bvia\b""", RegexOption.IGNORE_CASE)
+    private val BANK_MOVE = Regex("""\b(IMPS|NEFT|RTGS)\b""", RegexOption.IGNORE_CASE)
+    private fun transferEchoes(debits: List<Row>, drop: MutableSet<String>) {
+        for ((_, g) in debits.groupBy { it.account + "|" + it.paise }) {
+            if (g.size < 2) continue
+            // One message's reference stands inside the other ("Info: IMPS-600112345678-ASHA KULKARNI-..."): the one with a name stays.
+            for (a in g) if (a.id !in drop && !a.ref.isNullOrBlank() && a.ref.length >= 9) for (b in g) {
+                if (b.id == a.id || b.id in drop || a.id in drop || !b.ref.isNullOrBlank() || !nearDay(a.date, b.date)) continue
+                if (LONG_NUMBER.findAll(b.raw).any { it.value == a.ref }) drop.add(if (a.counterparty.isNullOrBlank() && !b.counterparty.isNullOrBlank()) a.id else b.id)
+            }
+            val answered = HashSet<String>()
+            for (t in g) {
+                if (t.id in drop || t.ms <= 0) continue
+                val how = TAKEN_ONLINE.find(t.raw)?.groupValues?.get(1)?.uppercase() ?: continue
+                val own = g.filter { it.id != t.id && it.id !in drop && it.id !in answered && it.ms > 0 && it.ms - t.ms in -2 * 60_000L..TOLD_AGAIN_MS && !TAKEN_ONLINE.containsMatchIn(it.raw) &&
+                    BANK_MOVE.find(it.raw)?.groupValues?.get(1)?.uppercase().let { h -> h != null && (h == how || how == "MONEY TRANSFER") } }.minByOrNull { kotlin.math.abs(it.ms - t.ms) } ?: continue
+                answered.add(own.id); drop.add(t.id)
+            }
+        }
+    }
+
     fun dedupEchoes(rows: List<Row>): List<Row> {
         val drop = HashSet<String>()
+        transferEchoes(rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains(" CC ") && (it.kind == Kind.EXPENSE || it.kind == Kind.TRANSFER) }, drop)
         val debits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains(" CC ") && it.kind == Kind.EXPENSE }
         // Grouped by the account's last digits: a UPI app names the account only by its number ("Paid from State Bank of
         // India XX1234"), the bank's own message by bank and number ("SBI 1234").
@@ -327,6 +372,33 @@ object Reconcile {
             used.add(c.id); out.add(c.id)
         }
         return out
+    }
+
+    // A card bill paid by UPI often leaves the bank under the app's or its bank's name ("To Axis Bank", "To cred.club"), which says
+    // nothing of a card. The card's own "payment received" for the same sum, soon after, does: that debit settles the bill and
+    // is not spending. Half an hour for any payee without a category; the card may take the day to say so when the payee is a bank or a payment app.
+    // One debit for each "received"; a payment you filed yourself is left alone.
+    private const val BILL_SOON_MS = 45 * 60_000L
+    private const val BILL_DAY_MS = 24 * 3600_000L
+    private val PAY_APP = Regex("""\b(?:cred|mobikwik|paytm|phonepe|amazon\s*pay|freecharge|bharat\s*(?:connect|bill\s*pay(?:ment)?)|billdesk|bbps|cheq|payzapp|(?:[a-z]+\s+)?bank(?:\s+(?:ltd|limited))?|axis|sbi\s*cards?|credit\s*card)\b""", RegexOption.IGNORE_CASE)
+    fun cardBillsByReceipt(rows: List<Row>, userSet: Set<String> = emptySet()): List<Row> {
+        val receipts = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Card bill" && it.ms > 0 && it.account.contains("CC") }.sortedBy { it.ms }
+        if (receipts.isEmpty()) return rows
+        val debits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains("CC") && it.ms > 0 }.groupBy { it.paise }
+        val used = HashSet<String>(); val bill = HashSet<String>()
+        val told = ArrayList<Row>()
+        for (c in receipts) {
+            // The card can say "received" twice for one payment, in other words each time; two equal payments come in the same words.
+            if (told.any { it.account == c.account && it.paise == c.paise && c.ms - it.ms <= 2 * BILL_DAY_MS && opening(it.raw) != opening(c.raw) }) continue
+            told.add(c)
+            val near = debits[c.paise].orEmpty().filter { it.id !in used && c.ms - it.ms in -5 * 60_000L..BILL_DAY_MS }
+            val known = near.filter { it.kind == Kind.TRANSFER && it.category == "Card bill" }.minByOrNull { kotlin.math.abs(c.ms - it.ms) }
+            if (known != null) { used.add(known.id); continue }
+            val d = near.filter { it.kind == Kind.EXPENSE && it.id !in userSet && (it.category == "Unknown" || it.category == "Wallet") &&
+                (c.ms - it.ms <= BILL_SOON_MS || it.category == "Wallet" || PAY_APP.containsMatchIn(it.counterparty.orEmpty())) }.minByOrNull { kotlin.math.abs(c.ms - it.ms) } ?: continue
+            used.add(d.id); bill.add(d.id)
+        }
+        return if (bill.isEmpty()) rows else rows.map { if (it.id in bill) it.copy(kind = Kind.TRANSFER, category = "Card bill") else it }
     }
 
     private fun within3(a: String, b: String): Boolean = (-3..3).any { a == Dates.shiftDays(b, it) }
@@ -454,6 +526,7 @@ object Reconcile {
         }
         fun canonical(acct: String): String {
             if (LoanAccounts.isLoan(acct)) return acct   // a loan's own account stays a loan, whatever else ends in its number
+            if (acct.endsWith("FASTag")) return acct     // the tag holds its own money: a toll never leaves the savings account
             val (bank0, cc0, last4) = parse(acct)
             if (isDc(acct) && last4.isNotEmpty()) {
                 // A debit card belongs to its bank's savings account when that bank has only one. With two or more it stays
@@ -512,6 +585,7 @@ object Reconcile {
         return if (drop.isEmpty()) rows else rows.filter { it.id !in drop }
     }
 
+    private val UNITS_NOTE = Regex("""\bunits?\b.{0,80}\bcredited\s+with\s+NAV\b""", RegexOption.IGNORE_CASE)
     fun dedupBillers(rows: List<Row>): List<Row> {
         // A brand's repeat confirmation is the same payment only when nothing tells them apart: two different references,
         // or two different accounts or cards, are two payments (three Rapido rides of Rs.20, two Amazon items on two cards).
@@ -524,6 +598,10 @@ object Reconcile {
             if (conflict(a.ref, b.ref) || conflict(a.account, b.account)) return true
             val na = numbers(a); val nb = numbers(b)
             if (na.isNotEmpty() && nb.isNotEmpty() && na.intersect(nb).isEmpty()) return true
+            // The limit or balance left after each: a message sent twice shows the same figure, a second purchase a lower one.
+            fun left(r: Row) = Parser.limitFromTxn(r.raw) ?: Parser.balanceFromTxn(r.raw)
+            val la = left(a); val lb = left(b)
+            if (la != null && lb != null && kotlin.math.abs(la - lb) > 0.5) return true
             val ta = minuteOf(a.raw); val tb = minuteOf(b.raw)
             return ta != null && tb != null && kotlin.math.abs(ta - tb) > 10
         }
@@ -547,6 +625,14 @@ object Reconcile {
         for ((_, g) in rows.filter { it.direction == Dir.DEBIT && it.counterparty in Parser.CANON_NAMES }.groupBy { "${it.date}|${it.paise}|${it.counterparty}" }) {
             val receipts = g.filter { it.account.isBlank() && it.ref.isNullOrBlank() && !isBankSender(it.source) }
             receipts.take(g.count { it.account.isNotBlank() }).forEach { receiptEcho.add(it.id) }
+        }
+        // Your bank's transfer to NPS, and NPS's own "PRAN XX1234: Units for Voluntary contribution of Rs.18,350.00 credited with NAV of
+        // 04/11/26" once the units are priced, up to a week later: one contribution. The bank's message stays; one note for each transfer.
+        val unitNotes = rows.filter { it.direction == Dir.DEBIT && it.account.isBlank() && UNITS_NOTE.containsMatchIn(it.raw) }.sortedBy { it.date }
+        if (unitNotes.isNotEmpty()) {
+            val sent = rows.filter { it.direction == Dir.DEBIT && it.counterparty == "NPS" && isBankSender(it.source) && !UNITS_NOTE.containsMatchIn(it.raw) }
+                .sortedBy { it.date }.distinctBy { it.date + "|" + it.paise }.toMutableList()
+            for (n in unitNotes) sent.firstOrNull { it.paise == n.paise && it.date <= n.date && it.date >= Dates.shiftDays(n.date, -7) }?.let { sent.remove(it); receiptEcho.add(n.id) }
         }
         // A biller's own "payment received" note (no account) is the same payment as your bank's debit of that
         // amount within three days. Keep the bank's row, which has the account.
