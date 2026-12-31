@@ -419,7 +419,9 @@ private fun wdLabel(i: Int) = listOf("3rd last", "2nd last", "Last", "1st", "2nd
     val textIn = out(cl((enter - 1900f) / 400f)) * changing
     var colTop by remember { mutableFloatStateOf(0f) }; var wheelTop by remember { mutableFloatStateOf(0f) }
     val dens = androidx.compose.ui.platform.LocalDensity.current.density
-    Column(Modifier.fillMaxSize().onGloballyPositioned { colTop = it.positionInWindow().y }, horizontalAlignment = Alignment.CenterHorizontally) {
+    // On a short phone or with large letters the page scrolls above its buttons, which always stay in sight.
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).onGloballyPositioned { colTop = it.positionInWindow().y }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.CenterEnd) { FlSkip { onNext() } }
         Spacer(Modifier.height(16.dp))
         Text(stringResource(if (wd) R.string.fl_month_wd else R.string.fl_month_day), color = Fl.ink, fontSize = 34.sp,
@@ -464,7 +466,8 @@ private fun wdLabel(i: Int) = listOf("3rd last", "2nd last", "Last", "1st", "2nd
                     uncheckedTrackColor = if (Fl.dark) Color(0xFF3A3A3C) else Color(0xFFD9D9D9), uncheckedBorderColor = Color.Transparent, uncheckedThumbColor = Color.White))
             }
         }
-        Spacer(Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
         FlSecondary(stringResource(if (wd) R.string.fl_use_date else R.string.fl_use_wd), textIn) { wd = !wd }
         Spacer(Modifier.height(12.dp))
         Box(Modifier.padding(horizontal = 24.dp)) { FlButton(stringResource(R.string.continue_label), textIn * (1f - exit.value)) {
@@ -730,6 +733,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
     val m = rememberTextMeasurer()
     val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))   // the buttons are there at once, the coin plays above them
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(80.dp))
         Text(stringResource(R.string.fl_sms_head), color = Fl.ink, fontSize = 31.sp, fontWeight = FontWeight.Medium, lineHeight = 36.sp,
             letterSpacing = (-.6).sp, maxLines = 2,
@@ -790,7 +794,8 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
             modifier = Modifier.padding(horizontal = 8.dp).graphicsLayer { alpha = tail })
         if (refused != null && !smsGiven) Text(stringResource(if (denied) R.string.sms_is_needed_to_read else R.string.sms_no_once), color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp))
-        Spacer(Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
         FlButton(stringResource(when { smsGiven -> R.string.continue_label; denied -> R.string.open_settings; else -> R.string.allow_sms_access }), tail) {
             when { smsGiven -> onNext(); denied -> onSettings(); else -> onAllow() }
         }
