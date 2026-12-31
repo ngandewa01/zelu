@@ -24,14 +24,14 @@ class QaReadTest {
         whole = k.prefs("qa").getInt("whole", 0)
         k.step("within the week") { bend(); val left = stored().size; val ms = start(); ok("only new messages are read", stored().size == left && left < whole, "${stored().size} of $whole, $left left"); k.log("TOOK $ms") }
         k.step("a new way of reading") { bend(version = Storage.PARSER_VERSION - 1); val left = stored().size; start(); ok("old rows are put right on the first opening", stored().size == whole && left < whole, "${stored().size} of $whole, $left left"); ok("and it is marked", Storage.dataVersion(k.app) == Storage.PARSER_VERSION) }
-        k.step("an update of the app") { bend(); set { it.putLong("whole_at", k.app.packageManager.getPackageInfo(k.app.packageName, 0).lastUpdateTime - 1000) }; ok("due", WholeRead.due(k.app)); start(); ok("everything is read again", stored().size == whole, "${stored().size} of $whole") }
+        k.step("an update of the app") { bend(); set { it.putLong("whole_by", 1L) }; ok("due", WholeRead.due(k.app)); start(); ok("everything is read again", stored().size == whole, "${stored().size} of $whole") }
         k.step("a week later") { bend(); set { it.putLong("whole_at", System.currentTimeMillis() - 8L * 86_400_000L) }; start(); ok("everything is read again", stored().size == whole, "${stored().size} of $whole") }
         k.step("a restore") { val file = Backup.export(k.app); bend(); val bent = Backup.export(k.app); ok("restores", Backup.restore(k.app, bent)); ok("due after it", WholeRead.due(k.app)); start(); ok("the inbox fills what the backup missed", stored().size == whole, "${stored().size} of $whole"); k.log("backup ${file.length} ${bent.length}") }
         k.step("a slow start") { k.scenario?.close(); k.scenario = null; val lock = Storage::class.java.getDeclaredField("lock").apply { isAccessible = true }.get(Storage)!!
             val held = Thread { synchronized(lock) { Thread.sleep(14_000) } }; held.start(); Thread.sleep(200); Opening.done = false; val t0 = System.currentTimeMillis()
             k.app.startActivity(android.content.Intent(k.app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
             fun front() = k.sh2("dumpsys window windows").lines().any { it.contains("Splash Screen") }
-            Thread.sleep(2500); val early = front(); k.picture("slow_2s"); Thread.sleep(4000); val late = front(); k.picture("slow_6s"); k.log("SPLASH at 2.5 s $early, at 6.5 s $late, after ${System.currentTimeMillis() - t0} ms"); ok("the app's own window is there although Home isn't ready", !late && !early)
+            Thread.sleep(2500); k.log("MAIN " + android.os.Looper.getMainLooper().thread.stackTrace.filter { it.className.startsWith("com.kool") || it.className.startsWith("java.lang.Object") }.take(6)); val early = front(); k.picture("slow_2s"); Thread.sleep(4000); val late = front(); k.picture("slow_6s"); k.log("SPLASH at 2.5 s $early, at 6.5 s $late, after ${System.currentTimeMillis() - t0} ms"); ok("the app's own window is there although Home isn't ready", !late && !early)
             held.join(); Thread.sleep(5000); k.picture("slow_19s"); ok("Home comes when it is", k.has("nav-ledger")) }
         k.log("END")
     }

@@ -77,7 +77,7 @@ case $what in
    adb shell date $DATE; TT=2700 rep $n 20 -e class com.koolicream.zelu.QaTeamTest#run -e v $n -e script $sc "$@" | tee out/team-$n.txt ;;
  teamfirst) way=$1; for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell date $DATE
    # Made-up bank messages in the phone's own inbox, then the very first launch, pressed through as a person would.
-   python3 qa/inbox.py | while read -r l; do echo "$l"; done > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l
+   python3 qa/inbox.py | while read -r l; do echo "$l"; done > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
    adb uninstall $P.test >/dev/null; adb uninstall $P >/dev/null; adb install apk/app-debug.apk | tail -1
    n=0; pic() { n=$((n+1)); f=$(printf 'f%02d_%s' $n $1); adb exec-out screencap -p > out/$f.png; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > out/$f.xml; echo "$(cut -d' ' -f1 /proc/uptime) $f: $(grep -oE '(text|content-desc)="[^"]+"' out/$f.xml | cut -d'"' -f2 | tr '\n' '|' | cut -c1-600)" | tee -a out/steps.txt; }
    tapt() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > /tmp/u.xml; xy=$(python3 qa/at.py "$1" < /tmp/u.xml); echo "TAP $1 at $xy" | tee -a out/steps.txt; [ -n "$xy" ] && adb shell input tap $xy; }
@@ -122,8 +122,10 @@ case $what in
  rest) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
    [ -n "$SIDE" ] && adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1
    adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaRestTest#rest -e v $m -e mode $m ${2:+-e look $2} | tee out/rest-$m.txt; done ;;
+ months) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
+   ( while true; do sleep 5; ps -eo rss,comm | grep -i qemu | head -1; free -m | sed -n 2p; done > out/host.txt 2>&1 ) & TT=1200 rep months 3 -e class com.koolicream.zelu.QaRestTest#months -e v months -e mode months ${1:+-e look $1} | tee out/months.txt ;;
  reads) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
-   python3 qa/inbox.py > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l
+   adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell appops set com.android.shell WRITE_SMS allow; python3 qa/inbox.py > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
    TT=1500 rep reads 12 -e class com.koolicream.zelu.QaReadTest#reads -e v reads | tee out/reads.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
