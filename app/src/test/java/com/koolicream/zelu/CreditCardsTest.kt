@@ -34,7 +34,7 @@ class CreditCardsTest {
         assertEquals("HDFC 1208", cards(listOf(row("2026-12-05", 10.0, "HDFC 1208")), types = mapOf("HDFC 1208" to "card")).single().key)
         // A bill for the savings account that pays is no card.
         assertTrue(cards(listOf(row("2026-12-05", 10.0, "HDFC 5997")), listOf(bill("HDFC 5997", "2026-12-23", 900.0))).isEmpty())
-        assertEquals("AMEX card •• 1005", cards(listOf(row("2026-12-05", 10.0, "AMEX 41005"))).single().fullName)
+        assertEquals("Amex card •• 1005", cards(listOf(row("2026-12-05", 10.0, "AMEX 41005"))).single().fullName)
     }
 
     @Test fun oneCardUnderSeveralLabelsIsOneCard() {
@@ -64,7 +64,7 @@ class CreditCardsTest {
 
     @Test fun theBanksLimitIsOnlyWhatTheBankSaid() {
         fun words(c: CreditCard) = bankLimitWords(c) { money(it) }
-        assertEquals("Not known" to "No message from the bank has said it", words(cards(listOf(row("2026-12-05", 10.0, h))).single()))
+        assertEquals("Not known" to "No message from the bank has said\u00A0it", words(cards(listOf(row("2026-12-05", 10.0, h))).single()))
         val free = cards(limits = mapOf(h to (81760.0 to ms("2026-12-18")))).single()
         assertNull(free.limitTotal); assertEquals("₹81,760 free" to "The whole limit isn’t in its messages", words(free))
         assertEquals("₹81,760 free" to "As you typed it. The whole limit isn’t known", words(cards(limits = mapOf(h to (81760.0 to 1L)), typed = setOf(h)).single()))

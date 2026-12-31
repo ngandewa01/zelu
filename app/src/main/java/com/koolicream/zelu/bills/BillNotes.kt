@@ -8,12 +8,15 @@ import androidx.compose.runtime.setValue
 /**
  * Small things you said about a bill that had nowhere to be kept: the day you ticked it, the day you last answered "Not yet",
  * its reminder, the account it is paid from, a change to one Zelu found itself, and one you removed. Kept beside the bills,
- * never in them, so an older Zelu still reads its own files. The name starts with "zelu_", so backups carry it.
+ * never in them, so an older Zelu still reads its own files. Backup.kt carries it.
  */
 internal object BillNotes {
     /** Goes up with every change, so a screen that reads it is worked out again. */
     var version by mutableIntStateOf(0)
         private set
+
+    /** After a backup was put back: what was read before is out of date. */
+    fun readAgain() { version++ }
 
     private fun p(c: Context) = c.getSharedPreferences("zelu_bill_notes", Context.MODE_PRIVATE)
     private fun all(c: Context, key: String): Map<String, String> = p(c).all.entries.filter { it.key.startsWith("$key|") && it.value is String }

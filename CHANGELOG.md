@@ -2,12 +2,15 @@
 
 Each release lists what users see. Newest first.
 
-## 1.6.04 (not released yet)
+## 1.6.04 (internal) — 2026-12-31
 
 - Bill reminders that also speak of a deposit, foreclosure or EMI conversion are read again ("EMI is due, kindly deposit the amount"). Your messages are read once more after the update.
 - Home and Payments on small phones with large text: amounts, titles and one-word names are drawn smaller instead of being cut.
 - Payments: the forward arrow ends at the page's margin with a wide figure, as on Home.
 - Bills: Undo after "Paid" on a credit card stays at the card.
+- Bills: each credit card has a face in its own bank's colours, and you can pick another one on the card's page.
+- A backup now also keeps the limit you set on a card, its face and reminder, and what you said about a bill (an EMI or not, removed, changed).
+- A bank account opens as a passbook: its balance and where Zelu has it from, a bar for each month, and every payment with the balance after it.
 - A broker with "Financial Services" in its name is no longer taken for a lender.
 
 ## 1.6.03 (internal) — 2026-12-31

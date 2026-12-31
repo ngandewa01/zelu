@@ -742,8 +742,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             when (val p = page) {
                 // The design's card wallet, opened on the tapped card (the old card page is no longer used here).
                 is Page.Card -> CardWalletPage(s, p.account, onRowClick = { detailRow = it }, onBack = { back() })
-                is Page.Account -> AccountPage(p.account, rows, balances[p.account], onBack = { back() }, onRowClick = { detailRow = it },
-                    onRecategorize = { payee, id, kind, cat -> decide(id, kind, cat, payee, true) }, onNewCat = { cb -> newCatCallback = cb })
+                is Page.Account -> androidx.compose.runtime.key(p.account) { AccountPage(s, p.account) { back() } }
                 is Page.Income -> {
                     val name = p.name
                     val history = remember(rows, name) { rows.filter { (it.kind == Kind.INCOME || it.id in Analytics.notCounted) && it.direction == Dir.CREDIT && it.counterparty == name } }
