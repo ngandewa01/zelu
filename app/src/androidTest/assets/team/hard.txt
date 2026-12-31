@@ -1,0 +1,19 @@
+== seed
+seed hard
+== tabs
+open flick light
+shot hard_home 3
+nav payments
+shot hard_payments 4
+nav insights
+shot hard_insights 5
+nav bills
+shot hard_bills 4
+== page
+open flick light
+reveal Recent
+scroll 60
+swipe 0.5 0.51 0.5
+wait 1200
+shot hard_payment 2
+back

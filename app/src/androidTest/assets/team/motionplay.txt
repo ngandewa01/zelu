@@ -1,0 +1,59 @@
+== play
+start
+wait 4000
+mark home chart settled
+drag 0.5 0.8 0.35
+drag 0.5 0.35 0.8
+nav payments
+drag 0.5 0.8 0.35
+nav insights
+wait 1500
+nav bills
+wait 800
+nav home
+mark month
+tap Previous month
+wait 1200
+tap Next month
+wait 1200
+tap Hide amounts
+wait 900
+tap Show amounts
+wait 900
+tap Dark theme
+wait 1500
+tap Dark theme
+wait 1500
+tag add-transaction
+wait 900
+touch 1
+touch 5
+touch 0
+tap Save
+wait 1800
+tap Menu
+wait 900
+back
+nav bills
+big Electricity
+wait 1500
+back
+tap Mark paid
+wait 2200
+tap Undo
+wait 1500
+nav insights
+tap Groceries
+wait 1500
+back
+wait 900
+reveal Calendar
+wait 900
+nav payments
+tap DMart
+wait 1500
+back
+wait 800
+tap Menu
+tag theme-CHIT_BOARD
+wait 2500

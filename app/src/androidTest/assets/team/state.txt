@@ -1,0 +1,32 @@
+== seed
+seed mock
+== looks
+open flick light
+shot home 3
+nav payments
+shot payments 2
+nav insights
+shot insights 3
+nav bills
+shot bills 2
+nav home
+tag add-transaction
+shot add
+tap 1
+tap 5
+tap 0
+shot add_typed
+tap Save
+wait 300
+pic add_saving
+wait 1500
+shot add_saved
+== dark
+open flick dark
+shot dark_home 2
+nav payments
+shot dark_payments
+nav insights
+shot dark_insights
+nav bills
+shot dark_bills

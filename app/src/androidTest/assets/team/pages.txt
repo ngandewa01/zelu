@@ -1,0 +1,105 @@
+== seed
+seed rich
+== settings
+open flick light
+tap Menu
+shot menu 2
+tap All settings
+wait 800
+shot settings 2
+back
+== menuparts
+open flick light
+tap Menu
+tap Categories and names
+wait 800
+shot cats 2
+back
+wait 500
+top
+tap Menu
+tap Bank SMS and accounts
+shot smsmenu
+tap Accounts and cards
+wait 1500
+shot accounts 2
+== plan
+open flick light
+tap Menu
+tap Payday and monthly plan
+shot planmenu
+tap Month starts on
+wait 700
+shot month_starts
+back
+== backup
+open flick light
+tap Menu
+tap Save a backup file
+wait 700
+shot backup 2
+back
+== bank page
+open flick light
+reveal HDFC
+big HDFC
+wait 1500
+shot bankpage 4
+back
+== bank dark
+open flick dark
+reveal HDFC
+big HDFC
+wait 1500
+shot bankpage_dark 2
+back
+== others
+open flick light
+set settings
+wait 900
+tap Privacy
+shot privacy 2
+back
+set menu
+shot oldmenu 3
+back
+== loans
+open flick light
+set loans
+wait 900
+shot loans 2
+back
+set event
+wait 900
+shot events 2
+back
+set voice
+wait 900
+shot voice
+back
+== rich tabs
+open flick light
+shot rich_home 3
+nav payments
+shot rich_payments 3
+nav insights
+shot rich_insights 5
+nav bills
+shot rich_bills 3
+== naming
+open flick light
+nav payments
+tap Name them
+wait 900
+shot naming
+back
+back
+tap Filter
+wait 700
+shot filter 2
+back
+== leave
+open flick light
+back
+wait 700
+shot leave
