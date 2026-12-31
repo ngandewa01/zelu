@@ -165,6 +165,12 @@ object Classifier {
         RegexOption.IGNORE_CASE,
     )
 
+    // "Rs.18240.00 debited from a/c **5997 towards HDFC Bank Credit Card XX4821": the same, with no word for it. Only where the
+    // money went TO the card: not a purchase with it ("to SWIGGY from ... Credit Card"), nor its fee, interest, EMI or loan.
+    private val PAID_TO_CARD = Regex(
+        """\b(?:towards|to|for)\s+(?:(?!(?:from|using|via|with|by|on|at|of|and|fees?|charges?|interest|gst|emis?|loan|insurance|annual|joining|penalty)\b)[A-Za-z]+\s+){0,4}""" +
+            """credit\s*card\s+(?:(?:no|number|a/?c|account|ending)\b\.?\s*){0,2}(?:with\s+|in\s+)?[xX*]*\d{4}\b""", RegexOption.IGNORE_CASE)
+
     // CRED is used almost entirely to pay credit-card bills.
     private val CRED = Regex("""\bcred\b""", RegexOption.IGNORE_CASE)
 
@@ -374,6 +380,8 @@ object Classifier {
         // "charges may apply" on an ordinary payment is not.
         if (t.direction == Dir.DEBIT && BANK_CHARGE.containsMatchIn(t.raw) && !CHARGE_MAYBE.containsMatchIn(t.raw))
             return Result(Kind.EXPENSE, "Bank charges")
+
+        if (t.direction == Dir.DEBIT && !onCard(t.account) && PAID_TO_CARD.containsMatchIn(t.raw)) return Result(Kind.TRANSFER, "Card bill")
 
         // Money moving between your own accounts is not income or spending.
         if (cp.isNotEmpty() && ownAccounts.any { it.isNotEmpty() && cp.contains(it.lowercase()) }) {
