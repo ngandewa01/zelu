@@ -45,8 +45,8 @@ import androidx.compose.ui.semantics.heading
         Triple(PhMore.Receipt, "Backup and export") { go { s.menuSection = "Backup and privacy"; s.menuOpen = true } },
         Triple(PhMore.ShieldCheck, "Privacy") { go { s.privacyOpen = true } },
     )
-    Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        PageWindow()
+    Dialog({ close() }, WholePage) {
+        PageWindow(whole = true)
         if (calc) CalculatorDialog { calc = false }
         Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
