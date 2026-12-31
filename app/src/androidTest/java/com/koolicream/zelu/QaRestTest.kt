@@ -66,7 +66,7 @@ class QaRestTest {
         k.step("its payment") { hit("Medplus"); k.settle(2000); k.shot("day_payment"); ok("the payment opened", k.s.detailRow?.date == "2026-12-14", k.s.detailRow?.date); k.back(); k.settle(1500); ok("back in Insights", k.s.view == Tab.SPEND && k.s.detailRow == null) }
         k.step("a day with a bill") { hit("15 Dec, "); k.settle(1500); k.shot("day_bill"); ok("the bill is in it", said1().contains("House help, ")); hit("Close"); k.settle(1200); ok("closed", !said1().contains("House help, Not paid, ")); k.shot("day_closed") }
         k.step("a day to come") { hit("22 Dec, "); k.settle(1500); k.shot("day_next"); ok("its bill", said1().contains("Netflix, To pay")); k.back(); k.settle(1000) }
-        for (p in listOf("3", "12", "all", "year")) k.step("period $p") { k.ui { k.s.homePeriod = HomePeriod(p) }; k.settle(3000); k.reveal("Calendar"); k.settle(800); k.shot("period_$p"); k.log("PERIOD $p: " + Regex("[0-9]+ [A-Z][a-z]+[^|]{0,5} – [0-9]+ [A-Z][a-z]+( [’0-9]+)?").findAll(said1()).map { it.value }.distinct().toList()) }
+        for (p in listOf("3", "12", "all", "year")) k.step("period $p") { k.ui { k.s.showOnHome(HomePeriod(p)) }; k.settle(3000); k.reveal("Calendar"); k.settle(800); k.shot("period_$p"); k.log("PERIOD $p: " + Regex("[0-9]+ [A-Z][a-z]+[^|]{0,5} – [0-9]+ [A-Z][a-z]+( [’0-9]+)?").findAll(said1()).map { it.value }.distinct().toList()) }
         k.log("END")
     }
 
