@@ -138,8 +138,8 @@ internal fun CategoriesDialog(s: AppState) {
                     CatDot(c, 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Text(catName(c), color = Look.colors.ink, style = Look.text(15f, FontWeight.Medium), modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(12.dp))
-                    Text(if (counts) "Counted" else "Not counted", color = Look.colors.ink2, style = Look.text(13f))
+                    // With large letters the switch alone says it, so the name keeps its room.
+                    if (androidx.compose.ui.platform.LocalConfiguration.current.fontScale < 1.3f) Text(if (counts) "Counted" else "Not counted", color = Look.colors.ink2, style = Look.text(13f), modifier = Modifier.padding(start = 12.dp))
                     Spacer(Modifier.width(12.dp))
                     LookSwitch(counts)
                 }
