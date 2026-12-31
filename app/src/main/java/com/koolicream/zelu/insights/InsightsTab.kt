@@ -157,7 +157,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
         } },
         shop = { name, at -> s.openShop(name, from = at) },
         nameThem = { s.namePayments(sh.spend.filter { it.date in n.span && it.kind == Kind.EXPENSE && it.category == InsightsData.UNNAMED }) },
-        closeCategory = ::closeCategory, payments = { s.seePaymentsOf(it) },
+        closeCategory = { closeCategory() }, payments = { s.seePaymentsOf(it) },
         pickDay = { d -> picked = d.day.date; dayOpen = d.day.date },
         seeDay = { d -> d.day.date?.let { s.showPayments(day = it) } }, bill = { s.openBill(it.bill, back) }, bills = { s.openBill(null, back) },
         event = { e, at -> viaAll = false; grewFrom = at; eventPage = e.name }, events = { at -> viaAll = false; grewFrom = at; eventPage = "*" },

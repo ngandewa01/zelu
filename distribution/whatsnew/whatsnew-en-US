@@ -1,5 +1,6 @@
 Zelu 1.6.07
 - Money to family can be a Transfer, so it is no spending.
+- The card you tap in Bills is the one that opens.
 - A payment can be marked as a card bill.
 - Money put into Jar is savings.
 - A bank's note before an autopay shows as a coming bill.
