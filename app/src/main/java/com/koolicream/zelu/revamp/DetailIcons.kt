@@ -99,7 +99,7 @@ internal fun Modifier.rvCard(r: Dp = 20.dp): Modifier = this
 // big: the design's large page title (24, bold) with a 44 back button, as on All events.
 @Composable internal fun RvTopBar(title: String, onBack: () -> Unit, big: Boolean = false, actions: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundButton(LineIcons.LEFT, androidx.compose.ui.res.stringResource(R.string.back), onClick = onBack)
+        RvCircleSized(DIc.CaretLeft, androidx.compose.ui.res.stringResource(R.string.back), if (big) 44.dp else 40.dp, onBack)
         Spacer(Modifier.width(8.dp))
         Text(title, color = ZColor.Ink, fontSize = if (big) 24.sp else 20.sp, fontWeight = if (big) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
@@ -120,7 +120,7 @@ internal fun Modifier.rvCard(r: Dp = 20.dp): Modifier = this
 @Composable internal fun RvSecondaryButton(text: String, ic: PhIcon? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Tile).clickable(role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        if (ic != null) { if (ic === DIc.Plus) LineIcon(LineIcons.PLUS, ZColor.Ink, size = 18.dp) else DuoIcon(ic, 18.dp, ZColor.Ink); Spacer(Modifier.width(8.dp)) }
+        if (ic != null) { DuoIcon(ic, 18.dp, ZColor.Ink); Spacer(Modifier.width(8.dp)) }
         Text(text, color = ZColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

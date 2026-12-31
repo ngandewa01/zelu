@@ -583,15 +583,49 @@ private fun logoFor(slug: String?): Int? = when (slug) {
     else -> null
 }
 
-/** What stands for a payment on the older pages, drawn as on the new ones: the shop's letters on a quiet square, an arrow for money in, two
- *  arrows for a move; without a name, the category's own icon. */
 @Composable
 fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? = null) {
-    val c = Look.colors; val into = kind == Kind.INCOME || kind == Kind.REFUND || kind == Kind.BORROWED
-    Box(Modifier.size(size).background(if (into) c.ink else c.chip, androidx.compose.foundation.shape.RoundedCornerShape(size * 0.32f)), contentAlignment = Alignment.Center) {
-        val icon = when { into -> LineIcons.MONEY_IN; kind == Kind.TRANSFER -> LineIcons.SWAP; name.isBlank() || name == category -> LineIcons.ofCategory(category); else -> null }
-        if (icon != null) LineIcon(icon, if (into) c.page else c.ink, size = size * if (into) 0.4f else 0.5f)
-        else Text(tileLetters(niceName(name)), color = c.ink, style = Look.text(size.value * 0.34f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
+    payLogoFor(name)?.let { logo ->
+        Box(Modifier.size(size).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(logo), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        }
+        return
+    }
+    BrandLogos.forName(name)?.let { BrandTile(it, size); return }
+    val b = brandFor(name)
+    val moneyIn = kind == Kind.INCOME || kind == Kind.REFUND
+    // Transfers and person-to-person lending get the banking-style swap icon. Money in gets its category's icon (salary,
+    // interest...): the arrows on a card already say which way the money went, so the tile does not repeat them.
+    val icon = when {
+        b != null -> null
+        // Lent and borrowed use the same icons as in the category picker, so the choice you made shows on the payment.
+        kind == Kind.LENT -> androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Send
+        kind == Kind.BORROWED -> androidx.compose.material.icons.Icons.Rounded.MoveToInbox
+        kind == Kind.TRANSFER -> CatIcons.forCategory("Transfer")
+        kind == Kind.REFUND -> CatIcons.forCategory("Refund")
+        else -> CatIcons.forCategory(category)
+    }
+    // Old custom categories may still hold an emoji.
+    val emoji = if (b == null && icon == null) CustomCats.map[category]?.first?.takeIf { !it.startsWith("i:") } else null
+    // The icon carries the colour; the round tile behind it stays neutral so the colour stands out.
+    val bg = b?.bg ?: ZColor.Tile
+    val fg = b?.fg ?: when {
+        moneyIn -> ZColor.Income
+        kind == Kind.LENT -> androidx.compose.ui.graphics.Color(if (ZTheme.dark) 0xFF60A5FA else 0xFF3B82F6)
+        kind == Kind.BORROWED -> androidx.compose.ui.graphics.Color(if (ZTheme.dark) 0xFFA78BFA else 0xFF8B5CF6)
+        else -> catColor(category)
+    }
+    Box(
+        modifier = Modifier.size(size).clip(CircleShape).background(bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            b != null -> Text(b.mark, color = b.fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.38f).sp)
+            icon != null -> Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.6f))
+            emoji != null -> Text(emoji, fontSize = (size.value * 0.44f).sp)
+            else -> Text((name.ifBlank { category }).trim().take(1).uppercase(),
+                color = fg, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.4f).sp)
+        }
     }
 }
 

@@ -314,27 +314,23 @@ import androidx.compose.ui.window.Dialog
     }
     val flags = remember { mutableStateMapOf<String, Boolean>().apply { fixed.keys.forEach { put(it, true) } } }
     var newName by remember { mutableStateOf("") }
-    // What was typed is kept however the sheet is closed.
-    fun keep() {
-        names.forEach { c ->
-            val a = drafts[c]?.replace(",", "")?.toDoubleOrNull() ?: 0.0
-            if ((budgets[c] ?: 0.0) != a) onSet(c, a)
-            val fx = flags[c] == true && a > 0
-            if (fx && (fixed[c] ?: 0.0) != a) onFixed(c, a)
-            if (!fx && fixed.containsKey(c)) onFixed(c, 0.0)
-        }
-    }
-    LookSheet(stringResource(R.string.budgets), stringResource(R.string.a_monthly_limit_per_category), onDismiss = { keep(); onDismiss() }) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().heightIn(max = popMax(640.dp)).zCard(zRound(20.dp)).padding(20.dp)) {
+            Text(stringResource(R.string.budgets), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            MutedText(stringResource(R.string.a_monthly_limit_per_category), 12)
+            Spacer(Modifier.height(12.dp))
             // The month's total limit sits on top, so every budget is in one place.
             if (onMonthly != null) {
-                Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).clickable { keep(); onMonthly() }
+                Row(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Tile).clickable { onMonthly() }
                     .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.monthly_total), color = ZColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text((if (monthly > 0) money(monthly) else stringResource(R.string.not_set)) + "  ›", color = ZColor.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            Column {
+            // The list takes what room is left, so Done below it is never cut, even on a short phone.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 val big = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
                 names.forEach { c ->
                     // At large text the name gets its own line, so categories stay told apart.
@@ -372,9 +368,21 @@ import androidx.compose.ui.window.Dialog
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            val away = LocalSheetAway.current
-            WideButton(stringResource(R.string.save), solid = true) { away { keep(); onDismiss() } }
+            Spacer(Modifier.height(14.dp))
+            Box(
+                Modifier.align(Alignment.End).heightIn(min = 48.dp).clip(zRound(16.dp)).background(RvPrimary)
+                    .clickable {
+                        names.forEach { c ->
+                            val a = drafts[c]?.replace(",", "")?.toDoubleOrNull() ?: 0.0
+                            if ((budgets[c] ?: 0.0) != a) onSet(c, a)
+                            val fx = flags[c] == true && a > 0
+                            if (fx && (fixed[c] ?: 0.0) != a) onFixed(c, a)
+                            if (!fx && fixed.containsKey(c)) onFixed(c, 0.0)
+                        }
+                        onDismiss()
+                    }.padding(horizontal = 22.dp, vertical = 14.dp),
+            ) { Text(stringResource(R.string.done), color = RvOnPrimary, fontWeight = FontWeight.SemiBold) }
+        }
     }
 }
 

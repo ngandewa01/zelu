@@ -82,11 +82,6 @@ class QaRestTest {
         see("month") { start(); k.ui { k.s.monthCycleOpen = true } }
         see("month_working") { start(); k.ui { k.s.monthCycleOpen = true }; k.settle(900); hit("Working day") }
         see("linked") { start(); k.ui { k.s.stage = Stage.ACCOUNTS } }
-        k.step("icons") { start(); val a = k.act!!; val cv = androidx.compose.ui.platform.ComposeView(a)
-            k.ui { a.addContentView(cv, android.view.ViewGroup.LayoutParams(-1, -1)); cv.setContent { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(Look.colors.page).padding(top = 40.dp)) {
-                CatIcons.picker.keys.toList().chunked(10).forEach { ten -> androidx.compose.foundation.layout.Row { ten.forEach { key -> androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.width(36.dp).height(50.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                    LineIcon(ownIcon(key), Look.colors.ink, size = 24.dp); androidx.compose.material3.Text(key.take(8), color = Look.colors.ink2, fontSize = 7.sp, maxLines = 1) } } } } } } }
-            k.settle(900); k.shot("icons"); k.ui { (cv.parent as android.view.ViewGroup).removeView(cv) } }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
 }
