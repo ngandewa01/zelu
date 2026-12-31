@@ -187,7 +187,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                     else { val back = Animatable(drag); back.animateTo(0f, tween(300, easing = Look.easeDrawer)) { drag = value } }
                 }), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
                 Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Segments(listOf("Spent", "Received", "Transfer"), type, Modifier.weight(1f)) { type = it; cat = if (it == 1) "Income" else "Food" }
+                    Segments(listOf("Spent", "Received", "Transfer"), type, Modifier.weight(1f)) { if (it != type) { type = it; cat = if (it == 1) "Income" else "Food" } }
                     RoundButton(LineIcons.CLOSE, "Close", fill = c.key) { ask() }
                 }
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
