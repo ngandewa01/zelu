@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.koolicream.zelu
 
@@ -216,7 +216,7 @@ private enum class Asked { HOW, LINE, TYPE, GAP }
             if (book.entries.isNotEmpty()) Tools(f, toName, searching, query, Modifier.riseIn(2, wait = 140, step = 40, time = 340).onSizeChanged { toolsHigh = it.height }, onField = { inField = it }, onSearch = { searching = it; if (!it) query = "" }, onQuery = { query = it; limit = MONTHS_AT_ONCE }) { filter = if (it == f) BookFilter.ALL else it; limit = MONTHS_AT_ONCE }
         }
         if (!whole) item("found") { Found(shown) }
-        if (shown.isEmpty()) item("none") { Nothing(book.entries.isEmpty(), query) { filter = BookFilter.ALL; closeSearch() } }
+        if (shown.isEmpty()) item("none") { NothingInBook(book.entries.isEmpty(), query) { filter = BookFilter.ALL; closeSearch() } }
         else {
             itemsIndexed(lines, key = { _, l -> l.key }, contentType = { _, l -> l::class }) { i, l ->
                 val first = i == 0; val last = i == lines.lastIndex
@@ -418,7 +418,7 @@ internal const val INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01
     Text(flowWords(into, out, Privacy.hideBalance, plural(shown.size, "payment", "payments") + if (into + out > 0) ", " else ""), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).testTag("account-found").semantics { liveRegion = LiveRegionMode.Polite })
 }
 
-@Composable private fun Nothing(empty: Boolean, query: String, onClear: () -> Unit) {
+@Composable private fun NothingInBook(empty: Boolean, query: String, onClear: () -> Unit) {
     val c = Look.colors
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp).fillMaxWidth().drawBehind { val w = 1.5.dp.toPx(); drawRoundRect(c.ink.copy(alpha = 0.22f), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(27.dp.toPx()), Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 3 * w)))) }
         .padding(horizontal = 16.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {

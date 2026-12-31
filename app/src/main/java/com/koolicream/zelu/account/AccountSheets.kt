@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.koolicream.zelu
 
 import androidx.compose.foundation.Canvas
@@ -125,7 +127,8 @@ internal fun AppState.typeBalance(account: String, amount: Double) {
         if (!flat) Text(paidShort(high, hidden) + " high", color = c.ink2, style = Look.text(12f, even = true), modifier = Modifier.clearAndSetSemantics { })
         Canvas(Modifier.fillMaxWidth().height(if (flat) 80.dp else 136.dp).padding(vertical = 6.dp)) {
             val px = 1.dp.toPx(); val right = size.width - 10 * px; val n = (days.size - 1).coerceAtLeast(1)
-            fun x(i: Int) = i.toFloat() / n * right; fun y(v: Long) = size.height - (v - a) / (b - a) * size.height
+            fun x(i: Int) = i.toFloat() / n * right
+            fun y(v: Long) = size.height - (v - a) / (b - a) * size.height
             if (!flat) for (h in listOf(0f, size.height)) drawLine(c.ink3, Offset(0f, h), Offset(size.width, h), px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * px, 5 * px)), alpha = 0.7f)
             drawPath(joined(days, { x(it) }, { y(it) }, true), c.ink, style = Stroke(3 * px, cap = StrokeCap.Round, join = StrokeJoin.Round))
             drawPath(joined(days, { x(it) }, { y(it) }, false), c.ink2, style = Stroke(2.5f * px, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(px, 6 * px))))
