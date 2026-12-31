@@ -61,7 +61,7 @@ class QaFixTest {
                 up(420 * d); k.picture("recent_$t"); up(900 * d); k.toEnd("home-banks"); k.settle(900); k.picture("banks_$t")
                 not("Savings •• 0455 ", "banks"); not("120455", "Home"); k.log("banks: " + k.nodes().mapNotNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.takeIf { it.contains("••") || it.contains("Bank") } }) }
             k.step("pay $t") { theme(skin, dark); k.nav(Tab.PAYEES); k.settle(3000); k.picture("payments_$t"); press("Greensociety"); k.settle(1500); k.picture("page_$t"); up(60 * d); k.picture("page_part_$t"); up(4000f); k.picture("page_end_$t"); k.log("words " + k.words(k.roots().last()).take(900)); k.back() }
-            k.step("shop $t") { theme(skin, dark); k.ui { PayNav.shop = "WWW GREENSOCIETY COM"; k.s.view = Tab.PAYEES }; k.settle(3000); k.picture("shop_$t"); up(40 * d); k.picture("shop_part_$t"); k.back() }
+            k.step("shop $t") { theme(skin, dark); k.ui { PayNav.shop = ShopRef("WWW GREENSOCIETY COM"); k.s.view = Tab.PAYEES }; k.settle(3000); k.picture("shop_$t"); up(40 * d); k.picture("shop_part_$t"); k.back() }
             k.step("bills $t") { theme(skin, dark); k.nav(Tab.DUES); k.settle(3000); k.picture("bills_$t"); up(700 * d); k.picture("bills_low_$t"); up(-9000f); if (press("Smart Fitness")) { k.settle(1500); k.picture("bill_$t"); up(50 * d); k.picture("bill_part_$t"); k.back() } }
             k.step("insights $t") { theme(skin, dark); k.nav(Tab.SPEND); k.settle(4000); k.picture("insights_$t"); up(1500 * d); k.picture("insights_low_$t") }
             k.step("add $t") { theme(skin, dark); k.tapTag("add-transaction"); k.settle(1500); k.picture("add_$t")
