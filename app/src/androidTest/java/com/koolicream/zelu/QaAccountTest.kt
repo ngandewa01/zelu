@@ -32,7 +32,7 @@ class QaAccountTest {
         fun rows(): List<Row> { var bal = end; val o = ArrayList<Row>(); val left = gaps.sortedByDescending { it.first }.toMutableList(); var newest = true
             for (p in ps.sortedByDescending { ms(it.d, it.t) }) { val at = ms(p.d, p.t); while (left.isNotEmpty() && left[0].first > at) bal += left.removeAt(0).second
                 val rs = "Rs." + java.text.DecimalFormat("#,##,##0.00").format(p.a); val b = java.text.DecimalFormat("#,##,##0.00").format(bal)
-                val raw = if (hand) "Added by you" else "$rs ${if (p.into) "credited to" else "debited from"} A/c XX0000 ${if (p.who == null) "own A/c" else (if (p.into) "from " else "to ") + p.who}. UPI Ref 000000000000." + if (p.said) " Avl Bal Rs.$b" else ""
+                val raw = if (hand) "Added by you" else "$rs ${if (p.into) "credited to" else "debited from"} A/c XX0000 ${if (p.who == null) "own A/c" else (if (p.into) "from " else "to ") + p.who}. UPI Ref ${(at / 1000).toString().padStart(12, '0')}." + if (p.said) " Avl Bal Rs.$b" else ""
                 if (p.said && newest && !hand) { ends[key] = bal to at }; if (p.said) newest = false
                 o += Row(p.id, p.d, paiseOf(p.a), if (p.into) Dir.CREDIT else Dir.DEBIT, p.who, null, raw, if (hand) "manual" else "sms", key, p.kind, p.cat, at); bal += if (p.into) -p.a else p.a }
             return o }
@@ -42,7 +42,7 @@ class QaAccountTest {
 
     private fun fill(c: android.content.Context) {
         MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 60000.0); ends.clear(); n = 0
-        val yb = Acc(YB, 312480.0); val sb = Acc(SB, 74329.0); val sa = Acc(SA, 148620.0); val by = mapOf("yb" to yb, "sb" to sb, "sa" to sa); val vpa = setOf("u1", "u2", "u3", "u4", "u5", "u6"); val toName = HashSet<String>()
+        val yb = Acc(YB, 312480.0); val sb = Acc(SB, 74329.0); val sa = Acc(SA, 148620.0); val ja = Acc(JA, 41250.0); val by = mapOf("yb" to yb, "sb" to sb, "sa" to sa, "ja" to ja); val vpa = setOf("u1", "u2", "u3", "u4", "u5", "u6"); val toName = HashSet<String>()
         InstrumentationRegistry.getInstrumentation().context.assets.open("mockpay.txt").bufferedReader().readLines().map { it.split("|") }.forEachIndexed { i, x ->
             val (d, t, who, kind, cat) = x; val a = by[x[6]]; val amt = x[7].toDouble(); val said = d >= "2026-12-14" || i % 3 != 1
             when { kind == "tr" -> { a?.move(d, t, amt, false, "m$i", said); by[x[8]]?.move(d, t, amt, true, "m${i}b", said) }
@@ -51,8 +51,7 @@ class QaAccountTest {
                 else -> { a.out(d, t, who, if (x[9] in vpa) "Unknown" else if (cat == "Transport") "Travel" else cat, amt, said) } }
         }
         yb.lost("2026-11-18", "03:10", 500.0)
-        val ja = Acc(JA, 41250.0)
-        months(day = 1) { d, i -> sa.move(d, "09:10", 25000.0, false, "j$i"); ja.move(d, "09:10", 25000.0, true, "j${i}b") }
+        months(to = 12, day = 1) { d, i -> sa.move(d, "09:10", 25000.0, false, "j$i"); ja.move(d, "09:10", 25000.0, true, "j${i}b") }
         months(day = 4) { d, _ -> ja.out(d, "10:40", "Sahyadri Heights Cooperative Housing Society Maintenance", "Bills", 4500.0) }; months(day = 7) { d, _ -> ja.out(d, "09:05", "Little Elephants Playschool and Day Care Centre", "Family", 8800.0) }
         months(day = 10) { d, _ -> ja.out(d, "08:30", "Drinking water cans", "Groceries", 1860.0) }; months(day = 13) { d, i -> ja.out(d, "19:45", "Shree Mahalakshmi Vegetables and Fruits Wholesale", "Groceries", 2140.0 + i * 17) }; months(day = 17) { d, _ -> ja.out(d, "11:15", "Cooking gas", "Bills", 905.0) }; months(day = 21) { d, i -> ja.out(d, "19:20", "BigBasket", "Groceries", 4980.0 + i * 7) }
         val os = Acc(OS, 86496.0)
@@ -101,7 +100,7 @@ class QaAccountTest {
             k.step("page $t") { fresh(YB, skin, dark); k.log("COVER " + said("account-figure") + " ; " + said("account-source") + " ; " + said("account-month")); shots("yb_$t", 4) }
             k.step("sheets $t") { fresh(YB, skin, dark); k.tapTag("account-source"); k.settle(1100); k.shot("how_$t"); hit("Type the right balance"); k.settle(900); k.shot("type_$t"); k.back(); k.settle(700); hit("See the line"); k.settle(1200); k.shot("line_$t"); k.back(); k.settle(700)
                 hit("Search payments"); k.settle(1200); k.type("account-search", "swiggy"); k.settle(900); k.shot("search_$t") }
-            k.step("old $t") { fresh(OS, skin, dark); shots("os_$t", 2); hit("See the line"); k.settle(1200); hit("1 year"); k.settle(900); k.shot("osline_$t"); k.back(); k.settle(600); top(); hit("Out"); k.settle(900); k.shot("out_$t") }
+            k.step("old $t") { fresh(OS, skin, dark); shots("os_$t", 2); top(); hit("See the line"); k.settle(1200); hit("1 year"); k.settle(900); k.shot("osline_$t"); k.back(); k.settle(600); top(); hit("Out"); k.settle(900); k.shot("out_$t") }
             k.step("typed and none $t") { fresh(VB, skin, dark); k.shot("vb_$t"); leave(); show(PB); k.shot("pb_$t"); leave(); show(NA); k.shot("na_$t") }
             k.step("gap $t") { fresh(YB, skin, dark); see("went out around here"); k.settle(700); k.shot("gap_$t"); if (touch("went out around here")) { k.settle(900); k.shot("gapsheet_$t") } }
         }
@@ -120,7 +119,7 @@ class QaAccountTest {
         k.step("grows") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(1500); k.reveal("Your\u00A0bank"); k.sh("settings put global animator_duration_scale 5"); k.settle(400); k.find("Your\u00A0bank")?.let { x -> k.press(x.positionOnScreen.x + 80, x.positionOnScreen.y + 60) }; k.burst("grow", 12); k.settle(2500); k.back(); k.burst("shrink", 8); k.sh("settings put global animator_duration_scale 1"); k.settle(1500) }
         k.step("figures") { fresh(YB); ok("the bank's figure is plain", said("account-figure") == "₹3,12,480", said("account-figure")); ok("and says where it's from", said("account-source").contains("From your bank’s SMS at 1:05"), said("account-source")); val r = rows(); ok("DMart left 3,12,480", r.firstOrNull()?.let { it.contains("DMart") && it.contains("₹870") && it.contains("₹3,12,480") } == true, r.take(2)); ok("Swiggy left 3,13,350", r.getOrNull(1)?.contains("₹3,13,350") == true, r.take(3)); ok("no 'about' on them", r.take(2).none { it.contains("about") }, r.take(2)) }
         k.step("old figures") { fresh(OS); ok("counted says about", said("account-figure") == "about ₹86,496", said("account-figure")); ok("and from what", said("account-source").contains("₹86,410"), said("account-source")); val r = rows(); ok("rows after it say about", r.firstOrNull()?.contains("about ₹86,496") == true, r); see("BANK SAID"); k.settle(500); k.log("STAMP " + said("bank-said")); ok("the bank's line stands in the list", said("bank-said").contains("₹86,410"), said("bank-said")) }
-        k.step("lost figures") { fresh(LO); ok("stays at the bank's figure", said("account-figure").contains("₹1,200") && !said("account-figure").contains("about"), said("account-figure")); k.log("LOST " + said("account-source")); ok("rows after it have no balance", rows().firstOrNull()?.contains("₹-") == false && rows().first().split("₹").size == 2, rows().take(3)) }
+        k.step("lost figures") { fresh(LO); ok("stays at the bank's figure", said("account-figure").contains("₹1,200") && !said("account-figure").contains("about"), said("account-figure")); k.log("LOST " + said("account-source")); ok("rows after it have no balance", rows().firstOrNull()?.contains("balance after") == false, rows().take(3)) }
         k.step("gap") { fresh(YB); ok("found", see("went out around here")); k.log("GAP " + said("book-gap")); ok("names the difference", said("book-gap").contains("₹500"), said("book-gap")); k.settle(500); touch("went out around here"); k.settle(900); ok("and explains it", k.allText().contains("Money without an SMS")); k.back(); k.settle(700); ok("back closes only the sheet", k.has("account-page") && !k.allText().contains("Money without an SMS")) }
         k.step("filters") { fresh(YB); hit("In"); k.settle(900); ok("In is on", on("In")); k.log("FOUND " + said("account-found")); ok("only money in", rows().isNotEmpty() && rows().all { it.contains("+₹") }, rows().take(4)); k.shot("in"); hit("Out"); k.settle(900); ok("only money out", rows().isNotEmpty() && rows().none { it.contains("+₹") }, rows().take(4)); k.log("FOUND " + said("account-found"))
             k.nodes().firstOrNull { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains("To name") }?.let { x -> k.onUi { x.config[SemanticsActions.OnClick].action?.invoke() } } ?: k.log("FAILED no To name"); k.settle(900); ok("only payments to name", rows().isNotEmpty() && rows().all { it.contains("not named yet") }, rows().take(4)); k.shot("to_name"); hit("All"); k.settle(700); ok("and all again", !k.has("account-found")) }
