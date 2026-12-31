@@ -1,0 +1,58 @@
+== wipe
+seed clean
+== first
+first
+burst splash 24
+wait 1500
+shot first_1
+say
+tap Continue
+wait 1500
+shot first_2
+say
+type |Asha
+wait 500
+shot first_3
+tap Continue
+wait 2000
+shot first_4
+say
+tap Continue
+wait 2000
+shot first_5
+say
+tap Continue
+wait 2500
+shot first_6
+say
+tap Not now
+wait 2500
+shot first_7
+say
+tap Not now
+wait 2500
+shot first_8
+say
+tap Continue
+wait 2500
+shot first_9
+say
+wait 3000
+shot first_10
+say
+== stages
+stage SPLASH
+burst stage_splash 12
+stage NAME
+shot stage_name
+stage MONTH
+shot stage_month 2
+stage PERM
+shot stage_perm 2
+stage NOTIF
+shot stage_notif 2
+stage BACKUP
+shot stage_backup
+stage SCAN
+burst stage_scan 10
+shot stage_scan

@@ -84,6 +84,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 
 // Payments, exactly as in the approved mock (design/mock/final.html, layout Timeline): the shared period and its figure, the
 // payments that still need a name, a bar for every day, the category chips with search and filter, then every payment by day.
@@ -186,7 +188,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     LaunchedEffect(pick.query) { if (typing && list.firstVisibleItemIndex > TOOLS) list.scrollToItem(TOOLS) }
 
     Box(modifier.fillMaxSize().testTag("payments").semantics { paneTitle = "Payments" }) {
-        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 136.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = (if (sideways()) 24.dp else 136.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
             item(key = "head") {
                 Column(Modifier.padding(horizontal = 16.dp).riseIn(0, arriving)) {
                     Spacer(Modifier.height(16.dp))
@@ -195,7 +197,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     Row(Modifier.padding(top = 8.dp)) {
                         val turn = payTurn()
                         Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
-                        Text(" in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f), maxLines = 1, softWrap = false)
+                        Text(" in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f))
                     }
                     if (nothingYet) NoPayments(s.smsOk, onAdd = { s.addNew = true }, onSms = { askSms() })
                 }
@@ -254,12 +256,12 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 @Composable private fun PayPeriodButton(v: HomeView, onClick: () -> Unit) {
     val c = Look.colors
     Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = onClick).testTag("pay-period").semantics(mergeDescendants = true) { contentDescription = v.title + ", " + v.range + ", change period" }, verticalAlignment = Alignment.CenterVertically) {
-        // A new title fades in as it rises a little; the words are always the ones that go with the figure under them.
+        // A new title stands at once and only rises a little; the words are always the ones that go with the figure under them.
         val still = noMotion(); val was = remember { arrayOf(v.title) }
         val come = remember(v.title) { Animatable(if (still || was[0] == v.title) 1f else 0f) }
         LaunchedEffect(come) { was[0] = v.title; come.animateTo(1f, tween(240, easing = Look.easeOut)) }
         Text(v.title, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.graphicsLayer { alpha = come.value; translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
+            modifier = Modifier.graphicsLayer { translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
         Spacer(Modifier.width(6.dp))
         LineIcon(LineIcons.DOWN, c.ink2, size = 16.dp)
     }
@@ -323,18 +325,17 @@ private const val STUB = 80; private const val BITE = 9f
 
 @Composable private fun Chit(list: List<PayItem>, stamped: Boolean, tear: Float, onName: () -> Unit, onShow: () -> Unit, onLater: () -> Unit) {
     val c = Look.colors; val n = if (stamped) 0 else list.size
-    val upi = remember(list) { list.all { payMethod(it.row) == "UPI" } }
     val e = payEaseIn.transform(tear)
     val shade = if (ZTheme.dark) emptyList() else listOf(Shade(3f, 8f, c.ink.copy(alpha = 0.08f)))
     Box(Modifier.padding(top = 24.dp).fillMaxWidth().testTag("pay-naming")) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 152.dp).then(if (tear == 0f) Modifier.raised(ChitShape, shade, c.card) else Modifier)) {
             Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationY = -12.dp.toPx() * e; alpha = 1f - e }.drawBehind { drawPath(chitPiece(size, left = true, density), c.card) }
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp)) {
-                Text((if (upi) "UPI payment" else "Payment") + (if (n == 1) " needs" else "s need") + " a name", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+                Text(if (n == 1) "What was this for?" else "What were these for?", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                 val turn = payTurn()
                 // "Later" stands on the quiet line, so the two buttons keep their place on a small phone. Its touch area is 48 high.
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.weight(1f).then(turn.modifier))
+                    Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden) + (if (n == 1) " in one payment" else " in $n payments"), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.weight(1f).then(turn.modifier))
                     Box(Modifier.height(18.dp).wrapContentHeight(unbounded = true)) {
                         Box(Modifier.height(48.dp).pressable(enabled = !stamped, onClick = onLater).semantics { contentDescription = "Later, hide until tomorrow" }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             Text("Later", color = c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
@@ -342,7 +343,7 @@ private const val STUB = 80; private const val BITE = 9f
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                SideOrUnder(Modifier.padding(top = 12.dp)) {
+                SideOrUnder(Modifier.padding(top = 12.dp), pull = 12.dp) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)
                     PayButton("Show them", PayButtonLook.TEXT, onClick = onShow)
                 }
@@ -445,6 +446,10 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
 
 @Composable private fun Tools(items: List<PayItem>, pick: PayPick, accounts: PayAccounts, onField: (Boolean) -> Unit, modifier: Modifier, onFilter: () -> Unit) {
     val c = Look.colors; val open = PayNav.searching
+    // The chosen filter slides to the middle of its row, so it always shows whole.
+    val row = rememberScrollState(); val places = remember { HashMap<String?, Pair<Float, Int>>() }; var wide by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pick.chip, wide) { withFrameNanos { }; places[pick.chip]?.let { (x, w) -> row.animateScrollTo((x + w / 2f - wide / 2f).toInt().coerceIn(0, row.maxValue)) } }
+    fun at(k: String?) = Modifier.onGloballyPositioned { places[k] = it.positionInParent().x to it.size.width }
     val chips = remember(items) { payChips(items) }.let { l -> if (pick.chip != null && pick.chip !in l) listOf(pick.chip) + l else l }
     Column(modifier.fillMaxWidth().background(c.page).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
         Box(Modifier.fillMaxWidth().height(48.dp)) {
@@ -453,9 +458,9 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
                 Row(Modifier.weight(1f).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent(); val w = 20.dp.toPx()
                     drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - w, size.width), Offset(size.width - w, 0f), Size(w, size.height), blendMode = BlendMode.DstIn)
-                }.horizontalScroll(rememberScrollState()).testTag("pay-chips"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolChip("All", null, pick.chip == null) { PayNav.pick = pick.copy(chip = null) }
-                    chips.forEach { k -> ToolChip(if (k == MONEY_IN) k else catName(k), if (k == MONEY_IN) LineIcons.MONEY_IN else LineIcons.ofCategory(k), pick.chip == k) { PayNav.pick = pick.copy(chip = if (pick.chip == k && k != MONEY_IN) null else k) } }
+                }.onSizeChanged { wide = it.width }.horizontalScroll(row).testTag("pay-chips"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ToolChip("All", null, pick.chip == null, at(null)) { PayNav.pick = pick.copy(chip = null) }
+                    chips.forEach { k -> ToolChip(if (k == MONEY_IN) k else catName(k), if (k == MONEY_IN) LineIcons.MONEY_IN else LineIcons.ofCategory(k), pick.chip == k, at(k)) { PayNav.pick = pick.copy(chip = if (pick.chip == k && k != MONEY_IN) null else k) } }
                     Spacer(Modifier.width(12.dp))
                 }
                 Spacer(Modifier.width(8.dp))
@@ -475,9 +480,9 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
     }
 }
 
-@Composable private fun ToolChip(text: String, icon: String?, on: Boolean, onClick: () -> Unit) {
+@Composable private fun ToolChip(text: String, icon: String?, on: Boolean, place: Modifier, onClick: () -> Unit) {
     val c = Look.colors; val fill by animateColorAsState(if (on) c.ink else c.key, tween(200), label = "chip"); val ink = if (on) c.page else c.ink
-    Row(Modifier.height(40.dp).pressable(0.96f, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).semantics { selected = on }.background(fill, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(place.height(40.dp).pressable(0.96f, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).semantics { selected = on }.background(fill, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { LineIcon(icon, ink, size = 16.dp); Spacer(Modifier.width(8.dp)) }
         // A long name of yours is shortened, so the chip after it still shows.
         Text(text, color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (text.length > 14) Modifier.widthIn(max = 84.dp) else Modifier)

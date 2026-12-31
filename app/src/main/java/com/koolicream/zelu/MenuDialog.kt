@@ -114,6 +114,8 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 
 // The menu fits on one screen: a search that forgives typos, what needs fixing (or "All good"), one suggestion made
 // from your own data, four shortcuts learned from what you use, and seven topics with their status. A topic opens its
@@ -379,15 +381,10 @@ private fun MenuPage(s: AppState, v: Filtered) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (page != null && tokens.isEmpty()) {
-                    Box(Modifier.size(44.dp).clip(CircleShape).clickable { menuSection = null }.buttonLabel("Back to menu"), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.ChevronLeft, null, tint = ZColor.Ink)
-                    }
+                    RoundButton(LineIcons.LEFT, "Back to menu") { menuSection = null }; Spacer(Modifier.width(12.dp))
                 } else Spacer(Modifier.width(12.dp))
-                Text(if (page != null && tokens.isEmpty()) page else "Menu", color = ZColor.Ink, fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { shut() }.buttonLabel("Close menu"), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, null, tint = ZColor.Ink)
-                }
+                Text(if (page != null && tokens.isEmpty()) page else "More settings", color = ZColor.Ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.weight(1f).semantics { heading() })
+                RoundButton(LineIcons.CLOSE, "Close menu") { shut() }
             }
             OutlinedTextField(
                 value = find, onValueChange = { find = it }, singleLine = true,

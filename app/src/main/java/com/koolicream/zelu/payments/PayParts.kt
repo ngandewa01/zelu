@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.semantics.heading
 
 // Small parts that Payments, the payment page and the shop page draw alike.
 
@@ -116,6 +117,19 @@ private fun titlesGiven(c: android.content.Context): Set<String> = try {
         PayMemo.out
     }
 }
+/** Works out Payments' list a moment after Home has settled, so opening the tab the first time doesn't stand still for it. */
+@Composable internal fun PaymentsAhead(s: AppState) {
+    val rows = s.rows; val context = LocalContext.current.applicationContext; val away = s.view != Tab.PAYEES
+    LaunchedEffect(rows, away) {
+        if (!away || rows.isEmpty() || PayMemo.rows === rows) return@LaunchedEffect
+        kotlinx.coroutines.delay(400)
+        if (PayTitles.rows !== rows) { val given = withContext(Dispatchers.IO) { titlesGiven(context) }; PayTitles.rows = rows; PayTitles.given = given }
+        val facts = PayFacts(Analytics.notCounted, s.catOff, s.excludeEmi, RefundFor.byId, PayTitles.given)
+        val out = withContext(Dispatchers.Default) { payItems(rows, facts) }
+        PayMemo.out = out; PayMemo.rows = rows; PayMemo.facts = facts
+    }
+}
+
 @Composable internal fun rememberPayAccounts(s: AppState): PayAccounts =
     remember(s.rows, s.registry) { PayAccounts(s.rows.mapTo(LinkedHashSet()) { it.account }) { k -> s.registry[k]?.second?.takeIf { it.isNotBlank() && s.registry[k]?.first == "accepted" } ?: AccountBook.guessType(k) } }
 @Composable internal fun rememberPeople(s: AppState): Set<String> = remember(s.rows, s.groups) { knownPeople(s.rows, s.groups.values) }
@@ -227,7 +241,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val turn = payTurn()
     fun say(p: Long, plus: Boolean = false) = if (whole) paidTotal(p, plus, turn.hidden) else paid(p, plus, turn.hidden)
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 28.dp)) {
-        Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
+        Text(title, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline().semantics { heading() })
         Spacer(Modifier.width(12.dp))
         if (spent > 0) Text(say(spent), color = c.ink2, style = Look.text(14f, even = true), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
         else if (into > 0) Text(say(into, true), color = c.moneyIn, style = Look.text(14f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(turn.modifier))
@@ -267,11 +281,18 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 /** The six answers offered for a payment nothing could sort, as the mock draws them: the word shown, and the category it is saved as. */
 internal val NAMING = listOf("Food" to "Food", "Groceries" to "Groceries", "Transport" to "Travel", "Shopping" to "Shopping", "Bills" to "Bills", "Health" to "Health")
 
-@Composable internal fun NamingGrid(on: String?, onPick: (label: String, category: String) -> Unit) {
+/** The six answers and, across the foot, the way to every other category. [on]: the category chosen; [onMore] opens the full list. */
+@Composable internal fun NamingGrid(on: String?, onMore: () -> Unit, onPick: (category: String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NAMING.chunked(3).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            line.forEach { (label, cat) -> CategoryButton(label, LineIcons.ofCategory(label), on == label, 72.dp, Modifier.weight(1f)) { onPick(label, cat) } }
+            line.forEach { (label, cat) -> CategoryButton(label, LineIcons.ofCategory(label), on == cat, 72.dp, Modifier.weight(1f)) { onPick(cat) } }
         } }
+        val c = Look.colors; val other = on != null && NAMING.none { it.second == on }; val ink = if (other) c.page else c.ink
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable(0.98f, onClick = onMore).semantics { selected = other }.background(if (other) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp).testTag("naming-more"),
+            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            LineIcon(LineIcons.ofCategory(if (other) on!! else "Other"), ink, size = 20.dp)
+            Text(if (other) catName(on!!) else "Something else", color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -357,14 +378,14 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.payBar(x: Float, w
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.text.selection.LocalTextSelectionColors provides androidx.compose.foundation.text.selection.TextSelectionColors(c.ink, c.accent.copy(alpha = 0.55f)), content = content)
 }
 
-/** Things side by side, or one under the other where they don't fit. A plain flow row tells the row around it the wrong height for its second line. */
-@Composable internal fun SideOrUnder(modifier: Modifier = Modifier, gap: Dp = 8.dp, under: Dp = 8.dp, content: @Composable () -> Unit) = Layout(content, modifier, remember(gap, under) { SideOrUnderPolicy(gap, under) })
-private class SideOrUnderPolicy(private val gap: Dp, private val under: Dp) : MeasurePolicy {
+/** Things side by side, or one under the other where they don't fit; the lower ones then start [pull] to the left, for words with room round them. A plain flow row tells the row around it the wrong height for its second line. */
+@Composable internal fun SideOrUnder(modifier: Modifier = Modifier, gap: Dp = 8.dp, under: Dp = 8.dp, pull: Dp = 0.dp, content: @Composable () -> Unit) = Layout(content, modifier, remember(gap, under, pull) { SideOrUnderPolicy(gap, under, pull) })
+private class SideOrUnderPolicy(private val gap: Dp, private val under: Dp, private val pull: Dp) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val g = gap.roundToPx(); val u = under.roundToPx(); val wide = measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + g * (measurables.size - 1)
         val all = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }; val side = wide <= constraints.maxWidth
         val high = if (side) all.maxOfOrNull { it.height } ?: 0 else all.sumOf { it.height } + u * (all.size - 1)
-        return layout(constraints.maxWidth, high) { var at = 0; all.forEach { if (side) { it.place(at, (high - it.height) / 2); at += it.width + g } else { it.place(0, at); at += it.height + u } } }
+        return layout(constraints.maxWidth, high) { var at = 0; all.forEach { if (side) { it.place(at, (high - it.height) / 2); at += it.width + g } else { it.place(if (at == 0) 0 else -pull.roundToPx(), at); at += it.height + u } } }
     }
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
         val high = measurables.map { it.minIntrinsicHeight(width) }

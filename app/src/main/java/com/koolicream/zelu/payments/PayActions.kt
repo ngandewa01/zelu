@@ -26,6 +26,9 @@ private fun AppState.payEdit(words: String?, now: () -> Unit, change: (Context) 
     }
 }
 
+/** Puts everything a change touched back to how it stood: [was] is Storage.snapshot() from before it. */
+internal fun AppState.putBack(was: Map<String, String?>) { scope.launch { withContext(Dispatchers.IO) { Storage.restoreSnapshot(context, was) }; PayEdits.since.clear(); refreshRows() } }
+
 /** The kind of payment a spending category stands for. */
 internal fun kindOfCategory(c: String): Kind = if (c == "Investment") Kind.INVEST else Kind.EXPENSE
 

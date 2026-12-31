@@ -1,0 +1,92 @@
+== seed
+seed mock
+== tabs flick_light
+open flick light
+shot home_flick_light 3
+nav payments
+shot payments_flick_light 3
+nav insights
+shot insights_flick_light 4
+nav bills
+shot bills_flick_light 4
+== payment flick_light
+open flick light
+reveal Recent
+tap DMart
+wait 1200
+shot payment_flick_light 3
+back
+== shop flick_light
+open flick light
+nav insights
+tap Groceries
+wait 1200
+shot category_flick_light 3
+tap BigBasket
+wait 1200
+shot shop_flick_light 2
+back
+back
+== bill flick_light
+open flick light
+nav bills
+big Electricity
+wait 1200
+shot bill_flick_light 2
+back
+tap Mark paid
+wait 1500
+shot billpaid_flick_light
+== sheets flick_light
+open flick light
+tag add-transaction
+shot add_flick_light
+tap Received
+shot addin_flick_light
+tap Close
+tap Menu
+shot menu_flick_light 2
+back
+tag home-period
+shot period_flick_light
+back
+tag home-safe
+shot safe_flick_light
+back
+== more flick_light
+open flick light
+tap Hide amounts
+wait 1200
+shot hidden_flick_light
+tap Show amounts
+nav payments
+tap Search
+wait 900
+shot search_flick_light
+back
+back
+nav bills
+reveal Add a bill
+tap Add a bill
+wait 900
+shot addbill_flick_light 2
+back
+== past flick_light
+open flick light
+period last
+shot last_home_flick_light 2
+nav payments
+shot last_payments_flick_light
+nav insights
+shot last_insights_flick_light 3
+nav bills
+shot last_bills_flick_light
+nav home
+period 3
+shot three_home_flick_light
+nav insights
+shot three_insights_flick_light 2
+period all
+shot all_insights_flick_light 2
+nav home
+shot all_home_flick_light
