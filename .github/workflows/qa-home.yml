@@ -95,7 +95,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "first", "run": "mock first first", "size": "1080x2400", "den": "480"}
+          - {"n": "tall", "run": "mock main tall", "size": "1080x7200", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

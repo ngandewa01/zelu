@@ -481,9 +481,9 @@ internal const val INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01
                 FitText(if (elsewhere) MONTH_ABBR[e.date.substring(5, 7).toInt() - 1] else weekday(e.date), c.ink3, 12.sp, style = Look.text(12f, line = 1.2.em), minScale = 0.6f) } }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Row { if (meta == null) { Box(Modifier.padding(top = 1.dp).size(18.dp).background(c.accent, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) { Text("?", color = c.onAccent, style = Look.text(12f, FontWeight.SemiBold, line = 1.em).copy(fontSize = with(d) { 12.dp.toSp() })) }; Spacer(Modifier.width(6.dp)) }
+                Row { if (meta == null) { Box(Modifier.padding(top = 1.dp).size(18.dp).background(c.chip, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) { Text("?", color = c.ink2, style = Look.text(12f, FontWeight.SemiBold, line = 1.em).copy(fontSize = with(d) { 12.dp.toSp() })) }; Spacer(Modifier.width(6.dp)) }
                     Text(name, color = c.ink, style = nameStyle) }
-                Text(meta ?: "What was this?", color = if (meta == null) c.ink else c.ink2, style = Look.text(13f, if (meta == null) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 2.dp))
+                Text(meta ?: "What was this?", color = if (meta == null) askInk() else c.ink2, style = Look.text(13f, if (meta == null) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 2.dp))
                 if (under) Box(Modifier.padding(top = 4.dp)) { figures(Alignment.Start) }
             }
             if (!under) { Spacer(Modifier.width(12.dp)); figures(Alignment.End) }
