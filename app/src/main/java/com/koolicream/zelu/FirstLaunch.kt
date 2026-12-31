@@ -104,18 +104,17 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 // First launch: the launch mark turns into a gold coin, and that same coin carries you through your name, the day your
-// month starts, messages and reminders. Plain white (or black) pages; the gold coin is the only colour, and the Zelu
+// month starts, messages and reminders. Pages, letters and cards are Home's; the gold coin is the only colour, and the Zelu
 // icon keeps its own colours.
 
 private object Fl {
     val dark get() = ZTheme.dark
-    // The same page colour as the launch screen and Home, so the background doesn't change on the way in.
+    // Home's own page, ink and cards, so nothing changes colour on the way in.
     val page get() = Look.colors.page
-    val ink get() = if (dark) Color(0xFFF5F5F5) else Color(0xFF111111)
-    val soft get() = if (dark) Color(0xFFA1A1A6) else Color(0xFF6B6B6B)
-    val bubble get() = if (dark) Color(0xFF1A1A1A) else Color.White
-    val card get() = if (dark) Color(0xFF2C2C2E) else Color.White
-    val income get() = if (dark) Color(0xFF4CC38A) else Color(0xFF16A34A)
+    val ink get() = Look.colors.ink
+    val soft get() = Look.colors.ink2
+    val card get() = Look.colors.card
+    val income get() = Look.colors.moneyIn
 }
 
 private fun cl(t: Float) = t.coerceIn(0f, 1f)
@@ -257,19 +256,21 @@ private fun DrawScope.coin3d(img: androidx.compose.ui.graphics.ImageBitmap, c: O
         contentAlignment = Alignment.Center) { Text(text, color = Fl.soft, fontSize = 14.sp, maxLines = 1, softWrap = false) }
 }
 
-// ---- 1. launch: mark draws in, turns into the coin, is tossed and lands back as the icon ---------------------------
+// ---- 1. launch: the logo on screen turns into the coin, is tossed and lands back as the icon -----------------------
 
 @Composable internal fun FlIntro(onDone: () -> Unit) {
-    // Timeline (ms): mark draws in 0-1900, turns into the coin 1900-2350, one real toss 2350-FLY_END, spring landing,
-    // then it flips back into the icon. A tap anywhere runs the rest at four times the speed, from where it is.
+    // From Android 12 on the phone itself shows the round logo first: it stays where it is, the name comes in under it, and it turns into
+    // the coin. Before that nothing was shown, so the mark draws itself in. Timeline (ms): the mark 0-1900, into the coin 1900-2350, one
+    // real toss 2350-FLY_END, spring landing, then it flips back into the icon. A tap runs the rest at four times the speed.
+    val shown = remember { android.os.Build.VERSION.SDK_INT >= 31 }
     val FLIP = 1900f; val TOSS = 2350f; val FLY = 1500f; val LAND = TOSS + FLY; val SETTLE = 420f; val TURN = 300f
-    val total = LAND + SETTLE + TURN
+    val total = LAND + SETTLE + TURN; val start = if (shown) FLIP - 800f else 0f
     val off = motionOff()
-    val clock = remember { Animatable(0f) }
+    val clock = remember { Animatable(start) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(Unit) {
-        if (off) clock.snapTo(total) else clock.animateTo(total, tween(total.toInt(), easing = LinearEasing))
+        if (off) clock.snapTo(total) else clock.animateTo(total, tween((total - start).toInt(), easing = LinearEasing))
         onDone()
     }
     val ms = clock.value
@@ -277,41 +278,48 @@ private fun DrawScope.coin3d(img: androidx.compose.ui.graphics.ImageBitmap, c: O
     val gold = if (Fl.dark) Color(0xFFF2C27A) else Color(0xFFC98E3F)
     val measurer = rememberTextMeasurer()
     val coinImg = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.coin_atlas)
-    Canvas(Modifier.fillMaxSize().background(Fl.page).pointerInput(Unit) {
+    val window = androidx.compose.ui.platform.LocalView.current; var top by remember { mutableFloatStateOf(0f) }
+    Canvas(Modifier.fillMaxSize().onGloballyPositioned { top = it.positionInWindow().y }.background(Fl.page).pointerInput(Unit) {
         detectTapGestures {
             val left = total - clock.value
             if (left > 0f) scope.launch { clock.animateTo(total, tween((left / 4f).toInt(), easing = LinearEasing)) }
         }
     }) {
         fun part(st: Float, l: Float) = androidx.compose.animation.core.FastOutSlowInEasing.transform(cl((ms - st) / l))
-        val mid = Offset(size.width / 2, size.height / 2 - 30.dp.toPx())
-        val mark = 92.dp.toPx(); val k = mark / 72f
+        val rest = Offset(size.width / 2, size.height / 2 - 30.dp.toPx())
+        // The phone's logo: a circle 160 wide in the middle of the whole window, the mark on the icon's 240 wide grid.
+        val first = if (shown) Offset(size.width / 2, window.height / 2f - top) else rest
+        val mark = 92.dp.toPx(); val k = mark / 72f; val logo = if (shown) 80.dp.toPx() else mark / 2
         val home = Offset(size.width / 2, 108.dp.toPx())                // where the name screen's icon sits (Skip row 44, gap 32, half the icon 32)
         val small = 32.dp.toPx()
         if (ms < FLIP) {
-            val tileIn = part(820f, 460f)
-            if (tileIn > 0f) drawRoundRect(Brush.verticalGradient(listOf(Color(ZeluMark.TOP), Color(ZeluMark.BOTTOM)), mid.y - mark / 2, mid.y + mark / 2),
-                Offset(mid.x - mark / 2, mid.y - mark / 2), Size(mark, mark), CornerRadius(mark * .24f), alpha = tileIn)
-            val from = listOf(Offset(-1.1f, .55f), Offset(1.15f, -.45f), Offset(.95f, 1f))
-            ZeluMark.LINES.forEachIndexed { i, (col, p) ->
-                val a = part(60f + i * 200f, 760f); if (a <= 0f) return@forEachIndexed
-                drawPath(markPath(k, mid.x, mid.y, p, from[i].x * mark * (1 - a), from[i].y * mark * (1 - a)), Color(col),
-                    alpha = min(1f, a * 2.2f), style = Stroke(ZeluMark.STROKE * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            if (shown) roundLogo(first, logo)
+            else {
+                val tileIn = part(820f, 460f)
+                if (tileIn > 0f) drawRoundRect(Brush.verticalGradient(listOf(Color(ZeluMark.TOP), Color(ZeluMark.BOTTOM)), rest.y - mark / 2, rest.y + mark / 2),
+                    Offset(rest.x - mark / 2, rest.y - mark / 2), Size(mark, mark), CornerRadius(mark * .24f), alpha = tileIn)
+                val from = listOf(Offset(-1.1f, .55f), Offset(1.15f, -.45f), Offset(.95f, 1f))
+                ZeluMark.LINES.forEachIndexed { i, (col, p) ->
+                    val a = part(60f + i * 200f, 760f); if (a <= 0f) return@forEachIndexed
+                    drawPath(markPath(k, rest.x, rest.y, p, from[i].x * mark * (1 - a), from[i].y * mark * (1 - a)), Color(col),
+                        alpha = min(1f, a * 2.2f), style = Stroke(ZeluMark.STROKE * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
             }
         } else if (ms < TOSS) {
-            val a = io(cl((ms - FLIP) / (TOSS - FLIP))) * PI.toFloat(); val sy = max(.03f, abs(cos(a)))
-            if (a < PI / 2) scale(1f, sy, mid) { zeluTile(mid, mark) } else coin3d(coinImg, mid, mark / 2, a)
+            val t = io(cl((ms - FLIP) / (TOSS - FLIP))); val a = t * PI.toFloat(); val sy = max(.03f, abs(cos(a)))
+            val at = Offset(first.x, lerp(first.y, rest.y, t)); val r = lerp(logo, mark / 2, t)
+            if (a < PI / 2) scale(1f, sy, at) { if (shown) roundLogo(at, r) else zeluTile(at, mark) } else coin3d(coinImg, at, r, a)
         } else if (ms < LAND) {
             // One throw under gravity: up past the top of the screen, slowing, then down onto the icon's spot.
             // Rise h above the start, fall d from the top; g is chosen so the whole flight takes FLY ms.
-            val h = mid.y + mark * 1.2f; val d = h + (home.y - mid.y)
+            val h = rest.y + mark * 1.2f; val d = h + (home.y - rest.y)
             val tUp = FLY * kotlin.math.sqrt(h) / (kotlin.math.sqrt(h) + kotlin.math.sqrt(d))
             val g = 2f * h / (tUp * tUp); val v0 = g * tUp
-            val t = ms - TOSS; val y = mid.y - (v0 * t - g * t * t / 2f)
+            val t = ms - TOSS; val y = rest.y - (v0 * t - g * t * t / 2f)
             val u = t / FLY
             val r = lerp(mark / 2, small, cl((t - tUp) / (FLY - tUp)))
             val spin = PI.toFloat() + 8f * PI.toFloat() * (1f - (1f - u) * (1f - u))      // fast off the hand, slower as it falls
-            coin3d(coinImg, Offset(mid.x, y), r, spin)
+            coin3d(coinImg, Offset(rest.x, y), r, spin)
         } else {
             // Lands on a spring (a small bounce), then turns back into the icon.
             val t = (ms - LAND) / 1000f; val w = 22f; val z = .8f
@@ -323,11 +331,11 @@ private fun DrawScope.coin3d(img: androidx.compose.ui.graphics.ImageBitmap, c: O
         }
         val n = part(1150f, 460f) * (1f - cl((ms - FLIP + 50f) / 200f))
         if (n > 0f) {
-            val ze = measurer.measure("Ze", TextStyle(fontFamily = FlFont, fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = Fl.ink))
-            val lu = measurer.measure("lu", TextStyle(fontFamily = FlFont, fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = gold))
-            val w = ze.size.width + lu.size.width; val ty = mid.y + mark / 2 + 24.dp.toPx() + (1 - n) * 14.dp.toPx()
-            drawText(ze, topLeft = Offset(mid.x - w / 2, ty), alpha = n)
-            drawText(lu, topLeft = Offset(mid.x - w / 2 + ze.size.width, ty), alpha = n)
+            val word = TextStyle(fontFamily = Look.fonts.word, fontSize = 40.sp, fontWeight = FontWeight.SemiBold)
+            val ze = measurer.measure("Ze", word.copy(color = Fl.ink)); val lu = measurer.measure("lu", word.copy(color = gold))
+            val w = ze.size.width + lu.size.width; val ty = first.y + logo + 24.dp.toPx() + (1 - n) * 14.dp.toPx()
+            drawText(ze, topLeft = Offset(first.x - w / 2, ty), alpha = n)
+            drawText(lu, topLeft = Offset(first.x - w / 2 + ze.size.width, ty), alpha = n)
         }
     }
 }
@@ -706,12 +714,12 @@ private fun edgeX(cx: Float, dy: Float): Float { val rk = CR * EK; val t = min(1
 
 // ---- 4. messages: one coin swings across each bank SMS, which comes back as a clean payment --------------------------
 
-private class FlRow(val from: String, val raw: String, val name: String, val sub: String, val amt: String, val badge: Color, val letter: String)
+private class FlRow(val from: String, val raw: String, val name: String, val sub: String, val amt: String, val letter: String)
 
 private val SMS_ROWS = listOf(
-    FlRow("HDFC Bank", "Rs.450 spent on card at SWIGGY on 27-12", "Swiggy", "HDFC Bank", "−₹450", Color(0xFFFC8019), "S"),
-    FlRow("SBI", "INR 52,000 credited to a/c XX21 by NEFT", "Salary", "SBI", "+₹52,000", Color(0xFF1E9E5A), "S"),
-    FlRow("ICICI Bank", "Rs.212 debited from a/c XX45 to UBER INDIA via UPI", "Uber", "ICICI Bank", "−₹212", Color(0xFF111111), "U"),
+    FlRow("HDFC Bank", "Rs.450 spent on card at SWIGGY on 27-12", "Swiggy", "HDFC Bank", "−₹450", "S"),
+    FlRow("SBI", "INR 52,000 credited to a/c XX21 by NEFT", "Salary", "SBI", "+₹52,000", "S"),
+    FlRow("ICICI Bank", "Rs.212 debited from a/c XX45 to UBER INDIA via UPI", "Uber", "ICICI Bank", "−₹212", "U"),
 )
 
 private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size: Float, color: Color, weight: FontWeight = FontWeight.Normal,
@@ -731,7 +739,8 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
     val ms = sceneClock(end + 600f)
     var origin by remember { mutableStateOf(Offset.Zero) }
     val m = rememberTextMeasurer()
-    val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))   // the buttons are there at once, the coin plays above them
+    // The words and buttons are there at once; the coin plays above them.
+    val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(80.dp))
@@ -739,7 +748,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
             letterSpacing = (-.6).sp, maxLines = 2,
             textAlign = TextAlign.Center, modifier = Modifier.graphicsLayer { alpha = head; translationY = (1 - head) * 12.dp.toPx() })
         Spacer(Modifier.height(24.dp))
-        val ink = Fl.ink; val soft = Fl.soft; val bub = if (Fl.dark) Color(0xFF141416) else Color(0xFFF7F7F7); val inc = Fl.income; val dark = Fl.dark
+        val ink = Fl.ink; val soft = Fl.soft; val bub = Fl.card; val inc = Fl.income; val chip = Look.colors.chip
         Canvas(Modifier.fillMaxWidth().height(208.dp).onGloballyPositioned { origin = it.positionInWindow() }) {
             val w = size.width; val rowH = 64.dp.toPx(); val gap = 72.dp.toPx(); val R = 32.dp.toPx(); val x0 = -24.dp.toPx() - R * 1.05f
             val y0 = rowH / 2; var drawn = false
@@ -765,9 +774,9 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
                     text(m, d.amt, w - 16.dp.toPx(), y + 32.dp.toPx(), 16f, if (d.amt.startsWith("+")) inc else ink, FontWeight.SemiBold, right = true, alpha = k)
                     val sc = lerp(.4f, 1f, k); val bc = Offset(28.dp.toPx(), y + rowH / 2)
                     scale(sc, sc, bc) {
-                        val incRow = d.amt.startsWith("+")
-                        drawCircle(when { incRow -> if (dark) Color(0xFF123322) else Color(0xFFDCF5E5); dark && d.letter == "U" -> Color(0xFF2C2C2E); else -> d.badge }, 18.dp.toPx(), bc, alpha = k)
-                        text(m, d.letter, bc.x, bc.y, 17f, if (incRow) inc else Color.White, FontWeight.Bold, alpha = k, center = true)
+                        // The grey square with a letter, as beside every payment on Home.
+                        val side = 36.dp.toPx(); drawRoundRect(chip, Offset(bc.x - side / 2, bc.y - side / 2), Size(side, side), CornerRadius(12.dp.toPx()), alpha = k)
+                        text(m, d.letter, bc.x, bc.y, 15f, ink, FontWeight.SemiBold, alpha = k, center = true)
                     }
                 }
                 val trail = { p: Float, from: Float, to: Float, spin: Float, n: Int ->
@@ -816,10 +825,10 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
         Triple(stringResource(R.string.nudge_safe), stringResource(R.string.nudge_safe_sub), "8:30"))
     val IN = 900f; val rings = floatArrayOf(1150f, 1850f, 2550f); val end = 3050f
     val ms = sceneClock(end + 500f)
-    val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))   // the buttons are there at once, the coin plays above them
+    val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))
     val from = remember { if (FlCoin.x.isNaN()) null else floatArrayOf(FlCoin.x, FlCoin.y, FlCoin.r) }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val rowBg = if (Fl.dark) Color(0xFF141416) else Color(0xFFF6F6F6)
+    val rowBg = Fl.card
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // The top part scrolls on a short phone, so the button and "Not now" under it always stay on screen.
@@ -984,7 +993,7 @@ private val INR = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en
     val a = remember { Animatable(0f) }
     LaunchedEffect(Unit) { a.animateTo(1f, tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
     val ink = Fl.ink; val soft = Fl.soft; val dark = Fl.dark; val v = a.value
-    val cardBg = if (dark) Color(0xFF1A1A1C) else Color.White
+    val cardBg = Fl.card
     val s3 = if (dark) Color(0xFF6E6E73) else Color(0xFF9A9A9A); val s4 = if (dark) Color(0xFF3A3A3C) else Color(0xFFD4D4D4)
     val track = if (dark) Color(0xFF1C1C1E) else Color(0xFFEFEFEF)
     Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1107,12 +1116,7 @@ private val INR = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en
     }
 }
 
-/** Inter (small Latin subset with ₹), used on the first-launch screens only. */
-internal val FlFont = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(R.font.inter_regular, FontWeight.Normal),
-    androidx.compose.ui.text.font.Font(R.font.inter_medium, FontWeight.Medium),
-    androidx.compose.ui.text.font.Font(R.font.inter_semibold, FontWeight.SemiBold),
-    androidx.compose.ui.text.font.Font(R.font.inter_semibold, FontWeight.Bold),
-)
+/** The letters of the first-launch screens and the lock: the same as Home's. */
+internal val FlFont get() = Look.fonts.text
 
 internal val FIRST_LAUNCH = setOf(Stage.NAME, Stage.MONTH, Stage.PERM, Stage.NOTIF, Stage.SCAN)
