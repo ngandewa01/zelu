@@ -11,7 +11,7 @@ Each release lists what users see. Newest first.
 - HDFC's notice the day before an autopay is an upcoming bill.
 - Money from a public body is income, and more shop names are read.
 
-## 1.6.06 (not released yet)
+## 1.6.06 (internal) — 2026-12-31
 
 - A payment is read also when its message goes on right after the reference number, without a full stop ("Ref 636200000640 You have earned 12 reward points").
 - Money you send from one of your banks to another is a move in both, also when only one of them writes your full name.
