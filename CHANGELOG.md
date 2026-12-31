@@ -2,6 +2,14 @@
 
 Each release lists what users see. Newest first.
 
+## 1.6.04 (not released yet)
+
+- Bill reminders that also speak of a deposit, foreclosure or EMI conversion are read again ("EMI is due, kindly deposit the amount"). Your messages are read once more after the update.
+- Home and Payments on small phones with large text: amounts, titles and one-word names are drawn smaller instead of being cut.
+- Payments: the forward arrow ends at the page's margin with a wide figure, as on Home.
+- Bills: Undo after "Paid" on a credit card stays at the card.
+- A broker with "Financial Services" in its name is no longer taken for a lender.
+
 ## 1.6.03 (internal) — 2026-12-31
 
 - Bills: your credit cards are on top, as a stack you swipe. Each shows what it was used for this month, its bill, the bank's limit and a limit of your own.

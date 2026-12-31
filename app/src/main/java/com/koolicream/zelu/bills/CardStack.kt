@@ -146,7 +146,7 @@ internal const val CARD_PAGE = "card:"
             if (list.size > 1) { Spacer(Modifier.width(12.dp)); Dots(list.size, at) }
         }
         val acts = buildList {
-            if (bill != null && !bill.paid) add(PageAct(LineIcons.CHECK, "Paid") { BillsUi.card = card.key; onPaid(bill) })
+            if (bill != null && !bill.paid) add(PageAct(LineIcons.CHECK, "Paid") { BillsUi.card = card.key; BillsUi.fromCards = bill.face.id; onPaid(bill) })
             if (bill != null && !bill.paid) add(PageAct(LineIcons.BELL, if (bill.face.remind) "Reminder" else "Remind me", bill.face.remind) { s.toggleReminder(bill.face) })
             add(PageAct(LineIcons.FILTER, if (own == null) "Set limit" else "Limit") { limitFor = card })
             add(PageAct(LineIcons.CARD, "Details") { open(null) })

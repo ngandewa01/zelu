@@ -118,6 +118,38 @@ class Fixes163Test {
         assertNotNull("a real bill still is one", bill("2026-12-30", "VM-SBIINB-S", "Your electricity bill of Rs.1,240 is due on 10-01-2027. Pay now."))
     }
 
+    @Test fun aBillThatAlsoSpeaksOfADepositOrClosingIsStillABill() {
+        for ((text, want) in listOf(
+            "Your EMI of Rs.4,500 is due on 05-01-27. Kindly deposit the amount to avoid penal interest." to (4500.0 to "2027-01-05"),
+            "Total due Rs.12,000 on card XX4821 payable by 05-01-27. Purchases can be converted to EMI." to (12000.0 to "2027-01-05"),
+            "EMI of Rs.5,200 is due on 02-01-27. For foreclosure visit the app." to (5200.0 to "2027-01-02"),
+            "Dear customer, please deposit premium of Rs.1,450 before 02-01-27 to renew your policy." to (1450.0 to "2027-01-02"),
+            "Your EMI of Rs 7,450 is due on 03-01-27. For foreclosure call us." to (7450.0 to "2027-01-03"),
+            "Loan A/c XX0455: EMI Rs.31,200 due on 06-01-27. Deposit funds in your account to avoid interest and charges." to (31200.0 to "2027-01-06"),
+            "Your EMI of Rs.6,000 is overdue. Pay by 04-01-27. Pre-closure charges are 4%." to (6000.0 to "2027-01-04"),
+            "Premium of Rs.22,500 for policy 00012345 is due on 12-01-27. Maturity date 12-01-2040." to (22500.0 to "2027-01-12"),
+            "Your credit card bill of Rs.9,870 is due on 08-01-27. Total amount due can be converted to EMI." to (9870.0 to "2027-01-08"),
+            "RD instalment of Rs.5,000 is due on 05-01-27. Maturity date 05-01-29." to (5000.0 to "2027-01-05"),
+        )) { val b = bill("2026-12-30", "AD-ASHAFN-S", text); assertNotNull(text, b); assertEquals(text, want, b!!.amount to b.dueDate) }
+    }
+
+    @Test fun depositsAdvertsAndClosedLoansStayNoBills() {
+        for (text in listOf(
+            "Your FD XX9012 of Rs.50,000 will mature on 05-01-27. Interest of Rs.3,400 will be paid on 05-01-27. Pay now to renew.",
+            "Deposit Rs.50,000 by 05-01-27 and get 8% interest on our premium FD. Pay now!",
+            "Book a premium fixed deposit of Rs.1,00,000 before 05-01-27. Interest is payable on 05-01-27.",
+            "Term deposit XX77 of Rs.75,000 is due on 07-01-27. It renews with interest unless you tell us.",
+            "Your purchase of Rs.12,000 is converted to 6 EMIs. First EMI of Rs.2,100 is due on 05-01-27.",
+            "Your loan 4567 is foreclosed. No further EMI is due on 05-01-27. Rs.3,10,000 received.",
+            "Foreclosure amount for loan 4567 is Rs.3,10,000 payable by 15-01-27. EMI is due on 05-01-27.",
+            "Pre-closure amount of Rs.2,20,000 is payable by 15-01-27.",
+            "Total amount due for foreclosure is Rs.3,10,000 payable by 15-01-27.",
+            "Maturity amount of Rs.2,00,000 for policy 00012345 is payable on 10-01-27. Last premium was due on 10-12-26.",
+            "Convert now! Your total due of Rs.12,000 can be converted to EMI. Pay now or reply YES.",
+            "Interest on your deposit of Rs.1,250 is payable on 01-01-27.",
+        )) assertNull(text, bill("2026-12-30", "AD-ASHAFN-S", text))
+    }
+
     @Test fun aPremiumIsTheBillNotTheCover() {
         val b = bill("2026-12-20", "AD-HDFCLF-S", "Your term plan with cover of Rs.1,00,00,000 is active. Premium of Rs.22,500 is due on 12-01-2027. Policy 00012345.")!!
         assertEquals(22500.0, b.amount, 0.0); assertEquals("2027-01-12", b.dueDate)
@@ -156,5 +188,12 @@ class Fixes163Test {
         assertEquals("Account ending 0455", AccountBook.displayName("120455")); assertEquals("Account ending 76", AccountBook.displayName("76"))
         assertEquals("the whole number still tells accounts apart", "120455", AccountBook.numberOf("SBI 120455"))
         assertEquals("Union Bank loan, •• 0455", PayAccounts(listOf("UNION Loan 0455")).full("UNION Loan 0455")); assertEquals("Union Bank, Loan •• 0455", payAccountFull("UNION Loan 0455"))
+    }
+
+    @Test fun aBrokerIsNoLenderAndInitialsAreNoWebAddress() {
+        for (n in listOf("Motilal Oswal Financial Services", "Anand Rathi Financial", "Asha Broking Finance")) assertFalse(n, namesLender(n))
+        for (n in listOf("Asha Finance India", "Mahindra Financial Services", "Kaveri Fincorp")) assertTrue(n, namesLender(n))
+        for (n in listOf("S.S.STORE", "M.K.SHOP")) assertEquals(null, webName(n))
+        assertEquals("Greensociety", webName("GREENSOCIETY.COM")); assertEquals("Greensociety", webName("WWW GREENSOCIETY COM")); assertEquals("Hm", webName("WWW HM COM")); assertEquals("Hm", webName("HM.COM"))
     }
 }

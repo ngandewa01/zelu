@@ -174,7 +174,8 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val beside = with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f
     // On a wider phone a name that would be cut takes the whole width, on two lines if it must, and the amount moves down beside the quiet line, as on Home.
     val down2 = !narrow && measurer.measure(name, nameStyle, softWrap = false, maxLines = 1).size.width > beside
-    fun fitted(words: String, style: TextStyle, room: Float): TextStyle { val long = longest(words, style); return if (long <= room) style else style.copy(fontSize = style.fontSize * (room / long).coerceAtLeast(0.76f)) }
+    fun fitted(words: String, style: TextStyle, room: Float): TextStyle { val wish = style.fontSize.value; val size = words.split(' ').filter { it.isNotEmpty() }.minOfOrNull { fitSize(measurer, it, style, wish, room) } ?: wish
+        return if (size >= wish) style else style.copy(fontSize = size.coerceAtLeast(wish * 0.72f).sp) }
     fun rows(words: String, style: TextStyle) = measurer.measure(words, fitted(words, style, beside), constraints = Constraints(maxWidth = beside.toInt().coerceAtLeast(1))).lineCount
     val under = narrow && (i.type == PayType.MOVE || beside < 0.86f * maxOf(longest(name, nameStyle), longest(meta.orEmpty(), Look.text(14f))) || rows(name, nameStyle) > 2 || (meta == null && rows("What was this?", Look.text(14f, FontWeight.SemiBold)) > 1))
     fun whole(words: String, style: TextStyle) = if (!narrow || words.isEmpty()) style else fitted(words, style, if (under) with(density) { (screen - 204).dp.toPx() } - 1f else beside)
