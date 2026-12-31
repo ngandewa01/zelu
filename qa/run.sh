@@ -122,5 +122,8 @@ case $what in
  rest) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
    [ -n "$SIDE" ] && adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1
    adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaRestTest#rest -e v $m -e mode $m ${2:+-e look $2} | tee out/rest-$m.txt; done ;;
+ reads) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
+   python3 qa/inbox.py > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l
+   TT=1500 rep reads 12 -e class com.koolicream.zelu.QaReadTest#reads -e v reads | tee out/reads.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
