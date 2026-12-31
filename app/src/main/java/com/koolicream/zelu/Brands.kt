@@ -38,6 +38,24 @@ object Brands {
     )
 
     /** Companies by their registered name, which is what banks print ("BIGTREE ENTERTAINMENT" is BookMyShow). */
+    /** Shops everyone knows, for a name that the bank cut off after a few letters. */
+    private val KNOWN = listOf("Food" to "Zomato|Swiggy|Burger King|Burger Singh|Dominos|Pizza Hut|McDonalds|Starbucks|Subway|Haldirams|Behrouz|Faasos|Theobroma|Barista|Chaayos",
+        "Groceries" to "Blinkit|Zepto|BigBasket|DMart|Instamart|Grofers|Licious", "Shopping" to "Flipkart|Myntra|Decathlon|Lifestyle|Westside|Pantaloons|Croma|Nykaa|Meesho|Shoppers Stop|Lenskart|Tanishq",
+        "Health" to "Apollo Pharmacy|MedPlus|Netmeds|PharmEasy", "Transport" to "Rapido|Namma Yatri|BluSmart").flatMap { (c, l) -> l.split('|').map { it to c } }
+    private fun plain(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+    /**
+     * "Blin" is Blinkit, and "Burge" a burger shop, though not which one: the shop's name, or null where several fit, with its
+     * category. Only for one short word that starts a known name and is no word of its own; null when nothing, or shops of two kinds, fit.
+     */
+    fun cutShop(name: String?): Pair<String?, String>? {
+        val w = name?.trim() ?: return null
+        if (w.length !in 4..8 || !w.all { it in 'a'..'z' || it in 'A'..'Z' } || w.lowercase() in WORDS) return null
+        val fit = KNOWN.filter { (n, _) -> plain(n).startsWith(w.lowercase()) && plain(n).length > w.length }
+        return if (fit.isEmpty() || fit.map { it.second }.distinct().size > 1) null else fit.singleOrNull()?.first to fit[0].second
+    }
+    private val WORDS = setOf("burger", "burgers", "life", "lifes", "west", "pizza", "star", "shop", "shopper", "shoppers", "apollo", "lens", "medp", "name", "namma", "insta", "tani", "tanis", "rapid", "bari", "haldi", "domi", "pant", "pants", "bigb")
+
     val LEGAL: LinkedHashMap<String, List<String>> = linkedMapOf(
         "Home services" to listOf("no broker", "housing.com", "magicbricks", "99acres", "square yards"),
         "Food" to listOf("absolute barbecue", "absolute barbecues", "paradise biryani", "paradise food", "la pino", "lapinoz", "saravana bhavan", "adyar ananda bhavan", "a2b", "mtr", "vidyarthi bhavan", "rameshwaram cafe", "naturals ice cream", "hard rock cafe", "truffles", "meghana foods", "shah ghouse", "bawarchi", "pista house", "chutneys", "minerva", "udupi", "kamat hotel", "hotel kamat", "karachi bakery", "cafe niloufer", "niloufer", "mehfil", "kritunga", "rayalaseema ruchulu", "ohri's", "ohris", "biryani blues", "biryani by kilo", "lunchbox", "freshmenu", "sweet truth", "krispy kreme", "third wave coffee", "tim hortons", "wendy's", "nando's", "nandos", "pizza express", "california burrito", "goli vada pav", "rolls mania", "kathi junction", "bercos", "berco's", "yo china", "beijing bites", "chicking", "ammi's biryani", "ammis biryani", "dhaba", "mandi house", "tiffin", "darshini", "smokehouse deli", "the bowl company", "wok express", "chili's", "haldirams", "sukh sagar", "shree sagar", "anand sweets", "g pulla reddy", "bundl technologies", "eternal limited", "eternal ltd", "jubilant foodworks", "devyani international", "westlife foodworld", "westlife development", "connaught plaza restaurants", "hardcastle restaurants", "coffee day", "tata starbucks", "barbeque nation", "restaurant brands asia", "rebel foods", "curefoods", "thickshake factory", "mojo pizza", "wow momo foods", "sunshine teahouse", "mountain trail foods", "haldiram snacks", "bikanervala", "burman hospitality", "yum restaurants", "subway systems", "domino"),

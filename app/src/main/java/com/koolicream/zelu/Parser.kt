@@ -376,6 +376,8 @@ object Parser {
     private val VPA_TOKEN = Regex("""\S+@\S+""")
     // The text may name the bank only in full ("HDFC Bank", "Telangana Grameena Bank"). A short name on its own
     // ("MGB", "SBI") can be a shop, a payee or a signature, so it never decides the bank: the sender does.
+    /** The bank a lender's name says: "Union Bank Of India" is UNION; null for one that is no bank. */
+    fun bankNamed(name: String): String? = IndianBanks.labelFor(name) ?: bankInText(name).takeIf { it.isNotEmpty() }
     private fun bankInText(text: String): String {
         val m = BANK.find(VPA_TOKEN.replace(text, " "))?.value ?: return ""
         val label = IndianBanks.labelFor(m)
@@ -547,7 +549,7 @@ object Parser {
     private val DATE = Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b""")
     private val DATE_ISO = Regex("""\b(20\d{2})-(\d{1,2})-(\d{1,2})\b""")
     private val CP = Regex(
-        """\b(?:to|from|by|at)\s+(?:VPA\s+)?(?:M/S\.?\s*)?([\w.\-]+@[\w.\-]+|[A-Za-z][A-Za-z0-9 .&'\-*]{1,70}?)(?=\s*\(|\s+(?:on|upi|ref|refno|via|of|rs|inr|using)\b|\s+from\s+your\b|[.,;]|$)""",
+        """\b(?:to|from|by|at)\s+(?:VPA\s+)?(?:M/S\.?\s*)?([\w.\-]+@[\w.\-]+|[A-Za-z][A-Za-z0-9 .&'\-*]{1,70}?)(?=\s*\(|\s+(?:on|upi|ref|refno|via|of|rs|inr|using|by\s+upi)\b|\s+from\s+your\b|[.,;]|$)""",
         RegexOption.IGNORE_CASE,
     )
     // Fallback merchant: NAME right after the amount, e.g. "INR2100.76 TOIT BREWPUB."
@@ -584,7 +586,7 @@ object Parser {
     private val AFTER_TIME_SHOP = Regex("""\b\d{1,2}:\d{2}(?::\d{2})?\s+(?:[ap]\.?m\.?\s+)?(?:IST\s+)?([A-Za-z][A-Za-z0-9 .&'\-*]{1,40}?)(?=\s+(?:avl|available|bal|not you|ref|if)\b|[.,;]|$)""", RegexOption.IGNORE_CASE)
     private val AFTER_DATE_SHOP = Regex("""\bon\s+\d{1,2}[-/ ](?:[A-Za-z]{3}|\d{1,2})[-/ ]\d{2,4}\s+(?:at|on)\s+([A-Za-z][A-Za-z0-9 .&'\-*]{1,40}?)(?=\s*\.(?:\s|$)|\s*,|\s+(?:avl|available|if|ref)\b|$)""", RegexOption.IGNORE_CASE)
     private val TOWARDS_PAYEE = Regex("""\btowards\s+([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\s*(?:umrn|mandate|ref|on\s+\d|for\s+(?:umrn|mandate|loan))\b|\s*[.,;:]|$)""", RegexOption.IGNORE_CASE)
-    private val ACH_PAYEE = Regex("""ACH[ /]?D?[-/ ]+([A-Za-z][A-Za-z .&]{2,40}?)[-/]""", RegexOption.IGNORE_CASE)
+    private val ACH_PAYEE = Regex("""ACH[ /-]?(?:DR?)?[-/ ]+([A-Za-z][A-Za-z .&]{2,40}?)[-/]""", RegexOption.IGNORE_CASE)
     // NEFT/IMPS/RTGS strings name the sender after the bank code: "NEFT Cr-BOFA0CN6215-ACME TECHNOLOGIES PVT LTD-…".
     private val NEFT_SENDER = Regex("""(?:NEFT|IMPS|RTGS)[^-]{0,12}[-:]\s*[A-Za-z0-9]{6,}\s*[-]\s*([A-Za-z][A-Za-z .&]{2,40}?)\s*[-]""", RegexOption.IGNORE_CASE)
 
@@ -601,6 +603,8 @@ object Parser {
     // account and the loan account received it. That is an EMI paid (money out), never money in.
     private val LOAN_CREDIT = Regex("""loan\s*a/?c.{0,40}\b(credited|credit)\b""", RegexOption.IGNORE_CASE)
     private val LOAN_AC = Regex("""loan\s*a(?:/c|c{1,2}(?:ount)?)(?:\s*(?:no|number|num)\.?)?\s*:?\s*(?:\d{0,4}[xX*#]+)?\s*\d*?(\d{3,4})\b""", RegexOption.IGNORE_CASE)
+
+    private val TO_LOAN = Regex("""\bto\s+([A-Za-z][A-Za-z .&]{1,30}?)\s+(?:home\s+|car\s+|personal\s+)?loan\s+(?:no\.?\s*)?[xX*#]*\d*?(\d{4})\b""", RegexOption.IGNORE_CASE)
 
     // Canonical merchant names, so "ZOMATO LTD" / "Zomato Media Pvt Ltd" group as one payee.
     private val MERCHANT_MAP: List<Pair<Regex, String>> = listOf(
@@ -620,6 +624,7 @@ object Parser {
         Regex("""pizza ?hut""", RegexOption.IGNORE_CASE) to "Pizza Hut",
         Regex("""\badobe\b""", RegexOption.IGNORE_CASE) to "Adobe",
         Regex("""olamoney|ola money""", RegexOption.IGNORE_CASE) to "OlaMoney",
+        Regex("""google\s+india\s+digital""", RegexOption.IGNORE_CASE) to "Google Pay",    // the company behind Google Pay takes its recharges and bills
         Regex("""nobroker""", RegexOption.IGNORE_CASE) to "NoBroker",
         Regex("""propelld""", RegexOption.IGNORE_CASE) to "Propelld",
         Regex("""tier\s?1|tier\s?2|\bnps\b|\bpran\b""", RegexOption.IGNORE_CASE) to "NPS",
@@ -982,6 +987,9 @@ object Parser {
         if (counterparty == null) counterparty = CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         if (counterparty == null) counterparty = cleanCp(MERCHANT_AFTER.find(text)?.groupValues?.get(1))
 
+        // A shop's name the bank cut off ("At Blin On 28-12"), when only one well-known shop starts so.
+        if (direction == Dir.DEBIT) Brands.cutShop(counterparty)?.first?.takeIf { Regex("(?i)\\bat\\s+" + Regex.escape(counterparty!!) + "\\b").containsMatchIn(text) }?.let { counterparty = it }
+
         // A biller's own note names that biller, not the customer ID in it.
         if (billerOnly) counterparty = canonicalMerchant(text) ?: BILLER_NAMES.entries.firstOrNull { source.uppercase().contains(it.key) }?.value ?: counterparty
         // For a loan EMI, name the payee after the loan account ("HDFC Loan 448") so each
@@ -992,6 +1000,8 @@ object Parser {
                 counterparty = (if (bk.isNotEmpty()) "$bk " else "") + "Loan $ln"
             }
         }
+        // "sent to UNION BANK LOAN 0455": your own transfer to the loan names it without the word "account".
+        if (direction == Dir.DEBIT && counterparty == null) TO_LOAN.find(text)?.let { m -> counterparty = (IndianBanks.labelFor(m.groupValues[1]) ?: m.groupValues[1].trim()) + " Loan " + m.groupValues[2] }
         // A loan account's own message ("Loan Account XXXXX48453 has been Debited ...") is named after the loan.
         if (counterparty == null || counterparty == "CR" || counterparty == "DR") {
             LOAN_AC.find(text)?.groupValues?.get(1)?.let { ln ->

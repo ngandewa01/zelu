@@ -221,7 +221,10 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The tag stands beside the category, or under it where the two don't fit.
                 SideOrUnder(Modifier.weight(1f), under = 4.dp) {
-                    if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = if (down2) 2 else lines, softWrap = narrow || down2)
+                    if (meta == null) { val ask = Look.text(14f, FontWeight.SemiBold)
+                        // Beside an amount with paise it gets a little smaller, so its question mark is never cut.
+                        val fit = if (narrow) 14f else fitSize(measurer, "What was this?", ask, 14f, beside).coerceAtLeast(12f)
+                        Text("What was this?", color = c.ink, style = ask.copy(fontSize = fit.sp), maxLines = if (narrow) lines else 2) }
                     else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
                     if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
                 }
@@ -266,13 +269,12 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 /** A category to pick: its icon over its name. */
 @Composable internal fun CategoryButton(label: String, icon: String, on: Boolean, height: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = Look.colors; val ink = if (on) c.page else c.ink
-    Column(modifier.fillMaxWidth().height(height).pressable(0.96f, onClick = onClick).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 4.dp),
+    Column(modifier.fillMaxWidth().heightIn(min = height).pressable(0.96f, onClick = onClick).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         LineIcon(icon, ink)
         Spacer(Modifier.height(4.dp))
         // Two words may take two lines, so they stay as large as the rest; one long word shrinks a little.
-        if (' ' in label) Text(label, color = ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.15.em), textAlign = TextAlign.Center, maxLines = 2)
-        else FitText(label, ink, 13.sp, fontWeight = FontWeight.SemiBold, style = Look.text(13f, FontWeight.SemiBold), minScale = 0.7f)
+        WholeWords(label, ink, Look.text(13f, FontWeight.SemiBold, line = 1.15.em))
     }
 }
 

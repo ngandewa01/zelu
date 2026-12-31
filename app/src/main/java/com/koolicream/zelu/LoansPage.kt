@@ -66,6 +66,7 @@ internal object LoanExtras {
         .mapNotNull { e -> e.split("\t").takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
     fun linkMandate(c: Context, key: String, loan: String) = add(c, "mandate_links", key + "\t" + loan)
     fun unlinkMandate(c: Context, key: String) { p(c).edit().putStringSet("mandate_links", (p(c).getStringSet("mandate_links", emptySet()) ?: emptySet()).filterNot { it.startsWith(key + "\t") }.toSet()).apply() }
+    fun setNotLoan(c: Context, name: String, on: Boolean) { val now = notLoans(c); p(c).edit().putStringSet("not_loans", if (on) now + name else now - name).apply() }
     fun add(c: Context, key: String, v: String) { p(c).edit().putStringSet(key, (p(c).getStringSet(key, emptySet()) ?: emptySet()) + v).apply() }
 }
 
