@@ -25,13 +25,14 @@ class QaFixTest {
         RawSms(H, "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on 06-DEC-26. Info: ACH D- UNION BANK OF INDIA-0045512. Avl bal:INR 84,120.00", at("2026-12-06", 8, 5)),
         RawSms(H, "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on 06-NOV-26. Info: ACH D- UNION BANK OF INDIA-0045511. Avl bal:INR 74,120.00", at("2026-11-06", 8, 5)),
         RawSms(H, "UPDATE: INR 31,200.00 debited from HDFC Bank XX0001 on 06-OCT-26. Info: ACH D- UNION BANK OF INDIA-0045510. Avl bal:INR 64,120.00", at("2026-10-06", 8, 5)),
-        RawSms(S, "Dear Customer, your A/C XXXXX120455 is debited by Rs 640.00 on 18/12/26 trf to Sharma Stores Refno 636200000901. Avl Bal Rs 32,110.20 -SBI", at("2026-12-18", 18, 40)),
+        RawSms(S, "Dear Customer, your A/C XXXXX128822 is debited by Rs 640.00 on 18/12/26 trf to Sharma Stores Refno 636200000901. Avl Bal Rs 32,110.20 -SBI", at("2026-12-18", 18, 40)),
         upi("WWW GREENSOCIETY COM", "14210.50", "2026-12-20", 11, 42), upi("WWW GREENSOCIETY COM", "2300.00", "2026-12-20", 11, 40),
         RawSms(H, "Rs.14210.50 debited from A/c XX0001 on 20-12-26 to GREENSOCIETY COM. Avl bal Rs.52,000.00", at("2026-12-20", 11, 43)),
         upi("ANNAPURNA GRAND RESTAURANT AND SWEETS", "123456.75", "2026-12-19", 20, 15), upi("SRI BALAJI KIRANA", "180.00", "2026-12-19", 9, 5),
-        RawSms("AD-SMARTF-S", "Your Smart Fitness membership of Rs.1,499 is due on 24-12-2026. Pay now.", at("2026-12-19", 10, 0)),
+        RawSms("AD-TATAPW-S", "Your Tata Power bill of Rs.1,499 is due on 24-12-2026. Pay now.", at("2026-12-19", 10, 0)),
         RawSms(S, "Your Fixed Deposit XX9012 for Rs.2,00,000 is due for maturity on 24-12-2026. Visit branch for renewal.", at("2026-12-18", 10, 0)),
-        RawSms("AD-KEKAHR-S", "Your salary of Rs.95,000 for December is scheduled to be credited on 26-12-2026.", at("2026-12-19", 12, 0)))
+        RawSms("AD-KEKAHR-S", "Your salary of Rs.95,000 for December is scheduled to be credited on 26-12-2026.", at("2026-12-19", 12, 0))) +
+        (1..18).filter { it != 7 && it != 14 }.map { n -> upi(listOf("SRI BALAJI KIRANA", "SWIGGY", "BLINKIT", "MEDPLUS")[n % 4], if (n == 10) "64000.00" else "${120 + (n * 397) % 1400}.00", "2026-12-%02d".format(n), 13, 10 + n) }
 
     private fun ok(c: Boolean, what: String) = k.log((if (c) "CHECK ok " else "CHECK FAILED ") + what)
     private fun theme(skin: Skin, dark: Boolean) { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); PayNav.clear(); PayNav.shop = null; PayNav.from = null; k.launch(); k.settle(2500) }
@@ -59,10 +60,10 @@ class QaFixTest {
                 val arrow = k.nodes().filter { it.config.contains(SemanticsActions.OnClick) }.filter { n -> n.positionOnScreen.y < 330 * d && k.words(n).let { it.startsWith("Next") || it.contains("month") || it.contains("period", true) } }.maxByOrNull { it.positionOnScreen.x + it.size.width }
                 arrow?.let { val e = (it.positionOnScreen.x + it.size.width) / d; val w = k.app.resources.displayMetrics.widthPixels / d; ok(e <= w - 15.5f, "arrow '${k.words(it)}' ends at $e of $w") } ?: k.log("CHECK FAILED no arrow")
                 up(420 * d); k.picture("recent_$t"); up(900 * d); k.toEnd("home-banks"); k.settle(900); k.picture("banks_$t")
-                not("Savings •• 0455 ", "banks"); not("120455", "Home"); k.log("banks: " + k.nodes().mapNotNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.takeIf { it.contains("••") || it.contains("Bank") } }) }
-            k.step("pay $t") { theme(skin, dark); k.nav(Tab.PAYEES); k.settle(3000); k.picture("payments_$t"); press("Greensociety"); k.settle(1500); k.picture("page_$t"); up(60 * d); k.picture("page_part_$t"); up(4000f); k.picture("page_end_$t"); k.log("words " + k.words(k.roots().last()).take(900)); k.back() }
+                not("Savings •• 0455 ", "banks"); not("128822", "Home"); k.log("banks: " + k.nodes().mapNotNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }?.takeIf { it.contains("••") || it.contains("Bank") } }) }
+            k.step("pay $t") { theme(skin, dark); k.nav(Tab.PAYEES); k.settle(3000); k.picture("payments_$t"); up(300 * d); k.picture("rows_$t"); press("Greensociety"); k.settle(1500); k.picture("page_$t"); up(60 * d); k.picture("page_part_$t"); up(4000f); k.picture("page_end_$t"); k.log("words " + k.words(k.roots().last()).take(900)); k.back() }
             k.step("shop $t") { theme(skin, dark); k.ui { PayNav.shop = ShopRef("WWW GREENSOCIETY COM"); k.s.view = Tab.PAYEES }; k.settle(3000); k.picture("shop_$t"); up(40 * d); k.picture("shop_part_$t"); k.back() }
-            k.step("bills $t") { theme(skin, dark); k.nav(Tab.DUES); k.settle(3000); k.picture("bills_$t"); up(700 * d); k.picture("bills_low_$t"); up(-9000f); if (press("Smart Fitness")) { k.settle(1500); k.picture("bill_$t"); up(50 * d); k.picture("bill_part_$t"); k.back() } }
+            k.step("bills $t") { theme(skin, dark); k.nav(Tab.DUES); k.settle(3000); k.picture("bills_$t"); up(700 * d); k.picture("bills_low_$t"); up(-9000f); if (press("Tata Power")) { k.settle(1500); k.picture("bill_$t"); up(50 * d); k.picture("bill_part_$t"); k.back() } }
             k.step("insights $t") { theme(skin, dark); k.nav(Tab.SPEND); k.settle(4000); k.picture("insights_$t"); up(1500 * d); k.picture("insights_low_$t") }
             k.step("add $t") { theme(skin, dark); k.tapTag("add-transaction"); k.settle(1500); k.picture("add_$t")
                 val high = android.graphics.Point().also { @Suppress("DEPRECATION") (k.app.getSystemService(android.content.Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealSize(it) }.y / d
@@ -76,15 +77,26 @@ class QaFixTest {
             val said = money(sum); k.log("month ${month()} shown should be $said")
             k.nav(Tab.LEDGER); k.settle(1500); k.relaunchTop(); shows(said, "Home $tag"); k.picture("emi_home_$tag"); k.tapTag("home-safe"); k.settle(900); k.picture("emi_safe_$tag"); k.log("safe: " + k.words(k.roots().last()).take(500)); k.back()
             k.nav(Tab.PAYEES); k.settle(2500); shows(said, "Payments $tag"); k.picture("emi_pay_$tag")
-            k.nav(Tab.SPEND); k.settle(3500); shows(said, "Insights $tag"); k.picture("emi_insights_$tag"); ok(k.allText().contains("EMI,") != out || true, "map"); k.log("map EMI " + k.allText().contains("EMI"))
+            k.nav(Tab.SPEND); k.settle(3500); k.picture("emi_insights_$tag"); ok((k.nodes().any { n -> k.words(n).let { it.startsWith("EMI") && it.length < 60 } }) != out, "Insights $tag has the EMI tile: ${!out}")
             k.nav(Tab.DUES); k.settle(2500); k.picture("emi_bills_$tag"); ok(k.allText().contains("out of budget") == out, "Bills $tag says out of budget: $out") }
         k.step("emi menu") { theme(Skin.FLICKBOOK, false); k.ui { k.s.excludeEmi = false }; screens(false, "off")
             k.nav(Tab.LEDGER); k.tap("Menu"); k.settle(1200); k.picture("menu_off"); press("Leave EMIs out"); k.picture("menu_on"); ok(k.s.excludeEmi, "switched in the menu"); k.back(); k.settle(700); screens(true, "on") }
-        k.step("emi kept") { k.launch(); k.settle(2500); ok(k.s.excludeEmi, "kept after a restart"); k.ui { k.s.settingsOpen = true }; k.settle(1800); k.picture("settings"); shows(LeaveOutEmis.TITLE, "All settings"); k.back(); k.settle(600) }
-        k.step("emi loan page") { k.launch(); k.settle(1500); k.nav(Tab.DUES); k.settle(2500); up(900 * d); if (press("Union") || press("Loan")) { k.settle(1500); k.picture("loan_on"); k.log("loan: " + k.words(k.roots().last()).take(700)); press("Count it"); k.picture("loan_off"); ok(!k.s.excludeEmi, "Count it on the loan's page is the same switch"); k.back() }
+        k.step("emi kept") { k.launch(); k.settle(2500); ok(k.s.excludeEmi, "kept after a restart"); k.ui { k.s.menuSection = "Money"; k.s.menuOpen = true }; k.settle(1800); k.picture("settings"); k.log("settings " + k.allText().take(600)); shows(LeaveOutEmis.TITLE, "More settings"); k.back(); k.settle(600) }
+        k.step("emi loan page") { k.launch(); k.settle(1500); k.nav(Tab.DUES); k.settle(2500); up(900 * d); k.s.reminders.forEach { r -> k.log("  bill ${r.dueDate} ${r.amount} ${r.counterparty}") }; if (press("Union Loan 0455, ₹31,200, paid")) { k.settle(1500); k.picture("loan_on"); k.log("loan: " + k.words(k.roots().last()).take(700)); press("Count it"); k.picture("loan_off"); ok(!k.s.excludeEmi, "Count it on the loan's page is the same switch"); k.back() }
             screens(false, "again") }
-        k.step("accounts") { k.launch(); k.settle(1200); k.ui { k.s.stage = Stage.ACCOUNTS }; k.settle(2500); k.picture("accounts"); not("120455", "Linked accounts"); k.log("accounts " + k.allText().take(900)); k.back() }
-        k.step("small letters") { k.sh("settings put system font_scale 1.3"); k.settle(1500); theme(Skin.FLICKBOOK, false); k.picture("home_big"); up(420 * d); k.picture("recent_big"); k.tapTag("add-transaction"); k.settle(1500); k.picture("add_big"); k.back(); k.sh("settings put system font_scale 1.0") }
+        k.step("accounts") { k.launch(); k.settle(1200); k.ui { k.s.stage = Stage.ACCOUNTS }; k.settle(2500); k.picture("accounts"); not("128822", "Linked accounts"); k.log("accounts " + k.allText().take(900)); k.back() }
+        k.step("strip") { theme(Skin.FLICKBOOK, false); k.nav(Tab.PAYEES); k.settle(3000)
+            fun strip(by: Float) { val n = k.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == "pay-strip" }; k.onUi { n.config[SemanticsActions.ScrollBy].action?.invoke(by, 0f) } ; Thread.sleep(500) }
+            k.picture("strip_now"); for (i in 1..9) { strip(-26 * d); k.picture("strip_$i") }; strip(-200 * d); k.picture("strip_far")
+            press("Groceries"); k.settle(900); k.picture("strip_groceries") }
+        k.step("later") { theme(Skin.FLICKBOOK, false); k.nav(Tab.PAYEES); k.settle(3000); ok(k.has("pay-naming"), "the ticket is there"); k.picture("ticket"); press("Later"); k.picture("later"); ok(!k.has("pay-naming"), "Later hides it"); not("SORTED", "Later")
+            press("Undo"); ok(k.has("pay-naming"), "Undo brings it back"); press("Later"); k.launch(); k.settle(1500); k.nav(Tab.PAYEES); k.settle(2500); ok(!k.has("pay-naming"), "still hidden after a restart")
+            k.prefs("zelu_ui").edit().putString("naming_later", "2026-12-19").commit(); k.launch(); k.settle(1500); k.nav(Tab.PAYEES); k.settle(2500); ok(k.has("pay-naming"), "back the next day") }
+        k.step("skip") { k.launch(); k.settle(1500); k.nav(Tab.PAYEES); k.settle(2500); val n = k.s.rows.count { isUnnamed(it) }; k.log("to name $n"); press("Name them"); k.settle(900); k.picture("naming"); press("Skip"); k.picture("skipped")
+            for (i in 2..n) press("Skip"); k.settle(900); k.picture("skipped_all"); ok(k.s.sortIds == null, "skipping the last one closes the sheet"); ok(k.s.rows.count { isUnnamed(it) } == n, "none was named"); not("named", "after skipping"); ok(k.has("pay-naming"), "the ticket is still there")
+            press("Name them"); k.settle(900); press("Skip"); press("Bills"); k.settle(1500); for (i in 1..n) if (k.s.sortIds != null) press("Skip"); k.settle(700); k.picture("named_some"); k.log("toast " + k.s.message?.text + " left " + k.s.rows.count { isUnnamed(it) }) }
+        k.step("long name") { k.s.rows.filter { it.amount == 64000.0 }.forEach { Storage.setOverride(k.app, it.id, Kind.EXPENSE, "Home interiors and renovation") }; k.launch(); k.settle(1500); k.nav(Tab.PAYEES); k.settle(2500); k.picture("chips"); up(260 * d); k.picture("chips_up") }
+        k.step("small letters") { k.sh("settings put system font_scale 1.3"); k.settle(1500); theme(Skin.FLICKBOOK, false); k.picture("home_big"); up(420 * d); k.picture("recent_big"); k.nav(Tab.PAYEES); k.settle(2500); k.picture("ticket_big"); up(260 * d); k.picture("rows_big"); k.nav(Tab.LEDGER); k.settle(900); k.tapTag("add-transaction"); k.settle(1500); k.picture("add_big"); k.back(); k.sh("settings put system font_scale 1.0") }
         k.log("END")
     }
 }
