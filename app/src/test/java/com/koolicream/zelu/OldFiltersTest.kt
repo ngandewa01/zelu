@@ -60,4 +60,10 @@ class OldFiltersTest {
         for (t in listOf("Rs.9,999 debited from A/c XX1234 on 28-12-26 for PAN penalty. Update PAN at sbi-pan-update.example.com to reverse. Ref 636200001115",
             "Rs.4,999 debited from A/c XX1234 on 28-12-26 at sbi-refund.example.com/verify. Click to reverse.")) assertNull(t, read(t, "VM-SBIINB-S"))
     }
+
+    @Test fun aBanksOwnSiteIsNoTrap() {
+        for (l in listOf("Card blocked? Visit www.hdfcbank.com", "Click hdfcbank.com to block.", "To verify, log in at hdfc.bank.in."))
+            assertEquals(l, "Zomato", read("$upi $l")?.counterparty)
+        for (l in listOf("Click www.hdfcbank.com.evil.example.in to block.", "Click hdfcbank-help.com to block.", "Click help.xyz/hdfcbank.com to block.")) assertNull(l, read("$upi $l"))
+    }
 }

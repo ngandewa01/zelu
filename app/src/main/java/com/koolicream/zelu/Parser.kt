@@ -514,8 +514,12 @@ object Parser {
         // Any other web address, with a message that asks you to act on it ("Update PAN at ...", "Redeem to bank: ...",
         // "Confirm your account at ...", "Pay at ..."): banks don't send you to an unknown site to undo a debit or
         // claim money. Only short links were caught before, so "sbi-pan-update.example.com" passed.
-        return WEB_ADDRESS.containsMatchIn(withoutWebShop(rest)) && LURE.containsMatchIn(body)
+        return WEB_ADDRESS.containsMatchIn(BANK_SITE.replace(withoutWebShop(rest), " ")) && LURE.containsMatchIn(body)
     }
+    // "Card blocked? Visit www.hdfcbank.com": the bank's own site, written without https. The whole address has to be the bank's
+    // ("hdfcbank-help.com" and "hdfcbank.com.xyz.in" are not).
+    private val BANK_SITE = Regex("""(?<![\w.@/-])(?:www\.)?(?:icicibank|sbicard|hdfcbank|axisbank|kotak|idfcfirstbank|indusind|canarabank|americanexpress)\.com(?![\w-]|\.\w)|""" +
+        """(?<![\w.@/-])(?:www\.)?(?:sbi\.co|yesbank|aubank|federalbank\.co|pnbindia|bankofbaroda|unionbankofindia\.co|[a-z0-9]+\.bank)\.in(?![\w-]|\.\w)""", RegexOption.IGNORE_CASE)
     // "INR 1,499.00 spent on your IndusInd Card XX1234 ... at WWW.FLIPKART.COM. ... Click to block": the address is the shop's name
     // in the payment's own sentence, not a place you are sent to. One with a path ("/verify") or in another sentence still counts.
     private val WEB_SHOP = Regex("""\b(at|to|on|for|towards)\s+(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|in|co|io|app|store|shop)(?![\w/@-])(?!\.\w)""", RegexOption.IGNORE_CASE)
