@@ -109,7 +109,9 @@ internal object MockLook { @Volatile var five = false
 
 /** An eye that shuts: the upper lid comes down onto the lower one, and three lashes come out. */
 @Composable internal fun LidEye(k: Float, tint: Color) = Canvas(Modifier.size(26.dp)) {
-    val u = size.minDimension / 24f; fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * u, y * u); val w = androidx.compose.ui.graphics.drawscope.Stroke(1.9f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+    val u = size.minDimension / 24f
+    fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * u, y * u)
+    val w = androidx.compose.ui.graphics.drawscope.Stroke(1.9f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
     val top = 2.6f + (19.4f - 2.6f) * k
     val eye = androidx.compose.ui.graphics.Path().apply { moveTo(2f * u, 11.5f * u); quadraticTo(12f * u, top * u, 22f * u, 11.5f * u); quadraticTo(12f * u, 20.4f * u, 2f * u, 11.5f * u); close() }
     if (k < 1f) drawContext.canvas.let { cv -> cv.save(); cv.clipPath(eye); drawCircle(tint, 3.7f * u, p(12f, 11.6f)); drawCircle(if (tint.red > 0.5f) Color(0xFF121311) else Color.White, 1.15f * u, p(13.2f, 10.4f)); cv.restore() }
