@@ -71,4 +71,14 @@ class RealShapesTest {
         val again = late("Amt Deducted! Rs.61390 from your HDFC Bank A/c **4321 for IMPS txn via HDFC Bank Online Banking. Not you?Call 18000000000", 3)
         assertEquals("two taken, one told", 2, Reconcile.dedupEchoes(listOf(taken, again, sent)).size)
     }
+
+    @Test fun anNpsTransferAndItsUnitsAreOne() {
+        val day = 24 * 60
+        val sent = late("HDFC Bank : NEFT money transfer Txn No HDFCH00123456789 for Rs INR 18,350.00 has been credited to NPS TIER1 on 01-01-2026 at 10:15:20 ", 0)
+        fun units(d: Int, a: String = "18,350.00") = late("PRAN XX4321: Units for Voluntary contribution of Rs.$a credited with NAV of 0${1 + d}/01/26 -Protean", d * day, "VM-PTNNPS-S")
+        assertEquals("NPS", sent.counterparty)
+        for (d in listOf(0, 1, 3)) assertEquals("$d", listOf(sent.id), Reconcile.dedupBillers(listOf(units(d), sent)).map { it.id })
+        assertEquals("another sum", 2, Reconcile.dedupBillers(listOf(units(3, "4,870.00"), sent)).size)
+        assertEquals("units nobody's bank told of", 1, Reconcile.dedupBillers(listOf(units(3))).size)
+    }
 }

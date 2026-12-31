@@ -573,6 +573,7 @@ object Reconcile {
         return if (drop.isEmpty()) rows else rows.filter { it.id !in drop }
     }
 
+    private val UNITS_NOTE = Regex("""\bunits?\b.{0,80}\bcredited\s+with\s+NAV\b""", RegexOption.IGNORE_CASE)
     fun dedupBillers(rows: List<Row>): List<Row> {
         // A brand's repeat confirmation is the same payment only when nothing tells them apart: two different references,
         // or two different accounts or cards, are two payments (three Rapido rides of Rs.20, two Amazon items on two cards).
@@ -608,6 +609,14 @@ object Reconcile {
         for ((_, g) in rows.filter { it.direction == Dir.DEBIT && it.counterparty in Parser.CANON_NAMES }.groupBy { "${it.date}|${it.paise}|${it.counterparty}" }) {
             val receipts = g.filter { it.account.isBlank() && it.ref.isNullOrBlank() && !isBankSender(it.source) }
             receipts.take(g.count { it.account.isNotBlank() }).forEach { receiptEcho.add(it.id) }
+        }
+        // Your bank's transfer to NPS, and NPS's own "PRAN XX1234: Units for Voluntary contribution of Rs.18,350.00 credited with NAV of
+        // 04/11/26" once the units are priced, up to a week later: one contribution. The bank's message stays; one note for each transfer.
+        val unitNotes = rows.filter { it.direction == Dir.DEBIT && it.account.isBlank() && UNITS_NOTE.containsMatchIn(it.raw) }.sortedBy { it.date }
+        if (unitNotes.isNotEmpty()) {
+            val sent = rows.filter { it.direction == Dir.DEBIT && it.counterparty == "NPS" && isBankSender(it.source) && !UNITS_NOTE.containsMatchIn(it.raw) }
+                .sortedBy { it.date }.distinctBy { it.date + "|" + it.paise }.toMutableList()
+            for (n in unitNotes) sent.firstOrNull { it.paise == n.paise && it.date <= n.date && it.date >= Dates.shiftDays(n.date, -7) }?.let { sent.remove(it); receiptEcho.add(n.id) }
         }
         // A biller's own "payment received" note (no account) is the same payment as your bank's debit of that
         // amount within three days. Keep the bank's row, which has the account.
