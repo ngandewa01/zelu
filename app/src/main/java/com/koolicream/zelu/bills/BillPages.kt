@@ -251,6 +251,8 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 /** The last payments on a card; each opens its own page. */
 @Composable private fun CardSpends(s: AppState, recent: List<Row>) {
     val c = Look.colors
+    // On a narrow phone or with large letters the name takes the room at the end, so it isn't broken.
+    val tight = LocalConfiguration.current.let { it.screenWidthDp < 350 || it.fontScale > 1.1f }
     val spent = recent.filter { it.direction == Dir.DEBIT }
     if (spent.isNotEmpty()) Column(rise(5, !noMotion())) {
         SectionHeading("On this card", null) {}
@@ -258,7 +260,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
             spent.forEachIndexed { i, r ->
                 val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).growsFrom { s.openPayment(r, it) }.padding(top = 8.dp, bottom = 8.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).growsFrom { s.openPayment(r, it) }.padding(top = 8.dp, bottom = 8.dp, end = if (tight) 8.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
