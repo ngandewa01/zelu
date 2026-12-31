@@ -226,7 +226,7 @@
     <string name="that_password_doesn_t_open">That password doesn\'t open this backup</string>
     <string name="restore">Restore</string>
     <string name="theme">Theme</string>
-    <string name="use_the_sun_moon_button">Use the sun / moon button for light or dark.</string>
+    <string name="use_the_sun_moon_button">Light or dark is in the menu, under Theme.</string>
     <string name="where_it_went">Where it went</string>
     <string name="showing">Showing %1$s</string>
     <string name="no_spending_in_this_view">No spending in this view.</string>

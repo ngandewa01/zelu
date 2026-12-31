@@ -194,7 +194,7 @@ class MainActivity : FragmentActivity() {
         applyRecentsPrivacy()
         securityPrefs().registerOnSharedPreferenceChangeListener(lockPrefListener)
         val sp = getSharedPreferences("zelu_theme", MODE_PRIVATE)
-        // Until you choose, light and dark follow the phone; the switch at the top always wins.
+        // Until you choose, light and dark follow the phone; the switch in the menu always wins.
         ZTheme.dark = darkChosen(this)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
@@ -329,7 +329,7 @@ fun ZeluApp() {
                     // Allowed in Android settings: carry on instead of leaving them on "Open settings".
                     if (stage == Stage.PERM && smsOk) { onbSms = true; stage = if (Notifier.enabled(context)) Stage.SCAN else Stage.NOTIF }
                     // Catch up on anything the phone held back while Zelu was closed.
-                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
+                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = !WholeRead.due(context))
                 }
             }
             lifecycleOwner.lifecycle.addObserver(obs)
@@ -357,7 +357,7 @@ fun ZeluApp() {
             // Coming back after Android closed the app in the background (or the theme changed): stay on the screen you were on.
             if (stage == Stage.APP || stage == Stage.ACCOUNTS) {
                 smsOk = hasPerm()
-                if (smsOk && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
+                if (smsOk && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = !WholeRead.due(context))
                 return@LaunchedEffect
             }
             // Setup was finished before (with or without SMS, maybe with only bills typed in): open straight to the app.
@@ -365,7 +365,7 @@ fun ZeluApp() {
             val ui = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
             if (ui.getBoolean("onboarded", false) || reminders.isNotEmpty()) {
                 smsOk = hasPerm(); stage = Stage.APP
-                if (smsOk) rescan(quick = !readAllDue())
+                if (smsOk) rescan(quick = !WholeRead.due(context))
                 return@LaunchedEffect
             }
             // The person is already answering the first-run questions (with animations off the start screen can finish

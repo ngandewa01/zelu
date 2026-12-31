@@ -464,7 +464,7 @@ object Storage {
     internal fun zeluPrefNames(context: Context): List<String> {
         val dir = java.io.File(context.applicationInfo.dataDir, "shared_prefs")
         val onDisk = dir.listFiles()?.map { it.name.removeSuffix(".xml") }.orEmpty()
-        val known = listOf(PREFS, "zelu_backup", "zelu_recap", "zelu_profile", "zelu_month", "loan_terms", "zelu_theme", "zelu_ui")
+        val known = listOf(PREFS, "zelu_backup", "zelu_recap", "zelu_profile", "zelu_month", "loan_terms", "zelu_theme", "zelu_ui", "zelu_reading")
         return (onDisk.filter { isZeluPref(it) } + known).distinct()
     }
     internal fun isZeluPref(name: String) = name.startsWith("zelu_") || name.startsWith("demo_") || name == "loan_terms" || name == "revamp_home"
