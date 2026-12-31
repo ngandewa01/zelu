@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -55,25 +56,31 @@ import kotlinx.coroutines.delay
 
 // The mock's small controls: the message bar with Undo, the confirm sheet, a switch, a chip and a text field.
 
-/** What the message bar says. [undo] null leaves out the Undo button. */
-internal class LookMessage(val text: String, val undo: (() -> Unit)? = null)
+/** What the message bar says. [undo] null leaves out the Undo button. [offer]: one more thing to do about it, with its words, on a line of its own. */
+internal class LookMessage(val text: String, val undo: (() -> Unit)? = null, val offer: Pair<String, () -> Unit>? = null)
 
-/** The bar above the bottom bar that says what just happened. It leaves by itself after 3.6 seconds. */
+/** The bar above the bottom bar that says what just happened. It leaves by itself after 3.6 seconds, or 8 with an offer to read. */
 @Composable internal fun LookToast(message: LookMessage?, modifier: Modifier = Modifier, onGone: () -> Unit) {
     val c = Look.colors
     var last by remember { mutableStateOf(message) }
     if (message != null) last = message
-    LaunchedEffect(message) { if (message != null) { delay(3600); onGone() } }
+    val patience = LocalAccessibilityManager.current
+    LaunchedEffect(message) { if (message != null) { val ms = if (message.offer != null) 8000L else 3600L
+        delay(patience?.calculateRecommendedTimeoutMillis(ms, containsIcons = false, containsText = true, containsControls = message.undo != null || message.offer != null) ?: ms); onGone() } }
     val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
     AnimatedVisibility(message != null, modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 104.dp),
         enter = slideInVertically(tween(280, easing = Look.easeOut)) { rise } + fadeIn(tween(220, easing = Look.easeOut)), exit = slideOutVertically(tween(180)) { rise } + fadeOut(tween(180))) {
         val m = last ?: return@AnimatedVisibility
-        Row(Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), c.high, c.toast).heightIn(min = 52.dp).padding(start = 16.dp, end = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), c.high, c.toast).semantics { liveRegion = LiveRegionMode.Polite }) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(m.text, color = c.onToast, style = Look.text(14f, FontWeight.Medium), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
             if (m.undo != null) Box(Modifier.height(48.dp).pressable { m.undo.invoke(); onGone() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 Text("Undo", color = c.undo, style = Look.text(14f, FontWeight.SemiBold))
             }
+        }
+        m.offer?.let { (words, run) -> Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).pressable(0.985f) { onGone(); run() }.padding(start = 16.dp, end = 16.dp, bottom = 4.dp), contentAlignment = Alignment.CenterStart) {
+            Text(evenAmounts(words), color = c.undo, style = Look.text(14f, FontWeight.SemiBold))
+        } }
         }
     }
 }
