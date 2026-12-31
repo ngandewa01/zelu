@@ -252,7 +252,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     val measurer = rememberTextMeasurer(); val density = androidx.compose.ui.platform.LocalDensity.current
     val style = Look.text(54f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em); val wish = (screen * 0.15f).coerceIn(48f, 60f)
     val room = with(density) { (screen - 40).dp.toPx() }
-    val size = remember(text, room, style, density) { measurer.measure(text, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.let { if (it <= room) wish else wish * room / it * 0.99f } }
+    val size = remember(text, room, style, density) { fitSize(measurer, text, style, wish, room) }
     Text(text, color = ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, modifier = Modifier.lineBox(size.dp * density.fontScale).testTag("pay-amount").drawWithContent {
         drawContent()
         if (line > 0f) { val h = 3.dp.toPx(); drawRoundRect(ink, Offset(-2.dp.toPx(), this.size.height * 0.52f), Size((this.size.width + 4.dp.toPx()) * line, h), CornerRadius(h / 2)) }

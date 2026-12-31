@@ -255,8 +255,7 @@ private fun Modifier.wrapWide(w: Dp) = layout { m, k ->
         val one = maxWidth / names.size
         // With large letters on a narrow phone the words are drawn smaller rather than into each other.
         val measurer = rememberTextMeasurer(); val style = Look.text(14f, FontWeight.SemiBold); val density = LocalDensity.current
-        val size = remember(names, one, style, density) { val room = with(density) { (one - 8.dp).toPx() }; val wide = names.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
-            if (wide <= room) 14f else 14f * room / wide * 0.99f }
+        val size = remember(names, one, style, density) { val room = with(density) { (one - 8.dp).toPx() }; names.minOf { fitSize(measurer, it, style, 14f, room) } }
         val x by animateFloatAsState(at.toFloat(), tween(300, easing = Look.easeOut), label = "segment")
         Box(Modifier.offset(one * x).width(one).fillMaxHeight().background(c.ink, RoundedCornerShape(20.dp)))
         Row(Modifier.fillMaxSize()) {

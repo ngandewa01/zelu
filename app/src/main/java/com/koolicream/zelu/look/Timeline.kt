@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -30,6 +31,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 
 // The payment time line and the section heading, shared by Home and Payments.
 
@@ -98,27 +101,33 @@ import androidx.compose.ui.unit.em
 
 /**
  * A name over a quiet line, with an amount at the right. A name that would be cut beside a long amount takes the whole width, on
- * two lines if it must, and the amount moves down beside the quiet line. Children: the name, the quiet line, the amount.
+ * two lines if it must, and the amount moves down beside the quiet line. Nothing is cut in the middle: an amount or a single word wider
+ * than the row is drawn smaller, and the quiet line goes where only its first letters would fit. Children: the name, the quiet line, the amount.
  */
 @Composable internal fun NameAndAmount(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier, NameAndAmountPolicy)
 
+private const val READ = 72   // as wide as "Uncategor" at the quiet line's size: with less room it tells nothing
 private object NameAndAmountPolicy : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val (name, line, amount) = measurables; val w = constraints.maxWidth; val gap = 8.dp.roundToPx(); val lead = 2.dp.roundToPx()
-        val sum = amount.measure(Constraints(maxWidth = w)); val beside = (w - sum.width - gap).coerceAtLeast(0)
+        val full = maxOf(w, amount.maxIntrinsicWidth(Constraints.Infinity)); val less = w.toFloat() / full
+        val sum = amount.measure(Constraints(maxWidth = full)); val sumWide = (sum.width * less).toInt(); val beside = (w - sumWide - gap).coerceAtLeast(0)
         val under = name.maxIntrinsicWidth(Constraints.Infinity) > beside
-        val top = name.measure(Constraints(maxWidth = if (under) w else beside)); val low = line.measure(Constraints(maxWidth = beside))
+        val word = if (under) maxOf(w, name.minIntrinsicWidth(Constraints.Infinity)) else beside; val nameLess = if (under) w.toFloat() / word else 1f
+        val top = name.measure(Constraints(maxWidth = word)); val low = line.measure(Constraints(maxWidth = beside))
+        val told = !under || beside >= minOf(line.maxIntrinsicWidth(Constraints.Infinity), READ.sp.roundToPx())
         val h = top.height + lead + if (under) maxOf(low.height, sum.height) else low.height
         return layout(w, maxOf(h, sum.height)) {
-            top.place(0, 0)
-            if (under) { val row = maxOf(low.height, sum.height); low.place(0, top.height + lead + (row - low.height) / 2); sum.place(w - sum.width, top.height + lead + (row - sum.height) / 2) }
-            else { low.place(0, top.height + lead); sum.place(w - sum.width, (h - sum.height) / 2) }
+            fun Placeable.right(y: Int) = if (less >= 1f) place(w - width, y) else placeWithLayer(w - width, y) { scaleX = less; scaleY = less; transformOrigin = TransformOrigin(1f, 0.5f) }
+            if (nameLess >= 1f) top.place(0, 0) else top.placeWithLayer(0, 0) { scaleX = nameLess; scaleY = nameLess; transformOrigin = TransformOrigin(0f, 1f) }
+            if (under) { val row = maxOf(low.height, sum.height); if (told) low.place(0, top.height + lead + (row - low.height) / 2); sum.right(top.height + lead + (row - sum.height) / 2) }
+            else { low.place(0, top.height + lead); sum.right((h - sum.height) / 2) }
         }
     }
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
         val (name, line, amount) = measurables; val beside = (width - amount.maxIntrinsicWidth(Constraints.Infinity) - 8.dp.roundToPx()).coerceAtLeast(0)
         val under = name.maxIntrinsicWidth(Constraints.Infinity) > beside; val sum = amount.minIntrinsicHeight(width); val low = line.minIntrinsicHeight(beside)
-        return name.minIntrinsicHeight(if (under) width else beside) + 2.dp.roundToPx() + if (under) maxOf(low, sum) else low
+        return name.minIntrinsicHeight(if (under) maxOf(width, name.minIntrinsicWidth(Constraints.Infinity)) else beside) + 2.dp.roundToPx() + if (under) maxOf(low, sum) else low
     }
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
