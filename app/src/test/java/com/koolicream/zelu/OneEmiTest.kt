@@ -52,6 +52,20 @@ class OneEmiTest {
         for (l in counted(r("2026-12-02", "SBI Loan 4481", "SBI Loan 4481", credited.replace("Union", "SBI"), "VM-SBIINB-S"), r("2026-12-02", "Union Bank Of India", "HDFC 0001", ach))) assertEquals(2, l.size)
     }
 
+    @Test fun twoLoansOfOneLenderAndAmountOnOneDayStayTwoHoweverOftenTheyAreTold() {
+        fun one(no: String, acc: String, h: Int) = listOf(r("2026-12-02", loan, "HDFC 0001", ach.replace("112277", no), hour = h), r("2026-12-02", loan, "HDFC 0001", umrn.replace("011223", no), hour = h + 1),
+            r("2026-12-02", loan, "UNION Loan 0455", credited.replace("0455", acc), "VA-UNIONB-S", h + 2))
+        val all = one("112277", "0455", 9) + one("998877", "0456", 12)
+        for (l in counted(*all.toTypedArray()) + counted(*all.sortedBy { it.ms % 7 }.toTypedArray())) assertEquals(l.toString(), 2, l.size)
+        for (l in counted(all[0], all[3])) assertEquals(2, l.size)
+    }
+
+    @Test fun aPartPaymentAndTheEmiInOneWeekStayTwo() {
+        val sent = "Sent Rs.31200.00 From HDFC Bank A/C *0001 To Union Bank of India On 04/12/26 Ref 636200000777 Not You? Call 18002586161"
+        for (amount in listOf(3120000L, 10000000L)) for (l in counted(r("2026-12-02", loan, "HDFC 0001", ach), r("2026-12-04", loan, "HDFC 0001", sent, amount = amount),
+            r("2026-12-02", loan, "UNION Loan 0455", credited, "VA-UNIONB-S", 15), r("2026-12-04", loan, "UNION Loan 0455", credited.replace("02-12", "04-12"), "VA-UNIONB-S", 15, amount))) assertEquals("$amount $l", listOf("2026-12-02", "2026-12-04"), l.map { it.date }.sorted())
+    }
+
     @Test fun anEmiThatCameBackWasNeverPaid() {
         val back = r("2026-12-03", "Union Bank Of India", "HDFC 0001", "INR 31,200.00 credited to HDFC Bank XX0001 on 03-DEC-26. Info: ACH D- UNION BANK OF INDIA-RETURN").copy(direction = Dir.CREDIT, kind = Kind.INCOME, category = "Income")
         val all = LoanAccounts.joinHalves(listOf(r("2026-12-02", loan, "HDFC 0001", ach), back, r("2026-12-05", loan, "HDFC 0001", ach.replace("112277", "998877"))), emptySet())

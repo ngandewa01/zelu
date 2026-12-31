@@ -551,12 +551,6 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).edit().putLong("older_from", -1L).apply()
     }
 
-    /** On a fresh start: only what came since the last time, and once a week the newest thousands again, for messages a phone put back later. */
-    fun rescanOnStart() {
-        val whole = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).getLong("whole_read", 0L)
-        rescan(quick = System.currentTimeMillis() - whole in 0..7L * 86_400_000L)
-    }
-
     fun rescan(full: Boolean = false, notify: Boolean = false, depth: Int = 5000, quick: Boolean = false) {
         scope.launch {
             loading = true
@@ -573,7 +567,6 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 if (!quick) {
                     val limit = if (fresh) maxOf(depth, 20_000) else depth
                     val sp = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
-                    sp.edit().putLong("whole_read", System.currentTimeMillis()).apply()
                     val from = if (inbox.size >= limit && depth < 100_000) (inbox.minOfOrNull { it.date } ?: 0L) else 0L
                     // A whole-inbox read clears it; a dismissed note stays dismissed.
                     if (sp.getLong("older_from", 0L) != -1L || depth >= 100_000) {
