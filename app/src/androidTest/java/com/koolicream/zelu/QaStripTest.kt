@@ -42,7 +42,7 @@ class QaStripTest {
                     k.tapTag("add-transaction"); k.settle(1000); k.back(); k.settle(700); look("$t after $n add closed"); k.sh(off); k.settle(3500); now()?.let { k.act = it }; look("$t after $n undone") }
                 change("dark", "cmd uimode night yes", "cmd uimode night no"); change("text", "settings put system font_scale 1.3", "settings put system font_scale 1.0"); change("display", "wm density 440", "wm density 480")
                 if (android.os.Build.VERSION.SDK_INT >= 33) change("language", "cmd locale set-app-locales ${k.app.packageName} --locales hi-IN", "cmd locale set-app-locales ${k.app.packageName} --locales en-IN"); continue }
-            k.step("$t start") { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); k.launch(); k.settle(2500); look("$t start"); k.picture("start_$t") }
+            k.step("$t start") { PayNav.clear(); k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); k.launch(); k.settle(2500); look("$t start"); k.picture("start_$t") }
             st("add closed") { k.tapTag("add-transaction"); k.settle(1000); k.tap("Close"); k.settle(500) }
             st("add back") { k.tapTag("add-transaction"); k.settle(1000); k.back(); k.settle(500) }
             st("add typed and back") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.picture("typing_$t"); k.back(); k.settle(900); look("$t keyboard put away"); k.back(); k.settle(700) }
