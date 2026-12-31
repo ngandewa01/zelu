@@ -78,7 +78,7 @@ class CreditCardsTest {
     private fun data(bills: List<Reminder>, rows: List<Row> = emptyList(), marks: Map<String, Boolean> = emptyMap()) = BillData(bills, rows, marks, Dates.today())
     private fun billFor(bills: List<Reminder>, rows: List<Row> = emptyList(), marks: Map<String, Boolean> = emptyMap(), acc: String = h): CardBill? {
         val d = data(bills, rows, marks); val card = cards(rows, bills).first { it.owns(acc) }
-        return billOf(card, billsFace(d, 0, false, { true }), billsFace(d, 1, false, { true }), marks, autoSettledReminders(bills, rows))
+        return billOf(card, billsFace(d, 0, false, { true }), billsFace(d, 1, false, { true }), bills, marks, autoSettledReminders(bills, rows), m0.second, mapOf("$h-${day(m1, 4)}" to Dates.today()))
     }
     private val m0 = MonthCycle.range(Dates.todayMonth()); private val m1 = MonthCycle.range(Dates.shiftMonth(Dates.todayMonth(), 1))
     private fun day(m: Pair<String, String>, n: Int) = Dates.shiftDays(m.first, n)
@@ -88,6 +88,9 @@ class CreditCardsTest {
         assertEquals(1, b.off); assertFalse(b.paid); assertEquals(18240.0, b.face.bill.amount, 0.0)
         val ticked = billFor(listOf(bill(h, day(m1, 4), 18240.0)), marks = mapOf("$h-${day(m1, 4)}" to true))!!
         assertTrue(ticked.paid); assertTrue(ticked.face.line.paid)
+        // Once stored, the tick is on the bill itself, and Bills leaves it out of next month: the card still says it was paid.
+        val stored = billFor(listOf(bill(h, day(m1, 4), 18240.0, done = true)), marks = mapOf("$h-${day(m1, 4)}" to true))!!
+        assertTrue(stored.paid); assertTrue(cardBillWords(stored, Dates.today()) { money(it) }.startsWith("Bill of ₹18,240 paid "))
     }
 
     @Test fun theNewestStatementCountsAndAGuessNever() {
@@ -100,7 +103,7 @@ class CreditCardsTest {
     @Test fun cardsWithABillToPayComeFirstTheSoonestInFront() {
         val bills = listOf(bill(h, day(m1, 4), 1.0), bill(i, day(m0, 27), 2.0)); val rows = listOf(row(m0.first, 9999.0, "AXIS CC 4455"), row(m0.first, 5.0, "SBI CC 5544"))
         val d = data(bills, rows); val now = billsFace(d, 0, false, { true }); val next = billsFace(d, 1, false, { true })
-        val l = inOrder(creditCards(rows, rows, bills, emptyMap(), emptySet(), emptyMap(), emptySet(), emptyMap(), m0.first, m0.second).map { it to billOf(it, now, next, emptyMap(), emptySet()) })
+        val l = inOrder(creditCards(rows, rows, bills, emptyMap(), emptySet(), emptyMap(), emptySet(), emptyMap(), m0.first, m0.second).map { it to billOf(it, now, next, bills, emptyMap(), emptySet(), m0.second) })
         assertEquals(listOf(i, h, "AXIS CC 4455", "SBI CC 5544"), l.map { it.first.key })
     }
 

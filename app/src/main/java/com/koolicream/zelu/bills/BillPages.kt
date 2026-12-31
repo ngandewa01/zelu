@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -228,13 +230,15 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 }
 
 /** How much of the bank's limit is used. Only when the bank has said both: it is never guessed. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun CardMeter(limit: Double?, used: Double?) {
     val c = Look.colors
     if (limit != null && limit > 0 && used != null) Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(3, !noMotion())).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
         val part = (used / limit).coerceIn(0.0, 1.0).toFloat(); val still = noMotion(); val grown = remember { Animatable(if (still) 1f else 0f) }
         LaunchedEffect(Unit) { grown.animateTo(1f, tween(700, 260, Look.easeOut)) }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            Text(buildAnnotatedString { withStyle(SpanStyle(color = c.ink2, fontSize = 14.sp)) { append(billAmount(used)) }; append(" used") }.let(::evenAmounts), color = c.ink, style = Look.text(17f, FontWeight.SemiBold), modifier = Modifier.weight(1f).alignByBaseline())
+        // Side by side, or one under the other in large letters: a sum is never split.
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Text(buildAnnotatedString { withStyle(SpanStyle(color = c.ink2, fontSize = 14.sp)) { append(billAmount(used)) }; append(" used") }.let(::evenAmounts), color = c.ink, style = Look.text(17f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 12.dp).alignByBaseline())
             Text(evenAmounts(billAmount((limit - used).coerceAtLeast(0.0)) + " available"), color = c.ink2, style = Look.text(14f), modifier = Modifier.alignByBaseline())
         }
         Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.ink.copy(alpha = 0.12f))) {
