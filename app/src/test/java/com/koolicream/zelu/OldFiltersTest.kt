@@ -46,4 +46,11 @@ class OldFiltersTest {
         assertEquals("NELAMANGALA TOLL PLAZA", read("Rs.135.00 has been deducted from your ICICI Bank FASTag for toll at NELAMANGALA TOLL PLAZA on 18-10-26. Avl bal Rs.450.00", "VM-ICICIT-S")?.counterparty)
         assertEquals("Khed Shivapur Toll Plaza", read("Dear Customer, Rs.65.00 has been paid from your ICICI Bank FASTag linked to vehicle MH12AB1234 at Khed Shivapur Toll Plaza on 18-10-2026 14:22. Avl Bal: Rs.435.50.", "JD-ICICIT")?.counterparty)
     }
+
+    @Test fun aPlaceNamedAfterACollegeOrHospitalIsWhatItSells() {
+        val want = mapOf("COLLEGE ROAD PETROL PUMP" to "Fuel", "COLLEGE CANTEEN" to "Food", "HOSPITAL ROAD CAFE" to "Food", "SCHOOL VIEW RESTAURANT" to "Food",
+            "UNIVERSITY CAFE" to "Food", "INSTITUTE OF HAIR SALON" to "Personal care", "SEVA SADAN SCHOOL" to "Education", "CITY HOSPITAL" to "Health",
+            "BALAJI MEDICAL AND GENERAL STORES" to "Health", "SCHOOL BOOK DEPOT" to "Education", "COLLEGE OF PHARMACY" to "Education")
+        assertEquals(want, want.keys.associateWith { n -> cat(Txn("t", "2026-12-28", 50000, Dir.DEBIT, n, null, "Rs.500.00 debited from A/c XX5997 on 28-12-26 to $n. Ref 636200009999", "AX-HDFCBK-S", "HDFC 5997", 0L)) })
+    }
 }

@@ -283,6 +283,8 @@ object Classifier {
         Regex("""\bzoom\s*car\b""") to "Travel",
         Regex("""\bprime\s+video\b|\bcartoon\s+network\b""") to "Entertainment",
     )
+    private val PLACE_WORD = Regex("""school|college|university|institute|hospital""")
+    private val PLACE_KINDS = listOf("Food", "Groceries", "Fuel", "Personal care", "Travel")
     private val PG_STAY = Regex("""\b(?:hostel|stay|ladies|gents|boys|girls|residency|accommodation|rooms?|paying\s+guest|owner|rent)\b""")
     private val SPORT = Regex("""\b(?:badminton|cricket|football|tennis|swimming|swim|yoga|dance|martial|karate|taekwondo|gym|fitness|sports?|skating|chess)\b""")
     // App names that are also everyday words, and the words that may follow them in the app's own name.
@@ -463,7 +465,14 @@ object Classifier {
         for ((re, category) in TYPE_WORDS) {
             // "Ace Badminton Academy" is a sports academy, which the word lists file under Fitness.
             if (category == "Education" && SPORT.containsMatchIn(cpl)) continue
-            if (re.containsMatchIn(cpl)) return Result(Kind.EXPENSE, category)
+            val said = re.find(cpl) ?: continue
+            // "COLLEGE ROAD PETROL PUMP", "CITY HOSPITAL CANTEEN": the word only says where the place is; what follows says what it is.
+            if (PLACE_WORD.matches(said.value)) {
+                val after = cpl.substring(said.range.last + 1)
+                val place = PLACE_KINDS.firstOrNull { k -> CATEGORIES[k].orEmpty().any { has(after, it) } }
+                if (place != null) return Result(Kind.EXPENSE, place)
+            }
+            return Result(Kind.EXPENSE, category)
         }
         for ((category, words) in CATEGORIES) {
             val hit = words.firstOrNull { has(hay, it) } ?: continue
