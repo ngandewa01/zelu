@@ -351,8 +351,11 @@ private const val SHOWN = 4
             thumb = { Box(Modifier.size(28.dp).raised(CircleShape, c.mid, c.ink)) },
             track = { t -> val part = if (t.valueRange.endInclusive > 0) t.value / t.valueRange.endInclusive else 0f
                 Box(Modifier.fillMaxWidth().height(8.dp).background(c.ink.copy(alpha = 0.14f), CircleShape)) { Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(c.ink, CircleShape)) } })
-        FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            quickLimits(card.usual).forEach { q -> LookChip(chartMoney(q), limit == q) { at = near(q).toFloat() } }
+        // Four in a row, or two and two where they don't fit: never one alone.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) { val quick = quickLimits(card.usual)
+            FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), maxItemsInEachRow = if (maxWidth < 316.dp * LocalDensity.current.fontScale) 2 else 4) {
+                quick.forEach { q -> LookChip(chartMoney(q), limit == q) { at = near(q).toFloat() } }
+            }
         }
         Text("Zelu shows how much of it is left. It is not the bank’s limit, and the card still works past it.", color = c.ink2, style = Look.text(13f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp, bottom = 20.dp))
         WideButton("Save limit", solid = true) { onSave(limit); onDismiss() }

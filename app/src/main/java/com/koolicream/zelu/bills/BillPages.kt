@@ -256,7 +256,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
                 Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).growsFrom { s.openPayment(r, it) }.padding(top = 8.dp, bottom = 8.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(dayMonth(r.date), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     }
                     Text(billAmount(r.amount), color = c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
@@ -274,7 +274,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
         Text(card.fullName, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
         Text("Spent in " + Dates.monthLong(Dates.todayMonth()).substringBefore(' '), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
         FitText(billAmount(card.spent), c.ink, big.sp, Modifier.padding(top = 16.dp).lineHigh(big), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
-        Text(plural(card.payments, "payment", "payments"), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 8.dp))
+        Text(if (card.payments == 0) "No payments yet" else plural(card.payments, "payment", "payments"), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 8.dp))
     }
     CardMeter(card.limitTotal, card.limitLeft?.let { l -> card.limitTotal?.let { (it - l).coerceAtLeast(0.0) } })
     val (limit, note) = bankLimitWords(card, ::billAmount)
