@@ -11,7 +11,7 @@ package com.koolicream.zelu
  */
 object AccountBook {
 
-    /** How many payments a label has, and its newest one. [looks]: "fd" or "rd" when its messages are mostly about a deposit. */
+    /** How many payments a label has, and its newest one. [looks]: "fd" or "rd" when its messages are mostly about a deposit, "loan" for a lender your EMIs go to. */
     data class Stat(val count: Int, val lastDate: String, val lastAmount: Double, val lastRaw: String, val looks: String? = null)
 
     data class Part(val key: String, val stat: Stat, val auto: Boolean)
@@ -97,7 +97,7 @@ object AccountBook {
 
     /** EMIs per loan ("UNION Loan 0126"); a loan is named by its EMI messages, not by an account label. */
     fun loanStats(rows: Collection<Row>): Map<String, Stat> =
-        emiLenders(rows).let { lenders -> rows.filter { it.category == "EMI" && (LOAN_NAME.matches(it.counterparty ?: "") || it.counterparty in lenders) } }.groupBy { it.counterparty!! }.mapValues { statOf(it.value) }
+        emiLenders(rows).let { lenders -> rows.filter { it.category == "EMI" && (LOAN_NAME.matches(it.counterparty ?: "") || it.counterparty in lenders) } }.groupBy { it.counterparty!! }.mapValues { statOf(it.value).copy(looks = "loan") }
 
     /**
      * Every account with the labels joined into it.

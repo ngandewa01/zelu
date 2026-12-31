@@ -53,6 +53,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 
 // The mock's small controls: the message bar with Undo, the confirm sheet, a switch, a chip and a text field.
 
@@ -68,7 +74,7 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { v
     LaunchedEffect(message) { if (message != null) { val ms = if (message.offer != null) 8000L else 3600L
         delay(patience?.calculateRecommendedTimeoutMillis(ms, containsIcons = false, containsText = true, containsControls = message.undo != null || message.offer != null) ?: ms); onGone() } }
     val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
-    AnimatedVisibility(message != null, modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 104.dp),
+    AnimatedVisibility(message != null, modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = if (sideways()) SideBarRoom + 12.dp else 16.dp, bottom = if (sideways()) 12.dp else 104.dp),
         enter = slideInVertically(tween(280, easing = Look.easeOut)) { rise } + fadeIn(tween(220, easing = Look.easeOut)), exit = slideOutVertically(tween(180)) { rise } + fadeOut(tween(180))) {
         val m = last ?: return@AnimatedVisibility
         Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), c.high, c.toast).semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -90,8 +96,9 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { v
     val c = Look.colors
     LookSheet(title, closeButton = false, over = over, onDismiss = onDismiss) {
         Text(body, color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(bottom = 24.dp))
-        WideButton(keep, solid = true, onClick = onDismiss)
-        WideButton(go, solid = false, Modifier.padding(top = 8.dp), color = if (danger) c.warn else c.ink) { onDismiss(); onGo() }
+        val away = sheetGo(onDismiss)
+        WideButton(keep, solid = true) { away { } }
+        WideButton(go, solid = false, Modifier.padding(top = 8.dp), color = if (danger) c.warn else c.ink) { away(onGo) }
     }
 }
 
@@ -100,7 +107,8 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { v
     val c = Look.colors
     val x by animateDpAsState(if (on) 23.dp else 3.dp, tween(260, easing = Look.easeDrawer), label = "switch")
     val track by animateColorAsState(if (on) c.ink else c.chip, tween(220, easing = Look.easeOut), label = "track")
-    Box(modifier.size(48.dp, 28.dp).background(track, CircleShape)) {
+    val edge by animateColorAsState(if (on) c.ink else c.ink3, tween(220, easing = Look.easeOut), label = "edge")
+    Box(modifier.size(48.dp, 28.dp).background(track, CircleShape).border(1.dp, edge, CircleShape)) {
         Box(Modifier.offset(x, 3.dp).size(22.dp).raised(CircleShape, if (on) emptyList() else c.low, if (on) c.page else c.card))
     }
 }
@@ -148,4 +156,20 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { v
                 }
             })
     }
+}
+
+/** Words on as many lines as they need. No word is broken in two: with large letters they are drawn just as much smaller as the longest one needs. */
+@Composable internal fun WholeWords(text: String, color: Color, style: TextStyle, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
+    var scale by remember(text, style) { mutableStateOf(1f) }; var ready by remember(text, style) { mutableStateOf(false) }
+    Text(text, color = color, style = style.copy(fontSize = style.fontSize * scale), textAlign = align, modifier = modifier.drawWithContent { if (ready) drawContent() }, onTextLayout = { r ->
+        val broken = r.didOverflowWidth || (0 until r.lineCount - 1).any { n -> r.getLineEnd(n).let { it in 1 until text.length && !text[it - 1].isWhitespace() && !text[it].isWhitespace() } }
+        if (broken && scale > 0.5f) scale *= 0.94f else ready = true
+    })
+}
+
+/** One line that is wider than its room is drawn as much smaller as it needs, in its middle. */
+internal fun Modifier.shrinks(): Modifier = layout { m, limits ->
+    val p = m.measure(Constraints(maxHeight = limits.maxHeight)); val k = if (p.width <= limits.maxWidth) 1f else limits.maxWidth.toFloat() / p.width
+    val wide = minOf(p.width, limits.maxWidth)
+    layout(wide, p.height) { p.placeWithLayer((wide - p.width) / 2, 0) { scaleX = k; scaleY = k } }
 }

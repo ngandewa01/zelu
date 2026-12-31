@@ -67,4 +67,10 @@ class LoanListTest {
         assertTrue(loans(monthly("05", "Netflix", 649.0).map { it.copy(category = "Entertainment") }).isEmpty())
         assertTrue(loans(monthly("05", "Asha Finance", 7450.0), left = setOf("Asha Finance")).isEmpty())
     }
+
+    @Test fun aLenderIsListedAsALoanAmongYourAccounts() {
+        val rows = monthly("05", "Asha Finance India P", 7450.0); val stats = AccountBook.loanStats(rows)
+        val book = AccountBook.build(emptyMap(), emptyMap(), stats, emptyMap(), emptyMap(), emptyMap())
+        assertEquals(listOf("Asha Finance India P" to "loan"), book.map { it.key to it.type })
+    }
 }

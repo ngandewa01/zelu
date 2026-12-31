@@ -98,6 +98,7 @@ object Backup {
                 }
                 e.commit()
             }
+            WholeRead.again(context)   // this phone may hold messages the backup never saw
             MonthCycle.load(context)
             Privacy.load(context)
             BillNotes.readAgain(); CardLimits.readAgain(); CardFacesKept.readAgain()

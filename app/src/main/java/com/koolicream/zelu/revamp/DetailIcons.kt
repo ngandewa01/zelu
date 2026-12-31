@@ -193,7 +193,7 @@ internal fun Modifier.rvCard(r: Dp = 20.dp): Modifier = this
     if (ph != null) { InkDuo(ph, size, tint); return }
     val mat = CatIcons.forCategory(cat)
     if (mat != null) { androidx.compose.material3.Icon(mat, null, tint = ink, modifier = Modifier.size(size)); return }
-    if (cat.isBlank() || cat == "Unknown" || cat == "Uncategorised") { InkDuo(PhMore.Question, size, tint); return }
+    if (cat.isBlank() || cat == "Unknown" || cat == CatNames.uncategorised) { InkDuo(PhMore.Question, size, tint); return }
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Text(cat.take(1).uppercase(), color = ink, fontSize = (size.value * 0.7f).sp, fontWeight = FontWeight.SemiBold)
     }

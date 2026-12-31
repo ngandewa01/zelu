@@ -65,4 +65,28 @@ class RebuildTest {
         assertEquals("ref-222|ref-111-cr", Rebuild.renameKey("ref-222|ref-111", renames))
         assertEquals("ref-222", Rebuild.renameKey("ref-222", renames))
     }
+
+    private val alert = "PAYMENT ALERT! INR 7450.00 deducted from HDFC Bank A/C No 0001 towards ASHA FINANCE UMRN: HDFC7021408260099887"
+    private fun month(m: Int) = 1786000000000L + m * 30 * 86_400_000L
+    private fun paid(m: Int, id: String = "sms-a$m") = stored(alert, month(m)).copy(id = id)
+
+    @Test
+    fun anOldMonthIsKeptWhenItsMessageIsGoneAndANewerOneReadsTheSame() {
+        val rows = (0..4).map { paid(it) }; val inbox = (2..4).map { RawSms("AX-HDFCBK-S", alert, month(it)) }
+        assertEquals(listOf(month(1), month(0)), Rebuild.plan(inbox, rows, emptyList(), emptyList()).messages.map { it.date })
+        assertTrue(Rebuild.plan((0..4).map { RawSms("AX-HDFCBK-S", alert, month(it)) }, rows, emptyList(), emptyList()).messages.isEmpty())
+        // The inbox was put back from a copy and carries other days: one message for each payment, so none is read twice.
+        assertTrue(Rebuild.plan((0..4).map { RawSms("AX-HDFCBK-S", alert, month(it) + 9 * 86_400_000L) }, rows, emptyList(), emptyList()).messages.isEmpty())
+    }
+
+    @Test
+    fun aPaymentKeepsItsIdWhenANewerMessageReadsTheSame() {
+        val stored = listOf(paid(0, "sms-a~1"), paid(1, "sms-b"))
+        val read = listOf(paid(2, "sms-c"), paid(1, "sms-b~" + month(1) / 60_000L), paid(0, "sms-a~" + month(0) / 60_000L))
+        assertEquals(listOf("sms-c", "sms-b", "sms-a~1"), Rebuild.keepIds(read, stored).map { it.id })
+        // Two of the same on one day: the new one steps aside.
+        val old = paid(1, "sms-b"); val new = old.copy(ms = old.ms + 3_600_000L)
+        assertEquals(listOf("sms-b~" + new.ms / 60_000L, "sms-b"), Rebuild.keepIds(listOf(new, old.copy(id = "sms-b~" + old.ms / 60_000L)), listOf(old)).map { it.id })
+        assertEquals(2, Rebuild.keepIds(listOf(new, old), emptyList()).map { it.id }.distinct().size)
+    }
 }
