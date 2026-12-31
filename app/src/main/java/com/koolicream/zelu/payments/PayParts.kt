@@ -221,7 +221,10 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The tag stands beside the category, or under it where the two don't fit.
                 SideOrUnder(Modifier.weight(1f), under = 4.dp) {
-                    if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = if (down2) 2 else lines, softWrap = narrow || down2)
+                    if (meta == null) { val ask = Look.text(14f, FontWeight.SemiBold)
+                        // Beside an amount with paise it gets a little smaller, so its question mark is never cut.
+                        val fit = if (narrow) 14f else fitSize(measurer, "What was this?", ask, 14f, beside).coerceAtLeast(12f)
+                        Text("What was this?", color = c.ink, style = ask.copy(fontSize = fit.sp), maxLines = if (narrow) lines else 2) }
                     else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
                     if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
                 }
