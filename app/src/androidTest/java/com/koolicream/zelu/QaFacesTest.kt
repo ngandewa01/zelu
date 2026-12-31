@@ -73,7 +73,7 @@ class QaFacesTest {
         k.log("DRAWING slowest ${slow / 1_000_000} ms, all ${sum / 1_000_000} ms")
         for (dark in listOf(false, true)) { val cols = 6; val rows = (all.size + cols - 1) / cols; val W = 328; val s = Bitmap.createBitmap(cols * (W + 8), rows * 198, Bitmap.Config.ARGB_8888); val c = Canvas(s); c.drawColor(if (dark) 0xFF121311.toInt() else 0xFFEDEDE7.toInt())
             all.forEachIndexed { i, x -> val b = FaceArt.draw(x, dark, W, 190); c.drawBitmap(b, i % cols * (W + 8f), i / cols * 198f, Paint()); b.recycle() }
-            java.io.File(k.dir, "sheet_${if (dark) "dark" else "light"}.webp").outputStream().use { s.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, it) } }
+            java.io.File(k.dir, "sheet_${if (dark) "dark" else "light"}.png").outputStream().use { s.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
 
     @Test fun faces() {
