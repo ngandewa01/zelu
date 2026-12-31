@@ -91,4 +91,7 @@ class OldFiltersTest {
         assertEquals(listOf(bank.id, second.id), Reconcile.dedupBillers(listOf(bank, second, receipt)).map { it.id })
         assertEquals(listOf(receipt.id), Reconcile.dedupBillers(listOf(receipt)).map { it.id })
     }
+
+    @Test fun anEmiSentToAnotherBanksLoanCarriesTheLoansName() =
+        assertEquals("UNION Loan 0455", read("Rs.31,200.00 debited from HDFC Bank A/c XX5997 on 28-12-26 to UNION BANK LOAN 0455 (UPI Ref No 636200000012)")?.counterparty)
 }

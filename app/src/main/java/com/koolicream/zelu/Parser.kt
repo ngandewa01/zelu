@@ -1060,7 +1060,7 @@ object Parser {
             }
         }
         // "sent to UNION BANK LOAN 0455": your own transfer to the loan names it without the word "account".
-        if (direction == Dir.DEBIT && counterparty == null) TO_LOAN.find(text)?.let { m -> counterparty = (IndianBanks.labelFor(m.groupValues[1]) ?: m.groupValues[1].trim()) + " Loan " + m.groupValues[2] }
+        if (direction == Dir.DEBIT && counterparty == null) TO_LOAN.find(text)?.let { m -> counterparty = (bankNamed(m.groupValues[1]) ?: m.groupValues[1].trim()) + " Loan " + m.groupValues[2] }
         // A loan account's own message ("Loan Account XXXXX48453 has been Debited ...") is named after the loan.
         if (counterparty == null || counterparty == "CR" || counterparty == "DR") {
             LOAN_AC.find(text)?.groupValues?.get(1)?.let { ln ->
