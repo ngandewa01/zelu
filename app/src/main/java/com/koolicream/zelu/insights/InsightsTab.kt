@@ -92,6 +92,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
     var openCat by rememberSaveable { mutableStateOf<String?>(null) }
     var shops by remember { mutableStateOf<Pair<String, TileMap>?>(null) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    var dayOpen by rememberSaveable { mutableStateOf<String?>(null) }
     var trendPick by rememberSaveable { mutableStateOf<Int?>(null) }
     // The calendar's own arrows turn its page and leave everything else in place; any other change of period comes in as new.
     val turned = remember { booleanArrayOf(false) }
@@ -117,7 +118,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
         val same = before == null || before.n.period == p
         val open = openCat.takeIf { same }?.let { shopsOf(made.n, it) }
         // All of it in one go, so no frame mixes two periods.
-        if (!same) { picked = null; trendPick = null }
+        if (!same) { picked = null; dayOpen = null; trendPick = null }
         shops = open; openCat = open?.first
         if (open == null) zoom.close() else if (zoom.open == null) zoom.into(open.first, still = true)
         shown = made; turned[0] = false; InsightsLast.seen = true
@@ -157,9 +158,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
         shop = { name, at -> s.openShop(name, from = at) },
         nameThem = { s.namePayments(sh.spend.filter { it.date in n.span && it.kind == Kind.EXPENSE && it.category == InsightsData.UNNAMED }) },
         closeCategory = ::closeCategory, payments = { s.seePaymentsOf(it) },
-        pickDay = { d -> val date = d.day.date
-            if (picked != date) picked = date
-            else if (d.day.spent > 0 || !d.day.future) s.showPayments(day = date) else d.bills.firstOrNull()?.let { s.openBill(it.bill, back) } },
+        pickDay = { d -> picked = d.day.date; dayOpen = d.day.date },
         seeDay = { d -> d.day.date?.let { s.showPayments(day = it) } }, bill = { s.openBill(it.bill, back) }, bills = { s.openBill(null, back) },
         event = { e, at -> viaAll = false; grewFrom = at; eventPage = e.name }, events = { at -> viaAll = false; grewFrom = at; eventPage = "*" },
         add = { s.addNew = true }, readSms = askSms)
@@ -173,6 +172,11 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
     if (ready) { BackHandler(open != null && s.page == null) { closeCategory() }; BackHandler(picked != null && open == null && s.page == null) { picked = null } }
 
     if (periodOpen) HomePeriodSheet(sh.numbers, p, onPick = { periodOpen = false; s.showOnHome(it); toTop() }) { periodOpen = false }
+    dayOpen?.let { date ->
+        val d = n.desk?.days?.firstOrNull { it.day.date == date && it.opens }
+        if (d == null) LaunchedEffect(date) { dayOpen = null }
+        else DaySheet(d, remember(sh, date) { InsightsData.onDay(sh.spend, date) }, { s.openPayment(it) }, { s.openBill(it.bill, back) }) { dayOpen = null }
+    }
     eventPage?.let { name ->
         val e = n.allEvents.firstOrNull { it.name == name }
         if (name != "*" && e == null) LaunchedEffect(name) { eventPage = null }

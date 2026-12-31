@@ -53,7 +53,7 @@ internal class InsightsNumbers(
             val all = InsightsData.events(x.rows, x.today, x.eventOf)
             val firstDay = x.rows.minOfOrNull { it.date } ?: x.today
             val end = maxOf(month ?: now, Dates.shiftMonth(MonthCycle.monthOf(firstDay), 5)).let { if (it > now) now else it }
-            val aside = homeDate(span.from, x.today) + " – " + homeDate(span.to, x.today)
+            val aside = homeDates(span.from, span.to, x.today)
             return InsightsNumbers(p, view, nameOf(view.title), span, spending, against,
                 if (chart is DayChart) desk(x, view, span, month, all) else null, if (chart is MonthChart) lines(x, shown, now, all) else emptyList(), aside,
                 InsightsData.eventsIn(all, span), all, (5 downTo 0).map { monthSpan(Dates.shiftMonth(end, -it)) },
@@ -68,7 +68,7 @@ internal class InsightsNumbers(
                     when (l.state(x.today)) { BillStanding.PAID -> BillMarkState.PAID; BillStanding.LATE -> BillMarkState.LATE; BillStanding.DUE -> BillMarkState.DUE }) },
                     d.date?.let { at -> events.firstOrNull { at in it.from..it.to }?.name })
             }
-            val title = if (month != null) monthName(month, now) else homeDate(span.from, x.today) + " – " + homeDate(span.to, x.today)
+            val title = if (month != null) monthName(month, now) else homeDates(span.from, span.to, x.today)
             fun step(by: Int) = if (month != null) abbr(Dates.shiftMonth(month, by)) else if (by < 0) "Earlier" else "Later"
             return DeskPage(title, dayMonth(span.from) + " – " + dayMonth(span.to), if (view.canPrev) step(-1) else null, view.prevLabel, if (view.canNext) step(1) else null, view.nextLabel, days, month != null)
         }
