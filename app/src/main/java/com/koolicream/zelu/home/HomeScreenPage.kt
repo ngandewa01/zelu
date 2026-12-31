@@ -151,11 +151,7 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
         }
         // The arrows stand at the margin.
         val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
-        Row(Modifier.offset(x = maxOf(maxWidth - 104.dp, end + 12.dp), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true)) {
-            RoundButton(LineIcons.LEFT, v.prevLabel, v.canPrev) { onStep(-1) }
-            Spacer(Modifier.width(8.dp))
-            RoundButton(LineIcons.RIGHT, v.nextLabel, v.canNext) { onStep(1) }
-        }
+        StepArrows(v.prevLabel, v.nextLabel, v.canPrev, v.canNext, Modifier.offset(x = maxOf(maxWidth - 96.dp, end), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true), onStep)
     }
 }
 
