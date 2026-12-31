@@ -165,4 +165,10 @@ class RealShapesTest {
         assertNull("says nothing of who got it", MessageShape.key(net, "VM-HDFCBK-S"))
         assertEquals("a choice saved by an older version still holds", true, MessageShape.olderKey(net, "VM-HDFCBK-S")!!.startsWith(MessageShape.PREFIX))
     }
+
+    @Test fun aPublicBodyThatPaysYouIsIncome() {
+        fun from(n: String) = late("Dear Customer, INR 13,725.00 credited to your A/c No XX4321 on 01/01/2026 through NEFT with UTR KKBKH00123456789 by $n, INFO: BATCHID:0012 $n-SBI", 0, "VM-SBIINB-S").let { listOf(it.counterparty, it.kind) }
+        assertEquals(listOf("GREEN HILL ZILLA PARISHAD", Kind.INCOME), from("GREEN HILL ZILLA PARISHAD"))
+        assertEquals("a person's money is a transfer", listOf("ASHA KULKARNI", Kind.TRANSFER), from("ASHA KULKARNI"))
+    }
 }

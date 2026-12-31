@@ -206,7 +206,7 @@ object Classifier {
     // Not PNB's footer "Check Cash deposit entry in Passbook", which ends every credit alert.
     private val CASH_DEPOSIT = Regex("""\bby\s+cash\s+dep(?:osit)?\b|\bcash\s+deposit\s+(?:at|by|through|via|in\s+branch)\b|\bcash\s+deposited\b|\bcdm\b|\bdeposited\s+(?:in\s+|by\s+)?cash\b|\bby\s+cash\b""", RegexOption.IGNORE_CASE)
     private val BUSINESS_WORD = Regex(
-        """\b(ltd|limited|pvt|private|llp|inc|corp|corporation|company|systems?|software|technolog\w*|""" +
+        """\b(panchayat|samith?i|payments?|parishad|zilla|municipal\w*|nagar\s?palika|treasury|society|trust|university|college|school|ltd|limited|pvt|private|llp|inc|corp|corporation|company|systems?|software|technolog\w*|""" +
             """industries|enterprises?|retail|services?|solutions?|stores?|traders?|agenc\w*|mart|""" +
             """supermarket|foods?|electricals?|electronics|hardware|textiles?|medicals?|motors?|""" +
             """infotech|labs?|hospital|clinic|pharma|bank|finance|insurance|capital|ventures?|""" +
