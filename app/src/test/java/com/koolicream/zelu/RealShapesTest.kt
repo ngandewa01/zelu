@@ -87,4 +87,11 @@ class RealShapesTest {
         assertEquals(2, Reconcile.dedupBillers(listOf(spent("2,10,000.00", 0), spent("1,97,501.00", 5))).size)
         assertEquals(1, Reconcile.dedupBillers(listOf(spent("2,10,000.00", 0), spent("2,10,000.00", 5).copy(id = "again"))).size)
     }
+
+    @Test fun namesTheBankWritesItsOwnWayAreRead() {
+        val want = mapOf("Harbour Music 03/01/26" to "Harbour Music", "THE GREEN STORE On 03/01/26" to "GREEN STORE", "M/S.DR.RAO'S EYE CLINIC On 03/01/26" to "DR.RAO'S EYE CLINIC",
+            "7TH LANE On 03/01/26" to "7TH LANE", "HILL_VIEW_ On 03/01/26" to "HILL VIEW", "ASHA KULKARNI On 03/01/26" to "ASHA KULKARNI")
+        assertEquals(want, want.keys.associateWith { k -> read((if (k.contains(" On ")) "Sent Rs.207.35\nFrom HDFC Bank A/C *4321\nTo $k\n" else "UPI Mandate: Sent Rs.207.35\nfrom HDFC Bank A/c 4321\nTo $k\n") + "Ref 600112345678\nNot You? Call 18000000000/SMS BLOCK UPI to 7000000000", "VM-HDFCBK-S")?.counterparty })
+        assertEquals("HILLVIEW TOLL PLAZA", read("Paid: Rs.117.4  At: HILLVIEW TOLL PLAZA On: 2026-01-01 10:12:33 Vehicle KA05MN4321   Via HDFC Bank NETC FASTag  Bal: Rs 437.5", "VM-HDFCBK-S")?.counterparty)
+    }
 }

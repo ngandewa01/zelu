@@ -111,6 +111,15 @@ object Parser {
     // "NEFT ... from your A/c ... has been credited to beneficiary NAME": your transfer reached them.
     // "RTGS Money Deposited~INR 3,17,450.00~To ASHA KULKARNI~Txn No: HDFCR5...": so did this one, named after "To".
     private val TO_BENEFICIARY = Regex("""\bcredited to (?:the )?beneficiary\b|\b(?:RTGS|NEFT|IMPS) Money Deposited\b.{0,40}\bTo\b""", RegexOption.IGNORE_CASE)
+    // HDFC's UPI texts put the name on its own between "To" and the date or "On": "UPI Mandate: Sent Rs.207.35 from HDFC Bank A/c 4321 To
+    // Example Music 03/01/26 Ref 6001...", "To THE GREEN STORE On", "To M/S.DR.RAO'S CLINIC On", "To 7TH LANE CAFE On".
+    private val HDFC_SENT_TO = Regex("""\bSent\s+Rs\.?\s?[\d,.]+\s+From\s+HDFC\s+Bank\s+A/C\s+[*x]?\d+\s+To\s+(\S.{0,60}?)\s+(?:On\s+)?\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\s+Ref\b""", RegexOption.IGNORE_CASE)
+    private val AT_COLON = Regex("""\bAt:\s+(\S.{0,60}?)\s+On:""")
+    private fun sentTo(text: String): String? {
+        val s = (HDFC_SENT_TO.find(text) ?: AT_COLON.find(text))?.groupValues?.get(1)?.replace('_', ' ')?.trim() ?: return null
+        if (s.count { it.isLetter() } < 2 || s.contains('@')) return null
+        return cleanCp(s.replace(Regex("""(?i)^(?:the\s+|m/s[ .]*)"""), ""))
+    }
     private val DEPOSITED_TO = Regex("""\b(?:RTGS|NEFT|IMPS) Money Deposited\b.{0,40}?\bTo\s+([A-Za-z][A-Za-z0-9 .&'-]{1,60}?)\s*[~=,;]""", RegexOption.IGNORE_CASE)
     // Billers (electricity, telecom, insurers, lenders) text bill reminders, so their sender ids are let in. A biller's own
     // "payment received" note repeats the debit your bank already sent, so from these senders only reminders are read.
@@ -1059,6 +1068,7 @@ object Parser {
         if (counterparty == null) counterparty = CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         if (counterparty == null) counterparty = cleanCp(MERCHANT_AFTER.find(text)?.groupValues?.get(1))
 
+        if (counterparty == null && direction == Dir.DEBIT) counterparty = sentTo(text)
         // A shop's name the bank cut off ("At Blin On 28-12"), when only one well-known shop starts so.
         if (direction == Dir.DEBIT) Brands.cutShop(counterparty)?.first?.takeIf { Regex("(?i)\\bat\\s+" + Regex.escape(counterparty!!) + "\\b").containsMatchIn(text) }?.let { counterparty = it }
 
