@@ -95,9 +95,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {"n": "re66", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v66"}
+          - {"n": "big66", "run": "rereadbig", "size": "1080x2400", "den": "480", "api": 34, "old": "v66"}
+          - {"n": "off66", "run": "rereadoff", "size": "1080x2400", "den": "480", "api": 34, "old": "v66"}
+          - {"n": "up66", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "v66"}
+          - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "bacts", "run": "bills acts", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "cacts", "run": "cards acts", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "mix34", "run": "mixed", "size": "1080x2400", "den": "480", "api": 34}
           - {"n": "sort", "run": "sort", "size": "1080x2400", "den": "480", "api": 34}
           - {"n": "sort13", "run": "sort", "size": "720x1280", "den": "320", "font": "1.3", "api": 34}
-          - {"n": "sort2", "run": "sort", "size": "1080x2400", "den": "480", "font": "2.0", "api": 34}
+          - {"n": "day", "run": "day flick_light", "size": "1080x2400", "den": "480", "api": 34}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
