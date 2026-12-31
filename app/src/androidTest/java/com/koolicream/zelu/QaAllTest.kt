@@ -30,6 +30,8 @@ class QaAllTest {
         fun now(): MainActivity? { var a: MainActivity? = null; k.inst.runOnMainSync { a = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull() }; return a }
         fun again() { k.scenario!!.recreate(); k.settle(3500); now()?.let { k.act = it } }
         fun said(n: Int) = k.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { t -> t.text } ?: it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("") }.filter { it.isNotBlank() }.distinct().take(n).joinToString(" | ")
+        fun big(w: String) { val a = androidx.compose.ui.semantics.SemanticsActions.OnClick; val n = k.nodes().filter { it.config.contains(a) && k.words(it).contains(w) }.maxByOrNull { it.size.width * it.size.height } ?: run { k.log("NOTHING BIG $w"); return }; k.onUi { n.config[a].action?.invoke() }; k.settle() }
+        fun key(c: String) { val n = k.nodes().lastOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> d == c } == true && it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) } ?: run { k.log("NO KEY $c"); return }; k.onUi { n.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke() }; k.settle(300) }
         k.step("seed") { QaInsightsTest().seedFor(k) }
 
         if (part == "looks") for ((t, skin, dark) in listOf(Triple("flick_light", Skin.FLICKBOOK, false), Triple("flick_dark", Skin.FLICKBOOK, true), Triple("chit_light", Skin.CHIT_BOARD, false), Triple("chit_dark", Skin.CHIT_BOARD, true))) {
@@ -37,7 +39,7 @@ class QaAllTest {
             k.step("twice $t") { open(skin, dark); for ((tab, _) in tabs + tabs.first()) repeat(2) { k.nav(tab, true); k.settle(300) }; k.log("TWICE ok") }
             k.step("payment $t") { open(skin, dark); k.reveal("Recent"); k.tap("DMart"); k.settle(1500); k.shot("payment_$t", 2); k.back(); k.settle(900); k.picture("payment_back_$t") }
             k.step("shop $t") { open(skin, dark); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(1500); k.tap("Groceries"); k.settle(1800); k.shot("category_$t", 2); k.tap("BigBasket"); k.settle(1500); k.shot("shop_$t"); k.back(); k.settle(900); k.back(); k.settle(900) }
-            k.step("bill $t") { open(skin, dark); k.nav(Tab.DUES); k.settle(2500); k.tap("Electricity"); k.settle(2000); k.shot("bill_$t", 2); k.back(); k.settle(900); k.picture("bill_back_$t") }
+            k.step("bill $t") { open(skin, dark); k.nav(Tab.DUES); k.settle(2500); big("Electricity"); k.settle(2000); k.shot("bill_$t", 2); k.back(); k.settle(900); k.picture("bill_back_$t") }
             k.step("sheets $t") { open(skin, dark); k.tapTag("add-transaction"); k.settle(1200); k.picture("add_$t"); k.back(); k.settle(700); k.tap("Menu"); k.settle(900); k.picture("menu_$t"); k.back(); k.settle(700); k.tapTag("home-period"); k.settle(900); k.picture("period_$t"); k.back(); k.settle(700); k.tapTag("home-safe"); k.settle(900); k.picture("safe_$t"); k.back() }
         }
 
@@ -49,13 +51,13 @@ class QaAllTest {
                 k.log("RULES $n $from..$to bills left ${m.left.size} ${m.leftSum} paid ${m.paid.size} ${m.paidSum} needYou ${m.needYou}") } }
 
         if (part == "back") {
-            k.step("search kept") { open(); k.nav(Tab.PAYEES); k.settle(1500); k.tap("Search"); k.settle(1500); k.log("searching ${PayNav.searching} on ${k.s.view}"); again(); k.log("after remaking: searching ${PayNav.searching} on ${k.s.view}"); k.picture("back_search")
-                k.back(); k.settle(900); if (PayNav.searching) { k.back(); k.settle(900) }; k.log("BACK 1 -> searching ${PayNav.searching} on ${k.s.view}"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
+            for (remade in listOf(false, true)) k.step("search kept $remade") { open(); k.nav(Tab.PAYEES); k.settle(1500); k.tap("Search"); k.settle(2500); k.log("searching ${PayNav.searching} on ${k.s.view}"); if (remade) again(); k.picture("back_search_$remade")
+                for (i in 1..5) { k.back(); k.settle(1200); k.log("BACK $i -> searching ${PayNav.searching} on ${k.s.view} leaving ${k.find("Leave Zelu?") != null}") }; k.picture("back_search_${remade}_end") }
             k.step("category kept") { open(); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(1500); k.tap("Groceries"); k.settle(1800); again(); k.settle(1500); k.picture("back_category"); k.back(); k.settle(1500); k.log("BACK 1 -> on ${k.s.view}"); k.picture("back_category_1"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
-            k.step("bill kept") { open(); k.nav(Tab.DUES); k.settle(2500); k.tap("Electricity"); k.settle(1800); again(); k.settle(1500); k.log("bill open ${BillsUi.open != null}"); k.picture("back_bill"); k.back(); k.settle(1500); k.log("BACK 1 -> bill open ${BillsUi.open != null} on ${k.s.view}"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
+            k.step("bill kept") { open(); k.nav(Tab.DUES); k.settle(2500); big("Electricity"); k.settle(1800); k.log("bill open at first ${BillsUi.open != null}"); again(); k.settle(1500); k.log("bill open ${BillsUi.open != null}"); k.picture("back_bill"); k.back(); k.settle(1500); k.log("BACK 1 -> bill open ${BillsUi.open != null} on ${k.s.view}"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
             k.step("payment over bills") { open(); k.reveal("Recent"); k.tap("DMart"); k.settle(1500); again(); k.settle(1000); k.log("payment open ${k.s.detailRow != null}"); k.back(); k.settle(1200); k.log("BACK 1 -> payment open ${k.s.detailRow != null} on ${k.s.view}") }
-            k.step("add from every tab") { for ((tab, n) in tabs) { open(); k.nav(tab); k.settle(1500); k.tapTag("add-transaction"); k.settle(1200); k.tap("7"); k.tap("Save payment"); k.settle(2500); k.log("ADDED from $n, now on ${k.s.view}, rows ${k.s.rows.count { it.source == "manual" && it.paise == 700L }}"); k.picture("added_$n") } }
-            k.step("paid from bills") { open(); k.nav(Tab.DUES); k.settle(2500); k.log("before: " + said(14)); k.reveal("Electricity"); k.tap("Paid"); k.settle(1500); k.picture("bills_paid"); k.log("after: " + said(14)); k.nav(Tab.LEDGER); k.settle(2000); k.log("home: " + said(14)); k.picture("bills_paid_home") }
+            k.step("add from every tab") { for ((tab, n) in tabs) { open(); k.nav(tab); k.settle(1500); k.tapTag("add-transaction"); k.settle(1200); key("7"); k.tap("Save payment"); k.settle(2500); k.log("ADDED from $n, now on ${k.s.view}, rows ${k.s.rows.count { it.source == "manual" && it.paise == 700L }}"); k.picture("added_$n") } }
+            k.step("paid from bills") { open(); k.nav(Tab.DUES); k.settle(2500); k.log("before: " + said(14)); k.tap("Mark paid"); k.settle(2500); k.picture("bills_paid"); k.log("after: " + said(14)); k.nav(Tab.LEDGER); k.settle(2000); k.log("home: " + said(14)); k.picture("bills_paid_home") }
         }
 
         if (part == "duty") {
@@ -73,7 +75,7 @@ class QaAllTest {
                         k.log("WIDGET $t: " + out.joinToString(" | ")); k.picture("widget_$t"); k.onUi { (box.parent as ViewGroup).removeView(box) } }
                     host.stopListening(); host.deleteAppWidgetId(id) }
                 val b = loadBillData(c, Storage.loadReminders(c), Storage.loadRows(c), Storage.loadReminderState(c), Dates.today()); billsBetween(b, Dates.today(), Dates.shiftDays(Dates.today(), 10)).left.forEach { k.log("NEXT ${billName(it.bill)} ${it.bill.amount} ${it.bill.dueDate} estimate ${it.estimate}") } }
-            k.step("tapped reminder") { open(); k.sh("am start -n ${k.app.packageName}/com.koolicream.zelu.MainActivity --es ${DeepLink.EXTRA_OPEN} ${DeepLink.DUES}"); k.settle(2500); k.log("AFTER TAP on ${k.s.view}") }
+k.step("tapped reminder") { open(); val c = k.app; nm.cancelAll(); DueReminders.check(c); k.settle(1500); val one = shown().firstOrNull(); one?.contentIntent?.send(); k.settle(4000); now()?.let { k.act = it }; k.log("AFTER TAP " + said(5)); k.picture("reminder_tapped") }
         }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
