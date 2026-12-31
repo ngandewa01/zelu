@@ -105,7 +105,8 @@ internal object LineIcons {
         "Subscriptions" -> PLAY; "Gym", "Fitness" -> GYM; "Internet" -> WIFI; "Mobile" -> PHONE; "Laundry" -> WATER; "Maid", "Domestic help" -> PERSON
         "Donation" -> PEOPLE; "Investment" -> TREND; "Education" -> SCHOOL; "ATM / Cash" -> CASH; "Wallet" -> CARD
         "Income", "Salary", "Refund", "Received" -> MONEY_IN; "Transfer" -> SWAP
-        else -> CAT_OTHER
+        // One you made shows the icon you picked for it.
+        else -> CustomCats.map[c]?.first?.takeIf { it.startsWith("i:") }?.let { ownIcon(it.removePrefix("i:")) } ?: CAT_OTHER
     }
 
     internal const val LID = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"

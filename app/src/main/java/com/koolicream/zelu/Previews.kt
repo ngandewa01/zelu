@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 
 // Previews of the shared pieces, drawn by Android Studio with sample rows (no phone or data needed).
 private fun sample(id: String, payee: String?, rupees: Double, dir: Dir, kind: Kind, cat: String) =
-    Row(id, "2026-10-28", paiseOf(rupees), dir, payee, null, "", "AX-HDFCBK-S", "HDFC 5997", kind, cat, 0)
+    Row(id, "2026-10-28", paiseOf(rupees), dir, payee, null, "", "AX-HDFCBK-S", "HDFC 8352", kind, cat, 0)
 
 private val SAMPLES = listOf(
     sample("1", "SWIGGY", 349.0, Dir.DEBIT, Kind.EXPENSE, "Food"),

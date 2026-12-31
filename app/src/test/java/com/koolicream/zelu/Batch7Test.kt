@@ -8,7 +8,7 @@ import org.junit.Test
 // Bills: what counts as paid, and what kind of bill a reminder is.
 class Batch7Test {
     private fun pay(id: String, date: String, amt: Double, to: String) =
-        Row(id, date, Math.round(amt * 100), Dir.DEBIT, to, null, "", "AX-HDFCBK-S", "HDFC 5997", Kind.EXPENSE, "Rent")
+        Row(id, date, Math.round(amt * 100), Dir.DEBIT, to, null, "", "AX-HDFCBK-S", "HDFC 8352", Kind.EXPENSE, "Rent")
     private val rent = FixedItem("r", "Rent", 18000.0, 1, emptySet(), 1, payee = "Sharma")
 
     @Test fun rentPaidADayEarlyPaysTheNextMonth() {

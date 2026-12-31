@@ -12,7 +12,7 @@ class BillRulesTest {
                      raw: String = "", source: String = "manual", done: Boolean = false) =
         Reminder(id, due, amount, min, name, account, recurring, raw, source, done)
     private fun row(id: String, date: String, amount: Double, who: String? = "Shop", kind: Kind = Kind.EXPENSE, dir: Dir = Dir.DEBIT, cat: String = "Food",
-                    account: String = "HDFC 5997", raw: String = "") =
+                    account: String = "HDFC 8352", raw: String = "") =
         Row(id, date, paiseOf(amount), dir, who, null, raw, "HDFCBK", account, kind, cat)
 
     // ---- which payment settles which bill ----
@@ -81,7 +81,7 @@ class BillRulesTest {
 
     // ---- an autopay that didn't come ----
     @Test fun anAutopayWithNoDebitForTenDaysIsMissed() {
-        val md = Mandate("k", "Netflix", 649.0, "HDFC 5997", "active", "2026-12-05", 0L, 0L, "", "")
+        val md = Mandate("k", "Netflix", 649.0, "HDFC 8352", "active", "2026-12-05", 0L, 0L, "", "")
         assertEquals("2026-12-05" to null, missedDebit(md, emptyList(), today))
         assertNull(missedDebit(md, listOf(row("p", "2026-12-04", 649.0, "NETFLIX")), today))
         assertNull(missedDebit(md.copy(nextDate = "2026-12-15"), emptyList(), today))
@@ -99,7 +99,7 @@ class BillRulesTest {
 
     // ---- two cards, and cards paid from a bank Zelu doesn't read ----
     private val card1291 = bill("a", "2026-12-23", 18240.0, null, "HDFC CC 1291", 910.0)
-    private fun cardPay(raw: String = "", who: String? = null, amount: Double = 3980.0, account: String = "HDFC 5997") =
+    private fun cardPay(raw: String = "", who: String? = null, amount: Double = 3980.0, account: String = "HDFC 8352") =
         row("p", "2026-12-19", amount, who, Kind.TRANSFER, cat = "Card bill", account = account, raw = raw)
     private fun landed(account: String, amount: Double = 3980.0) = row("q", "2026-12-20", amount, null, Kind.TRANSFER, Dir.CREDIT, "Card bill", account)
 

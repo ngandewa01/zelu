@@ -133,7 +133,7 @@ object Notifier {
     fun hidden(context: Context): Boolean = try { context.getSharedPreferences("zelu_security", Context.MODE_PRIVATE).getBoolean("hide_balance", false) } catch (_: Exception) { false }
     fun amt(context: Context, v: Double): String = if (hidden(context)) Privacy.MASK else money(v)
 
-    // "HDFC 5997" -> "HDFC (5997)", "HDFC CC 9065" -> "HDFC CC (9065)"
+    // "HDFC 8352" -> "HDFC (8352)", "HDFC CC 9065" -> "HDFC CC (9065)"
     private fun prettyAcct(account: String): String = AccountBook.displayName(account.trim()).let { a ->
         val k = a.lastIndexOf(' ')
         if (k > 0 && a[k + 1].isDigit() && !a.startsWith("Account ending")) a.substring(0, k) + " (" + a.substring(k + 1) + ")" else a
@@ -179,7 +179,7 @@ object Notifier {
         return short to full
     }
 
-    // Quiet "HDFC (5997) · ₹79,377.50 · Current balance". The account shows once, in the header.
+    // Quiet "HDFC (8352) · ₹79,377.50 · Current balance". The account shows once, in the header.
     // One per account; a newer balance replaces the older.
     fun notifyBalance(context: Context, account: String, balance: Double) {
         if (context is DemoContext) return
