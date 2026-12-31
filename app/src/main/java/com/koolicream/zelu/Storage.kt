@@ -132,12 +132,14 @@ object Storage {
             // A payment with no payee name is matched to others of the same message shape (see MessageShape): a title or
             // category you gave one of them is used for all of them, unless that payment has its own.
             val shape = if (r.counterparty.isNullOrBlank()) MessageShape.key(r.raw, r.source) else null
-            (titles[r.id] ?: shape?.let { titles[it] })?.first?.takeIf { it.isNotBlank() }?.let { t ->
+            val older = if (r.counterparty.isNullOrBlank()) MessageShape.olderKey(r.raw, r.source) else null
+            fun <V> Map<String, V>.ofShape(): V? = shape?.let { this[it] } ?: older?.let { this[it] }
+            (titles[r.id] ?: titles.ofShape())?.first?.takeIf { it.isNotBlank() }?.let { t ->
                 val c = Classifier.classify(Txn(r.id, r.date, r.paise, r.direction, t, r.ref, r.raw, r.source, r.account), own)
                 // A name you gave one payment still follows a later rename of everything under that name.
                 row = row.copy(counterparty = resolve(t) ?: t, kind = c.kind, category = c.category)
             }
-            if (titles[r.id] == null && shape?.let { titles[it] } == null && aliases.isNotEmpty()) { val n = resolve(r.counterparty); if (n != r.counterparty) row = row.copy(counterparty = n) }
+            if (titles[r.id] == null && titles.ofShape() == null && aliases.isNotEmpty()) { val n = resolve(r.counterparty); if (n != r.counterparty) row = row.copy(counterparty = n) }
             val payeeKey = (row.counterparty ?: "").lowercase().trim()
             if (payeeKey.isNotEmpty() && rules.containsKey(payeeKey)) {
                 val (k, c) = rules.getValue(payeeKey)
@@ -149,7 +151,7 @@ object Storage {
                 else if (r.direction == Dir.DEBIT && (kind == Kind.INCOME || kind == Kind.BORROWED)) row
                 else row.copy(kind = kind, category = c)
             }
-            if (payeeKey.isEmpty() || !rules.containsKey(payeeKey)) shape?.let { rules[it] }?.let { (k, c) -> row = row.copy(kind = Kind.of(k), category = c) }
+            if (payeeKey.isEmpty() || !rules.containsKey(payeeKey)) rules.ofShape()?.let { (k, c) -> row = row.copy(kind = Kind.of(k), category = c) }
             overrides[r.id]?.let { (k, c) -> row = row.copy(kind = Kind.of(k), category = c) }
             Classifier.ALIAS[row.category]?.let { row = row.copy(category = it) }
             if (row.kind == Kind.EXPENSE && row.category in catOff) row = row.copy(kind = Kind.IGNORE)

@@ -156,4 +156,13 @@ class RealShapesTest {
         assertEquals(true, Classifier.askedEachTime("AMAZON PAY"))
         assertEquals(false, Classifier.askedEachTime("Amazon"))
     }
+
+    @Test fun aChoiceForATransferWithNoNameFollowsThatAccount() {
+        fun to(end: String, day: String) = MessageShape.key("Rs. 17350.00 debited from HDFC Bank A/c **4321 on $day to A/c **$end (UPI Ref No 600112345678). Not You? Call 18000000000", "VM-HDFCBK-S")
+        assertEquals(to("9876", "05-01"), to("9876", "05-02"))
+        assertEquals(false, to("9876", "05-01") == to("6543", "05-01"))
+        val net = "Amt Deducted! Rs.61390 from your HDFC Bank A/c XX4321 for Money Transfer via HDFC Bank Online Banking. Not you?Call 18000000000"
+        assertNull("says nothing of who got it", MessageShape.key(net, "VM-HDFCBK-S"))
+        assertEquals("a choice saved by an older version still holds", true, MessageShape.olderKey(net, "VM-HDFCBK-S")!!.startsWith(MessageShape.PREFIX))
+    }
 }
