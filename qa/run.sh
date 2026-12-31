@@ -1,0 +1,73 @@
+#!/bin/bash
+# Runs one set of checks on the emulator: run.sh tour|crawl name [options]
+P=com.koolicream.zelu.debug; R=$P.test/androidx.test.runner.AndroidJUnitRunner; mkdir -p out; what=$1; shift
+adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
+adb shell setprop persist.sys.timezone Asia/Kolkata; adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1
+adb shell settings put global hide_error_dialogs 1; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb shell settings put global hidden_api_policy 1 >/dev/null; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb install -r -g apk/app-debug.apk | tail -1; adb install -r -g apk/app-debug-androidTest.apk | tail -1
+[ -n "$SIZE" ] && adb shell wm size $SIZE && adb shell wm density $DEN
+[ -n "$FONT" ] && adb shell settings put system font_scale $FONT
+[ -n "$NOSMS" ] && adb shell pm revoke $P android.permission.READ_SMS && adb shell pm revoke $P android.permission.RECEIVE_SMS
+# With animations off the first screen can stay on the logo for ever, so they are on where the first questions show.
+[ -n "$NOSMS" ] && adb shell settings put global animator_duration_scale 1
+[ -n "$DATE" ] && adb shell settings put global auto_time 0 && adb shell date $DATE
+sleep 3; adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell date
+adb logcat -c; adb logcat -v time ActivityManager:I AndroidRuntime:E ZQA:I ZeluCrash:W StrictMode:W '*:S' > out/logcat-$1.txt & L=$!
+ins() { timeout ${T:-1500} adb shell am instrument -w -r "$@" $R 2>&1 | grep -vE 'INSTRUMENTATION_STATUS: (id|numtests|current|stream|test|class)' | tail -40; }
+Q=/sdcard/Android/data/$P/files/qa
+# Runs a test again after every time the app closes itself, until it has gone through all its steps. rep <folder> <times> <instrument args>
+rep() { d=$1; m=$2; shift 2; for i in $(seq 1 $m); do T=${TT:-1500} ins "$@"; adb shell ls $Q/$d/finished 2>/dev/null | grep -q finished && break; echo "== started again ($i)"; sleep 1; done; }
+case $what in
+ tour) n=$1; shift; rep $n 40 -e class com.koolicream.zelu.QaTourTest#tour -e v $n "$@" | tee out/tour-$n.txt; ;;
+ first) n=$1; shift; rep $n-first 10 -e class com.koolicream.zelu.QaTourTest#firstRun -e v $n "$@" | tee out/first-$n.txt; ;;
+ home) for m in $1; do
+   if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m ${2:+-e look $2} | tee out/home-$m.txt; done ;;
+ keys) adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell date $DATE; rep keys 10 -e class com.koolicream.zelu.QaKeysTest#keys -e v keys | tee out/keys.txt; adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; rep bank 6 -e class com.koolicream.zelu.QaKeysTest#keys -e v bank -e mode hand | tee out/bank.txt; adb exec-out screencap -p > out/last.png ;;
+ strip) adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell date $DATE; TT=2400 rep strip 25 -e class com.koolicream.zelu.QaStripTest#strip -e v strip | tee out/strip.txt ;;
+ bills) for m in $1; do
+   [ $m = bars ] && adb shell settings put secure show_ime_with_hard_keyboard 1
+   [ $m = motion ] && for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done
+   if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaBillsTest#bills -e v $m -e mode $m | tee out/bills-$m.txt; done ;;
+ pay) adb shell am force-stop com.google.android.apps.nexuslauncher; n=$1; m=$2; s=$3; pt=$4
+   if [ $m = sms ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   [ "$pt" = move ] && adb shell settings put global animator_duration_scale 1 && adb shell settings put global transition_animation_scale 1 && adb shell settings put global window_animation_scale 1
+   [ "$pt" = keys ] && adb shell settings put secure show_ime_with_hard_keyboard 1
+   adb shell date $DATE; TT=2400 rep $n 25 -e class com.koolicream.zelu.QaPaymentsTest#pay -e v $n -e mode $m -e skin $s -e part $pt | tee out/pay-$n.txt ;;
+ insights) part=$1; shift; [ $part = strip ] && adb shell settings put global animator_duration_scale 1; [ $part = move ] && adb shell settings put global animator_duration_scale ${SLOW:-12}; [ $part = film ] && adb shell settings put global animator_duration_scale 1 && (adb shell screenrecord --time-limit 170 --bit-rate 12000000 /sdcard/m.mp4 &); for m in $1; do
+   if [ $m = sms -o $m = new ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   adb shell date $DATE; rep $part-$m 12 -e class com.koolicream.zelu.QaInsightsTest#insights -e v $part-$m -e mode $m -e part $part | tee out/$part-$m.txt; done; [ $part = film ] && adb shell pkill -INT screenrecord; sleep 3; [ $part = film ] && adb pull /sdcard/m.mp4 out/film.mp4 ;;
+ all) adb shell settings put secure show_ime_with_hard_keyboard 0; for m in $1; do
+   if [ $m = sms ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
+   adb shell appwidget grantbind --package $P --user 0; adb shell date $DATE; [ $2 = back ] && adb shell settings put secure show_ime_with_hard_keyboard 1; rep $2-$m 15 -e class com.koolicream.zelu.QaAllTest#all -e v $2-$m -e mode $m -e part $2 | tee out/all-$2-$m.txt; done ;;
+ fix) adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE; TT=2400 rep fix 25 -e class com.koolicream.zelu.QaFixTest#fix -e v fix | tee out/fix.txt ;;
+ changes) adb shell date $DATE; TT=2400 rep changes 25 -e class com.koolicream.zelu.QaStripTest#strip -e v changes -e part changes | tee out/changes.txt ;;
+ motion) adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
+   adb shell date $DATE; ins -e class com.koolicream.zelu.QaMotionTest#ready | tail -3
+   (adb shell screenrecord --time-limit 60 --bit-rate 12000000 /sdcard/m.mp4 &) ; sleep 1; T=120 ins -e class com.koolicream.zelu.QaMotionTest#play | tee out/motion.txt; sleep 3; adb shell pkill -INT screenrecord; sleep 3; adb pull /sdcard/m.mp4 out/motion.mp4 ;;
+ look) n=$1; shift; TT=2700 rep $n 40 -e class com.koolicream.zelu.QaLookTest#look -e v $n "$@" | tee out/look-$n.txt ;;
+ empty) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaLookTest#empty -e v $n "$@" | tee out/empty-$n.txt ;;
+ more) m=$1; n=$2; shift 2; [ $m = inside ] && adb install -r -g apk/bypass.apk | tail -1 && [ -n "$NOSMS" ] && adb shell pm revoke $P android.permission.READ_SMS && adb shell pm revoke $P android.permission.RECEIVE_SMS
+  TT=2700 rep $n 30 -e class com.koolicream.zelu.QaMoreTest#$m -e v $n "$@" | tee out/more-$n.txt ;;
+ check|pages) n=$1; shift; rep $n 20 -e class com.koolicream.zelu.QaCheckTest#$what -e v $n "$@" | tee out/$what-$n.txt ;;
+ crawl) for i in $(seq 1 14); do T=1500 ins -e class com.koolicream.zelu.QaCrawlTest#crawl -e area $1 -e min 20 | tee -a out/crawl-$1.txt; adb shell ls $Q/crawl-$1/finished 2>/dev/null | grep -q finished && break; adb shell "cat $Q/crawl-$1/press.txt >> $Q/crawl-$1/crashed.txt; echo >> $Q/crawl-$1/crashed.txt"; done ;;
+ live) bash qa/live.sh 2>&1 | tail -80 ;;
+ up) adb uninstall $P.test; adb uninstall $P; adb install -g apk/${OLD:-old}.apk | tail -1; adb install -r -g apk/${OLD:-old}-test.apk | tail -1; adb shell dumpsys package $P | grep versionName
+  ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 8; adb exec-out screencap -p > out/up_old.png; adb shell input keyevent HOME; sleep 2; ins -e class com.koolicream.zelu.QaUpTest#write -e name before | tail -4
+  adb install -r -g apk/app-debug.apk 2>&1 | tail -1 | tee out/up_install.txt; adb install -r -g apk/app-debug-androidTest.apk 2>&1 | tail -1 | tee -a out/up_install.txt; adb shell dumpsys package $P | grep versionName | tee -a out/up_install.txt
+  ins -e class com.koolicream.zelu.QaUpTest#write -e name after | tail -4; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 12; adb exec-out screencap -p > out/up_new.png; adb shell input keyevent HOME; sleep 2
+  ins -e class com.koolicream.zelu.QaUpTest#write -e name opened | tail -4; rep after 6 -e class com.koolicream.zelu.QaLiveTest#after ;;
+ rel) O=com.koolicream.zelu; ins -e class com.koolicream.zelu.QaUpTest#fill -e name before | tail -4; adb shell am force-stop $P; adb install -g apk/release.apk 2>&1 | tail -1; adb shell dumpsys package $O | grep versionName
+  # The made-up data of the test build, copied into the build that goes to Google Play.
+  U=$(adb shell stat -c %u /data/data/$O | tr -d '\r'); for d in databases shared_prefs files; do adb shell "rm -rf /data/data/$O/$d; cp -r /data/data/$P/$d /data/data/$O/$d"; done; adb shell "chown -R $U:$U /data/data/$O; restorecon -R /data/data/$O"
+  adb shell am start -W -n $O/com.koolicream.zelu.MainActivity | grep -E "Status|TotalTime"; sleep 15; adb exec-out screencap -p > out/rel_home.png
+  W=${SIZE%x*}; H=${SIZE#*x}; Y=$((H-160)); n=0
+  for x in 31 74 88 13; do n=$((n+1)); adb shell input tap $((W*x/100)) $Y; sleep 6; adb exec-out screencap -p > out/rel_tab$n.png; done
+  adb shell input tap $((W/2)) $Y; sleep 4; adb exec-out screencap -p > out/rel_add.png; adb shell input keyevent BACK; sleep 2; adb shell input tap $((W*90/100)) 170; sleep 4; adb exec-out screencap -p > out/rel_menu.png
+  adb logcat -d -v time | grep -E "FATAL|AndroidRuntime|has died" | head -40 | tee out/rel_crash.txt; adb shell pidof $O | tee out/rel_pid.txt ;;
+ cards) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
+   adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaCardsTest#cards -e v $m -e mode $m | tee out/cards-$m.txt; done ;;
+ flows) adb shell settings put global animator_duration_scale 1; timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.AppFlowsTest $R 2>&1 | grep -E "INSTRUMENTATION_STATUS: test=|STATUS_CODE|^Tests|^OK|FAIL|Exception|AssertionError|Not seen|crash|Process|shortMsg|longMsg" | awk '!s[$0]++ || /STATUS_CODE/' | head -90 | tee out/flows.txt; adb logcat -d -v time | grep -A14 "FATAL EXCEPTION" | head -40 | tee out/flows_crash.txt ;;
+esac
+adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
