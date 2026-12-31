@@ -129,6 +129,14 @@ class QaInsightsTest {
             k.step("eye") { k.relaunchTop(); k.settle(1000); k.onUi { Privacy.setBalance(k.app, true) }; k.burst("eye", 16); k.settle(3000); k.onUi { Privacy.setBalance(k.app, false) }; k.settle(4000) }
             k.step("event grows") { repeat(3) { k.reveal("Birthday party"); k.settle(5000) }; k.onUi { press(k, "Birthday party, 18") }; k.burst("event", 16); k.settle(6000); k.onUi { press(k, "Back") }; k.burst("event_shut", 12) }
         }
+        // The strip behind the clock, before, over and after each page, in both.
+        if (part == "strip") for (dark in listOf(true, false)) { val t = if (dark) "dark" else "light"
+            fun p(n: String) { k.settle(1500); k.picture("${t}_$n") }
+            k.step("strip $t") { open(Skin.FLICKBOOK, dark); p("0_insights")
+                k.reveal("Birthday party, 18"); k.settle(800); k.onUi { press(k, "Birthday party, 18") }; p("1_event"); k.back(); p("2_event_closed")
+                k.onUi { press(k, "All 4") }; p("3_events"); k.onUi { press(k, "Back") }; p("4_events_closed")
+                k.relaunchTop(); k.settle(1500); k.onUi { press(k, "Groceries") }; k.settle(1500); k.onUi { press(k, "BigBasket") }; p("5_shop"); k.back(); p("6_shop_closed"); k.back(); k.settle(900)
+                k.nav(Tab.LEDGER); k.nav(Tab.SPEND); p("7_came_back") } }
         // At its own speed, while the shell records the screen.
         if (part == "film") { fun at(n: String) = k.log("AT $n ${System.currentTimeMillis()}")
             k.step("film") { theme(Skin.FLICKBOOK, false); k.launch(); k.settle(2500); months(k); k.settle(1500); at("open"); k.nav(Tab.SPEND); k.settle(3000)
