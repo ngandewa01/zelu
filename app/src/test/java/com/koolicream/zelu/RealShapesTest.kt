@@ -58,4 +58,17 @@ class RealShapesTest {
         assertEquals("no card said it was paid", listOf("Unknown"), kinds(upi("Axis Bank", 5)))
         assertEquals("the bill's own debit is already there", listOf("Card bill", "Unknown"), kinds(got, late("Sent Rs.4210.00\nFrom HDFC Bank A/C *4321\nTo CRED Club\nOn 01/01/26\nRef 600112345681", 18), upi("RAVI RAO", 10, 1)))
     }
+
+    @Test fun aTransferToldTwiceByTheBankIsOne() {
+        val taken = late("Amt Deducted! Rs.61390 from your HDFC Bank A/c **4321 for IMPS txn via HDFC Bank Online Banking Not you?Call 18000000000/SMS BLOCK OB to 7000000000", 0)
+        val sent = late("IMPS INR 61,390.00 sent from HDFC Bank A/c XX4321 on 01-01-26 To A/c xxxxxxxx9876 Ref-600112345678 Not you?Call 18000000000/SMS BLOCK OB to 7000000000", 1)
+        val info = late("UPDATE: INR 61,390.00 debited from HDFC Bank XX4321 on 01-JAN-26. Info: IMPS-600112345678-Asha Kulkarni-HDFC-xxxxxxxxxx9876-Rent. Avl bal:INR 1,18,350.00", 1)
+        assertEquals(listOf(sent.id), Reconcile.dedupEchoes(listOf(taken, sent)).map { it.id })
+        assertEquals(listOf(info.id), Reconcile.dedupEchoes(listOf(sent, info)).map { it.id })
+        assertEquals(listOf(info.id), Reconcile.dedupEchoes(listOf(taken, sent, info)).map { it.id })
+        val neft = late("Amt Deducted! Rs.61390 from your HDFC Bank A/c **4321 for NEFT txn via HDFC Bank Online Banking Not you?Call 18000000000/SMS BLOCK OB to 7000000000", 2)
+        assertEquals("another way of sending is another transfer", 2, Reconcile.dedupEchoes(listOf(neft, sent)).size)
+        val again = late("Amt Deducted! Rs.61390 from your HDFC Bank A/c **4321 for IMPS txn via HDFC Bank Online Banking. Not you?Call 18000000000", 3)
+        assertEquals("two taken, one told", 2, Reconcile.dedupEchoes(listOf(taken, again, sent)).size)
+    }
 }

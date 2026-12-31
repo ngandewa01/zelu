@@ -270,8 +270,32 @@ object Reconcile {
         return if (a.counterparty.isNullOrBlank() || b.counterparty.isNullOrBlank()) otherSender else sameShopAs(a.counterparty, b.counterparty)
     }
 
+    // "Amt Deducted! Rs.61390 from your HDFC Bank A/c XX4321 for IMPS txn via HDFC Bank Online Banking": the bank's site saying it took
+    // the transfer; the transfer's own message ("IMPS INR 61,390.00 sent from HDFC Bank A/c XX4321 ... Ref-6001...") follows.
+    private val TAKEN_ONLINE = Regex("""\bdeducted!.{0,90}\bfor\s+(IMPS|NEFT|RTGS|money transfer)\b.{0,40}\bvia\b""", RegexOption.IGNORE_CASE)
+    private val BANK_MOVE = Regex("""\b(IMPS|NEFT|RTGS)\b""", RegexOption.IGNORE_CASE)
+    private fun transferEchoes(debits: List<Row>, drop: MutableSet<String>) {
+        for ((_, g) in debits.groupBy { it.account + "|" + it.paise }) {
+            if (g.size < 2) continue
+            // One message's reference stands inside the other ("Info: IMPS-600112345678-ASHA KULKARNI-..."): the one with a name stays.
+            for (a in g) if (a.id !in drop && !a.ref.isNullOrBlank() && a.ref.length >= 9) for (b in g) {
+                if (b.id == a.id || b.id in drop || a.id in drop || !b.ref.isNullOrBlank() || !nearDay(a.date, b.date)) continue
+                if (LONG_NUMBER.findAll(b.raw).any { it.value == a.ref }) drop.add(if (a.counterparty.isNullOrBlank() && !b.counterparty.isNullOrBlank()) a.id else b.id)
+            }
+            val answered = HashSet<String>()
+            for (t in g) {
+                if (t.id in drop || t.ms <= 0) continue
+                val how = TAKEN_ONLINE.find(t.raw)?.groupValues?.get(1)?.uppercase() ?: continue
+                val own = g.filter { it.id != t.id && it.id !in drop && it.id !in answered && it.ms > 0 && it.ms - t.ms in -2 * 60_000L..TOLD_AGAIN_MS && !TAKEN_ONLINE.containsMatchIn(it.raw) &&
+                    BANK_MOVE.find(it.raw)?.groupValues?.get(1)?.uppercase().let { h -> h != null && (h == how || how == "MONEY TRANSFER") } }.minByOrNull { kotlin.math.abs(it.ms - t.ms) } ?: continue
+                answered.add(own.id); drop.add(t.id)
+            }
+        }
+    }
+
     fun dedupEchoes(rows: List<Row>): List<Row> {
         val drop = HashSet<String>()
+        transferEchoes(rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains(" CC ") && (it.kind == Kind.EXPENSE || it.kind == Kind.TRANSFER) }, drop)
         val debits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains(" CC ") && it.kind == Kind.EXPENSE }
         // Grouped by the account's last digits: a UPI app names the account only by its number ("Paid from State Bank of
         // India XX1234"), the bank's own message by bank and number ("SBI 1234").
