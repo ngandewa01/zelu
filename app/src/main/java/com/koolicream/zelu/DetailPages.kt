@@ -225,7 +225,7 @@ internal fun monthName(m: String): String = MONTH_ABBR[m.substring(5, 7).toInt()
 
 @Composable private fun PageBar(title: String, subtitle: String, onBack: () -> Unit, onEditTitle: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TopIcon(stringResource(R.string.back), onClick = onBack) { ZGlyph("‹", color = ZColor.Ink, fontSize = 22.sp, modifier = Unspoken) }
+        RoundButton(LineIcons.LEFT, stringResource(R.string.back), onClick = onBack)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             // An editable title carries a pencil after it; tapping the name or the pencil edits it.
