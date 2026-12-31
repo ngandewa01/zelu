@@ -72,5 +72,8 @@ class LoanListTest {
         val rows = monthly("05", "Asha Finance India P", 7450.0); val stats = AccountBook.loanStats(rows)
         val book = AccountBook.build(emptyMap(), emptyMap(), stats, emptyMap(), emptyMap(), emptyMap())
         assertEquals(listOf("Asha Finance India P" to "loan"), book.map { it.key to it.type })
+        // Also where an older version saved it as a savings account.
+        val saved = AccountBook.build(emptyMap(), emptyMap(), stats, mapOf("Asha Finance India P" to ("accepted" to "savings")), emptyMap(), emptyMap())
+        assertEquals("loan", saved.single().type)
     }
 }
