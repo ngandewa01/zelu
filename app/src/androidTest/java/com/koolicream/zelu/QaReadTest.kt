@@ -31,7 +31,7 @@ class QaReadTest {
             val held = Thread { synchronized(lock) { Thread.sleep(14_000) } }; held.start(); Thread.sleep(200); Opening.done = false; val t0 = System.currentTimeMillis()
             k.app.startActivity(android.content.Intent(k.app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
             fun front() = k.sh2("dumpsys window windows").lines().any { it.contains("Splash Screen") }
-            Thread.sleep(2500); val early = front(); k.picture("slow_2s"); Thread.sleep(4000); val late = front(); k.picture("slow_6s"); k.log("SPLASH at 2.5 s $early, at 6.5 s $late, after ${System.currentTimeMillis() - t0} ms"); ok("the app opens although Home isn't ready", !late)
+            Thread.sleep(2500); val early = front(); k.picture("slow_2s"); Thread.sleep(4000); val late = front(); k.picture("slow_6s"); k.log("SPLASH at 2.5 s $early, at 6.5 s $late, after ${System.currentTimeMillis() - t0} ms"); ok("the app's own window is there although Home isn't ready", !late && !early)
             held.join(); Thread.sleep(5000); k.picture("slow_19s"); ok("Home comes when it is", k.has("nav-ledger")) }
         k.log("END")
     }
