@@ -172,6 +172,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         CatNames.uncategorised = getString(R.string.unknown_label)
         super.onCreate(savedInstanceState)
+        // Android 15 draws every app behind the clock, but forgets it when it makes this screen again (the phone turning dark, another
+        // text size): the page then ended below the clock, with the window's own colour there. So ask for it each time.
+        if (android.os.Build.VERSION.SDK_INT >= 35) androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         DeepLink.read(intent)
         ReviewPrompt.recordOpen(this)
         MonthCycle.load(this)
@@ -203,6 +206,9 @@ class MainActivity : FragmentActivity() {
                 background = ZColor.Paper, surface = ZColor.Card, onSurface = ZColor.Ink, onBackground = ZColor.Ink,
                 surfaceVariant = ZColor.Card, onSurfaceVariant = ZColor.Muted, outline = ZColor.Line)
             val view = androidx.compose.ui.platform.LocalView.current
+            // Wherever the page doesn't reach for a moment, as beside a keyboard coming up, the window has the page's colour.
+            val paper = ZColor.Paper
+            DisposableEffect(paper) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(paper.toArgb())); onDispose { } }
             val strip = ThemeChange.strip; val topStrip = ThemeChange.topStrip; val sheetStrips = ThemeChange.sheetStrips
             androidx.compose.runtime.SideEffect {
                 val c = androidx.core.view.WindowCompat.getInsetsController(window, view)
