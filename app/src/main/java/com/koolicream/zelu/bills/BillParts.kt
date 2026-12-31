@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -219,7 +220,8 @@ internal enum class Tearing { NONE, STAMPED, TORN }
 
 @Composable private fun TicketActs(acts: List<ChitAct>, first: Boolean, onAct: (ChitAct) -> Unit) =
     Wrapped(8.dp) {
-        acts.forEachIndexed { i, a -> SmallButton(a.label, if (i > 0) Fill.NONE else if (first && a != ChitAct.REMINDER_SET) Fill.INK else Fill.TINT, enabled = a != ChitAct.REMINDER_SET) { onAct(a) } }
+        // A button that stops or starts to answer taps is made anew: changed in place, Android can leave its word out.
+        acts.forEachIndexed { i, a -> key(a) { SmallButton(a.label, if (i > 0) Fill.NONE else if (first && a != ChitAct.REMINDER_SET) Fill.INK else Fill.TINT, enabled = a != ChitAct.REMINDER_SET) { onAct(a) } } }
     }
 
 /** Side by side, or one under the other where they don't fit. It tells its real height beforehand, so a ticket grows instead of cutting its buttons (a FlowRow doesn't). */

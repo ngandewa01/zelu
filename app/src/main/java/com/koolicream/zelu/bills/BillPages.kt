@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -165,7 +166,7 @@ private class PageAct(val icon: String, val label: String, val on: Boolean? = nu
     // Two sit close together in the middle; three or four share the width.
     Box(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(2, !noMotion())), contentAlignment = Alignment.Center) {
         Row((if (acts.size == 2) Modifier.widthIn(max = 240.dp) else Modifier).fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-            acts.forEach { a ->
+            acts.forEach { a -> key(a.icon) {   // made anew when a button and a switch trade places, so no word is left out
                 Column(Modifier.weight(1f).heightIn(min = 76.dp).then(if (a.on == null) Modifier.pressable(0.94f, onClick = a.run)
                     else Modifier.toggleable(a.on, remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Switch) { a.run() }), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(52.dp).raised(CircleShape, c.low, if (a.on == true) c.ink else c.card), contentAlignment = Alignment.Center) { LineIcon(a.icon, if (a.on == true) c.page else c.ink) }
@@ -173,7 +174,7 @@ private class PageAct(val icon: String, val label: String, val on: Boolean? = nu
                         // Four in a row on a narrow phone: "Reminder" may stand out a little, never split.
                         modifier = Modifier.padding(top = 8.dp).then(if (acts.size == 4) Modifier.wrapContentWidth(unbounded = true).widthIn(max = 66.dp) else Modifier))
                 }
-            }
+            } }
         }
     }
 }
