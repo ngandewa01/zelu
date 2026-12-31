@@ -6,11 +6,11 @@ package com.koolicream.zelu
 /** The lists on the Bills screen, in their order. */
 internal enum class BillPart { LATE, TODAY, WEEK, LATER, PAID }
 
-/** A bill and the day it was paid, when that is known. */
-internal data class DatedBill(val bill: Reminder, val paidOn: String? = null)
+/** A bill, the day it was paid, when that is known, and the payment that paid it, when there is one. */
+internal data class DatedBill(val bill: Reminder, val paidOn: String? = null, val pay: Row? = null)
 
-/** One bill in a month. [estimate]: the amount is Zelu's guess (a card's next bill). [asked]: you said "Not yet" today. */
-internal data class BillLine(val bill: Reminder, val part: BillPart, val paidOn: String? = null, val asked: Boolean = false, val estimate: Boolean = false) {
+/** One bill in a month. [estimate]: the amount is Zelu's guess (a card's next bill). [asked]: you said "Not yet" today. [pay]: the payment that paid it. [ticked]: paid because you said so, with no payment Zelu can see. */
+internal data class BillLine(val bill: Reminder, val part: BillPart, val paidOn: String? = null, val asked: Boolean = false, val estimate: Boolean = false, val pay: Row? = null, val ticked: Boolean = false) {
     val paid: Boolean get() = part == BillPart.PAID
 }
 
@@ -38,12 +38,17 @@ internal class BillFacts(
     private val claimed: Map<String, String> = matched.entries.associate { it.value.id to it.key }
     private fun free(b: Reminder): List<Row> = if (claimed.isEmpty()) rows else rows.filter { r -> claimed[r.id].let { it == null || it == b.id } }
 
-    /** The day a paid bill was paid: its payment's day, else the day you ticked it, else unknown. Never the due date. */
-    fun paidOn(b: DatedBill): String? = b.paidOn ?: matched[b.bill.id]?.date ?: free(b.bill).let { left ->
-        Reconcile.paidBy(b.bill, left)?.date
+    /** The payment that paid a bill, when Zelu has it. */
+    fun payment(b: DatedBill): Row? = b.pay ?: matched[b.bill.id] ?: free(b.bill).let { left ->
+        Reconcile.paidBy(b.bill, left)
             ?: left.filter { Reconcile.paysBill(b.bill, it) && it.date in Dates.shiftDays(b.bill.dueDate, -25)..Dates.shiftDays(b.bill.dueDate, 30) &&
-                !(Reconcile.isCardBill(b.bill) && paysAnotherCard(b.bill, it, rows)) }.minByOrNull { it.date }?.date }
-        ?: markedOn[b.bill.id]
+                !(Reconcile.isCardBill(b.bill) && paysAnotherCard(b.bill, it, rows)) }.minByOrNull { it.date } }
+
+    /** The day a paid bill was paid: its payment's day, else the day you ticked it, else unknown. Never the due date. */
+    fun paidOn(b: DatedBill, pay: Row? = payment(b)): String? = b.paidOn ?: pay?.date ?: markedOn[b.bill.id]
+
+    /** Paid only by your word: ticked in Bills or in your plan. A loan's EMI stored as done was seen in a payment, whatever its amount. */
+    fun onlyTicked(b: Reminder, pay: Row?): Boolean = pay == null && if (marks[b.id] == true) !(b.source == "loan" && b.done) else b.source == "plan" && b.done
 
     /** A card statement a newer one took over, that nobody marked. */
     fun wasReplaced(b: Reminder): Boolean = b.id in replaced && marks[b.id] == null && !billPaid(b, marks, matched.keys)
@@ -63,8 +68,8 @@ internal fun billsThisMonth(f: BillFacts, from: String, to: String): BillMonth =
     val s = f.status(b.bill) ?: return@mapNotNull null
     val due = b.bill.dueDate
     if (s == BillStatus.PAID) {
-        val day = f.paidOn(b)
-        return@mapNotNull if (due in from..to || (due < from && day != null && day in from..to)) BillLine(b.bill, BillPart.PAID, day) else null
+        val pay = f.payment(b); val day = f.paidOn(b, pay)
+        return@mapNotNull if (due in from..to || (due < from && day != null && day in from..to)) BillLine(b.bill, BillPart.PAID, day, pay = pay, ticked = f.onlyTicked(b.bill, pay)) else null
     }
     if (due > to || (due < from && s != BillStatus.LATE)) return@mapNotNull null
     val asked = s == BillStatus.LATE && f.askedOn[b.bill.id] == f.today
@@ -111,7 +116,7 @@ internal fun planBillsIn(items: List<FixedItem>, rows: List<Row>, from: String, 
     items.filter { it.every <= 1 || it.months.isNotEmpty() }.flatMap { i ->
         monthsOver(from, to).filter { FixedPlan.dueIn(i, it) }.map { ym -> dateIn(ym, i.day) to ym }.filter { it.first in from..to }.map { (d, ym) ->
             val pay = FixedPlan.paidBy(i, ym, rows)
-            DatedBill(Reminder("$source-${i.id.ifBlank { i.payee }}-$ym", d, i.amount, null, i.name, "", false, "$source:${i.every}", source, pay != null || "${i.id}|$ym" in ticked), pay?.date)
+            DatedBill(Reminder("$source-${i.id.ifBlank { i.payee }}-$ym", d, i.amount, null, i.name, "", false, "$source:${i.every}", source, pay != null || "${i.id}|$ym" in ticked), pay?.date, pay)
         }
     }
 
@@ -119,7 +124,7 @@ internal fun planBillsIn(items: List<FixedItem>, rows: List<Row>, from: String, 
 internal fun loanBillsPaidIn(loans: Map<String, List<Row>>, from: String, to: String): List<DatedBill> = loans.flatMap { (name, rs) ->
     val usual = usualEmiOf(rs)
     rs.filter { it.direction == Dir.DEBIT && it.date in from..to && it.amount <= usual * 2.5 }.distinctBy { it.date to it.paise }.map { r ->
-        DatedBill(Reminder("loan-$name-${r.date}", r.date, r.amount, null, name, r.account, false, "EMI loan", "loan", true), r.date) }
+        DatedBill(Reminder("loan-$name-${r.date}", r.date, r.amount, null, name, r.account, false, "EMI loan", "loan", true), r.date, r) }
 }
 
 /** The first date in [from]..[to] a month or more after [last] on the same day of the month, or null. */
@@ -142,13 +147,13 @@ internal class BillSources(
 ) {
     /** Bills for a month under way or gone by, [from] to [to], with the late ones from before. */
     fun upTo(from: String, to: String): List<DatedBill> {
-        val known = bills.filter { it.dueDate <= to }.map { DatedBill(it, planPaidOn(it)) }
+        val known = bills.filter { it.dueDate <= to }.map { b -> val pay = planPaidBy(b); DatedBill(b, pay?.date, pay) }
         return mergeBills(known, planBillsIn(plan, rows, from, to, ticked), loanBillsPaidIn(loans, from, to), planBillsIn(spotted, rows, from, to, source = "repeat"))
     }
 
     // A plan's bill is matched by its payee, not its name, so its payment is looked up the same way.
-    private fun planPaidOn(b: Reminder): String? = (if (b.source == "plan") plan else if (b.source == "repeat") spotted else null)
-        ?.firstOrNull { b.id == b.source + "-" + it.id.ifBlank { it.payee } + "-" + b.dueDate.take(7) }?.let { FixedPlan.paidBy(it, b.dueDate.take(7), rows)?.date }
+    private fun planPaidBy(b: Reminder): Row? = (if (b.source == "plan") plan else if (b.source == "repeat") spotted else null)
+        ?.firstOrNull { b.id == b.source + "-" + it.id.ifBlank { it.payee } + "-" + b.dueDate.take(7) }?.let { FixedPlan.paidBy(it, b.dueDate.take(7), rows) }
 
     /** Bills to come from [from] to [to]: those already dated, then each repeating one's date in that month. */
     fun next(from: String, to: String): List<Reminder> {
@@ -189,7 +194,7 @@ internal fun cardGuesses(bills: List<Reminder>, today: String, monthEnd: String,
 
 // ---- the last six months of one bill ----
 
-private fun namesMatch(paid: String, name: String) = FixedPlan.samePayee(paid, name) || paid.trim().length >= 3 && FixedPlan.samePayee(name, paid)
+internal fun namesMatch(paid: String, name: String) = FixedPlan.samePayee(paid, name) || paid.trim().length >= 3 && FixedPlan.samePayee(name, paid)
 
 /** The payments that may be this bill's, by name: all that [billHistory] needs. */
 internal fun paymentsNamed(bill: Reminder, d: BillData): List<Row> = (bill.counterparty ?: "").trim().let { n -> if (n.length < 3) emptyList() else d.paidTo.filterKeys { namesMatch(it, n) }.values.flatten() }

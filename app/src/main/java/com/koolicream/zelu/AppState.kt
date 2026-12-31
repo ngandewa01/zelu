@@ -421,7 +421,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         }
     }
 
-    fun markReminder(id: String, done: Boolean) {
+    fun markReminder(id: String, done: Boolean?) {
         scope.launch {
             withContext(Dispatchers.IO) { Storage.setReminderDone(context, id, done) }
             reminderState = withContext(Dispatchers.IO) { Storage.loadReminderState(context) }

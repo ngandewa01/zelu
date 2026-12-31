@@ -81,10 +81,10 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     val v = h.view; val p = h.period
     var periodOpen by remember { mutableStateOf(false) }
     var safeOpen by remember { mutableStateOf(false) }
-    val monthEnd = MonthCycle.range(h.numbers.now).second
-    val safe = remember(book, s.reminderState, s.monthlyBudget, v.total, s.excludeEmi) {
+    val (monthStart, monthEnd) = MonthCycle.range(h.numbers.now)
+    val safe = remember(book, s.monthlyBudget, v.total, s.excludeEmi) {
         if (!p.isNow || book == null) null
-        else safeToSpend(s.monthlyBudget, v.total, book.now.left.map { it.bill }, s.reminderState, book.auto, Dates.today(), monthEnd, s.excludeEmi)
+        else safeToSpend(s.monthlyBudget, v.total, book.now, book.data.rows, monthStart, monthEnd, Dates.today(), s.excludeEmi)
     }
     Column(Modifier.fillMaxWidth().testTag("home")) {
         Column(Modifier.padding(horizontal = 16.dp)) {

@@ -38,6 +38,7 @@ internal object BillNotes {
     fun setGone(c: Context, key: String, name: String?, gone: Boolean) = put(c, "gone|$key", if (gone) name ?: "" else null)
 
     private fun put(c: Context, key: String, v: String?) {
+        if (p(c).getString(key, null) == v) return
         p(c).edit().apply { if (v == null) remove(key) else putString(key, v) }.apply()
         version++
     }

@@ -55,39 +55,120 @@ class HomeRulesTest {
     }
 
     // ---- safe to spend ----
+    private val from = "2026-11-27"; private val to = "2026-12-29"
+    /** The line as Home works it out: the month's bill list, then the money. [on] is the day it is read. */
+    private fun safe(plan: Double, spent: Double, bills: List<Reminder>, marks: Map<String, Boolean> = emptyMap(), rows: List<Row> = emptyList(),
+                     markedOn: Map<String, String> = emptyMap(), on: String = today, out: Boolean = false): SafeToSpend? =
+        safeToSpend(plan, spent, billsThisMonth(BillFacts(bills.map { DatedBill(it) }, rows, marks, on, markedOn), from, to), rows, from, to, on, out)
+    /** The same, with "spent" added up from the payments themselves on top of [spent]. */
+    private fun live(bills: List<Reminder>, marks: Map<String, Boolean> = emptyMap(), rows: List<Row> = emptyList(), markedOn: Map<String, String> = emptyMap(), on: String = today) =
+        safe(60000.0, 42180.0 + rows.filter { it.kind == Kind.EXPENSE && it.date in from..to }.sumOf { it.amount }, bills, marks, rows, markedOn, on)!!
+
     @Test fun theMocksOwnNumbers() {
         val bills = listOf(6000.0, 3500.0, 2140.0, 1299.0, 905.0, 334.0).mapIndexed { i, a -> bill("b$i", "2026-12-2${i + 1}", a) }
-        val s = safeToSpend(60000.0, 42180.0, bills, emptyMap(), emptySet(), today, "2026-12-29")!!
+        val s = safe(60000.0, 42180.0, bills)!!
         assertEquals(17820.0, s.left, 0.0); assertEquals(14178.0, s.bills, 0.0); assertEquals(6, s.billCount)
         assertEquals(9, s.days); assertEquals(3642.0, s.rest, 0.0); assertEquals(404L, s.perDay); assertFalse(s.short)
     }
 
     @Test fun cardBillsPaidBillsAndLaterMonthsAreLeftOut() {
-        val bills = listOf(bill("card", "2026-12-23", 8000.0, "HDFC Card", "HDFC CC 1291"), bill("paid", "2026-12-22", 700.0), bill("next", "2027-01-02", 900.0), bill("gym", "2026-12-28", 1500.0))
-        val s = safeToSpend(60000.0, 40000.0, bills, mapOf("paid" to true), emptySet(), today, "2026-12-29")!!
+        val bills = listOf(bill("card", "2026-12-23", 8000.0, "HDFC Card", "HDFC CC 1291"), bill("paid", "2026-12-22", 700.0, "Water"), bill("next", "2027-01-02", 900.0), bill("gym", "2026-12-28", 1500.0))
+        val s = safe(60000.0, 40000.0, bills, rows = listOf(row("w", "2026-12-20", 700.0, "Water")))!!
         assertEquals(1500.0, s.bills, 0.0); assertEquals(1, s.billCount)
     }
 
     @Test fun aLateBillStillHasToBePaidFromWhatIsLeft() {
-        assertEquals(1500.0, safeToSpend(60000.0, 0.0, listOf(bill("a", "2026-12-15", 1500.0)), emptyMap(), emptySet(), today, "2026-12-29")!!.bills, 0.0)
+        assertEquals(1500.0, safe(60000.0, 0.0, listOf(bill("a", "2026-12-15", 1500.0)))!!.bills, 0.0)
     }
 
     @Test fun emisAreLeftOutOnlyWhenTheyAreLeftOutOfSpending() {
         val b = listOf(bill("e", "2026-12-25", 12000.0, "Home Loan EMI"))
-        assertEquals(12000.0, safeToSpend(60000.0, 0.0, b, emptyMap(), emptySet(), today, "2026-12-29")!!.bills, 0.0)
-        assertEquals(0.0, safeToSpend(60000.0, 0.0, b, emptyMap(), emptySet(), today, "2026-12-29", leaveOutEmis = true)!!.bills, 0.0)
+        assertEquals(12000.0, safe(60000.0, 0.0, b)!!.bills, 0.0)
+        assertEquals(0.0, safe(60000.0, 0.0, b, out = true)!!.bills, 0.0)
     }
 
     @Test fun billsBiggerThanWhatIsLeftSaysHowShort() {
-        val s = safeToSpend(60000.0, 55000.0, listOf(bill("a", "2026-12-25", 7000.0)), emptyMap(), emptySet(), today, "2026-12-29")!!
+        val s = safe(60000.0, 55000.0, listOf(bill("a", "2026-12-25", 7000.0)))!!
         assertTrue(s.short); assertEquals(-2000.0, s.rest, 0.0); assertEquals(0L, s.perDay)
     }
 
     @Test fun theLastDayOfTheMonthStillCountsAsOne() {
-        assertEquals(1, safeToSpend(60000.0, 59000.0, emptyList(), emptyMap(), emptySet(), "2026-12-29", "2026-12-29")!!.days)
+        assertEquals(1, safe(60000.0, 59000.0, emptyList(), on = "2026-12-29")!!.days)
     }
 
-    @Test fun noPlanMeansNoFigure() = assertNull(safeToSpend(0.0, 500.0, emptyList(), emptyMap(), emptySet(), today, "2026-12-29"))
+    @Test fun noPlanMeansNoFigure() = assertNull(safe(0.0, 500.0, emptyList()))
+
+    // A tick moves no money: the figure never goes up because of it (the mock keeps a bill paid today in the sum).
+    private val help = bill("help", "2026-12-15", 4000.0, "House help"); private val gym = bill("gym", "2026-12-20", 1500.0, "Gym")
+    private val ticked = mapOf("help" to true); private val onDay = mapOf("help" to today)
+
+    @Test fun tickingACashBillKeepsItsMoneyHeldBack() {
+        val before = live(listOf(help, gym)); val after = live(listOf(help, gym), ticked, markedOn = onDay)
+        assertEquals(before.perDay, after.perDay); assertEquals(5500.0, after.bills, 0.0); assertEquals(2, after.billCount); assertEquals(4000.0, after.ticked, 0.0)
+        assertEquals(before.perDay, live(listOf(help, gym)).perDay)                      // the tick taken back
+    }
+
+    @Test fun theDayAfterATickTheMoneyIsStillHeldBack() {
+        val next = "2026-12-21"
+        assertEquals(live(listOf(help, gym), on = next).perDay, live(listOf(help, gym), ticked, markedOn = onDay, on = next).perDay)
+        assertEquals(live(listOf(help, gym), on = to).rest, live(listOf(help, gym), ticked, markedOn = onDay, on = to).rest, 0.0)
+    }
+
+    @Test fun aTickWithNoDayKeptFromAnOlderZeluIsHeldBackToo() =
+        assertEquals(live(listOf(help)).perDay, live(listOf(help), ticked).perDay)
+
+    @Test fun thePaymentTakesTheTickedBillsPlaceAndIsNeverCountedTwice() {
+        val before = live(listOf(help, gym)).rest
+        for (r in listOf(row("a", today, 4000.0, "House help"), row("b", "2026-12-22", 4000.0, "Sunita K"), row("c", "2026-12-19", 4000.0, null), row("d", "2026-12-21", 4200.0, "House help"))) {
+            val s = live(listOf(help, gym), ticked, listOf(r), onDay, "2026-12-22")
+            assertEquals(r.id, 1500.0, s.bills, 0.0); assertEquals(r.id, 0.0, s.ticked, 0.0)
+            assertEquals(r.id, before - (r.amount - 4000.0), s.rest, 0.0)
+        }
+    }
+
+    @Test fun aPaymentLongBeforeOrOfAnotherAmountIsNotTheTickedBills() {
+        for (r in listOf(row("a", "2026-12-10", 4000.0, "Shop"), row("b", today, 3999.0, "Shop"), row("c", "2026-12-28", 4000.0, "Shop")))
+            assertEquals(r.id, 4000.0, live(listOf(help), ticked, listOf(r), onDay, "2026-12-28").bills, 0.0)
+    }
+
+    @Test fun onePaymentStandsForOneTickedBill() {
+        val two = listOf(help, bill("cook", "2026-12-16", 4000.0, "Cook")); val marks = mapOf("help" to true, "cook" to true); val days = mapOf("help" to today, "cook" to today)
+        assertEquals(4000.0, live(two, marks, listOf(row("a", today, 4000.0, "Sunita K")), days).bills, 0.0)
+        // A payment that pays another bill by name is that bill's.
+        assertEquals(4000.0, live(two, ticked, listOf(row("a", "2026-12-17", 4000.0, "Cook")), onDay).bills, 0.0)
+    }
+
+    @Test fun aBillPaidByMessageFromTheStartMovesFromBillsToSpent() {
+        val before = live(listOf(help, gym)); val after = live(listOf(help, gym), rows = listOf(row("g", today, 1500.0, "Gym")))
+        assertEquals(before.rest, after.rest, 0.0); assertEquals(4000.0, after.bills, 0.0)
+        assertEquals(after.rest, live(listOf(help, gym), mapOf("gym" to true), listOf(row("g", today, 1500.0, "Gym")), mapOf("gym" to today)).rest, 0.0)   // ticked as well
+    }
+
+    @Test fun lateBillsAndOnesPaidFromLastMonth() {
+        val old = bill("old", "2026-11-25", 900.0, "Water"); val rent = bill("rent", "2026-12-01", 15000.0, "Rent")
+        assertEquals(live(listOf(old)).rest, live(listOf(old), mapOf("old" to true), markedOn = mapOf("old" to today)).rest, 0.0)
+        assertEquals(900.0, live(listOf(old)).bills, 0.0)
+        assertEquals(0.0, live(listOf(rent), mapOf("rent" to true), markedOn = mapOf("rent" to "2026-11-26")).bills, 0.0)       // ticked before this month began
+        assertEquals(0.0, live(listOf(rent), rows = listOf(row("r", "2026-11-26", 15000.0, "Rent"))).bills, 0.0)
+    }
+
+    @Test fun noTickInAnyOrderEverRaisesTheFigure() {
+        val bills = listOf(help, gym, bill("old", "2026-11-25", 900.0, "Water"), bill("milk", "2026-12-28", 1860.0, "Milk"), bill("card", "2026-12-23", 18240.0, "HDFC Card", "HDFC CC 1291"))
+        for (on in listOf(today, "2026-12-21", "2026-12-29")) for (mask in 0 until 32) {
+            val ids = bills.filterIndexed { i, _ -> mask shr i and 1 == 1 }.map { it.id }
+            // On the 29th Zelu has let go of Water, 34 days late: a tick then takes its money, never gives any.
+            assertTrue("$on $ids", live(bills, ids.associateWith { true }, markedOn = ids.associateWith { on }, on = on).rest <= live(bills, on = on).rest)
+        }
+    }
+
+    @Test fun takingATickBackLeavesTheBankMessageToDecide() {
+        val m = billsThisMonth(BillFacts(listOf(DatedBill(help)), emptyList(), ticked, today, onDay), from, to).paid.single()
+        assertNull(notPaidMark(m, today))
+        val r = row("a", "2026-12-16", 4000.0, "House help"); val seen = billsThisMonth(BillFacts(listOf(DatedBill(help)), listOf(r), ticked, today, onDay), from, to).paid.single()
+        assertEquals(false, notPaidMark(seen, today))                                    // "no" against a payment Zelu saw
+        assertEquals(0.0, live(listOf(help), rows = listOf(r)).bills, 0.0)               // unticked, then the message came: paid, counted once
+        assertEquals(BillStatus.PAID, st(help, emptyMap(), setOf("help")))
+    }
 
     // ---- people ----
     @Test fun whatPeopleOweCountsRepaymentsAndJoinsSpellings() {

@@ -117,7 +117,8 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
 @Composable internal fun SafeSheet(safe: SafeToSpend, plan: Double, onBills: () -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors; val end = if (MonthCycle.rule.payday) "payday" else "month end"
     val bills = plural(safe.billCount, "bill", "bills"); val days = plural(safe.days, "day", "days")
-    val cards = " Card bills are left out, since those spends are already counted."
+    val cards = (if (safe.ticked > 0) " That includes " + amount(safe.ticked) + " you marked paid, since it isn’t in your spending yet." else "") +
+        " Card bills are left out, since those spends are already counted."
     val title = when {
         safe.left < 0 -> "This month’s plan is used up"
         safe.short -> "Bills are more than what’s left"

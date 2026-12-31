@@ -1128,10 +1128,11 @@ object Storage {
 
     // Explicit paid(true)/unpaid(false) override per reminder. An explicit entry always
     // wins over the auto rules (past-month / matched-debit), so unmark works from any state.
-    fun setReminderDone(context: Context, id: String, done: Boolean) = synchronized(lock) {
+    // Null takes the entry away: the auto rules decide again.
+    fun setReminderDone(context: Context, id: String, done: Boolean?) = synchronized(lock) {
         val m = loadReminderState(context).toMutableMap()
-        m[id] = done
-        BillNotes.setMarked(context, id, if (done) Dates.today() else null)
+        if (done == null) m.remove(id) else m[id] = done
+        BillNotes.setMarked(context, id, if (done == true) Dates.today() else null)
         val o = JSONObject()
         for ((k, v) in m) o.put(k, v)
         doc(context, REM_DONE_FILE).writeKeepingBackup(o.toString())
