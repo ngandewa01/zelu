@@ -96,7 +96,16 @@ jobs:
       matrix:
         include:
           - {"n": "re64", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v64"}
+          - {"n": "big64", "run": "rereadbig", "size": "1080x2400", "den": "480", "api": 34, "old": "v64"}
+          - {"n": "off64", "run": "rereadoff", "size": "1080x2400", "den": "480", "api": 34, "old": "v64"}
+          - {"n": "up64", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "v64"}
           - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "bacts", "run": "bills acts", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "cacts", "run": "cards acts", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "mix34", "run": "mixed", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "pdf360", "run": "pay df360 sms flick do", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "sums", "run": "all sms sums", "size": "1080x2400", "den": "480", "api": 34}
+          - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480", "api": 34}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

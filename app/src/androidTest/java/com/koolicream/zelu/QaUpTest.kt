@@ -60,7 +60,28 @@ class QaUpTest {
         Triple("VA-UNIONB-S", "Your Loan A/c *0455 Debited for Rs:23990.00 on 30-11-2026 23:10:11 by INT Avl Bal Rs:12855.00 -Union Bank of India", 1796060460000L),
         Triple("AX-HDFCBK-S", "Txn Rs.320.00 On HDFC Bank Card 4821 At freshmart@ptys by UPI 635212345678 On 18-12 Not You? Call 18000000000", 1797600720000L),
         Triple("AX-HDFCBK-S", "Rs.450.00 without OTP/PIN HDFC Bank Card x4821 At BOOK CORNER On 18-12-2026. Not you? Call 18000000000", 1797604320000L),
-        Triple("AX-HDFCBK-S", "Sent Rs.180.00 From HDFC Bank A/C *0001 To WWW GREENSOCIETY COM On 19/12/26 Ref 636200000777 Not You? Call 18000000000", 1797651120000L))
+        Triple("AX-HDFCBK-S", "Sent Rs.180.00 From HDFC Bank A/C *0001 To WWW GREENSOCIETY COM On 19/12/26 Ref 636200000777 Not You? Call 18000000000", 1797651120000L),
+        // The loan's bank in its newer words, beside the older ones.
+        Triple("VA-UNIONB-S", "Dear Customer, Your Loan A/c *0455 credited for Rs.31200.00 on 06-12-2026 17:13:13. Outstanding Balance is Rs. -4113273.00. -Union Bank of India.", 1796557393000L),
+        // 1.6.04 skipped these two for their last lines.
+        Triple("AX-HDFCBK-S", "Sent Rs.640.00 From HDFC Bank A/C *0001 To Zomato On 16/12/26 Ref 636200000640 You have earned 12 reward points on this transaction.", 1797417000000L),
+        Triple("AX-HDFCBK-S", "Sent Rs.655.00 From HDFC Bank A/C *0001 To MEERA STORES On 16/12/26 Ref 636200000655 If this was not approved by you, call 18000000000.", 1797418000000L),
+        // Moved between two accounts of one person, whose name the banks write differently.
+        Triple("AX-HDFCBK-S", "Sent Rs.9100.00 From HDFC Bank A/C *0001 To ASHA KULKARNI On 15/12/26 Ref 636200009100 Not You? Call 18000000000", 1797330000000L),
+        Triple("AX-ICICIT-S", "Dear Customer, Acct XX777 is credited with Rs 9100.00 on 15-Dec-26 from MRS ASHA RAMESH KULKARNI. UPI:636200009100-ICICI Bank.", 1797330060000L),
+        // A shop's own receipt beside the bank's debit.
+        Triple("AX-HDFCBK-S", "Sent Rs.599.00 From HDFC Bank A/C *0001 To Airtel On 14/12/26 Ref 636200000599 Not You? Call 18000000000", 1797240000000L),
+        Triple("AD-AIRTEL-S", "Your payment of Rs.599 for Airtel mobile 98XXXXXX01 has been received. Txn ID 778899001122.", 1797240120000L))
+
+    /** A large inbox: many made-up alerts and as many messages that are none, over three years. */
+    @Test fun big() {
+        val at = android.net.Uri.parse("content://sms/inbox"); val shops = listOf("Zomato", "FreshMart", "Metro Cabs", "BOOK CORNER", "Meera Stores"); val end = 1797000000000L
+        for (part in (0 until 18_000).chunked(500)) c.contentResolver.bulkInsert(at, part.map { i -> val t = end - i * 5_256_000L; val d = java.text.SimpleDateFormat("dd/MM/yy", java.util.Locale.US).format(java.util.Date(t))
+            android.content.ContentValues().apply { put("read", 1); put("date", t)
+                if (i % 2 == 0) { put("address", "AX-HDFCBK-S"); put("body", "Sent Rs.${40 + i % 700}.00 From HDFC Bank A/C *0001 To ${shops[i % 5]} On $d Ref ${636300000000L + i} Not You? Call 18000000000") }
+                else { put("address", "VM-OFFERS-P"); put("body", "Hello! Offer number $i ends soon. Visit your nearest store.") } } }.toTypedArray())
+        android.util.Log.i("ZQA", "BIG " + c.contentResolver.query(at, arrayOf("_id"), null, null, null)?.use { it.count })
+    }
 
     /** A phone past its first questions, with nothing read yet: the app reads the phone's own inbox when it opens. */
     @Test fun begin() {
@@ -82,7 +103,7 @@ class QaUpTest {
             r("2026-09-06", 14, "UNION Loan 0455", "HDFC 0001", "AX-HDFCBK-S", 3120000L, ach("06-09-26")), r("2026-09-06", 16, "UNION Loan 0455", "HDFC 0001", "AX-HDFCBK-S", 3120000L, umrn),
             r("2026-08-05", 11, "Payment", "", "VM-SAISON-S", 745000L, got), r("2026-08-05", 14, "Asha Saison Finance India P", "HDFC 0001", "AX-HDFCBK-S", 745000L, saison),
             r("2026-09-05", 11, "Payment", "SAISON 1234", "VM-SAISON-S", 745000L, got), r("2026-09-05", 14, "Asha Saison Finance India P", "HDFC 0001", "AX-HDFCBK-S", 745000L, saison))
-        android.util.Log.i("ZQA", "SAVED ${Storage.saveRows(c, rows)} of ${rows.size} doubles")
+        android.util.Log.i("ZQA", "SAVED ${Storage.saveRows(c, rows)} of ${rows.size} doubles"); Storage.confirmShownAccounts(c); Storage.setAccountsConfirmed(c)
     }
 
     @Test fun write() {
