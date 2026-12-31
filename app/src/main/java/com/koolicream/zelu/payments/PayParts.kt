@@ -269,13 +269,12 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 /** A category to pick: its icon over its name. */
 @Composable internal fun CategoryButton(label: String, icon: String, on: Boolean, height: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = Look.colors; val ink = if (on) c.page else c.ink
-    Column(modifier.fillMaxWidth().height(height).pressable(0.96f, onClick = onClick).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 4.dp),
+    Column(modifier.fillMaxWidth().heightIn(min = height).pressable(0.96f, onClick = onClick).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         LineIcon(icon, ink)
         Spacer(Modifier.height(4.dp))
         // Two words may take two lines, so they stay as large as the rest; one long word shrinks a little.
-        if (' ' in label) Text(label, color = ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.15.em), textAlign = TextAlign.Center, maxLines = 2)
-        else FitText(label, ink, 13.sp, fontWeight = FontWeight.SemiBold, style = Look.text(13f, FontWeight.SemiBold), minScale = 0.7f)
+        WholeWords(label, ink, Look.text(13f, FontWeight.SemiBold, line = 1.15.em))
     }
 }
 
