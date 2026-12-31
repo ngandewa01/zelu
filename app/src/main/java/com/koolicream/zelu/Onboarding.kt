@@ -93,10 +93,11 @@ import kotlinx.coroutines.launch
 
 @Suppress("UNUSED_PARAMETER")
 @Composable internal fun OnboardFlow(
-    stage: Stage, denied: Boolean, scanDone: Int, scanTotal: Int, scanFound: Int,
+    stage: Stage, refused: SmsRefusal?, scanDone: Int, scanTotal: Int, scanFound: Int,
     onBack: () -> Unit, onNext: () -> Unit, onAllow: (sms: Boolean, notif: Boolean) -> Unit, onRestore: () -> Unit = {}, onDemo: () -> Unit = {}, onSavePassword: (String) -> Unit = {},
     smsGiven: Boolean = false, notifGiven: Boolean = false, onSettings: () -> Unit = {},
 ) {
+    val denied = refused == SmsRefusal.ONLY_SETTINGS
     // First launch: the coin carries you through name, month, messages and reminders on a plain page.
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val fresh = stage == Stage.SPLASH && androidx.core.content.ContextCompat.checkSelfPermission(ctx,
@@ -107,7 +108,7 @@ import kotlinx.coroutines.launch
                 Stage.SPLASH -> FlIntro(onNext)
                 Stage.NAME -> FlName(onNext)
                 Stage.MONTH -> FlMonth(onNext)
-                Stage.PERM -> FlSms(denied, smsGiven, { onAllow(true, false) }, onSettings, onNext, onDemo, onRestore)
+                Stage.PERM -> FlSms(refused, smsGiven, { onAllow(true, false) }, onSettings, onNext, onDemo, onRestore)
                 Stage.NOTIF -> FlNudge(notifGiven, { onAllow(false, true) }, onNext)
                 Stage.SCAN -> FlScan(scanDone, scanTotal, scanFound)
                 else -> Box(Modifier.fillMaxSize())

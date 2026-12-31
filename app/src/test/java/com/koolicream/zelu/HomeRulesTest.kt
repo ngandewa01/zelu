@@ -223,10 +223,27 @@ class HomeRulesTest {
     // ---- bank cards ----
     private fun at(s: String) = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = Dates.IST }.parse(s)!!.time
 
-    @Test fun theBanksOwnFigureIsNeverChanged() {
+    @Test fun theBanksOwnFigureStandsUntilSomethingIsPaid() {
         val t = at("2026-12-20 13:05")
-        val c = bankCards(mapOf("HDFC 1234" to (5000.0 to t)), emptySet(), emptyMap(), emptySet(), listOf(row("p", today, 900.0, ms = t + 60_000)), "Cash", today).single()
-        assertEquals(5000.0, c.balance!!, 0.0); assertEquals("Updated 1:05 PM", c.foot); assertEquals("Savings •• 1234", c.sub); assertEquals("HDFC", c.name)
+        val c = bankCards(mapOf("HDFC 1234" to (5000.0 to t)), emptySet(), emptyMap(), emptySet(), listOf(row("p", today, 900.0, ms = t - 60_000)), "Cash", today).single()
+        assertEquals(5000.0, c.balance!!, 0.0); assertEquals("Updated 1:05 PM", c.foot); assertFalse(c.about); assertEquals("Savings •• 1234", c.sub); assertEquals("HDFC", c.name)
+    }
+
+    @Test fun homeTheAccountsPageAndLinkedAccountsShowOneBalance() {
+        val t = at("2026-12-01 13:05"); val bal = mapOf("HDFC 1234" to (148210.0 to t))
+        val rows = listOf(row("p", today, 45374.0, ms = at("2026-12-20 09:00")), row("old", "2026-11-30", 700.0, ms = at("2026-11-30 09:00")))
+        val c = bankCards(bal, emptySet(), emptyMap(), emptySet(), rows, "Cash", today).single()
+        assertEquals(102836.0, c.balance!!, 0.0); assertTrue(c.about); assertEquals("Bank said ₹1,48,210 on 1 Dec", c.foot.replace('\u00a0', ' '))
+        assertEquals(10283600L, passbook(rows, "HDFC 1234", bal["HDFC 1234"], false, today).now)
+        val acct = AccountBook.Acct("HDFC 1234", "savings", AccountBook.Stat(2, today, 45374.0, ""), emptyList(), 148210.0, null, false)
+        assertEquals("₹1,02,836" to "about now", accountSums(listOf(acct), rows, bal, emptySet(), emptyMap(), today)["HDFC 1234"])
+        assertEquals("₹1,48,210" to "Bank, 1 Dec", accountSums(listOf(acct), rows.drop(1), bal, emptySet(), emptyMap(), today)["HDFC 1234"])
+    }
+
+    @Test fun moreSpentThanThereWasStaysAtTheBanksWordEverywhere() {
+        val t = at("2026-12-01 13:05"); val bal = mapOf("HDFC 1234" to (500.0 to t)); val rows = listOf(row("p", today, 900.0, ms = at("2026-12-20 09:00")))
+        val c = bankCards(bal, emptySet(), emptyMap(), emptySet(), rows, "Cash", today).single()
+        assertEquals(500.0, c.balance!!, 0.0); assertFalse(c.about); assertEquals("Updated Tue 1 Dec", c.foot)
     }
 
     @Test fun aTypedBalanceMovesWithWhatYouAddAndSaysSo() {

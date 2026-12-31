@@ -79,9 +79,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Payments, exactly as in the approved mock (design/mock/final.html, layout Timeline): the shared period and its figure, the
 // payments that still need a name, a bar for every day, the category chips with search and filter, then every payment by day.
@@ -112,10 +114,14 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     remember(s) { s.readLater() }
     val inPeriod = remember(all, from, to) { all.filter { it.date in from..to } }
     val totals = remember(inPeriod) { payTotals(inPeriod) }
-    val shown = remember(inPeriod, pick, people, Notes.byId) { payPicked(inPeriod, pick, people) { id -> Notes.byId[id] } }
+    // A search looks through every month; everything else stays in the period on screen.
+    val searched = pick.query.isNotBlank(); val source = if (searched) all else inPeriod; val notes = Notes.byId
+    val words by produceState<Map<String, String>?>(null, all, notes, PayNav.searching) { value = if (PayNav.searching) withContext(Dispatchers.Default) { searchWords(all) { notes[it] } } else null }
+    val shown = remember(source, pick, people, notes, words) { payPicked(source, pick, people, words) { id -> notes[id] } }
+    val shownHere = remember(shown, searched, from, to) { if (searched) shown.filter { it.date in from..to } else shown }
     val days = remember(shown, pick.largestFirst) { if (pick.largestFirst) emptyList() else payDays(shown) }
     val moneyIn = pick.chip == MONEY_IN
-    val strip = remember(v.chart, shown, moneyIn, today) { stripColumns(v.chart, shown, moneyIn, today) }
+    val strip = remember(v.chart, shownHere, moneyIn, today) { stripColumns(v.chart, shownHere, moneyIn, today) }
     val unnamed = remember(inPeriod) { inPeriod.filter { it.unnamed } }
     val nothingYet = all.isEmpty()
 
@@ -142,7 +148,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     fun jump(col: StripColumn, i: Int) {
         column = i
         // By size there are no days to go to: back to newest first.
-        val byDay = if (pick.largestFirst) { PayNav.pick = pick.copy(largestFirst = false); payDays(payPicked(inPeriod, pick.copy(largestFirst = false), people) { id -> Notes.byId[id] }) } else days
+        val byDay = if (pick.largestFirst) { PayNav.pick = pick.copy(largestFirst = false); payDays(payPicked(source, pick.copy(largestFirst = false), people, words) { id -> notes[id] }) } else days
         val at = byDay.indexOfFirst { it.date in col.from..col.to }
         if (at < 0) { s.message = LookMessage("Nothing on " + col.name + if (pick.narrows) " with this filter" else ""); return }
         scope.launch {
@@ -207,7 +213,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             if (pick.query.isNotBlank()) item(key = "found") {
                 val t = remember(shown) { payTotals(shown) }
                 Text(evenAmounts(buildAnnotatedString {
-                    append(plural(t.count, "payment", "payments")); if (t.spent > 0) append(", " + paidTotal(t.spent) + " spent")
+                    append(plural(t.count, "payment", "payments") + " in all months"); if (t.spent > 0) append(", " + paidTotal(t.spent) + " spent")
                     if (t.into > 0) { append(", "); withStyle(SpanStyle(color = c.moneyIn, fontWeight = FontWeight.SemiBold)) { append(paidTotal(t.into, plus = true)) }; append(" in") }
                 }), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
             }
@@ -228,7 +234,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     }
     LaunchedEffect(flash) { if (flash != null) { delay(900); flash = null } }
     if (periodOpen) HomePeriodSheet(numbers, period, title = "Show payments for", onPick = { periodOpen = false; s.showOnHome(it) }) { periodOpen = false }
-    if (filterOpen) PayFilters(inPeriod, pick, accounts, people, onApply = { filterOpen = false; PayNav.pick = it }) { filterOpen = false }
+    if (filterOpen) PayFilters(source, pick, accounts, people, onApply = { filterOpen = false; PayNav.pick = it }) { filterOpen = false }
 }
 
 private const val TOP = "top"
