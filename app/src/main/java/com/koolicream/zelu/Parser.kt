@@ -114,6 +114,10 @@ object Parser {
     // HDFC's UPI texts put the name on its own between "To" and the date or "On": "UPI Mandate: Sent Rs.207.35 from HDFC Bank A/c 4321 To
     // Example Music 03/01/26 Ref 6001...", "To THE GREEN STORE On", "To M/S.DR.RAO'S CLINIC On", "To 7TH LANE CAFE On".
     private val HDFC_SENT_TO = Regex("""\bSent\s+Rs\.?\s?[\d,.]+\s+From\s+HDFC\s+Bank\s+A/C\s+[*x]?\d+\s+To\s+(\S.{0,60}?)\s+(?:On\s+)?\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\s+Ref\b""", RegexOption.IGNORE_CASE)
+    // "At ..HILLVIEW ELECTRONIC_ On 2026-01-01:...", "at 2ND 3RD LANE,6-3-12, on 2026-01-01": the card machine's own way of writing a shop.
+    private val SWIPED_AT = Regex("""\bcard\b.{0,20}\bat\s+(\S.{0,40}?)\s+on\s+\d{4}-\d{2}-\d{2}""", RegexOption.IGNORE_CASE)
+    // "Received! INR 1.00 in HDFC Bank A/c xx4321 On 01-01-26 For IMPS -EXAMPLE PAYMENTS INDIA PRIVA- 600112345678"
+    private val IMPS_FROM = Regex("""\bfor\s+IMPS\s*-\s*([A-Za-z][A-Za-z0-9 .&']{2,60}?)\s*-""", RegexOption.IGNORE_CASE)
     private val AT_COLON = Regex("""\bAt:\s+(\S.{0,60}?)\s+On:""")
     private fun sentTo(text: String): String? {
         val s = (HDFC_SENT_TO.find(text) ?: AT_COLON.find(text))?.groupValues?.get(1)?.replace('_', ' ')?.trim() ?: return null
@@ -1075,7 +1079,8 @@ object Parser {
         if (counterparty == null) counterparty = CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         if (counterparty == null) counterparty = cleanCp(MERCHANT_AFTER.find(text)?.groupValues?.get(1))
 
-        if (counterparty == null && direction == Dir.DEBIT) counterparty = sentTo(text)
+        if (counterparty == null && direction == Dir.DEBIT) counterparty = sentTo(text) ?: SWIPED_AT.find(text)?.groupValues?.get(1)?.substringBefore(',')?.replace('_', ' ')?.trim(' ', '.')?.takeIf { s -> s.count { it.isLetter() } >= 3 }?.let { cleanCp(it) }
+        if (counterparty == null && direction == Dir.CREDIT) counterparty = IMPS_FROM.find(text)?.groupValues?.get(1)?.let { cleanCp(it) }
         // A shop's name the bank cut off ("At Blin On 28-12"), when only one well-known shop starts so.
         if (direction == Dir.DEBIT) Brands.cutShop(counterparty)?.first?.takeIf { Regex("(?i)\\bat\\s+" + Regex.escape(counterparty!!) + "\\b").containsMatchIn(text) }?.let { counterparty = it }
 
@@ -1467,7 +1472,7 @@ object Parser {
         if (s.startsWith("through ", ignoreCase = true)) return null     // "through By Transfer", "through BULK POSTING": how, not who
         if (s.lowercase() in NOT_A_PAYEE || UPI_REF_ONLY.matches(s)) return null
         if (DATE_LIKE.matches(s) || s.matches(Regex("""(?i)^on\s+\d.*"""))) return null
-        if (CP_JUNK.containsMatchIn(s)) return null
+        if (CP_JUNK.containsMatchIn(s) && !s.startsWith("go digit", ignoreCase = true)) return null
         // "mobile XXXXXXX288", "a/c XXXX1234": a masked number, not a name.
         if (Regex("""(?i)\b(?:mobile|a/?c|account|card)\b.*[x*]{3,}""").containsMatchIn(s) || Regex("""[Xx*]{4,}\d""").containsMatchIn(s)) return null
         // A bank/account/card string (bank name plus digits) is your own account, not a payee.

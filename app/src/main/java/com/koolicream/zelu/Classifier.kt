@@ -113,7 +113,7 @@ object Classifier {
         // Premiums for life, health, vehicle and gadget cover: their own category, not a bill.
         "Insurance" to listOf("insurance", "insurance premium", "life insurance", "lic of india", "hdfc life", "sbi life", "max life",
             "star health", "starhealth", "care health", "niva bupa", "hdfc ergo", "icici lombard", "tata aia", "bajaj allianz",
-            "acko", "digit insurance", "policybazaar", "policy premium", "aditya birla health", "manipal cigna"),
+            "acko", "digit insurance", "go digit", "policybazaar", "policy premium", "aditya birla health", "manipal cigna"),
         "Travel" to listOf("pmpml", "best bus", "bmtc", "ksrtc", "msrtc", "apsrtc", "tsrtc", "taj hotels","itc hotels","hotels.com","hotel booking","hotel stay","hotel rooms","gmr airport", "airport", "gmr hyderabad", "gmr delhi", "delhi airport", "bial", "mumbai airport",
             "hostel", "homestay", "home stay", "visa", "forex", "passport", "vfs", "cox & kings", "cox and kings", "sotc", "kesari", "veena world", "club mahindra", "sterling holidays", "trivago", "expedia", "hotels.com", "marriott", "hyatt", "hilton", "radisson", "lemon tree", "ihg", "oberoi",
             "easemytrip", "yatra", "agoda", "booking.com", "spicejet", "akasa", "air asia", "airasia",
@@ -240,6 +240,9 @@ object Classifier {
     private val AT_SHOP = Regex("""\b(?:at\s+|fvg?[.:]?\s*)([A-Za-z]{4,8})(?=\s|[.,;*_-]|$)""", RegexOption.IGNORE_CASE)
     private val MANDATE_NO = Regex("""\bUMRN\b""", RegexOption.IGNORE_CASE)
     private val NAME_HINTS: List<Pair<Regex, String>> = listOf(
+        // "ANNA KI BANDI": a food cart. The goddess of a community's temples, however the bank spells her.
+        Regex("""\bki\s+bandi\b""", RegexOption.IGNORE_CASE) to "Food",
+        Regex("""\bkanyaka\s?par[ae]mesh?wari\b""", RegexOption.IGNORE_CASE) to "Donation",
         Regex("""\b(hotels|grand\s+hotel|boutique\s+hotel|luxury\s+hotel|residency|regency|plaza|inns?|lodging|lodges?|hostels?|homestays?|visa|forex|travels?|tours|holidays|airlines|airways|aviation|railways?|irctc|bus\s*stand|roadways|rtc|resorts?|retreats?|suites?|rest\s*house|circuit\s*house|dharamshala|sarai|sarovar|getaways?|hideaways?|tourism|innkeeping|guest\s*services|travel\s*&\s*stay|stays?|escapes?)\b""", RegexOption.IGNORE_CASE) to "Travel",
         Regex("""\b(gyms?|fitness|yoga|crossfit|zumba|pilates|karate|taekwondo|badminton|swimming|sports\s+(?:academy|club))\b""", RegexOption.IGNORE_CASE) to "Fitness",
         Regex("""\b(neonatolog\w*|child\s+health|health\s+solutions|maternity|fertility|ivf|gyn(?:ae?|e)colog\w*|obstetric\w*|pa?ediatric\w*|neonatal|doctors?|laborator(?:y|ies)|labs?|scans?|x-?ray|mri|vet|veterinary|nursing\s+home|optician|polyclinic|physiotherapy|homeo(?:pathy)?|medical|medicals|pharmacy|pharma|chemists?|drugs?|druggists?|drugists?|hospital|hospitals|clinic|clinics|diagnostic|diagnostics|pathology|healthcare|dental|dentist)\b""", RegexOption.IGNORE_CASE) to "Health",

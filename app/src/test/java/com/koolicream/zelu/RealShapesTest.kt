@@ -179,4 +179,13 @@ class RealShapesTest {
         val sbi = Parser.parseMandate("Dear UPI User, UPI AutoPay for Example Music debit of Rs.186.00 is scheduled on .02/01/26, 60ab12cd34ef56@example. Please ensure sufficient balance in your account. -SBI", at, "VM-SBIUPI-S")
         assertEquals(listOf("2026-01-02", 186.0, "Example Music"), listOf(sbi?.nextDate, sbi?.amount, sbi?.merchant))
     }
+
+    @Test fun moreNamesTheBankWritesInItsOwnWay() {
+        assertEquals("HILLVIEW ELECTRONIC", late("Spent Rs.7310 From HDFC Bank Card x4321 At ..HILLVIEW ELECTRONIC_ On 2026-01-01:17:32:47 Bal Rs.5120.4 Not You? Call 18000000000/SMS BLOCK DC 4321 to 7000000000", 0).counterparty)
+        assertEquals("2ND 3RD LANE", late("Rs.312.45 spent on HDFC Bank Card x4321 at 2ND 3RD LANE,6-3-12A, on 2026-01-01:17:24:21 Avl bal: 5120.4.Not You? Call 18000000000 / SMS BLOCK DC 4321 to 7000000000", 0).counterparty)
+        assertEquals("EXAMPLE PAYMENTS INDIA PRIVA", late("Received! INR 1.00 in HDFC Bank A/c xx4321 On 01-01-26 For IMPS -EXAMPLE PAYMENTS INDIA PRIVA- 600112345678 Avl bal INR 5,120.40", 0).counterparty)
+        fun paid(n: String) = late("Sent Rs.471.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0)
+        assertEquals(listOf("Go Digit General Insuranc", "Insurance"), paid("Go Digit General Insuranc").let { listOf(it.counterparty, it.category) })
+        assertEquals(listOf("Groceries", "Food", "Donation", "Groceries"), listOf("Geddit Convenience Private limited", "ANNA KI BANDI", "SRI KANYAKAPARAMESHWARI", "KANYAKAPARAMESHWARI KIRANA").map { paid(it).category })
+    }
 }
