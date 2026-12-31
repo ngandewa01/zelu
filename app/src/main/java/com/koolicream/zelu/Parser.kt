@@ -71,6 +71,9 @@ object Parser {
     // a payment link someone sent you, a cancelled AutoPay, money only blocked for an IPO, a cheque still clearing, a
     // card's spending cap, an interest certificate or tax form, and a new insurance policy.
     private val NO_MONEY_MOVED = Regex(
+        // "Thank you for cash withdrawal request of Rs. 9730. Ref No. XX1234 is valid for 24 hours", "Cardless Cash Withdrawal request
+        // of Rs. 9730.00 ... has been created": the bank texts again once the ATM gives the cash.
+        """\bcash\s+withdrawal\s+request\s+of\b|""" +
         """\b(?:turn|convert)\s+(?:it|this|the\s+(?:purchase|amount|spend)|your\s+(?:purchase|spend))\s+(?:in)?to\s+(?:\d+\s+)?(?:easy\s+|no[- ]cost\s+)?(?:emis?|instal+ments?)\b|\breply\s+emi\b|""" +
             """\bis\s+now\s+an?\s+(?:\d+[- ]months?\s+)?(?:smart\s*|easy\s*|flexi\s*)?emi\b|""" +
             """\breward\s+points?\b|\bbirthday\s+(?:gift|bonus)\b|\breferral\s+(?:reward|bonus)\b|""" +
@@ -106,7 +109,20 @@ object Parser {
     )
     private val DEBITED_AGAIN = Regex("""\bdebited again\b|\bre-?debited\b""", RegexOption.IGNORE_CASE)
     // "NEFT ... from your A/c ... has been credited to beneficiary NAME": your transfer reached them.
-    private val TO_BENEFICIARY = Regex("""\bcredited to (?:the )?beneficiary\b""", RegexOption.IGNORE_CASE)
+    // "RTGS Money Deposited~INR 3,17,450.00~To ASHA KULKARNI~Txn No: HDFCR5...": so did this one, named after "To".
+    private val TO_BENEFICIARY = Regex("""\bcredited to (?:the )?beneficiary\b|\b(?:RTGS|NEFT|IMPS) Money Deposited\b.{0,40}\bTo\b""", RegexOption.IGNORE_CASE)
+    // HDFC's UPI texts put the name on its own between "To" and the date or "On": "UPI Mandate: Sent Rs.207.35 from HDFC Bank A/c 4321 To
+    // Example Music 03/01/26 Ref 6001...", "To THE GREEN STORE On", "To M/S.DR.RAO'S CLINIC On", "To 7TH LANE CAFE On".
+    private val HDFC_SENT_TO = Regex("""\bSent\s+Rs\.?\s?[\d,.]+\s+From\s+HDFC\s+Bank\s+A/C\s+[*x]?\d+\s+To\s+(\S.{0,60}?)\s+(?:On\s+)?\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\s+Ref\b""", RegexOption.IGNORE_CASE)
+    private val AT_COLON = Regex("""\bAt:\s+(\S.{0,60}?)\s+On:""")
+    private fun sentTo(text: String): String? {
+        val s = (HDFC_SENT_TO.find(text) ?: AT_COLON.find(text))?.groupValues?.get(1)?.replace('_', ' ')?.trim() ?: return null
+        if (s.count { it.isLetter() } < 2 || s.contains('@')) return null
+        return cleanCp(s.replace(Regex("""(?i)^(?:the\s+|m/s[ .]*)"""), ""))
+    }
+    // "deposited in HDFC Bank A/c XX4321 on 01-JAN-26 for NEFT RETURN-ASHA KULKARNI-rent-1234...": your own transfer, come back.
+    val SENT_BACK = Regex("""\bfor\s+(?:NEFT|RTGS|IMPS)\s+RETURN\b""", RegexOption.IGNORE_CASE)
+    private val DEPOSITED_TO = Regex("""\b(?:RTGS|NEFT|IMPS) Money Deposited\b.{0,40}?\bTo\s+([A-Za-z][A-Za-z0-9 .&'-]{1,60}?)\s*[~=,;]""", RegexOption.IGNORE_CASE)
     // Billers (electricity, telecom, insurers, lenders) text bill reminders, so their sender ids are let in. A biller's own
     // "payment received" note repeats the debit your bank already sent, so from these senders only reminders are read.
     private val BILLER_SENDERS = listOf("BESCOM", "MSEDCL", "TPDDL", "BSESRJ", "BSESYM", "TATAPW", "ADANIE", "LICIND", "BAJAJF", "JIOPAY", "JIOINF", "VFIDEA", "VIINFO", "ACTFBR", "HATHWY", "TATAPL", "MAHAGS", "IGLGAS")
@@ -188,6 +204,12 @@ object Parser {
     // FASTag / toll transactions come from the FASTag wallet, not the bank account.
     // "Call toll free 1800..." is a helpline, not a toll.
     private val FASTAG = Regex("""\b(fastt?ag|toll(?![\s-]*free)|netc)\b""", RegexOption.IGNORE_CASE)
+
+    // HDFC ends its FASTag texts with its own short link, which SKIP drops elsewhere because loan offers carry it too:
+    // "Alert! Paid Rs.117.4 toll for KA05MN4321 at ...", "Toll Paid! Rs.85.0 for ...", "Paid: Rs.117.4 At: ... Via HDFC Bank NETC FASTag",
+    // and the tag being filled, "Rs.471 credited to HDFC Bank NETC FASTag 3416...".
+    val TOLL_PAID = Regex("""\btoll\s+paid\b|\bpaid\s+(?:rs\.?|inr|₹)\s?[\d,.]+\s+toll\b|\bpaid\b.{0,160}\bvia\b.{0,30}\bfastt?ag\b""", RegexOption.IGNORE_CASE)
+    val TAG_FILLED = Regex("""\bcredited\s+to\b.{0,30}\bfastt?ag\s+\d""", RegexOption.IGNORE_CASE)
 
     // OTPs, offers and loan promos contain amounts too; they are not transactions.
     private val SKIP = Regex(
@@ -286,7 +308,7 @@ object Parser {
     // A dues / reminder notice (bill due, amount payable) — not a completed payment.
     private val DUES_NOTICE = Regex(
         """\b(is|are) due\b|\bdue (on|by|date)\b|payment (is )?due|amount due|amt due|\bpayable\b|""" +
-            """please pay|kindly pay|do pay|\bpay (now|by|before|your)\b|\brepay\b|last date to pay|""" +
+            """please pay|kindly pay|do pay|\bpay (now|by|before|your|total due|minimum due)\b|\brepay\b|last date to pay|""" +
             """use this link\b.{0,120}\bto pay\b|\boverdue\b|\b(?:is|are|has been) scheduled\b""",
         RegexOption.IGNORE_CASE,
     )
@@ -850,7 +872,8 @@ object Parser {
         // A finished payment from your own account or card: words that are only a name, a note or a footer don't drop it.
         val doneFromYours = !future && verbNearAmount(check) && (YOUR_MASKED.containsMatchIn(check) || PAY_LATER_SPEND.containsMatchIn(check))
         if (!doneFromYours && (PROMO_MONEY.containsMatchIn(check) || NO_MONEY_SOFT.containsMatchIn(check))) return null
-        val skipped = SKIP.findAll(check).any { !(doneFromYours && SKIP_SOFT.matches(it.value.trim())) }
+        val tagText = bankOfSender(source) != null && (TOLL_PAID.containsMatchIn(check) || TAG_FILLED.containsMatchIn(check))
+        val skipped = SKIP.findAll(check).any { !(doneFromYours && SKIP_SOFT.matches(it.value.trim())) && !(tagText && it.value.trim().equals("hdfcbk.io", true)) }
         if (text.isEmpty() || (skipped && !isEmiDebit && !anyFee)) return null
         if (future || (duesOnly && !anyFee)) return null
         return Screen(billerOnly, feeDone, loanCredit, isEmiDebit, fee)
@@ -916,7 +939,9 @@ object Parser {
         if (fund != null) return txn.copy(counterparty = fund)
         // Union Bank: "Dr Rs1000.00 on 23-11-26 22:07 by MB 493189447977 Fv.Meta, Bal ...": the payee follows "Fv."
         // (favouring); the number before it is only the reference.
-        FAVOURING.find(normalize(body))?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { return txn.copy(counterparty = it) }
+        FAVOURING.find(normalize(body))?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { n ->
+            // It writes only the first letters of the name ("Fv. Zoma,"): enough for a shop everyone knows.
+            return txn.copy(counterparty = Brands.cutShop(n)?.first ?: n) }
         return txn
     }
 
@@ -1013,6 +1038,7 @@ object Parser {
         var counterparty = canonicalMerchant(text)
         // "a/c linked to virtual address paytm.s20uk16@pty is credited": the payee is that UPI address.
         if (counterparty == null) counterparty = VIRTUAL_ADDR.find(text)?.groupValues?.get(1)?.takeIf { it.length >= 3 }
+        if (counterparty == null) counterparty = DEPOSITED_TO.find(text)?.groupValues?.get(1)?.let { cleanCp(it) }
         if (counterparty == null) {
             counterparty = ACH_PAYEE.find(text)?.groupValues?.get(1)?.let { titleCase(it.trim()) }
         }
@@ -1047,6 +1073,7 @@ object Parser {
         if (counterparty == null) counterparty = CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         if (counterparty == null) counterparty = cleanCp(MERCHANT_AFTER.find(text)?.groupValues?.get(1))
 
+        if (counterparty == null && direction == Dir.DEBIT) counterparty = sentTo(text)
         // A shop's name the bank cut off ("At Blin On 28-12"), when only one well-known shop starts so.
         if (direction == Dir.DEBIT) Brands.cutShop(counterparty)?.first?.takeIf { Regex("(?i)\\bat\\s+" + Regex.escape(counterparty!!) + "\\b").containsMatchIn(text) }?.let { counterparty = it }
 
@@ -1519,8 +1546,14 @@ object Parser {
         return if (parsed.take(7) > arrived.take(7)) arrived else parsed
     }
 
+    private val MONTH_FIRST = Regex("""\b\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2}:\d{2}\s*[AP]M\b""", RegexOption.IGNORE_CASE)
     private fun parseDate(text: String, receivedMs: Long?): String {
-        val m = firstDate(text)
+        var m = firstDate(text)
+        // "on 3/11/2026 9:12:33 AM" (HDFC's tag texts) puts the month first: with both ways possible, the day nearest the message's arrival is right.
+        if (m != null && receivedMs != null && m.first in 1..12 && m.second in 1..12 && MONTH_FIRST.containsMatchIn(text)) {
+            fun off(d: Int, mo: Int) = kotlin.math.abs(GregorianCalendar(IST).apply { clear(); set(m!!.third, mo - 1, d) }.timeInMillis - receivedMs)
+            if (off(m.second, m.first) < off(m.first, m.second)) m = Triple(m.second, m.first, m.third)
+        }
         if (m != null) {
             val dd = m.first
             val mm = m.second

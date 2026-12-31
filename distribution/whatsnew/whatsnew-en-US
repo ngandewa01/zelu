@@ -1,8 +1,7 @@
-Zelu 1.6.05
-- Each EMI counts once, also in the months already saved.
-- Payments that 1.6.04 skipped are back, and money moved between your own accounts is no spending.
-- After you mark a bill paid, Zelu offers to add it to your spending.
-- Search in Payments looks through every month.
-- One bank balance everywhere.
-- Zelu opens faster: it reads only your new messages.
-- About 50 smaller fixes from the test list.
+Zelu 1.6.06
+- Payments whose message goes on after the reference number are no longer skipped.
+- One transfer told twice by your bank counts once.
+- A NEFT that came back is not income.
+- Tolls count again, under FASTag.
+- Money moved between your own banks is no spending.
+- Buttons and names stay whole with large letters.

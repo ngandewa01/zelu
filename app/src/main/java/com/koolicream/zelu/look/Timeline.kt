@@ -101,7 +101,7 @@ import androidx.compose.ui.composed
         Spacer(Modifier.width(8.dp))
         NameAndAmount(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(what, color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(what, color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
         }
     }

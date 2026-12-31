@@ -303,10 +303,17 @@ internal val LocalSheetAway = staticCompositionLocalOf<(() -> Unit) -> Unit> { {
     Column(Modifier.fillMaxWidth().pressable(0.985f, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { LineIcon(icon, c.ink); Spacer(Modifier.width(12.dp)) }
-            Text(text, color = c.ink, style = Look.text(15f, FontWeight.Medium), modifier = Modifier.weight(1f))
-            if (detail != null) Text(evenAmounts(detail), color = if (warn) c.warn else c.ink3, style = Look.text(13f, if (warn) FontWeight.Medium else FontWeight.Normal), modifier = Modifier.padding(horizontal = 12.dp))
+            val low = detail != null && veryLarge()   // the detail then stands under the words, so neither is squeezed
+            Column(Modifier.weight(1f)) {
+                Text(text, color = c.ink, style = Look.text(15f, FontWeight.Medium))
+                if (low) Text(evenAmounts(detail!!), color = if (warn) c.warn else c.ink3, style = Look.text(13f, if (warn) FontWeight.Medium else FontWeight.Normal))
+            }
+            if (detail != null && !low) Text(evenAmounts(detail), color = if (warn) c.warn else c.ink3, style = Look.text(13f, if (warn) FontWeight.Medium else FontWeight.Normal), modifier = Modifier.padding(horizontal = 12.dp))
             LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
     }
 }
+
+/** True where the phone's letters are so large that hardly 200 of the mock's 360 fit across: things that stand side by side go under each other. */
+@Composable internal fun veryLarge(): Boolean = LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 200f }
