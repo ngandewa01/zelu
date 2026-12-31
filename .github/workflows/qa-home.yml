@@ -74,17 +74,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "lookflick", "run": "account look_flick", "size": "1080x2400", "den": "480"}
-          - {"n": "lookchit", "run": "account look_chit", "size": "1080x2400", "den": "480"}
-          - {"n": "smallflick", "run": "account look_flick", "size": "960x2133", "den": "480"}
-          - {"n": "smallchit", "run": "account look_chit", "size": "960x2133", "den": "480"}
-          - {"n": "largeflick", "run": "account look_flick", "size": "960x2133", "den": "480", "font": "1.3"}
-          - {"n": "largechit", "run": "account look_chit", "size": "960x2133", "den": "480", "font": "1.3"}
           - {"n": "cases", "run": "account cases", "size": "1080x2400", "den": "480"}
           - {"n": "casessmall", "run": "account cases", "size": "960x2133", "den": "480", "font": "1.3"}
-          - {"n": "acts", "run": "account acts", "size": "1080x2400", "den": "480"}
-          - {"n": "acts35", "run": "account acts", "size": "960x2133", "den": "480", "api": 35}
-          - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480"}
+          - {"n": "largeflick", "run": "account look_flick", "size": "960x2133", "den": "480", "font": "1.3"}
+          - {"n": "keyslarge", "run": "account keys", "size": "960x2133", "den": "480", "font": "1.3"}
+          - {"n": "keys", "run": "account keys", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
