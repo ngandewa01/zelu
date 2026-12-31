@@ -179,11 +179,14 @@ private class Gone(val key: String, val side: Float)
     val x = remember { Animatable(0f) }; val back = remember { Animatable(0f) }; var gone by remember { mutableStateOf<Gone?>(null) }
     val tuck = remember { arrayOf<Job?>(null) }
     // What is still to do when a card has slid off. A finger that is back sooner does it at once, so quick swipes all count.
-    val due = remember { arrayOf<(suspend () -> Unit)?>(null) }; val slide = remember { arrayOf<Job?>(null) }
+    val due = remember { arrayOf<(suspend () -> Unit)?>(null) }
+    // Where the finger has brought the card. Kept apart from the slide, which may still be stopping when the finger is back:
+    // counted from there, a quick swipe back could end up as another one on.
+    val pull = remember { floatArrayOf(0f) }; val slide = remember { arrayOf<Job?>(null) }
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     fun turn(side: Float) {   // side -1: off to the left, the next card comes; 1: to the right, the one before
         val to = Math.floorMod(front + if (side < 0) 1 else -1, n); val left = list[front].first.key
-        due[0] = { onFront(to); x.snapTo(0f) }
+        due[0] = { onFront(to); pull[0] = 0f; x.snapTo(0f) }
         slide[0] = scope.launch {
             if (!still) { x.animateTo(side * far, tween(210, easing = Look.easeOut)); gone = Gone(left, side); back.snapTo(1f) }
             due[0]?.let { due[0] = null; it() }
@@ -193,9 +196,11 @@ private class Gone(val key: String, val side: Float)
     val (card, bill) = list[front]
     val said = card.name + (card.last4?.let { ", ending in $it" } ?: "") + ". " + (bill?.takeIf { !it.paid }?.let { "Bill " + (if (Privacy.hideBalance) "amount hidden" else billAmount(it.face.bill.amount)) + ", " + cardDueWords(it.face.bill.dueDate, today) } ?: cardBillWords(bill, today) { if (Privacy.hideBalance) "hidden amount" else money(it) })
     Box(Modifier.fillMaxWidth().height(high + (PEEK * layers).dp).onPlaced { place = it }.testTag("card-deck")
-        .draggable(rememberDraggableState { d -> scope.launch { x.snapTo((x.value + d).coerceIn(-far, far)) } }, Orientation.Horizontal, enabled = n > 1, onDragStarted = { due[0]?.let { due[0] = null; slide[0]?.cancel(); gone = null; it() } }, onDragStopped = { v ->
-            val side = if (abs(v) > flick) sign(v) else sign(x.value)
-            if (side != 0f && side == sign(x.value) && (abs(v) > flick || abs(x.value) > wide * 0.26f)) turn(side)
+        .draggable(rememberDraggableState { d -> pull[0] = (pull[0] + d).coerceIn(-far, far); scope.launch { x.snapTo(pull[0]) } }, Orientation.Horizontal, enabled = n > 1, onDragStarted = {
+            val open = due[0]; if (open == null) pull[0] = x.value else { due[0] = null; slide[0]?.cancel(); gone = null; open() }
+        }, onDragStopped = { v ->
+            val at = pull[0]; val side = if (abs(v) > flick) sign(v) else sign(at)
+            if (side != 0f && side == sign(at) && (abs(v) > flick || abs(at) > wide * 0.26f)) turn(side)
             else scope.launch { if (still) x.snapTo(0f) else x.animateTo(0f, tween(260, easing = Look.easeOut)) }
         })
         .pressable(0.985f, label = "Open card") { onOpen(place?.takeIf { it.isAttached }?.boundsInRoot()) }
