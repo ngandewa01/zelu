@@ -170,9 +170,10 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val sumStyle = Look.text(16f, FontWeight.SemiBold, even = true); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
     val nameStyle = Look.text(16f, FontWeight.SemiBold, line = 1.3.em)
     fun longest(words: String, style: TextStyle) = if (words.isEmpty()) 0 else words.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
-    // Where a word would have to shrink a lot to stand beside the amount, or it is a move with its two accounts to tell, the amount goes under them.
+    // Where the words would take three lines beside the amount, or one would have to shrink a lot, or it is a move with its two accounts to tell, the amount goes under them.
     val beside = if (narrow) with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f else 0f
-    val under = narrow && (i.type == PayType.MOVE || beside < 0.86f * maxOf(longest(name, nameStyle), longest(meta.orEmpty(), Look.text(14f))))
+    fun tall(words: String, style: TextStyle) = measurer.measure(words, style, constraints = Constraints(maxWidth = beside.toInt().coerceAtLeast(1))).lineCount > 2
+    val under = narrow && (i.type == PayType.MOVE || tall(name, nameStyle) || (meta == null && tall("What was this?", Look.text(14f, FontWeight.SemiBold))) || beside < 0.86f * maxOf(longest(name, nameStyle), longest(meta.orEmpty(), Look.text(14f))))
     fun whole(words: String, style: TextStyle): TextStyle {
         if (!narrow || words.isEmpty()) return style
         val room = if (under) with(density) { (screen - 204).dp.toPx() } - 1f else beside; val long = longest(words, style)
