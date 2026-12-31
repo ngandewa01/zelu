@@ -9,9 +9,9 @@ class CutShopTest {
     private fun read(t: String) = Parser.parseSms(t, 1798456080000L, "AX-HDFCBK-S")!!.let { it to Classifier.classify(it, emptyList()) }
 
     @Test fun aCutNameOfAKnownShopIsThatShop() {
-        val (t, c) = read("Txn Rs.744.00 On HDFC Bank Card 4821 At Blin by UPI 635212345678 On 28-12 Not You? Call 18000000000")
+        val (t, c) = read("Txn Rs.512.00 On HDFC Bank Card 4821 At Blin by UPI 635212345678 On 28-12 Not You? Call 18000000000")
         assertEquals("Blinkit", t.counterparty); assertEquals("Groceries", c.category)
-        val (b, d) = read("Txn Rs.166.96 On HDFC Bank Card 4821 At Burge by UPI 635212345679 On 28-12 Not You? Call 18000000000")
+        val (b, d) = read("Txn Rs.233.00 On HDFC Bank Card 4821 At Burge by UPI 635212345679 On 28-12 Not You? Call 18000000000")
         assertEquals("Burge", b.counterparty); assertEquals("Food", d.category)
     }
 
