@@ -106,7 +106,9 @@ object Parser {
     )
     private val DEBITED_AGAIN = Regex("""\bdebited again\b|\bre-?debited\b""", RegexOption.IGNORE_CASE)
     // "NEFT ... from your A/c ... has been credited to beneficiary NAME": your transfer reached them.
-    private val TO_BENEFICIARY = Regex("""\bcredited to (?:the )?beneficiary\b""", RegexOption.IGNORE_CASE)
+    // "RTGS Money Deposited~INR 3,17,450.00~To ASHA KULKARNI~Txn No: HDFCR5...": so did this one, named after "To".
+    private val TO_BENEFICIARY = Regex("""\bcredited to (?:the )?beneficiary\b|\b(?:RTGS|NEFT|IMPS) Money Deposited\b.{0,40}\bTo\b""", RegexOption.IGNORE_CASE)
+    private val DEPOSITED_TO = Regex("""\b(?:RTGS|NEFT|IMPS) Money Deposited\b.{0,40}?\bTo\s+([A-Za-z][A-Za-z0-9 .&'-]{1,60}?)\s*[~=,;]""", RegexOption.IGNORE_CASE)
     // Billers (electricity, telecom, insurers, lenders) text bill reminders, so their sender ids are let in. A biller's own
     // "payment received" note repeats the debit your bank already sent, so from these senders only reminders are read.
     private val BILLER_SENDERS = listOf("BESCOM", "MSEDCL", "TPDDL", "BSESRJ", "BSESYM", "TATAPW", "ADANIE", "LICIND", "BAJAJF", "JIOPAY", "JIOINF", "VFIDEA", "VIINFO", "ACTFBR", "HATHWY", "TATAPL", "MAHAGS", "IGLGAS")
@@ -1019,6 +1021,7 @@ object Parser {
         var counterparty = canonicalMerchant(text)
         // "a/c linked to virtual address paytm.s20uk16@pty is credited": the payee is that UPI address.
         if (counterparty == null) counterparty = VIRTUAL_ADDR.find(text)?.groupValues?.get(1)?.takeIf { it.length >= 3 }
+        if (counterparty == null) counterparty = DEPOSITED_TO.find(text)?.groupValues?.get(1)?.let { cleanCp(it) }
         if (counterparty == null) {
             counterparty = ACH_PAYEE.find(text)?.groupValues?.get(1)?.let { titleCase(it.trim()) }
         }

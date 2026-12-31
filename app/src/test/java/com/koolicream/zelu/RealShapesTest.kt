@@ -29,4 +29,12 @@ class RealShapesTest {
         assertEquals(listOf(Kind.TRANSFER, Kind.TRANSFER), Reconcile.detectSelfTransfers(listOf(filled, paid)).map { it.kind })
         assertNull(read("Your pre-approved loan of Rs.4,60,000 is ready to be credited to HDFC Bank A/c. Apply: https://hdfcbk.io/HDFCBK/a/abc5", "VM-HDFCBK-S"))
     }
+
+    @Test fun anRtgsThatReachedSomeoneIsMoneySent() {
+        for (s in listOf("~", " =")) {
+            val r = late("RTGS Money Deposited${s}INR 3,17,450.00${s}To ASHA KULKARNI${s}Txn No: HDFCR52026010112345678${s}On 01-01-2026 at 11:20:05${s}-HDFC Bank", 0)
+            assertEquals(listOf(Dir.DEBIT, Kind.EXPENSE, "ASHA KULKARNI", 317450.0), listOf(r.direction, r.kind, r.counterparty, r.amount))
+        }
+        assertEquals(Dir.CREDIT, late("Update! INR 3,17,450.00 deposited in HDFC Bank A/c XX4321 on 01-JAN-26 for RTGS Cr-ICIC0001234-ASHA KULKARNI-RAVI RAO-ICICR42026010112345678.Avl bal INR 3,10,000.00.", 0).direction)
+    }
 }
