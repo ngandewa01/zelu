@@ -116,28 +116,65 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {"n": "ch34", "run": "changes", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "ch35", "run": "changes", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "ch36", "run": "changes", "size": "1080x2400", "den": "480", "api": 36, "old": "old"}
           - {"n": "pad34", "run": "all sms pad", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "pad35", "run": "all sms pad", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
           - {"n": "pad320", "run": "all sms pad", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
           - {"n": "sums", "run": "all sms sums", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "sumsnew", "run": "all 'hand new' sums", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "duty", "run": "all sms duty", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "back", "run": "all sms back", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "back35", "run": "all sms back", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "duty35", "run": "all sms duty", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
           - {"n": "looks360", "run": "all sms looks", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "looks320", "run": "all sms looks", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "looks35", "run": "all sms looks", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
           - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "up", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "uptwo", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
+          - {"n": "tour", "run": "tour tour -e real 1", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "sms360a", "run": "home sms flick_light", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "sms360b", "run": "home sms flick_dark", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "sms360c", "run": "home sms chit_light", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "sms360d", "run": "home sms chit_dark", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "nosms360", "run": "home 'new hand'", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "strip34", "run": "strip", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "strip35", "run": "strip", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
           - {"n": "keys360", "run": "keys", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
           - {"n": "keys35", "run": "keys", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
           - {"n": "keys320", "run": "keys", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bflick320", "run": "bills flick", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bchit320", "run": "bills chit", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
           - {"n": "bflick", "run": "bills flick", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bchit", "run": "bills chit", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bacts", "run": "bills acts", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bmore", "run": "bills more", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bbars35", "run": "bills bars", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "bbars34", "run": "bills bars", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bbars320", "run": "bills bars", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "bnosms", "run": "bills 'new hand'", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pf360", "run": "pay f360 sms flick look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pc360", "run": "pay c360 sms chit look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pf320", "run": "pay f320 sms flick look", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pdf360", "run": "pay df360 sms flick do", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pdc320", "run": "pay dc320 sms chit do", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pk360", "run": "pay k360 sms flick keys", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pk320", "run": "pay k320 sms chit keys", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pk35", "run": "pay k35 sms flick keys", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pdo35", "run": "pay do35 sms flick do", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pb35", "run": "pay b35 sms flick bars", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pbc35", "run": "pay bc35 sms chit bars", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "pnew360", "run": "pay new360 new flick look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "phand320", "run": "pay hand320 hand flick look", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "ipage360", "run": "insights still sms", "size": "1080x4941", "den": "480", "api": 34, "old": "old"}
+          - {"n": "ipage320", "run": "insights few sms", "size": "960x4941", "den": "480", "api": 34, "old": "old"}
+          - {"n": "istates", "run": "insights still 'new hand empty'", "size": "1080x4941", "den": "480", "api": 34, "old": "old"}
+          - {"n": "iphone", "run": "insights phone sms", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "istrip35", "run": "insights strip sms", "size": "1080x2400", "den": "480", "api": 35, "old": "old"}
+          - {"n": "istrip34", "run": "insights strip sms", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

@@ -206,7 +206,7 @@ internal class QaKit(val tag: String) {
         if (!roll) { at.forEach { one(it); Thread.sleep(gap - down) }; return }
         val props = Array(2) { i -> android.view.MotionEvent.PointerProperties().apply { id = i; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
         fun ev(d: Long, action: Int, ps: List<Pair<Int, Pair<Float, Float>>>) { val e = android.view.MotionEvent.obtain(d, android.os.SystemClock.uptimeMillis(), action, ps.size, Array(ps.size) { props[ps[it].first] }, Array(ps.size) { i -> android.view.MotionEvent.PointerCoords().apply { x = ps[i].second.first; y = ps[i].second.second; pressure = 1f; size = 1f } }, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0); inst.uiAutomation.injectInputEvent(e, true); e.recycle() }
-        for (two in at.chunked(2)) { if (two.size == 1) { one(two[0]); continue }; val d = android.os.SystemClock.uptimeMillis(); val x = 0 to two[0]; val y = 1 to two[1]
+        for (two in at.chunked(2)) { if (two.size == 1 || two[0] == two[1]) { two.forEach { one(it); Thread.sleep(gap - down) }; continue } /* both thumbs can't rest on one key; a key held by two fingers counts once, as Android's own buttons do */; val d = android.os.SystemClock.uptimeMillis(); val x = 0 to two[0]; val y = 1 to two[1]
             ev(d, 0, listOf(x)); Thread.sleep(down / 2); ev(d, 5 or (1 shl 8), listOf(x, y)); Thread.sleep(down / 2); ev(d, 6, listOf(x, y)); Thread.sleep(down / 2); ev(d, 1, listOf(y)); Thread.sleep(gap - down) }
     }
     fun tapTag(t: String): Boolean { val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == t && it.config.contains(SemanticsActions.OnClick) } ?: run { log("NO TAG '$t'"); return false }
