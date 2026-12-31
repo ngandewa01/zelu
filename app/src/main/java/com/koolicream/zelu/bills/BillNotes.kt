@@ -29,13 +29,13 @@ internal object BillNotes {
 
     /** Everything else, by [billKey] or by bill id. */
     fun load(c: Context) = BillExtras(all(c, "remind").mapValues { it.value == "on" }, all(c, "nudged").keys, all(c, "from"),
-        all(c, "edit").mapNotNull { (k, v) -> BillEdit.decode(v)?.let { k to it } }.toMap(), all(c, "gone").keys)
+        all(c, "edit").mapNotNull { (k, v) -> BillEdit.decode(v)?.let { k to it } }.toMap(), all(c, "gone").keys, all(c, "gone").values.toSet())
     fun setRemind(c: Context, key: String, on: Boolean) = put(c, "remind|$key", if (on) "on" else "off")
     /** "Remind me" on this one bill, by its id. */
     fun setNudged(c: Context, id: String, on: Boolean) = put(c, "nudged|$id", if (on) "1" else null)
     fun setFrom(c: Context, key: String, account: String?) = put(c, "from|$key", account)
     fun setEdit(c: Context, keyOrId: String, e: BillEdit?) = put(c, "edit|$keyOrId", e?.encode())
-    fun setGone(c: Context, key: String, gone: Boolean) = put(c, "gone|$key", if (gone) "1" else null)
+    fun setGone(c: Context, key: String, name: String?, gone: Boolean) = put(c, "gone|$key", if (gone) name ?: "" else null)
 
     private fun put(c: Context, key: String, v: String?) {
         p(c).edit().apply { if (v == null) remove(key) else putString(key, v) }.apply()

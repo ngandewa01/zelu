@@ -104,7 +104,7 @@ internal fun AppState.toggleReminder(f: BillFace) {
 }
 
 internal fun AppState.removeBill(f: BillFace) {
-    fun set(gone: Boolean) { BillNotes.setGone(context, f.key, gone); scope.launch { rereadBills() } }
+    fun set(gone: Boolean) { BillNotes.setGone(context, f.key, f.bill.counterparty, gone); scope.launch { rereadBills() } }
     BillsUi.open = null; set(true)
     BillsUi.say(f.name + " removed") { set(false); BillsUi.goTo = f.key }
 }
