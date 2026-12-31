@@ -380,7 +380,7 @@ object Reconcile {
     // One debit for each "received"; a payment you filed yourself is left alone.
     private const val BILL_SOON_MS = 45 * 60_000L
     private const val BILL_DAY_MS = 24 * 3600_000L
-    private val PAY_APP = Regex("""\b(?:cred|mobikwik|paytm|phonepe|amazon\s*pay|freecharge|bharat\s*(?:connect|bill\s*pay(?:ment)?)|billdesk|bbps|cheq|payzapp|(?:[a-z]+\s+)?bank(?:\s+(?:ltd|limited))?|axis|sbi\s*cards?|credit\s*card)\b""", RegexOption.IGNORE_CASE)
+    private val PAY_APP = Regex("""\b(?:cred|mobikwik|paytm|phonepe|google\s*pay|amazon\s*pay|freecharge|bharat\s*(?:connect|bill\s*pay(?:ment)?)|billdesk|bbps|cheq|payzapp|(?:[a-z]+\s+)?bank(?:\s+(?:ltd|limited))?|axis|sbi\s*cards?|credit\s*card)\b""", RegexOption.IGNORE_CASE)
     fun cardBillsByReceipt(rows: List<Row>, userSet: Set<String> = emptySet()): List<Row> {
         val receipts = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Card bill" && it.ms > 0 && it.account.contains("CC") }.sortedBy { it.ms }
         if (receipts.isEmpty()) return rows
@@ -394,7 +394,7 @@ object Reconcile {
             val near = debits[c.paise].orEmpty().filter { it.id !in used && c.ms - it.ms in -5 * 60_000L..BILL_DAY_MS }
             val known = near.filter { it.kind == Kind.TRANSFER && it.category == "Card bill" }.minByOrNull { kotlin.math.abs(c.ms - it.ms) }
             if (known != null) { used.add(known.id); continue }
-            val d = near.filter { it.kind == Kind.EXPENSE && it.id !in userSet && (it.category == "Unknown" || it.category == "Wallet") &&
+            val d = near.filter { it.kind == Kind.EXPENSE && it.id !in userSet && (it.category == "Unknown" || it.category == "Wallet" || (it.category == "Bills" && Classifier.billsInApp(it.counterparty))) &&
                 (c.ms - it.ms <= BILL_SOON_MS || it.category == "Wallet" || PAY_APP.containsMatchIn(it.counterparty.orEmpty())) }.minByOrNull { kotlin.math.abs(c.ms - it.ms) } ?: continue
             used.add(d.id); bill.add(d.id)
         }

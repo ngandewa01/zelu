@@ -7,7 +7,7 @@ private fun Row.base() = id.substringBefore('#')
 
 /** [id] is now [category]; so are the other payments to the same name that were sorted like it. */
 internal fun nowCategory(rows: List<Row>, r: Row, kind: Kind, category: String): List<Row> {
-    val name = r.counterparty?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+    val name = r.counterparty?.trim()?.lowercase()?.takeIf { it.isNotEmpty() && !Classifier.onlyThisOne(it, category) }
     return rows.map { x ->
         val same = x.id == r.id || (name != null && x.kind == r.kind && x.category == r.category && x.direction == r.direction && x.counterparty?.trim()?.lowercase() == name)
         if (!same) x else x.copy(category = category, kind = if (x.kind == Kind.IGNORE) x.kind else kind)
