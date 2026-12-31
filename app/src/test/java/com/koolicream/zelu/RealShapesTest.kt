@@ -188,4 +188,10 @@ class RealShapesTest {
         assertEquals(listOf("Go Digit General Insuranc", "Insurance"), paid("Go Digit General Insuranc").let { listOf(it.counterparty, it.category) })
         assertEquals(listOf("Groceries", "Food", "Donation", "Groceries"), listOf("Geddit Convenience Private limited", "ANNA KI BANDI", "SRI KANYAKAPARAMESHWARI", "KANYAKAPARAMESHWARI KIRANA").map { paid(it).category })
     }
+
+    @Test fun oneCardBillInAnAppDoesNotMakeAllOfThemOne() {
+        assertEquals(true, Classifier.onlyThisOne("PhonePe", "Card bill"))
+        assertEquals(false, Classifier.onlyThisOne("Google Pay", "Insurance"))
+        assertEquals("a person you send money to follows", false, Classifier.onlyThisOne("ASHA KULKARNI", "Transfer"))
+    }
 }

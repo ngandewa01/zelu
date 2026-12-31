@@ -643,7 +643,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     // decisions
     fun decide(id: String, kind: Kind, category: String, payee: String?, rememberIt: Boolean) {
-        val remember = rememberIt && !Classifier.askedEachTime(payee)
+        val remember = rememberIt && !Classifier.onlyThisOne(payee, category)
         val shape = shapeOf(id)
         scope.launch {
             val snap = withContext(Dispatchers.IO) { Storage.snapshot(context) }

@@ -1286,7 +1286,7 @@ object Storage {
 
     fun setPayeeRule(context: Context, payee: String, kind: Kind, category: String) = synchronized(lock) {
         val key = payee.lowercase().trim()
-        if (key.isEmpty() || Classifier.askedEachTime(payee)) return@synchronized
+        if (key.isEmpty() || Classifier.onlyThisOne(payee, category)) return@synchronized
         putKv(context, RULE_FILE, key, kind.key to category)
     }
 

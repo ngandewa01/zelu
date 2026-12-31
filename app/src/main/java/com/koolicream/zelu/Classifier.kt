@@ -388,6 +388,9 @@ object Classifier {
 
     private val BILL_PAY = Regex("""\bbill ?pay\b""")
 
+    /** Whether an answer is about this one payment: one card bill paid inside PhonePe doesn't make every PhonePe payment one. */
+    fun onlyThisOne(payee: String?, category: String): Boolean = askedEachTime(payee) || (category == "Card bill" && billsInApp(payee))
+
     /** Paid for something else each time, so an answer is about that one payment and never becomes a rule for the name. */
     fun askedEachTime(payee: String?): Boolean = payee.orEmpty().trim().equals("Amazon Pay", ignoreCase = true)
 
