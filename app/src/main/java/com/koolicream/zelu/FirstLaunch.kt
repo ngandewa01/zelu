@@ -240,10 +240,10 @@ private fun DrawScope.coin3d(img: androidx.compose.ui.graphics.ImageBitmap, c: O
 
 /** Secondary action: outlined pill, ink text, under the primary's weight. */
 @Composable private fun FlSecondary(text: String, alpha: Float = 1f, onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 48.dp).graphicsLayer { this.alpha = alpha }.clip(RoundedCornerShape(24.dp))
+    Box(Modifier.padding(horizontal = 24.dp).heightIn(min = 48.dp).graphicsLayer { this.alpha = alpha }.clip(RoundedCornerShape(24.dp))
         .border(1.dp, Fl.ink.copy(alpha = if (Fl.dark) .20f else .14f), RoundedCornerShape(24.dp))
         .clickable(enabled = alpha > .5f) { onClick() }.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Fl.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(text, color = Fl.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }
 
@@ -716,7 +716,8 @@ private val SMS_ROWS = listOf(
 
 private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size: Float, color: Color, weight: FontWeight = FontWeight.Normal,
                            right: Boolean = false, alpha: Float = 1f, maxW: Int = Int.MAX_VALUE, center: Boolean = false) {
-    val l = m.measure(s, TextStyle(fontFamily = FlFont, fontSize = size.sp, fontWeight = weight, color = color), maxLines = 1,
+    // These rows are a picture of fixed height, so their letters grow only as far as they stay apart.
+    val l = m.measure(s, TextStyle(fontFamily = FlFont, fontSize = (size * fontScale.coerceAtMost(1.3f) / fontScale).sp, fontWeight = weight, color = color), maxLines = 1,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxW))
     drawText(l, topLeft = Offset(when { right -> x - l.size.width; center -> x - l.size.width / 2; else -> x }, y - l.size.height / 2), alpha = alpha)
 }
@@ -735,10 +736,10 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
     val head = out(cl(ms / 450f)); val tail = out(cl((ms - 150f) / 400f))   // the buttons are there at once, the coin plays above them
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(80.dp))
+        Spacer(Modifier.height(if (androidx.compose.ui.platform.LocalConfiguration.current.fontScale > 1.15f) 40.dp else 80.dp))
         Text(stringResource(R.string.fl_sms_head), color = Fl.ink, fontSize = 31.sp, fontWeight = FontWeight.Medium, lineHeight = 36.sp,
             letterSpacing = (-.6).sp, maxLines = 2,
-            textAlign = TextAlign.Center, modifier = Modifier.graphicsLayer { alpha = head; translationY = (1 - head) * 12.dp.toPx() })
+            textAlign = TextAlign.Center, modifier = Modifier.shrinks().graphicsLayer { alpha = head; translationY = (1 - head) * 12.dp.toPx() })
         Spacer(Modifier.height(24.dp))
         val ink = Fl.ink; val soft = Fl.soft; val bub = if (Fl.dark) Color(0xFF141416) else Color(0xFFF7F7F7); val inc = Fl.income; val dark = Fl.dark
         Canvas(Modifier.fillMaxWidth().height(208.dp).onGloballyPositioned { origin = it.positionInWindow() }) {
@@ -793,10 +794,11 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.fl_sms_trust), color = Fl.soft, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 22.sp,
             modifier = Modifier.padding(horizontal = 8.dp).graphicsLayer { alpha = tail })
-        if (refused != null && !smsGiven) Text(stringResource(if (denied) R.string.sms_is_needed_to_read else R.string.sms_no_once), color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp))
         }
         Spacer(Modifier.height(8.dp))
+        // Why nothing is read: with the button that settles it, never under the edge of the part that scrolls.
+        if (refused != null && !smsGiven) Text(stringResource(if (denied) R.string.sms_is_needed_to_read else R.string.sms_no_once), color = ZColor.Warn, fontSize = 13.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 8.dp))
         FlButton(stringResource(when { smsGiven -> R.string.continue_label; denied -> R.string.open_settings; else -> R.string.allow_sms_access }), tail) {
             when { smsGiven -> onNext(); denied -> onSettings(); else -> onAllow() }
         }
@@ -828,7 +830,7 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
             Spacer(Modifier.height(80.dp))
             Text(stringResource(R.string.nudge_headline), color = Fl.ink, fontSize = 31.sp, fontWeight = FontWeight.Medium, lineHeight = 36.sp,
                 letterSpacing = (-.6).sp, maxLines = 2, textAlign = TextAlign.Center,
-                modifier = Modifier.graphicsLayer { alpha = head; translationY = (1 - head) * 12.dp.toPx() })
+                modifier = Modifier.shrinks().graphicsLayer { alpha = head; translationY = (1 - head) * 12.dp.toPx() })
             Spacer(Modifier.height(156.dp))   // the coin rings here
             rows.forEachIndexed { i, (t1, t2, t3) ->
                 val a = out(cl((ms - rings[i] - 120f) / 300f))
@@ -937,7 +939,7 @@ private val INR = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(60.dp))
             Text(stringResource(if (finished) R.string.fl_scan_done else R.string.fl_scan_head), color = ink, fontSize = 26.sp, fontWeight = FontWeight.Medium,
-                lineHeight = 32.sp, letterSpacing = (-.4).sp, textAlign = TextAlign.Center, maxLines = 2)
+                lineHeight = 32.sp, letterSpacing = (-.4).sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.shrinks())
             Spacer(Modifier.height(8.dp))
             Text(INR.format(n.roundToInt()), color = ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp,
                 style = TextStyle(fontFamily = FlFont, fontFeatureSettings = "tnum"))

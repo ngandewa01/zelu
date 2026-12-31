@@ -80,6 +80,8 @@ jobs:
           - {"n": "days20", "run": "days chit_light", "size": "960x2133", "den": "480", "font": "2.0"}
           - {"n": "daysside", "run": "days flick_light", "size": "1080x2400", "den": "480", "side": "1"}
           - {"n": "days35", "run": "days flick_light", "size": "1080x2400", "den": "480", "api": "35"}
+          - {"n": "no20", "run": "teamfirst no", "size": "960x2133", "den": "480", "font": "2.0"}
+          - {"n": "rest", "run": "rest rest flick_light", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
