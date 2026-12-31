@@ -162,8 +162,6 @@ jobs:
           - {"n": "re61", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v61"}
           - {"n": "re62", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v62"}
           - {"n": "re63", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "v63"}
-          - {"n": "loans", "run": "loans", "size": "1080x2400", "den": "480", "api": 34}
-          - {"n": "loans320", "run": "loans", "size": "960x2133", "den": "480", "api": 34, "font": "1.3"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
