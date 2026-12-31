@@ -200,15 +200,12 @@ class MainActivity : FragmentActivity() {
         Privacy.load(this)
         IncomeCats.load(this)
         Demo.load(this)
-        // The phone's own launch picture stays until there is something to show in its place, instead of an empty page.
-        Opening.done = locked
-        val began = android.os.SystemClock.uptimeMillis(); val content = findViewById<android.view.View>(android.R.id.content)
-        content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                if (!Opening.done && !locked && android.os.SystemClock.uptimeMillis() - began < Opening.LONGEST) return false
-                content.viewTreeObserver.removeOnPreDrawListener(this); return true
-            }
-        })
+        // The phone's launch logo gives way to the same logo drawn by Zelu (OpeningLogo), which stays until Home is ready.
+        if (savedInstanceState == null || locked) Opening.done = locked
+        if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { logo ->
+            // Its own way out fades the logo and lets the window behind show through: this only uncovers the same picture.
+            logo.animate().alpha(0f).setDuration(120).withEndAction { logo.remove(); barIcons() }.start()
+        }
         setContent {
             val scheme = if (ZTheme.dark)
                 androidx.compose.material3.darkColorScheme(primary = ZColor.Accent, onPrimary = ZColor.AccentInk,
@@ -218,15 +215,12 @@ class MainActivity : FragmentActivity() {
             else androidx.compose.material3.lightColorScheme(primary = ZColor.Accent, onPrimary = ZColor.AccentInk,
                 background = ZColor.Paper, surface = ZColor.Card, onSurface = ZColor.Ink, onBackground = ZColor.Ink,
                 surfaceVariant = ZColor.Card, onSurfaceVariant = ZColor.Muted, outline = ZColor.Line)
-            val view = androidx.compose.ui.platform.LocalView.current
             // Wherever the page doesn't reach for a moment, as beside a keyboard coming up, the window has the page's colour.
             val paper = ZColor.Paper
             DisposableEffect(paper) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(paper.toArgb())); onDispose { } }
             val strip = ThemeChange.strip; val topStrip = ThemeChange.topStrip; val sheetStrips = ThemeChange.sheetStrips
             androidx.compose.runtime.SideEffect {
-                val c = androidx.core.view.WindowCompat.getInsetsController(window, view)
-                c.isAppearanceLightStatusBars = !(topStrip?.second ?: ZTheme.dark)
-                c.isAppearanceLightNavigationBars = !(strip?.second ?: ZTheme.dark)
+                barIcons(topStrip?.second ?: ZTheme.dark, strip?.second ?: ZTheme.dark)
                 // Android 9 and older paint the clock strip themselves (grey by default): give it the page colour.
                 if (android.os.Build.VERSION.SDK_INT in 29..34) {
                     @Suppress("DEPRECATION") window.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -244,7 +238,7 @@ class MainActivity : FragmentActivity() {
             // Sample data runs the whole app on its own storage; switching it rebuilds the app from scratch.
             val demoOn = Demo.on
             val appContext = androidx.compose.runtime.remember(demoOn) { if (demoOn) DemoContext(this) else this }
-            MaterialTheme(colorScheme = scheme, typography = zTypography()) {
+            MaterialTheme(colorScheme = scheme, typography = zTypography()) { Box(Modifier.fillMaxSize()) {
                 if (locked) LockScreen { askUnlock() }
                 else androidx.compose.runtime.CompositionLocalProvider(LocalContext provides appContext, androidx.compose.foundation.LocalIndication provides PressScale) {
                     androidx.compose.runtime.key(demoOn) {
@@ -254,15 +248,20 @@ class MainActivity : FragmentActivity() {
                             Box(Modifier.weight(1f)) { ZeluApp() }
                         } else ZeluApp()
                     }
+                    OpeningLogo()
                 }
-            }
+            } }
         }
+    }
+
+    /** The clock and the buttons at the bottom, light on dark or dark on light. */
+    private fun barIcons(top: Boolean = ThemeChange.topStrip?.second ?: ZTheme.dark, bottom: Boolean = ThemeChange.strip?.second ?: ZTheme.dark) {
+        val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        c.isAppearanceLightStatusBars = !top; c.isAppearanceLightNavigationBars = !bottom
     }
 }
 
 /** Whether the first page is ready to be seen after a start. Home sets it once its figures are in, the first-launch screens at once. */
-internal object Opening { @Volatile var done = false; const val LONGEST = 4500L }
-
 @Composable
 fun ZeluApp() {
     val context = LocalContext.current
