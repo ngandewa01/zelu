@@ -76,7 +76,8 @@ jobs:
         include:
           - {"n": "reads", "run": "reads", "size": "1080x2400", "den": "480"}
           - {"n": "reads35", "run": "reads", "size": "1080x2400", "den": "480", "api": "35"}
-          - {"n": "film", "run": "teamfilm 1", "size": "1080x2400", "den": "480"}
+          - {"n": "rest", "run": "rest rest flick_light", "size": "1080x2400", "den": "480"}
+          - {"n": "restbig", "run": "rest rest flick_light", "size": "960x2133", "den": "480", "font": "2.0"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
