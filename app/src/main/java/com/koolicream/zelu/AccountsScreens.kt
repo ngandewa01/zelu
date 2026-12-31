@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.Locale
+import androidx.compose.ui.semantics.heading
 
 /** An account's name on these pages, said as on the others: "Union Loan 0455", "HDFC card 9065". */
 private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") niceName(AccountBook.displayName(a.key)) else accountSaid(a.key)
@@ -117,11 +118,11 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
     delCat?.let { c -> ZDialog("Delete $c?", null, stringResource(R.string.delete), { IncomeCats.remove(context, c); delCat = null }, stringResource(R.string.cancel), { delCat = null }, danger = true) }
     MutedText(stringResource(R.string.yours_can_be_deleted_built), 12)
     Spacer(Modifier.height(10.dp))
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+    Column {
         IncomeCats.all.forEach { c ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ZColor.Tile), contentAlignment = Alignment.Center) {
-                    androidx.compose.material3.Icon(CatIcons.forCategory(c) ?: Icons.Rounded.ArrowDownward, null, tint = catColor(c), modifier = Modifier.size(21.dp))
+                Box(Modifier.size(40.dp).background(Look.colors.chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    LineIcon(LineIcons.ofCategory(c).let { if (it == LineIcons.CAT_OTHER) LineIcons.MONEY_IN else it }, Look.colors.ink, size = 20.dp)
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(c, color = ZColor.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
@@ -194,16 +195,18 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
     }
     androidx.activity.compose.BackHandler(!firstRun) { if (open != null) open = null else onDone() }
     androidx.activity.compose.BackHandler(open != null) { open = null }
-    // In first launch this step looks like the others: a plain white (black in dark) page, the title centred in Inter,
+    // In first launch this step looks like the others: the page in Home's colour, the title centred,
     // and one full-width button in the text colour.
-    val flPage = if (ZTheme.dark) Color.Black else Color.White
-    val flInk = if (ZTheme.dark) Color(0xFFF5F5F5) else Color(0xFF111111)
+    val flPage = Look.colors.page; val flInk = Look.colors.ink
     Box(Modifier.fillMaxSize().then(if (firstRun) Modifier.background(flPage) else Modifier.zPage())) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
-            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(start = if (firstRun) 24.dp else 18.dp, end = if (firstRun) 24.dp else 18.dp, top = 10.dp, bottom = 16.dp)) {
+            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(start = if (firstRun) 24.dp else 16.dp, end = if (firstRun) 24.dp else 16.dp, top = 4.dp, bottom = 16.dp)) {
             if (firstRun) Text(stringResource(R.string.linked_accounts), color = flInk, fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFamily = ZStyle.text,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 24.dp))
-            else Text(stringResource(R.string.linked_accounts), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            else Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                RoundButton(LineIcons.LEFT, stringResource(R.string.back), onClick = onDone)
+                Text(stringResource(R.string.linked_accounts), color = Look.colors.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.padding(start = 12.dp).semantics { heading() })
+            }
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 @Composable fun card(a: AccountBook.Acct, faded: Boolean = false) {
@@ -245,12 +248,11 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
+            if (firstRun) Spacer(Modifier.height(8.dp))
             if (firstRun) Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp)).background(flInk).clickable { onDone() },
                 contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.continue_label), color = flPage, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = ZStyle.text)
             }
-            else Cta(stringResource(R.string.done), onDone)
         }
         undoMsg?.let { m ->
             Row(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, bottom = 84.dp).fillMaxWidth()
