@@ -92,6 +92,7 @@ import kotlinx.coroutines.withContext
     var held by remember { mutableStateOf<BillsFace?>(null) }
     val tearing = remember { mutableStateMapOf<String, Pair<Tearing, String>>() }
     val m = held?.takeIf { it.off == off } ?: fresh ?: return
+    val cards = rememberCards(s, book) ?: return   // drawn together, so the page doesn't jump when the cards arrive
     val places = remember { BillPlaces() }
     var lit by remember { mutableStateOf<String?>(null) }
     val play = remember { !BillsUi.played && !still }
@@ -140,6 +141,7 @@ import kotlinx.coroutines.withContext
     val none = m.all.isEmpty() && m.off == 0 && (book?.data?.bills?.isEmpty() ?: true)
     Column(Modifier.fillMaxWidth().testTag("bills").onPlaced { places.root = it }) {
         Spacer(Modifier.height(8.dp))
+        CardStack(s, cards, play) { b -> m.find(b.face.id)?.takeIf { b.off == 0 && m.off == 0 }?.let { act(it, ChitAct.CARD_PAID) } ?: s.payBill(b.face, true) }
         Box(Modifier.billRiseIn(0, play)) { Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
         BillsNotice(s, accounts, nudge = !s.smsOk && !none, onAllow = askSms, Modifier.billRiseIn(1, play))
         val slide = remember(m.off) { Animatable(if (play || still) 0f else 1f) }
