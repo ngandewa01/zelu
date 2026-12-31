@@ -7,9 +7,12 @@ Each release lists what users see. Newest first.
 - Money put into Jar is savings, not spending.
 - PhonePe, Google Pay and Airtel's bank paid by name are Bills, unless a card says its bill was paid. Amazon Pay keeps its own name and asks each time.
 - A transfer with no name: what you say of one follows only the same account, and one that says nothing of who got it is asked about each time.
-- Transfer and Card bill can be picked as a payment's category. Transfer for a person covers money both ways, for family.
+- Transfer and Card bill can be picked as a payment's category. Transfer for a person covers money both ways, for family. Either can be changed back on the payment's page.
 - HDFC's notice the day before an autopay is an upcoming bill.
 - Money from a public body is income, and more shop names are read.
+- Insights: a tapped date opens that day's payments and bills.
+- A period that runs over two years names both, on Home, Payments and Insights.
+- Large letters: the first-start message page and Insights' rows keep their words whole.
 
 ## 1.6.06 (internal) — 2026-12-31
 

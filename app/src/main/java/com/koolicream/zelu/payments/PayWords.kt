@@ -25,6 +25,13 @@ internal fun payMeta(i: PayItem, accounts: PayAccounts): String? = when {
     else -> catName(i.category)
 }
 
+/** Whether its category can be changed on its page: a payment, and one called "Transfer" or "Card bill", so that a wrong tap can be taken back later too. A move between two of your accounts is no choice. */
+internal fun canSort(i: PayItem): Boolean = !i.unnamed && i.category.isNotEmpty() &&
+    (i.type == PayType.OUT || (i.type == PayType.MOVE && i.row.direction == Dir.DEBIT && i.otherSide == null && (i.category == "Transfer" || i.category == "Card bill")))
+
+/** What the button that changes it says. */
+internal fun sortWord(i: PayItem, accounts: PayAccounts): String = if (i.type == PayType.MOVE) catName(i.category) else payMeta(i, accounts) ?: ""
+
 internal fun payTagWords(i: PayItem): String? = when (i.tag) {
     PayTag.DUPLICATE -> "Duplicate"
     PayTag.SPLIT -> "Split " + i.ways + " ways"
