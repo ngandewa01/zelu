@@ -235,6 +235,22 @@ object Reconcile {
         }
     }
 
+    private const val TOLD_AGAIN_MS = 10 * 60_000L
+    // "Sent Rs.500 From HDFC Bank" and "Rs.500 debited from a/c": how a message starts, without its figures. Two payments of the
+    // same kind start with the same words.
+    private fun opening(raw: String): String = raw.lowercase().filter { it in 'a'..'z' }.take(12)
+    // "WWW GREENSOCIETY COM" and "greensociety.payu" are one shop; a name missing on one side says nothing.
+    private fun sameShopAs(a: String?, b: String?): Boolean {
+        val x = norm(webName(a.orEmpty()) ?: a); val y = norm(webName(b.orEmpty()) ?: b)
+        return minOf(x.length, y.length) >= 4 && (x.contains(y) || y.contains(x))
+    }
+    /** Whether [a] and [b], of one account and amount, are one payment told twice in different words, at most one of them with a reference. */
+    private fun toldAgain(a: Row, b: Row, otherSender: Boolean): Boolean {
+        if (!a.ref.isNullOrBlank() && !b.ref.isNullOrBlank()) return false
+        if (a.ms <= 0 || b.ms <= 0 || kotlin.math.abs(a.ms - b.ms) > TOLD_AGAIN_MS || opening(a.raw) == opening(b.raw)) return false
+        return if (a.counterparty.isNullOrBlank() || b.counterparty.isNullOrBlank()) otherSender else sameShopAs(a.counterparty, b.counterparty)
+    }
+
     fun dedupEchoes(rows: List<Row>): List<Row> {
         val drop = HashSet<String>()
         val debits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains(" CC ") && it.kind == Kind.EXPENSE }
@@ -250,8 +266,10 @@ object Reconcile {
                 if (!nearDay(a.date, b.date)) continue
                 if (!a.ref.isNullOrBlank() && !b.ref.isNullOrBlank() && a.ref != b.ref) continue
                 val sameShop = norm(a.counterparty).isNotEmpty() && norm(a.counterparty) == norm(b.counterparty)
-                if (!sameShop) continue
                 val otherSender = Parser.senderCore(a.source).uppercase() != Parser.senderCore(b.source).uppercase()
+                // Told again in other words within minutes, and only one of the two has a reference: one payment. The one with it stays.
+                if (toldAgain(a, b, otherSender)) { drop.add(if (a.ref.isNullOrBlank()) a.id else b.id); continue }
+                if (!sameShop) continue
                 val otherShape = CARD_SHAPE.containsMatchIn(a.raw) != CARD_SHAPE.containsMatchIn(b.raw)
                 if (!otherSender && !otherShape) continue
                 // Keep the account's own message (not the card's or the ATM's).
@@ -381,7 +399,7 @@ object Reconcile {
         val plainRows = HashMap<String, Int>()
         val ccLimitRows = HashMap<String, Int>()
         for (r in rows) {
-            if (isDc(r.account)) continue
+            if (isDc(r.account) || LoanAccounts.isLoan(r.account)) continue
             val (bank, cc, last4) = parse(r.account)
             if (last4.isNotEmpty() && bank.isNotEmpty()) {
                 val m = bankCount.getOrPut(last4) { HashMap() }
@@ -416,6 +434,7 @@ object Reconcile {
             }
         }
         fun canonical(acct: String): String {
+            if (LoanAccounts.isLoan(acct)) return acct   // a loan's own account stays a loan, whatever else ends in its number
             val (bank0, cc0, last4) = parse(acct)
             if (isDc(acct) && last4.isNotEmpty()) {
                 // A debit card belongs to its bank's savings account when that bank has only one. With two or more it stays

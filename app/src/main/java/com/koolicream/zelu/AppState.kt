@@ -151,12 +151,12 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var cat by saved("cat", "All")
     // Kept in the app's preferences, not the saved state: a full close of the app starts from the saved state being empty.
     private val uiPrefs = app.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
-    private val excludeEmiState = mutableStateOf(uiPrefs.getBoolean("exclude_emi", false))
+    private val excludeEmiState = mutableStateOf(LeaveOutEmis.on(app))
     var excludeEmi: Boolean
         get() = excludeEmiState.value
         set(v) {
             excludeEmiState.value = v
-            try { uiPrefs.edit().putBoolean("exclude_emi", v).apply() } catch (e: Exception) { CrashLog.warn("AppState.excludeEmi", e) }
+            try { LeaveOutEmis.set(context, v); ZeluWidget.refresh(context) } catch (e: Exception) { CrashLog.warn("AppState.excludeEmi", e) }
         }
     var query by saved("query", "")
     init {

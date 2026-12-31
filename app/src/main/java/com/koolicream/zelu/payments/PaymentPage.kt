@@ -238,7 +238,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     when (i.type) {
         PayType.MOVE -> { if (i.from.isNotBlank()) add("From" to accounts.full(i.from)); if (i.to.isNotBlank()) add("To" to accounts.full(i.to)) }
         PayType.IN -> { if (account != null) add("Into" to accounts.full(account)); if (!r.counterparty.isNullOrBlank()) add("From" to name) }
-        PayType.OUT -> if (account != null) add("Paid from" to accounts.full(account)) else if (r.source == "manual") add("Paid from" to accounts.full("Cash"))
+        PayType.OUT -> if (account != null) add((if (LoanAccounts.isLoan(account)) "Into" else "Paid from") to accounts.full(account)) else if (r.source == "manual") add("Paid from" to accounts.full("Cash"))
     }
     val upi = if (i.type == PayType.OUT && r.source != "manual") upiIdIn(r.raw) else null
     if (upi != null) add("UPI ID" to upi) else if (payMethod(r) != "UPI" && !r.account.contains(" CC") && r.source != "manual") payHow(r.raw)?.let { add("How" to it) }

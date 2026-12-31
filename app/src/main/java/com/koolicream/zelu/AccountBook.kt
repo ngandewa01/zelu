@@ -34,6 +34,9 @@ object AccountBook {
     /** The account number at the end of a label: "HDFC CC 9065" -> "9065", "76" -> "76", "PAYTM" -> null. */
     fun numberOf(key: String): String? = key.trim().substringAfterLast(' ').takeIf { DIGITS.matches(it) }
 
+    /** The number as shown, its last four digits. [numberOf] is the whole of what the messages told, for telling accounts apart. */
+    fun lastDigits(key: String): String? = numberOf(key)?.takeLast(4)
+
     /** The bank in a label, or null when the label is only a number. */
     fun bankOf(key: String): String? {
         val parts = key.trim().split(" ").filter { it.isNotEmpty() }
@@ -41,8 +44,11 @@ object AccountBook {
         return words.joinToString(" ").takeIf { w -> w.any { it.isLetter() } }
     }
 
-    /** What the screen calls a label: a bare number reads "Account ending 76". */
-    fun displayName(key: String): String = numberOf(key)?.takeIf { bankOf(key) == null }?.let { "Account ending $it" } ?: key
+    /** What the screen calls a label: a bare number reads "Account ending 76", and a long number shows its last four digits. */
+    fun displayName(key: String): String {
+        val n = lastDigits(key) ?: return key
+        return if (bankOf(key) == null) "Account ending $n" else key.trim().dropLastWhile { it.isDigit() } + n
+    }
 
     fun guessType(key: String): String = when {
         key.contains(" Loan ") -> "loan"

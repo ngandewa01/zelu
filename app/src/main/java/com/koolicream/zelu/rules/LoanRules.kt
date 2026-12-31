@@ -7,8 +7,9 @@ private val LOAN_ROW_NAME = Regex(".*\\bLoan \\d{3,4}$")
 /** Loans by name: EMI payments to a "… Loan 1234" name or to a known lender, and accounts marked as a loan ([types]: account to type). */
 internal fun loansIn(rows: List<Row>, types: Map<String, String>): Map<String, List<Row>> {
     val lenders = emiLenders(rows)
-    return rows.filter { it.category == "EMI" && it.direction == Dir.DEBIT && (LOAN_ROW_NAME.matches(it.counterparty ?: "") || it.counterparty in lenders) }.groupBy { it.counterparty!! } +
-        types.filter { it.value == "loan" }.keys.associateWith { a -> rows.filter { it.account == a } }.filterValues { it.isNotEmpty() }
+    val named = rows.filter { it.category == "EMI" && it.direction == Dir.DEBIT && (LOAN_ROW_NAME.matches(it.counterparty ?: "") || it.counterparty in lenders) }.groupBy { it.counterparty!! }
+    // An account that is a loan and named by its EMIs is one loan, with the EMIs paid from another bank as well.
+    return named + types.filter { it.value == "loan" }.keys.associateWith { a -> (named[a].orEmpty() + rows.filter { it.account == a && it.kind != Kind.IGNORE }).distinctBy { it.id } }.filterValues { it.isNotEmpty() }
 }
 
 /** The EMI a loan usually takes: the middle one of its last three debits, or 0 with none. */

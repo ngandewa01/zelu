@@ -29,12 +29,16 @@ internal data class SafeToSpend(
 internal fun safeToSpend(plan: Double, spent: Double, month: BillMonth, rows: List<Row>, from: String, to: String, today: String,
                          leaveOutEmis: Boolean = false): SafeToSpend? {
     if (plan <= 0) return null
-    val mine = month.all.filter { l -> dueType(l.bill).let { it != DueType.CARD && !(leaveOutEmis && it == DueType.EMI) } && l.bill.dueDate <= to }
+    val mine = month.all.filter { l -> dueType(l.bill).let { it != DueType.CARD && !(leaveOutEmis && it == DueType.EMI) } && !saysCardBill(l.bill) && l.bill.dueDate <= to }
     val paidBy = tickedPayments(mine, rows, month.all.mapNotNullTo(HashSet()) { it.pay?.id })
     // Ticked last month is last month's money.
     val held = mine.filter { l -> !l.paid || (l.ticked && l.bill.id !in paidBy && (l.paidOn == null || l.paidOn >= from)) }
     return SafeToSpend(plan - spent, held.sumOf { it.bill.amount }, held.size, Dates.daysBetween(today, to).coerceAtLeast(1), held.filter { it.paid }.sumOf { it.bill.amount })
 }
+
+/** A card's bill told by someone else than the card's bank, or typed in by you: "Your HDFC card bill" from CRED, "OneCard bill", "Credit card". */
+internal fun saysCardBill(b: Reminder): Boolean = b.counterparty?.trim().equals("CRED", ignoreCase = true) || CARD_BILL_SAID.containsMatchIn((b.counterparty ?: "") + " " + b.raw)
+private val CARD_BILL_SAID = Regex("""\b(?:credit\s*card|card)\s+(?:bill|dues?|statement|outstanding)\b|\bcredit\s*card\b[^.]{0,24}\bbill\b|\bonecard\b|^\s*[\w ]{0,20}credit\s*card\s*$""", RegexOption.IGNORE_CASE)
 
 /**
  * The payments behind bills you ticked, when the bill list couldn't tell: "House help" is paid to "Sunita K", or this month's

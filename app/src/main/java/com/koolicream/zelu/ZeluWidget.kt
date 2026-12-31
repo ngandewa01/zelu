@@ -63,7 +63,7 @@ class ZeluWidget : AppWidgetProvider() {
             val month = MonthCycle.monthOf(today)
             val prevMonth = Dates.shiftMonth(month, -1)
             val day = MonthCycle.dayIndex(month, today)
-            val rows = Storage.loadRows(context)
+            val rows = LeaveOutEmis.counted(context, Storage.loadRows(context))
             // Same totals as the app's screens: expenses less refunds, transfers excluded.
             val cats = Analytics.categoryTotals(rows, month, "All")
             val spent = cats.values.sum()

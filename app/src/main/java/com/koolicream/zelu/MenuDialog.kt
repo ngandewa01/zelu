@@ -222,7 +222,7 @@ private fun MenuPage(s: AppState, v: Filtered) {
             add(Entry(MONEY, "Month", "Calendar month, or from your payday", Icons.Rounded.CalendarMonth, ZColor.Accent,
                 "month start salary payday cycle 25th last working day", value = MonthCycle.describe()) { monthCycleOpen = true })
             // EMI left out of spend: highlighted while it is off, so it is not forgotten.
-            add(Entry(MONEY, "Exclude EMI", "Loan repayments are left out of the spending total", Icons.Rounded.MoneyOff, ZColor.Accent,
+            add(Entry(MONEY, LeaveOutEmis.TITLE, LeaveOutEmis.ABOUT, Icons.Rounded.MoneyOff, ZColor.Accent,
                 "emi loan exclude spend spending", on = s.excludeEmi) { s.excludeEmi = !s.excludeEmi })
             add(Entry(MONEY, "Categories", "What counts as spending, and income categories", Icons.Rounded.Category, ZColor.Accent,
                 "counted ignore income") { catsOpen = true })

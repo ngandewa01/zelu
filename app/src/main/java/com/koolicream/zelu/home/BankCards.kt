@@ -19,10 +19,12 @@ internal const val ADD_BANK_FOOT = "Balance from SMS, or enter it yourself"
 internal fun bankCards(balances: Map<String, Pair<Double, Long>>, typedAt: Set<Long>, types: Map<String, String>, hidden: Set<String>,
                        rows: List<Row>, cashName: String, today: String): List<BankCard> {
     val used = rows.asSequence().filter { it.kind == Kind.EXPENSE }.map { it.account }.toSet()
+    val loans = LoanAccounts.named(rows); val live = rows.mapTo(HashSet()) { it.account }
     fun isCash(k: String) = k.equals(cashName, ignoreCase = true) || k.equals("cash", ignoreCase = true)
     return (balances.keys + used).filter { k ->
         k.isNotBlank() && k != "manual" && k !in hidden && AccountBook.guessType(k) == "savings" &&
-            types[k].let { it == null || it == "" || it == "savings" || it == "debit" || it == "other" } && !(isCash(k) && k !in balances)
+            types[k].let { it == null || it == "" || it == "savings" || it == "debit" || it == "other" } && !(isCash(k) && k !in balances) &&
+            (k in live || LoanAccounts.loanOf(k, loans) == null)
     }.map { k ->
         val bal = balances[k]
         val typed = bal != null && bal.second in typedAt
@@ -36,7 +38,7 @@ internal fun bankCards(balances: Map<String, Pair<Double, Long>>, typedAt: Set<L
         if (isCash(k)) BankCard(k, "Cash", "In hand", "₹", moved?.balance ?: bal?.first, foot)
         else {
             val name = AccountBook.bankOf(k)?.let(::bankSaid) ?: AccountBook.displayName(k)
-            BankCard(k, name, "Savings" + (AccountBook.numberOf(k)?.let { " •• $it" } ?: ""), tileLetters(name), moved?.balance ?: bal?.first, foot)
+            BankCard(k, name, "Savings" + (AccountBook.lastDigits(k)?.let { " •• $it" } ?: ""), tileLetters(name), moved?.balance ?: bal?.first, foot)
         }
     }.sortedByDescending { it.balance ?: Double.NEGATIVE_INFINITY }
 }

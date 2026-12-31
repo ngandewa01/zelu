@@ -169,6 +169,10 @@ internal fun addKey(v: String, k: Char): String = when (k) {
 
     BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = "Add a payment" }) {
         val navBar = WindowInsets.navigationBars.getBottom(density)
+        // From the handle to the foot of Save the sheet takes 688 with room to spare. On a shorter screen the keys, and then the gaps,
+        // give way, so Save is there at once without scrolling.
+        val short = with(density) { 688f + 110f * (fontScale - 1f).coerceAtLeast(0f) - (maxHeight - (navBar + WindowInsets.statusBars.getTop(density)).toDp()).value }.coerceAtLeast(0f)
+        val key = (56f - short / 4).coerceIn(44f, 56f).dp; val gap = if (short > 48f) 8.dp else 16.dp
         val plus = with(density) { Offset(maxWidth.toPx() / 2, maxHeight.toPx() - navBar - 48.dp.toPx()) }       // the middle of the +
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = open.value }.background(SheetScrim).pointerInput(Unit) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.changes.any { it.pressed && !it.previousPressed }) ask() } } }
             .clearAndSetSemantics { })
@@ -186,11 +190,11 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                     if (drag > 160 * density.density || v > 1200) { if (total > 0) { drag = 0f; discard = true } else close() }
                     else { val back = Animatable(drag); back.animateTo(0f, tween(300, easing = Look.easeDrawer)) { drag = value } }
                 }), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
-                Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(bottom = gap), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Segments(listOf("Spent", "Received", "Transfer"), type, Modifier.weight(1f)) { if (it != type) { type = it; cat = if (it == 1) "Income" else "Food" } }
                     RoundButton(LineIcons.CLOSE, "Close", fill = c.key) { ask() }
                 }
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().padding(vertical = gap - 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) {
                         if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f, even = true), maxLines = 1)
                     }
@@ -210,10 +214,10 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                         else (spendCategories() + CustomCats.names).distinct() }
                     Chips { cats.forEach { k -> LookChip(catName(k), cat == k, LineIcons.ofCategory(k)) { cat = k } } }
                 }
-                NoteField(note, onDone = { focus.clearFocus() }) { note = it.take(80) }
+                NoteField(note, gap, onDone = { focus.clearFocus() }) { note = it.take(80) }
                 KEYS.chunked(4).forEachIndexed { i, line ->
                     if (i > 0) Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { line.forEach { k -> Key(k, saved, Modifier.weight(1f)) { if (k == 's') save() else sum = addKey(sum, k) } } }
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { line.forEach { k -> Key(k, saved, Modifier.weight(1f).height(key)) { if (k == 's') save() else sum = addKey(sum, k) } } }
                 }
                 // What the mock's sheet has no room for stays one tap away.
                 if (type != 2) Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).pressable { close { s.addFull = true } }, contentAlignment = Alignment.Center) {
@@ -259,11 +263,11 @@ private fun Modifier.wrapWide(w: Dp) = layout { m, k ->
     }
 }
 
-@Composable private fun NoteField(value: String, onDone: () -> Unit, onChange: (String) -> Unit) {
+@Composable private fun NoteField(value: String, below: Dp, onDone: () -> Unit, onChange: (String) -> Unit) {
     val c = Look.colors; val src = remember { MutableInteractionSource() }; val focused by src.collectIsFocusedAsState()
     BasicTextField(value, onChange, singleLine = true, interactionSource = src, textStyle = Look.text(16f).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }),
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp).testTag("add-note").semantics { contentDescription = "Note" }, decorationBox = { field ->
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = below).testTag("add-note").semantics { contentDescription = "Note" }, decorationBox = { field ->
             Box(Modifier.fillMaxWidth().height(48.dp).background(c.key, RoundedCornerShape(12.dp)).border(1.5.dp, if (focused) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 17.5.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) Text("Note, like sabzi from the market", color = c.ink3, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 field()
@@ -274,7 +278,7 @@ private fun Modifier.wrapWide(w: Dp) = layout { m, k ->
 @Composable private fun Key(k: Char, saved: Boolean, modifier: Modifier, onPress: () -> Unit) {
     val c = Look.colors
     val fill = when (k) { 's' -> c.accent; '<', '+', '−' -> c.chip; else -> c.key }
-    Box(modifier.height(56.dp).pressable(0.95f, onClick = onPress).semantics { contentDescription = when (k) { '<' -> "Delete last digit"; '+' -> "Plus"; '−' -> "Minus"; 's' -> "Save payment"; 'o' -> "00"; else -> "$k" } }
+    Box(modifier.pressable(0.95f, onClick = onPress).semantics { contentDescription = when (k) { '<' -> "Delete last digit"; '+' -> "Plus"; '−' -> "Minus"; 's' -> "Save payment"; 'o' -> "00"; else -> "$k" } }
         .background(fill, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
         when {
             k == '<' -> LineIcon(LineIcons.BACKSPACE, c.ink)

@@ -123,12 +123,32 @@ internal fun prettyDate(iso: String): String = try {
     "${p[2].toInt()} ${MONTH_ABBR[p[1].toInt() - 1]}" + if (p[0] != Dates.todayMonth().take(4)) " ${p[0]}" else ""
 } catch (_: Exception) { iso }
 
+// "WWW SOMESHOP COM", "www.someshop.co.in", "https://someshop.com/pay", "SOMESHOP.COM".
+private val WEB_NAME = Regex("""^(?:https?[\s:/]+)?(www[\s.]+)?([a-z0-9][a-z0-9-]*(?:[\s.][a-z0-9-]+)*?)[\s.]+(?:co[\s.]in|com|in|net|org|co|app|io|shop|store)(?:[/?].*)?$""", RegexOption.IGNORE_CASE)
+
+/**
+ * The name inside a web address: "Someshop" for "WWW SOMESHOP COM". Only for showing; the payment keeps its payee as the bank wrote
+ * it, so nothing is merged. Null for anything else, also for a name with a dot that isn't all capitals ("Booking.com"), which
+ * may be one you typed.
+ */
+internal fun webName(s: String): String? {
+    val m = WEB_NAME.matchEntire(s.trim()) ?: return null
+    val www = m.groupValues[1].isNotEmpty() || s.trim().startsWith("http", ignoreCase = true)
+    val name = m.groupValues[2]
+    // Without www only a bank's own capitals with a dot count: "SOMESHOP.COM", not "AMAZON IN" or "SRI COM".
+    if (!www && (s.any { it.isLowerCase() } || ' ' in s.trim())) return null
+    if (name.none { it.isLetter() }) return null
+    return name.split(' ', '.', '-').filter { it.isNotEmpty() }.joinToString(" ") { w ->
+        if (w.uppercase() in KEEP_CAPS) w.uppercase() else w.lowercase().replaceFirstChar { it.uppercase() } }
+}
+
 // Names written in capitals by banks ("CHAI WORLD", "SHIVPRAKASH ARUN GANDEWAR") read as "Chai World". Names that
 // already have small letters keep them, and so are short codes and bank names (HDFC, SBI, UPI, LIC).
 private val KEEP_CAPS = setOf("HDFC", "ICICI", "SBI", "IDFC", "AXIS", "UPI", "ATM", "EMI", "LIC", "NPS", "EPF", "IRCTC", "BSNL",
     "NACH", "ACH", "IMPS", "NEFT", "RTGS", "KFC", "IOB", "BOB", "UCO", "PNB", "HPCL", "BPCL", "IOCL", "MGB", "TGB", "CC", "PVT", "LTD")
 internal fun niceName(s: String): String {
     if (s.none { it.isLetter() }) return s
+    webName(s)?.let { return it }
     // Word by word, so a half-capital name like "UNION Loan 0126" reads "Union Loan 0126" too.
     return s.split(" ").joinToString(" ") { w ->
         val letters = w.filter { it.isLetter() }
@@ -142,7 +162,7 @@ internal fun accountLabel(a: String): String {
     val p = a.trim().split(" ")
     val last = p.last()
     return if (p.size > 1 && last.all { it.isDigit() })
-        (if (a.contains(" CC")) "${p.first()} card ••$last" else "${p.first()} ••$last") else a
+        (if (a.contains(" CC")) "${p.first()} card ••" else "${p.first()} ••") + last.takeLast(4) else a
 }
 
 internal fun dayMonth(d: String) = "${d.substring(8, 10).toInt()} ${MONTH_ABBR[d.substring(5, 7).toInt() - 1]}"

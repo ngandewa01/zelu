@@ -306,11 +306,19 @@ object Parser {
             """collect request|has requested|requested rs|converted into|if not maintained|minimum balance|min(?:imum)?\.?\s+(?:avg|average)\s+bal)\b""",
         RegexOption.IGNORE_CASE,
     )
-    // An amount to ignore when picking the bill amount (a balance, limit or min-due figure).
+    // An amount to ignore when picking the bill amount (a balance, limit or min-due figure, an insurance's cover).
     private val REM_SKIP_AMT = Regex(
-        """(min(?:imum)?(\s*(amt|amount|due))?|disburse(?:d|ment)?|avl|avbl|available|balance|\bbal\b|limit|o/s|outstanding)[^.]{0,10}$""",
+        """(?:(min(?:imum)?(\s*(amt|amount|due))?|disburse(?:d|ment)?|avl|avbl|available|balance|\bbal\b|limit|o/s|outstanding)[^.]{0,10}|""" +
+            """\b(?:cover(?:age)?|sum\s+(?:assured|insured)|principal|loan\s+(?:amount\s+)?of|cashless)\b[^.\d]{0,16}(?:rs\.?|inr|₹)?\s*)$""",
         RegexOption.IGNORE_CASE,
     )
+    // A deposit of yours maturing or renewing, closing a loan early, a purchase turned into EMIs: told with an amount and a date,
+    // and nothing to pay on that date.
+    private val NOT_A_BILL = Regex(
+        """\b(?:fd|fixed\s+deposit|term\s+deposit|deposit)\b(?!.{0,80}\binstal)[^\n]{0,90}?\b(?:matur\w*|renew\w*|interest)\b|\bmaturity\s+(?:date|amount|value|proceeds)\b|""" +
+            """\binterest\s+on\s+(?:your\s+)?(?:fd|fixed\s+deposit|deposit)\b|\bfore-?clos\w*|\bpre-?clos\w*|\bconverted\s+to\b""", RegexOption.IGNORE_CASE)
+    private val MONEY_TO_COME = Regex("""\b(?:will|shall|to|would)\s+be\s+(?:\w+\s+)?(?:credited|refunded|deposited|settled|paid\s+(?:out|to\s+you))\b|\bpayable\s+to\s+you\b""", RegexOption.IGNORE_CASE)
+    private val PAY_IT = Regex("""\b(?:debit(?:ed)?|deduct(?:ed)?|emi|premium|bill|dues?|please\s+pay|kindly\s+pay|pay\s+(?:now|by|before|your))\b""", RegexOption.IGNORE_CASE)
     private val MIN_AMT = Regex(
         """min(?:imum)?\s*(?:amt|amount)?\s*(?:due)?\s*(?:of\s*)?[:\-]?\s*(?:Rs\.?|INR|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""",
         RegexOption.IGNORE_CASE,
@@ -818,6 +826,10 @@ object Parser {
         return close > at
     }
 
+    private val YOUR_PAYMENT_REACHED = Regex(
+        """\bpayment\b(?:\s+of)?\s*(?:(?:rs\.?|inr|₹)\s*)?(?:[\d,]+(?:\.\d+)?)?\s*(?:has\s+been\s+|is\s+|was\s+)?received\s+(?:from\s+you|(?:towards|for|against)\s+(?:your|flat|unit|maintenance|the\s+maintenance|society))\b|""" +
+            """\breceived\s+your\s+payment\b|\bthank(?:s|\s+you)\s+for\s+(?:paying|your\s+payment)\b""", RegexOption.IGNORE_CASE)
+
     private fun parseSmsCore(body: String, receivedMs: Long?, source: String, fund: String?): Txn? {
         val text = normalize(body).let { t -> AEPS_AMOUNT.replace(t) { m -> "Rs " + m.groupValues[1] + " debited for " + m.groupValues[2] } }
             .let { t -> if (fund == null) t else AT_NAV.replace(FUND_BUY.replace(t) { m ->
@@ -860,6 +872,9 @@ object Parser {
         // "INR 799.00 debited ... on 12-Oct for AJIO has been refunded and credited back": the message is about the money coming back.
         if (direction == Dir.DEBIT && CREDITED_BACK.containsMatchIn(text) && !DEBITED_AGAIN.containsMatchIn(text)) direction = Dir.CREDIT
         if (loanCredit) direction = Dir.DEBIT
+        // A society, school or shop saying your payment reached it: the bank's own message has already told that payment, and it
+        // is no money coming in.
+        if (direction == Dir.CREDIT && YOUR_PAYMENT_REACHED.containsMatchIn(text) && bankOfSender(source) == null && accountOf(text, source, direction).isBlank()) return null
 
         // Pick the amount nearest the transaction keyword, skipping balance/limit figures.
         var amounts = AMOUNT.findAll(text).toList()
@@ -1045,6 +1060,8 @@ object Parser {
         if (!FUTURE_DEBIT.containsMatchIn(text) && !DUES_NOTICE.containsMatchIn(text)) return null
         // A statement with nothing to pay ("Total Amt Due: Rs.0.00 ... No payment is required").
         if (NOTHING_DUE.containsMatchIn(text)) return null
+        // Money that comes to you, or stays yours: a deposit that matures, a salary on its way, a payout.
+        if (NOT_A_BILL.containsMatchIn(text) || (MONEY_TO_COME.containsMatchIn(text) && !PAY_IT.containsMatchIn(text))) return null
 
         val amounts = AMOUNT.findAll(text).toList()
         if (amounts.isEmpty()) return null
@@ -1115,8 +1132,9 @@ object Parser {
         DUE_KW.findAll(text).firstNotNullOfOrNull { dueDateAfter(text, it, receivedMs) }
 
     private fun dueDateAfter(text: String, kw: MatchResult, receivedMs: Long? = null): String? {
-        val after = text.substring((kw.range.last + 1).coerceAtMost(text.length)).take(32)
-        DATE.find(after)?.let { m ->
+        // A date that starts within the next 24 characters, read whole: cut at 32, "14-01-2027" once became 2020.
+        val after = text.substring((kw.range.last + 1).coerceAtMost(text.length)).take(40)
+        DATE.find(after)?.takeIf { it.range.first <= 24 }?.let { m ->
             return try {
                 val dd = m.groupValues[1].toInt(); val mm = m.groupValues[2].toInt()
                 var yy = m.groupValues[3].toInt(); if (yy < 100) yy += 2000
@@ -1124,7 +1142,7 @@ object Parser {
                 fmt(cal.timeInMillis)
             } catch (_: Exception) { null }
         }
-        DATE_NAMED.find(after)?.let { m ->
+        DATE_NAMED.find(after)?.takeIf { it.range.first <= 24 }?.let { m ->
             val mm = MONTHS[m.groupValues[2].lowercase().take(3)] ?: return null
             val dd = m.groupValues[1].toInt()
             // No year ("payable by 05 Jan"): a due date is ahead of the message, so a December statement's "05 Jan" is next

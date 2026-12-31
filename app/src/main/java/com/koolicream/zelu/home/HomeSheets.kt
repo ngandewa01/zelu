@@ -165,6 +165,8 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
             SheetRow(LineIcons.TAG, "Categories and names") { go { s.catsOpen = true } }
             SheetRow(LineIcons.SMS, "Bank SMS and accounts") { inside = "sms" }
             SheetRow(LineIcons.CALENDAR, "Payday and monthly plan") { inside = "plan" }
+            Box(Modifier.testTag("leave-emis")) { SwitchRow(LineIcons.EYE_OFF, LeaveOutEmis.TITLE, LeaveOutEmis.ABOUT, s.excludeEmi) { s.excludeEmi = it } }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             SheetRow(LineIcons.FILE, "Save a backup file") { go { s.menuSection = "Backup and privacy"; s.menuOpen = true } }
             SheetRow(LineIcons.MENU, "All settings") { go { s.settingsOpen = true } }
         }
