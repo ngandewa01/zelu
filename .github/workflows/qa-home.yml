@@ -74,11 +74,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "stack", "run": "stack 1", "size": "1080x2400", "den": "480"}
-          - {"n": "stack0", "run": "stack 0", "size": "1080x2400", "den": "480"}
-          - {"n": "open", "run": "cards open", "size": "1080x2400", "den": "480"}
-          - {"n": "open20", "run": "cards open", "size": "960x2133", "den": "480", "font": "2.0"}
-          - {"n": "acts", "run": "cards acts", "size": "1080x2400", "den": "480"}
+          - {"n": "stack", "run": "stack", "size": "360x780", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

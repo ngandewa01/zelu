@@ -11,8 +11,9 @@ import kotlinx.coroutines.withContext
 
 // What the Bills screen draws, worked out from the one bill list, and what each press does.
 
-/** A bill as the screen shows it: its line on the list with its name, account, reminder and tag. */
-internal class BillFace(val line: BillLine, val name: String, val from: String?, val how: String?, val auto: Boolean, val tag: String?, val remind: Boolean, val nudged: Boolean) {
+/** A bill as the screen shows it: its line on the list with its name, account, reminder and tag. [title]: its name on a ticket. [payTo]: where Pay goes, when that is known. */
+internal class BillFace(val line: BillLine, val name: String, val from: String?, val how: String?, val auto: Boolean, val tag: String?, val remind: Boolean, val nudged: Boolean,
+                        val title: String = name, val payTo: PayTo? = null) {
     val bill: Reminder get() = line.bill
     val id: String get() = line.bill.id
     val key: String = billKey(line.bill)
@@ -36,7 +37,7 @@ internal fun billAmount(v: Double): String = if (Privacy.hideBalance) HOME_MASK 
 internal fun billsFace(d: BillData, off: Int, leaveOutEmis: Boolean, cardSwitch: (String) -> Boolean, now: BillMonth? = null): BillsFace {
     val month = Dates.shiftMonth(Dates.todayMonth(), off)
     fun of(m: String) = MonthCycle.range(m).let { (a, b) -> billsBetween(d, a, b) }
-    val m = if (off == 0 && now != null) now else of(month)
+    val m = if (off == 0 && now != null) now else of(month); val titles = ticketNames(m.all.map { it.bill })
     val faces = m.all.map { l ->
         val b = l.bill; val auto = goesByItself(b, d.mandates); val last = lastPaymentOf(b, d); val from = paidFrom(b, d, last)
         val tag = when {
@@ -46,7 +47,8 @@ internal fun billsFace(d: BillData, off: Int, leaveOutEmis: Boolean, cardSwitch:
             l.estimate -> "Estimate"
             else -> null
         }
-        BillFace(l, billName(b), from, paidHow(b, auto, from, last), auto, tag, remindOn(b, auto, d.extras, b.account.isBlank() || cardSwitch(b.account)), b.id in d.extras.nudged)
+        BillFace(l, billName(b), from, paidHow(b, auto, from, last), auto, tag, remindOn(b, auto, d.extras, b.account.isBlank() || cardSwitch(b.account)), b.id in d.extras.nudged,
+            titles[b.id] ?: billName(b), payTo(b, auto, from, last, last?.counterparty?.let { n -> d.paidTo.filterKeys { it.trim().equals(n.trim(), ignoreCase = true) }.values.flatten() }.orEmpty()))
     }
     val head = when { off == 0 -> headOfThisMonth(m, month) { billAmount(it) }; off < 0 -> headOfPastMonth(m, month); else -> headOfNextMonth(m, month) }
     return BillsFace(off, month, m, faces, head, if (off == 0 && m.left.isEmpty()) of(Dates.shiftMonth(month, 1)).left.firstOrNull() else null)

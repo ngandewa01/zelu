@@ -9,9 +9,9 @@ object Backup {
     // Settings kept as preferences. The app lock is left out on purpose: it belongs to the phone it was set on.
     // The name, the month rule (calendar or payday) and the loan details are settings too: without them a restore on a new
     // phone moved every monthly total back to the 1st and lost the loans. So is what you said about a bill (an EMI or not, removed,
-    // changed, its reminder), the limit you set on a card, its face, and which cards remind you.
+    // changed, its reminder), the limit you set on a card, its face, which cards remind you, and the accounts you froze.
     private val PREF_FILES = listOf("zelu_theme", "zelu_prefs", "zelu_ui", "zelu_notify", "zelu_menu", "zelu_hints",
-        "zelu_profile", "zelu_month", "zelu_card_faces", "zelu_card_limits", "zelu_bill_notes", "zelu_cards", "loan_terms")
+        "zelu_profile", "zelu_month", "zelu_card_faces", "zelu_card_limits", "zelu_bill_notes", "zelu_cards", "zelu_frozen", "loan_terms")
 
     fun export(context: Context): String {
         val files = JSONObject()
@@ -101,7 +101,7 @@ object Backup {
             WholeRead.again(context)   // this phone may hold messages the backup never saw
             MonthCycle.load(context)
             Privacy.load(context)
-            BillNotes.readAgain(); CardLimits.readAgain(); CardFacesKept.readAgain()
+            BillNotes.readAgain(); CardLimits.readAgain(); CardFacesKept.readAgain(); FrozenAccounts.readAgain()
             return true
         } catch (_: Exception) {
             return false
