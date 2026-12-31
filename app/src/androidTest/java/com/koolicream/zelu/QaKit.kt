@@ -200,6 +200,10 @@ internal class QaKit(val tag: String) {
     /** The amount on the Add sheet has to be [want]. */
     fun amountIs(want: String, where: String) { val got = shownAmount(); log((if (got == want) "AMOUNT ok " else "FAILED amount ") + "$where: $got, wanted $want") }
     /** Real touches on the keys [w], [down] ms each and [gap] ms from one to the next; [roll]: the next finger lands before the last one leaves. */
+    /** Short phones: the sheet is longer than the screen, so pull it up with a finger, as a person does, until this button is whole. */
+    fun sheetEnd(button: String) { val h = app.resources.displayMetrics.heightPixels; val foot = 24 * app.resources.displayMetrics.density
+        for (i in 1..4) { val n = exact(button) ?: return; if (n.boundsInRoot.height >= n.size.height - 1 && n.positionOnScreen.y + n.size.height <= h - foot / 2) return
+            val x = app.resources.displayMetrics.widthPixels * 0.5f; val y = h * 0.30f; val d = android.os.SystemClock.uptimeMillis(); send(0, x, y, d); for (s in 1..14) { Thread.sleep(16); send(2, x, y - h * 0.14f * s / 14, d) }; Thread.sleep(120); send(1, x, y - h * 0.14f, d); settle(500); log("PULLED up $i") } }
     fun touchKeys(w: List<String>, down: Long, gap: Long, roll: Boolean = false) {
         val at = w.map { k -> exact(k)!!.let { it.positionOnScreen.x + it.size.width / 2f to it.positionOnScreen.y + it.size.height / 2f } }
         fun one(p: Pair<Float, Float>) { val d = android.os.SystemClock.uptimeMillis(); send(0, p.first, p.second, d); Thread.sleep(down); send(1, p.first, p.second, d) }

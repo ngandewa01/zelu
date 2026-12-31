@@ -87,7 +87,7 @@ class QaAllTest {
             val sums = listOf("1o+8o" to 900_00L, "12345" to 12_345_00L, "987.50" to 987_50L, "5o-75" to 425_00L, "111111" to 111_111_00L, "4o4<<6" to 4_006_00L.let { 406_00L }, "120+80" to 200_00L)
             for ((name, d, g, roll) in listOf(Quad("normal", 70L, 280L, false), Quad("quick", 45L, 110L, false), Quad("very quick", 25L, 60L, false), Quad("two thumbs", 60L, 110L, true))) for (round in 1..2) k.step("pad $name $round") {
                 open(); for ((t, want) in sums) { val before = k.s.rows.map { it.id }.toSet()
-                    k.tapTag("add-transaction"); k.settle(1100); k.touchKeys(keys(t), d, g, roll); k.settle(500); val w = moneyExact(want / 100.0)
+                    k.tapTag("add-transaction"); k.settle(1100); k.sheetEnd("Save payment"); k.touchKeys(keys(t), d, g, roll); k.settle(500); val w = moneyExact(want / 100.0)
                     k.amountIs(w, "$name $t"); if (round == 1 && (t == "1o+8o" || k.shownAmount() != w)) k.picture("pad_${name.replace(' ', '_')}_" + t.replace("+", "p").replace("-", "m").replace("<", "d"))
                     k.touchKeys(listOf("Save payment"), 60, 200); k.waitFor(6000) { k.s.rows.any { it.id !in before } }; k.settle(900)
                     val new = k.s.rows.filter { it.id !in before }; k.log((if (new.size == 1 && new[0].paise == want) "SAVED ok " else "FAILED saved ") + "$name $t: ${new.map { it.amount }}")
