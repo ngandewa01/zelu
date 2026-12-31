@@ -89,6 +89,17 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.platform.testTag
 
 // The pieces the Bills screen is made of: the ticket with its stub and stamp, the bar of bills, a bill's row and the paid card.
 
@@ -207,7 +218,8 @@ internal enum class Tearing { NONE, STAMPED, TORN }
                 .then(if (torn) Modifier.clip(MAIN).background(c.card) else Modifier).lit(lit, MAIN, onLit)
                 .pressable(1f, label = "Open " + f.name) { onOpen(bounds?.takeIf { it.isAttached }?.boundsInRoot()) }
                 .padding(start = 16.dp, top = 24.dp, end = 8.dp, bottom = 16.dp)) {
-                Text(text.title, color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
+                // Read out with the bill's name, before its buttons: how much, and when.
+                Text(text.title, color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.semantics { contentDescription = text.title + ", " + (if (text.stub == HOME_MASK) "amount hidden" else text.stub) + (if (text.bigStub) " " else ", ") + text.stubLabel })
                 Text(evenAmounts(text.sub), color = if (text.warn) c.warn else c.ink2, style = Look.text(13f, if (text.warn) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
                 Box(Modifier.padding(end = 4.dp)) { TicketActs(text.acts, first, onAct) }
@@ -280,11 +292,11 @@ internal fun Modifier.lineHigh(sp: Float) = layout { m, k ->
 
 @Composable private fun Stub(t: ChitText, hot: Boolean, modifier: Modifier) {
     val c = Look.colors; val ink = if (hot) c.onAccent else c.ink
-    Column(modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    Column(modifier.clearAndSetSemantics { }.padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         if (t.bigStub) Text(t.stub, color = ink, style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.01f).em), maxLines = 1, modifier = Modifier.lineHigh(30f))
         // The mock sets it at 105 percent width, a cut the bundled letters don't have.
         else FitText(t.stub, ink, 17.sp, Modifier.lineHigh(17f), style = Look.text(17f, FontWeight.SemiBold, line = 1.em, spacing = (-0.01f).em, even = true).copy(textGeometricTransform = TextGeometricTransform(scaleX = 1.05f)), minScale = 0.5f)
-        Text(t.stubLabel, color = ink.copy(alpha = 0.85f), style = Look.text(13f, FontWeight.Medium), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+        WholeWords(t.stubLabel, ink.copy(alpha = 0.85f), Look.text(13f, FontWeight.Medium))
     }
 }
 
@@ -318,28 +330,59 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
     }
 }
 
+/** Which piece lies at or nearest to [x]. */
+internal fun pieceAt(x: Float, widths: List<Float>, gap: Float): Int { var end = 0f; widths.forEachIndexed { i, w -> end += w + gap; if (x < end - gap / 2) return i }; return widths.lastIndex }
+
+/**
+ * One piece for every bill of the month, paid ones dark. The pieces are too thin for a finger, so the whole bar is the button: a tap goes
+ * to the bill nearest to it, and a finger that slides along it is told each bill's name.
+ */
 @Composable internal fun BillBar(m: BillsFace, today: String, play: Boolean, onPick: (BillFace) -> Unit) {
-    val c = Look.colors
-    Box(Modifier.fillMaxWidth().padding(top = 24.dp).semantics { contentDescription = "This month’s bills, paid ones dark" }) {
+    val c = Look.colors; val all = m.all; val pick = rememberUpdatedState(onPick)
+    var finger by remember(all.size) { mutableStateOf<Float?>(null) }; var wide by remember { mutableIntStateOf(0) }
+    val px = LocalDensity.current.density
+    val gap = (if (all.size > 30) 1 else 3) * px
+    val widths = remember(all, wide, px) { barWidths(all.map { barWeight(it.bill.amount) }, wide.toFloat(), gap, 6 * px) }
+    val paid = all.count { it.line.paid }; val next = all.firstOrNull { !it.line.paid }
+    val on = finger?.let { pieceAt(it, widths, gap) }
+    val tick = androidx.compose.ui.platform.LocalHapticFeedback.current
+    LaunchedEffect(on) { if (on != null) tick.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
+    Box(Modifier.fillMaxWidth().testTag("bill-bar").clearAndSetSemantics {
+        contentDescription = "This month’s bills, $paid of ${all.size} paid"; role = androidx.compose.ui.semantics.Role.Button
+        if (next != null) onClick("Go to " + next.name) { pick.value(next); true }
+    }.pointerInput(all, widths) {
+        awaitEachGesture {
+            val down = awaitFirstDown(); fun go(x: Float) { all.getOrNull(pieceAt(x, widths, gap))?.let { pick.value(it) } }
+            val slid = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+            if (slid != null) { finger = slid.position.x
+                try { if (horizontalDrag(down.id) { finger = it.position.x; it.consume() }) finger?.let(::go) } finally { finger = null } }
+            else currentEvent.changes.firstOrNull { it.id == down.id }?.let { if (!it.pressed && !it.isConsumed) { it.consume(); go(it.position.x) } }
+        }
+    }.padding(top = 24.dp)) {
         androidx.compose.ui.layout.Layout(content = {
-            m.all.forEachIndexed { i, f ->
-                val l = f.line; val late = !l.paid && f.bill.dueDate < today; val soon = !late && l.urgent(today)
+            all.forEachIndexed { i, f ->
+                val l = f.line; val late = !l.paid && f.bill.dueDate < today; val soon = !late && l.urgent(today); val quiet = !l.paid && !late && !soon
                 val fill = when { l.paid -> c.ink; late -> c.warn; soon -> c.accent; else -> c.ink.copy(alpha = 0.12f) }
                 val grown = remember { Animatable(if (play) 0f else 1f) }
                 LaunchedEffect(Unit) { if (play) grown.animateTo(1f, tween(520, 120 + i * 30, Look.easeOut)) }
-                Box(Modifier.pressable(1f) { onPick(f) }.semantics { contentDescription = f.name + ", " + billAmount(f.bill.amount) + ", " + pageWhen(l, today) }.height(32.dp)
-                    .graphicsLayer { transformOrigin = TransformOrigin(0f, 0.5f); scaleX = grown.value }.drawBehind {
-                        val px = 1.dp.toPx(); val box = Size(size.width, 14 * px)
-                        drawRoundRect(fill, Offset(0f, 9 * px), box, CornerRadius(4 * px))
-                        if (soon) drawRoundRect(c.barRing, Offset(0.75f * px, 9.75f * px), Size(box.width - 1.5f * px, 12.5f * px), CornerRadius(3.25f * px), Stroke(1.5f * px))
-                    })
+                Box(Modifier.height(32.dp).graphicsLayer { transformOrigin = TransformOrigin(0f, 0.5f); scaleX = grown.value; alpha = if (on == null || on == i) 1f else 0.45f }.drawBehind {
+                    val box = Size(size.width, 14 * px)
+                    drawRoundRect(fill, Offset(0f, 9 * px), box, CornerRadius(4 * px))
+                    if (soon) drawRoundRect(c.barRing, Offset(0.75f * px, 9.75f * px), Size(box.width - 1.5f * px, 12.5f * px), CornerRadius(3.25f * px), Stroke(1.5f * px))
+                    // Bills to come: a thin grey outline, since the pale piece alone hardly shows.
+                    if (quiet) drawRoundRect(c.ink3, Offset(0.5f * px, 9.5f * px), Size(box.width - px, 13 * px), CornerRadius(3.5f * px), Stroke(px))
+                })
             }
-        }) { parts, limits ->
-            val gap = (if (parts.size > 30) 1.dp else 3.dp).toPx()
-            val wide = barWidths(m.all.map { barWeight(it.bill.amount) }, limits.maxWidth.toFloat(), gap, 6.dp.toPx())
-            var x = 0f; val at = wide.map { w -> x.also { x += w + gap } }
-            val put = parts.mapIndexed { i, p -> val a = Math.round(at[i]); p.measure(androidx.compose.ui.unit.Constraints.fixed((Math.round(at[i] + wide[i]) - a).coerceAtLeast(1), 32.dp.roundToPx())) }
+        }, modifier = Modifier.onSizeChanged { wide = it.width }) { parts, limits ->
+            val each = barWidths(all.map { barWeight(it.bill.amount) }, limits.maxWidth.toFloat(), gap, 6 * px)
+            var x = 0f; val at = each.map { w -> x.also { x += w + gap } }
+            val put = parts.mapIndexed { i, p -> val a = Math.round(at[i]); p.measure(androidx.compose.ui.unit.Constraints.fixed((Math.round(at[i] + each[i]) - a).coerceAtLeast(1), 32.dp.roundToPx())) }
             layout(limits.maxWidth, 32.dp.roundToPx()) { put.forEachIndexed { i, p -> p.place(Math.round(at[i]), 0) } }
+        }
+        if (on != null) all.getOrNull(on)?.let { f ->
+            Text(evenAmounts(f.name + ", " + billAmount(f.bill.amount)), color = c.page, style = Look.text(13f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.layout { t, k -> val p = t.measure(k.copy(minWidth = 0)); layout(k.maxWidth, 0) { p.place(((finger ?: 0f) - p.width / 2f).toInt().coerceIn(0, (k.maxWidth - p.width).coerceAtLeast(0)), -p.height) } }
+                    .background(c.ink, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
         }
     }
 }
@@ -357,7 +400,7 @@ internal fun barWidths(weights: List<Float>, room: Float, gap: Float, least: Flo
             Spacer(Modifier.weight(1f).heightIn(min = 2.dp))
             Text(line, color = c.ink3, style = Look.text(12f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearOfStamp(line, Look.text(12f), stampText))
         }
-        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f; alpha = 0.7f }.border(1.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f }.border(1.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
             Text("PAID", color = c.ink3, style = stampText, maxLines = 1, softWrap = false)
         }
     }

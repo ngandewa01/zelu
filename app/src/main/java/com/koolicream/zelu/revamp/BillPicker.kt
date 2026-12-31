@@ -178,7 +178,7 @@ private fun nextDue(day: Int): String {
         PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(PhMore.CaretLeft, "Back", true, onClose)
+                RoundButton(LineIcons.LEFT, "Back", onClick = onClose)
                 Text("All bills", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
             // A magnifier in a grey box, as the design's search.
@@ -234,7 +234,7 @@ private fun nextDue(day: Int): String {
         // Scrolls when it doesn't fit (a small phone, large text), so the Add button can always be reached.
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(PhMore.CaretLeft, "Back", true, onClose)
+                RoundButton(LineIcons.LEFT, "Back", onClick = onClose)
                 Spacer(Modifier.size(8.dp)); PkMark(p, 36)
                 if (custom) BasicTextField(name, { name = it.take(30) }, singleLine = true, cursorBrush = SolidColor(ZColor.Ink),
                     textStyle = TextStyle(color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(start = 8.dp).weight(1f))

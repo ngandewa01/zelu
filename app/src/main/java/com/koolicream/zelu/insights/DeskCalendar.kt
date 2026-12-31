@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlin.math.sin
 import kotlin.math.cos
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.widthIn
 
 // The desk calendar: one month on rings, a shade of ink for what each day cost, a small mark on a day with a bill still to
 // pay, and a foot that tells about the bills or the day you tapped. The month turns like a page.
@@ -156,17 +158,17 @@ private fun Modifier.swings(eye: () -> Float, angle: () -> Float) = drawWithCont
 }
 
 @Composable private fun MonthPage(p: DeskPage, picked: String?, clock: Animatable<Float, *>?, modifier: Modifier, onPick: (DeskDay) -> Unit, onTurn: (Int) -> Unit, onBills: () -> Unit, onSeeDay: (DeskDay) -> Unit, onOpenBill: (DeskBill) -> Unit) {
-    val c = Look.colors
+    val c = Look.colors; val large = LocalConfiguration.current.let { it.fontScale > 1.4f || it.screenWidthDp / it.fontScale < 270 }   // letters too large for the names beside the title
     Column(modifier.fillMaxWidth().background(c.card).padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 12.dp)) {
         Box(Modifier.fillMaxWidth().heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
             // A long title (your own dates) is drawn smaller, so it never reaches the arrows.
-            FitText(p.title, c.ink, 28.sp, Modifier.padding(horizontal = if (p.wholeMonth) 54.dp else 72.dp).semantics { heading() }, FontWeight.SemiBold, Look.text(28f, FontWeight.SemiBold, Look.fonts.title, line = 1.1.em, spacing = (-0.02f).em), TextAlign.Center, 0.4f)
-            if (p.prev != null) Box(Modifier.align(Alignment.CenterStart)) { Arrow(p.prev, p.prevLabel, false) { onTurn(-1) } }
-            if (p.next != null) Box(Modifier.align(Alignment.CenterEnd)) { Arrow(p.next, p.nextLabel, true) { onTurn(1) } }
+            FitText(p.title, c.ink, 28.sp, Modifier.padding(horizontal = if (large) 44.dp else if (p.wholeMonth) 54.dp else 72.dp).semantics { heading() }, FontWeight.SemiBold, Look.text(28f, FontWeight.SemiBold, Look.fonts.title, line = 1.1.em, spacing = (-0.02f).em), TextAlign.Center, 0.4f)
+            if (p.prev != null) Box(Modifier.align(Alignment.CenterStart)) { Arrow(p.prev.takeUnless { large }, p.prevLabel, false) { onTurn(-1) } }
+            if (p.next != null) Box(Modifier.align(Alignment.CenterEnd)) { Arrow(p.next.takeUnless { large }, p.nextLabel, true) { onTurn(1) } }
         }
         Text(p.range, color = c.ink3, style = Look.text(12f), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clearAndSetSemantics { }, Arrangement.spacedBy(6.dp)) {
-            WEEK.forEach { Text(it, color = c.ink2, style = Look.text(12f, FontWeight.Medium), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f)) }
+            WEEK.forEach { Text(if (large) it.take(1) else it, color = c.ink2, style = Look.text(12f, FontWeight.Medium), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f)) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             p.days.chunked(7).forEachIndexed { w, week -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
@@ -182,12 +184,12 @@ private fun Modifier.swings(eye: () -> Float, angle: () -> Float) = drawWithCont
     }
 }
 
-@Composable private fun Arrow(name: String, label: String, right: Boolean, onClick: () -> Unit) {
+@Composable private fun Arrow(name: String?, label: String, right: Boolean, onClick: () -> Unit) {
     val c = Look.colors
-    Row(Modifier.heightIn(min = 44.dp).pressable(onClick = onClick).semantics { contentDescription = label }.padding(horizontal = 4.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-        if (!right) LineIcon(LineIcons.LEFT, c.ink2, size = 14.dp)
-        Text(name, color = c.ink2, style = Look.text(13f), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
-        if (right) LineIcon(LineIcons.RIGHT, c.ink2, size = 14.dp)
+    Row(Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).pressable(onClick = onClick).semantics { contentDescription = label }.padding(horizontal = 4.dp), Arrangement.spacedBy(2.dp, if (right) Alignment.End else Alignment.Start), Alignment.CenterVertically) {
+        if (!right) LineIcon(LineIcons.LEFT, c.ink2, size = if (name == null) 20.dp else 14.dp)
+        if (name != null) Text(name, color = c.ink2, style = Look.text(13f), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+        if (right) LineIcon(LineIcons.RIGHT, c.ink2, size = if (name == null) 20.dp else 14.dp)
     }
 }
 

@@ -183,9 +183,7 @@ internal class PageAct(val icon: String, val label: String, val on: Boolean? = n
                 Column(Modifier.weight(1f).heightIn(min = 76.dp).then(if (a.on == null) Modifier.pressable(0.94f, onClick = a.run)
                     else Modifier.toggleable(a.on, remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, role = Role.Switch) { a.run() }), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(52.dp).raised(CircleShape, c.low, if (a.on == true) c.ink else c.card), contentAlignment = Alignment.Center) { LineIcon(a.icon, if (a.on == true) c.page else c.ink) }
-                    Text(a.label, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold), textAlign = TextAlign.Center,
-                        // Four in a row on a narrow phone: "Reminder" may stand out a little, never split.
-                        modifier = Modifier.padding(top = 8.dp).then(if (acts.size == 4) Modifier.wrapContentWidth(unbounded = true).widthIn(max = 66.dp) else Modifier))
+                    WholeWords(a.label, c.ink2, Look.text(13f, FontWeight.SemiBold), Modifier.padding(top = 8.dp))
                 }
             } }
         }
@@ -300,9 +298,9 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     val next = if (!f.line.paid) b.dueDate else last?.let { monthlyDateIn(it, Dates.shiftDays(it, 1), Dates.shiftDays(it, 62)) } ?: b.dueDate
     Hero(b, f.name, "Next EMI " + homeDay(next), false, false, if (out) OUT_OF_BUDGET else "Counted in budget")
     PageActs(listOf(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) },
-        PageAct(LineIcons.EYE_OFF, if (out) "Count it" else "Leave out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "Left out of budget" else "Counted in budget") }))
+        PageAct(LineIcons.EYE_OFF, if (out) "Count EMIs" else "Leave EMIs out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "All EMIs left out of budget" else "All EMIs counted in budget") { s.excludeEmi = out } }))
     val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, paymentsNamed(b, d), d.marks, loan) }; val seen = history.count { it > 0 }
-    if (seen > 1 && last != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, b.amount)
+    if (seen > 1 && last != null) History(listOf("$seen" to "EMIs in 6 months", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "paid in 6 months"), months, history, b.amount)
     // The lender you typed in the loan's details, else the one its name tells: "HDFC Loan 7781" does, "Home loan" doesn't.
     val ctx = LocalContext.current
     val lender = remember(b) { b.counterparty?.let { LoanBook.get(ctx, it) }?.lender?.takeIf { it.isNotBlank() } ?: LENDER_IN_NAME.find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) } }
@@ -329,11 +327,19 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
 @Composable private fun History(facts: List<Pair<String, String>>, months: List<String>, paid: List<Double>, thisBill: Double) {
     val c = Look.colors; val still = noMotion()
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(3, !still)).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-            facts.forEach { (big, small) -> Column(Modifier.weight(1f)) {
+        // With large letters each fact takes a line of its own, so no figure is cut. A number is read out with its words.
+        val figures = Look.text(20f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.01f).em, even = false); val sums = Look.text(13f, FontWeight.SemiBold, Look.fonts.figure, line = 1.3.em, spacing = (-0.01f).em)
+        fun said(f: Pair<String, String>) = (if (f.first == HOME_MASK) "amount hidden" else f.first) + " " + f.second
+        if (LocalConfiguration.current.fontScale > 1.25f) Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
+            facts.forEach { f -> Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said(f) }, Arrangement.spacedBy(12.dp)) {
+                Text(f.second.replaceFirstChar { it.uppercase() }, color = c.ink2, style = Look.text(13f), modifier = Modifier.weight(1f).alignByBaseline())
+                Text(f.first, color = c.ink2, style = (if (f.first.startsWith("₹")) sums else figures).copy(fontSize = 15.sp), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+            } }
+        } else Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+            facts.forEach { f -> val (big, small) = f; Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = said(f) }) {
                 // As in the mock: a count or a day is the big one, money beside it stays small.
-                if (big.startsWith("₹")) Text(big, color = c.ink2, style = Look.text(13f, FontWeight.SemiBold, Look.fonts.figure, line = 1.3.em, spacing = (-0.01f).em), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
-                else FitText(big, c.ink2, 20.sp, style = Look.text(20f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.01f).em, even = false), minScale = 0.6f)
+                if (big.startsWith("₹")) FitText(big, c.ink2, 13.sp, Modifier.padding(top = 4.dp), style = sums, minScale = 0.6f)
+                else FitText(big, c.ink2, 20.sp, style = figures, minScale = 0.6f)
                 Text(small, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
             } }
         }

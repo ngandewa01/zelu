@@ -65,6 +65,7 @@ internal object BillsUi {
     var remove by mutableStateOf<BillFace?>(null)
     /** The bill just marked paid on its card at the top: an Undo then leaves the page where it is. */
     var fromCards: String? = null
+    var goBack: String? = null                               // set beside goTo by an Undo of "paid"
     var goTo by mutableStateOf<String?>(null)               // a bill to scroll to and light up, by id or key
     var card by mutableStateOf<String?>(null)               // the credit card in front of the stack
     var message by mutableStateOf<LookMessage?>(null)
@@ -105,7 +106,7 @@ internal fun AppState.payBill(f: BillFace, paid: Boolean, say: Boolean = true) {
     // Not paid after all: what was added to spending for it goes too.
     if (!paid && rows.any { it.id == billSpendId(f.id) }) forget(billSpendId(f.id))
     if (!say) return
-    if (paid) BillsUi.message = LookMessage((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); if (!onCard) BillsUi.goTo = f.id }.also {
+    if (paid) BillsUi.message = LookMessage((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); if (!onCard) { BillsUi.goBack = f.id; BillsUi.goTo = f.id } }.also {
         // Cash, or an account Zelu can't read, sends no message: without this the month would look cheaper than it was.
         if (offersBillSpend(f.line, rows, BillsUi.paying, Dates.today(), excludeEmi)) it.offer = ("Add " + (if (Privacy.hideBalance) "it" else moneyExact(f.bill.amount)) + " to spending") to { addBillSpend(f) }
     }

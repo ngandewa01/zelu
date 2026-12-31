@@ -1,1 +1,6 @@
-Your credit cards are back, as a stack on top of Bills, with what you spent on each and its bill. A loan has one bill a month and an EMI counts once. The same insurance or autopay is no longer listed twice. New switch in the menu: Leave EMIs out of budget. Payments: bars fit the days you see, and payments to name can wait. Names from web addresses read better, and accounts show only their last four digits.
+Zelu 1.6.04
+- Your credit cards wear the colours of their own banks. Pick another face on a card's page.
+- A bank account opens as a passbook, with a bar for each month and the balance after each payment.
+- Bill reminders that also speak of a deposit or foreclosure are read again.
+- Backups keep the limit you set on a card and what you said about a bill.
+- Amounts and names are no longer cut on small phones.
