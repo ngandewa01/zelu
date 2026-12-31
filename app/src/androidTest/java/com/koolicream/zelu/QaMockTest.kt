@@ -23,7 +23,7 @@ class QaMockTest {
 
     private fun fill(c: android.content.Context) {
         MonthCycle.save(c, MonthCycle.Rule(payday = true, fromEnd = true, n = 2)); Storage.saveMonthlyBudget(c, 60000.0); LeaveOutEmis.set(c, true)
-        val acc = mapOf("yb" to B, "sb" to S, "sa" to I, "cc" to H); val out = ArrayList<Row>(); val events = ArrayList<Pair<String, String>>(); var n = 0; var card = 0
+        val acc = mapOf("cash" to "Cash", "yb" to B, "sb" to S, "sa" to I, "cc" to H); val out = ArrayList<Row>(); val events = ArrayList<Pair<String, String>>(); var n = 0; var card = 0
         fun row(d: String, t: String, who: String?, cat: String, a: Double, ac: String, kind: Kind, into: Boolean = kind == Kind.INCOME) { out += Row("mk" + n++, d, paiseOf(a), if (into) Dir.CREDIT else Dir.DEBIT, who, null, "", "sms", ac, kind, cat, ms(d, t)) }
         for (f0 in lines("ins_pays.tsv")) { val f = f0.toMutableList(); if (f[0] == "2026-12-19" && f[1] == "7:44 PM") f[1] = "1:44 PM"
             if (f[2] == "Home loan EMI") continue
@@ -40,7 +40,7 @@ class QaMockTest {
         for ((ac, end) in ends) { var bal = end; for (r in out.filter { it.account == ac }.sortedByDescending { it.ms }) { val into = r.direction == Dir.CREDIT
             val raw = "Rs.${rs(r.amount)} ${if (into) "credited to" else "debited from"} A/c XX${ac.takeLast(4)} ${if (into) "from" else "to"} ${r.counterparty}. UPI Ref ${(r.ms / 1000).toString().padStart(12, '0')}. Avl Bal Rs.${rs(bal)}"
             done[r.id] = r.copy(raw = raw); bal += if (into) -r.amount else r.amount } }
-        val all = out.map { r -> done[r.id] ?: r.copy(raw = if (r.account == "cash") "Added by you" else "Rs.${rs(r.amount)} spent on Card XX${r.account.takeLast(4)} at ${r.counterparty}.") }
+        val all = out.map { r -> done[r.id] ?: r.copy(raw = if (r.account == "Cash") "Added by you" else "Rs.${rs(r.amount)} spent on Card XX${r.account.takeLast(4)} at ${r.counterparty}.") }
         for (f in lines("ins_bills.tsv")) if (f[0] == "0" && f[5] == "paid" && f[3] != "card" && f[2] != "Home loan") row(f[1], "9:00 AM", f[2], "Transfer", f[4].toDouble(), S, Kind.TRANSFER)
         Storage.saveRows(c, all + out.drop(all.size)); events.forEach { (id, e) -> Storage.setEvent(c, id, e) }
         for (f in lines("ins_bills.tsv")) if (f[2] != "Home loan") {
@@ -65,6 +65,7 @@ class QaMockTest {
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) }; k.prefs("zelu_ui").edit().putBoolean("onboarded", true).commit(); LeaveOutEmis.set(k.app, true) }
         for (dark in listOf(false, true)) { val t = if (dark) "dark" else "light"
             fun shot(n: String) = k.shot("${n}_$t")
+            if (part == "main") {
             k.step("main $t") { MockLook.five = false; open(dark); shot("home"); k.nav(Tab.PAYEES); k.settle(2500); shot("payments"); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(3000); shot("insights"); k.nav(Tab.DUES); k.waitFor(9000) { k.has("bills") }; k.settle(3000); shot("bills") }
             k.step("five $t") { MockLook.five = true; Class.forName("com.koolicream.zelu.InsightsLast").let { c -> val o = c.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null); c.getDeclaredField("shown").apply { isAccessible = true }.set(o, null) }; open(dark, Tab.SPEND); k.settle(1000); shot("insights5"); MockLook.five = false }
             k.step("payment $t") { open(dark); k.ui { k.s.openPayment(row { it.counterparty == "BigBasket" && it.kind == Kind.EXPENSE }) }; k.settle(2000); shot("payment"); k.back() }
@@ -75,13 +76,14 @@ class QaMockTest {
             k.step("loan $t") { open(dark, Tab.DUES); k.tapTag("loan-card"); k.settle(2200); shot("loan"); k.back() }
             k.step("bank $t") { open(dark); k.ui { k.s.open(Page.Account(B)) }; k.waitFor(9000) { k.has("account-figure") }; k.settle(2200); shot("bank"); k.back() }
             k.step("card $t") { open(dark, Tab.DUES); k.ui { BillsUi.card = H }; k.tap("Details"); k.settle(2200); shot("card"); k.back() }
+            }
             if (part == "rest") {
                 k.step("add $t") { open(dark); k.tapTag("add-transaction"); k.settle(1300); for (d in listOf("4", "8", "0")) key(d); k.settle(500); shot("add"); k.back(); k.settle(600); k.back() }
                 k.step("naming $t") { open(dark, Tab.PAYEES); k.ui { k.s.namePayments() }; k.settle(1500); shot("naming"); k.tap("Something else"); k.settle(1300); shot("naming_all"); k.back(); k.back() }
                 k.step("menu $t") { open(dark); k.tap("Menu"); k.settle(1200); shot("menu"); k.back() }
                 k.step("settings $t") { open(dark); k.ui { k.s.settingsOpen = true }; k.settle(1300); shot("settings"); k.ui { k.s.settingsOpen = false } }
                 k.step("more $t") { open(dark); k.ui { k.s.menuSection = null; k.s.menuOpen = true }; k.settle(1300); k.shot("more_$t", 2); k.ui { k.s.menuOpen = false } }
-                k.step("search $t") { open(dark, Tab.PAYEES); k.tap("Search"); k.settle(1500); k.type("pay-search", "big"); k.settle(1800); shot("search"); k.back(); k.back() }
+                k.step("search $t") { open(dark, Tab.PAYEES); k.tap("Search"); k.settle(1500); k.type("pay-search", "big"); k.settle(900); k.sh("input keyevent 111"); k.settle(1500); shot("search"); k.back(); k.back() }
                 k.step("filter $t") { open(dark, Tab.PAYEES); k.tap("Filter"); k.settle(1300); shot("filter"); k.back() }
                 k.step("period $t") { open(dark); k.tapTag("home-period"); k.settle(1200); shot("period"); k.back(); k.settle(600); k.tapTag("home-safe"); k.settle(1200); shot("safe"); k.back() }
                 k.step("limit $t") { open(dark, Tab.DUES); if (!k.tap("Set limit")) k.tap("Limit"); k.settle(1300); shot("limit"); k.back() }
