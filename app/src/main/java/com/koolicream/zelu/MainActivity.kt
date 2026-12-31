@@ -198,7 +198,6 @@ class MainActivity : FragmentActivity() {
         ZTheme.dark = darkChosen(this)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
-        IncomeCats.load(this)
         Demo.load(this)
         // The phone's launch logo gives way to the same logo drawn by Zelu (OpeningLogo), which stays until Home is ready.
         if (savedInstanceState == null || locked) Opening.done = locked
