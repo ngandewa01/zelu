@@ -78,7 +78,8 @@ jobs:
           - {"n": "small", "run": "cards look", "size": "960x2133", "den": "480"}
           - {"n": "acts", "run": "cards acts", "size": "1080x2400", "den": "480"}
           - {"n": "acts35", "run": "cards acts", "size": "960x2133", "den": "480", "api": 35, "font": "1.3"}
-          - {"n": "more", "run": "bills 'more states'", "size": "1080x2400", "den": "480"}
+          - {"n": "bills", "run": "bills 'acts states'", "size": "1080x2400", "den": "480"}
+          - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
