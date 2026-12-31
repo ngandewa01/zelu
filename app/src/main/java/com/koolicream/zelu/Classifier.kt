@@ -165,7 +165,7 @@ object Classifier {
         RegexOption.IGNORE_CASE,
     )
 
-    // "Rs.18240.00 debited from a/c **5997 towards HDFC Bank Credit Card XX4821": the same, with no word for it. Only where the
+    // "Rs.18240.00 debited from a/c **8352 towards HDFC Bank Credit Card XX4821": the same, with no word for it. Only where the
     // money went TO the card: not a purchase with it ("to SWIGGY from ... Credit Card"), nor its fee, interest, EMI or loan.
     private val PAID_TO_CARD = Regex(
         """\b(?:towards|to|for)\s+(?:(?!(?:from|using|via|with|by|on|at|of|and|fees?|charges?|interest|gst|emis?|loan|insurance|annual|joining|penalty)\b)[A-Za-z]+\s+){0,4}""" +

@@ -28,7 +28,7 @@ class StorageImportTest {
     @Test fun oldFilesAreTakenInAppliedAndGivenBack() {
         val pay = JSONObject().put("id", "ref-1").put("date", "2026-10-18").put("amount", 349.0).put("direction", "debit")
             .put("counterparty", "SWIGGY").put("ref", "629145872310").put("raw", "Sent Rs.349.00").put("source", "AX-HDFCBK-S")
-            .put("account", "HDFC 5997").put("kind", "expense").put("category", "Food")
+            .put("account", "HDFC 8352").put("kind", "expense").put("category", "Food")
         write("transactions.json", JSONObject().put("ref-1", pay).toString())
         write("overrides.json", JSONObject().put("ref-1", "expense|Groceries").toString())
         write("category_budgets.json", JSONObject().put("Food", 5000.0).toString())
@@ -55,7 +55,7 @@ class StorageImportTest {
     @Test fun oneDecisionWritesOneRowAndUndoRestoresIt() {
         write("transactions.json", JSONObject().put("ref-2", JSONObject().put("id", "ref-2").put("date", "2026-10-19")
             .put("amount", 120.0).put("direction", "debit").put("counterparty", "CAFE").put("raw", "").put("source", "")
-            .put("account", "HDFC 5997").put("kind", "expense").put("category", "Unknown")).toString())
+            .put("account", "HDFC 8352").put("kind", "expense").put("category", "Unknown")).toString())
         Storage.filesWritten(ctx)
         val before = Storage.snapshot(ctx)
         Storage.setOverride(ctx, "ref-2", Kind.EXPENSE, "Food")

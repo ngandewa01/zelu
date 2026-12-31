@@ -16,11 +16,11 @@ class MissedMessagesTest {
     }
 
     @Test fun moneyThatCameBackIsStillAPayment() {
-        assertFalse(Parser.isNotAPayment("Rs.500.00 credited to A/c XX5997 on 18-10-26 against amount debited for failed UPI txn Ref 629634567891", "AX-HDFCBK-S"))
+        assertFalse(Parser.isNotAPayment("Rs.500.00 credited to A/c XX8352 on 18-10-26 against amount debited for failed UPI txn Ref 629634567891", "AX-HDFCBK-S"))
     }
 
     @Test fun ordinaryPaymentsAreStillListed() {
-        assertTrue(listed("Rs.349.00 debited from A/c XX5997 to SWIGGY via UPI"))
+        assertTrue(listed("Rs.349.00 debited from A/c XX8352 to SWIGGY via UPI"))
         assertFalse(listed("Your OTP for txn of Rs 500 is 123456"))
     }
 }

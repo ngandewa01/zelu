@@ -67,7 +67,7 @@ class HdfcCardSmsTest {
     @Test fun payingTheCardsBillByUpiIsNoSpend() {
         val got = row("DEAR HDFCBANK CARDMEMBER, PAYMENT OF Rs. 18240.00 RECEIVED TOWARDS YOUR CREDIT CARD ENDING WITH 4821 ON 16-12-2026.YOUR AVAILABLE LIMIT IS RS. 181760.00")
         assertEquals(Dir.CREDIT, got.direction); assertTrue(got.kind != Kind.EXPENSE)
-        assertTrue(row("Rs.18240.00 debited from a/c **5997 on 16-12-26 for Credit Card payment XX4821 (UPI Ref No 635000000001)").kind != Kind.EXPENSE)
+        assertTrue(row("Rs.18240.00 debited from a/c **8352 on 16-12-26 for Credit Card payment XX4821 (UPI Ref No 635000000001)").kind != Kind.EXPENSE)
     }
 
     @Test fun oneSpendToldTwiceCountsOnce() {

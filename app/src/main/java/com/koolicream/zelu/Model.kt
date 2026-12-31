@@ -43,7 +43,7 @@ data class Txn(
     val ref: String?,
     val raw: String,
     val source: String,
-    val account: String, // e.g. "HDFC 5997", "HDFC CC 1291", or "" if unknown
+    val account: String, // e.g. "HDFC 8352", "HDFC CC 1291", or "" if unknown
     val ms: Long = 0,    // when the message arrived; orders payments within a day
 ) {
     val amount: Double get() = paise / 100.0

@@ -15,8 +15,8 @@ class DuplicatesTest {
 
     @Test
     fun aUpiPaymentAndAnNeftTransferAreTwoPayments() {
-        val upi = row("Sent Rs.50000.00 From HDFC Bank A/C x5997 To RAVI KUMAR On 22/05/25 Ref 245243200001 Not You? Call 18002586161/SMS BLOCK UPI to 7308080808")
-        val neft = row("Amt Deducted! Rs.50000 from your HDFC Bank A/c XX5997 for NEFT transaction via HDFC Bank Online Banking Not you?Call 18002586161/SMS BLOCK OB to 7308080808")
+        val upi = row("Sent Rs.50000.00 From HDFC Bank A/C x8352 To RAVI KUMAR On 22/05/25 Ref 245243200001 Not You? Call 18002586161/SMS BLOCK UPI to 7308080808")
+        val neft = row("Amt Deducted! Rs.50000 from your HDFC Bank A/c XX8352 for NEFT transaction via HDFC Bank Online Banking Not you?Call 18002586161/SMS BLOCK OB to 7308080808")
         assertEquals(upi.date, neft.date)
         assertEquals(upi.account, neft.account)
         assertEquals(emptyList<Pair<Row, Row>>(), Analytics.possibleDuplicates(listOf(upi, neft), emptySet()))
@@ -24,8 +24,8 @@ class DuplicatesTest {
 
     @Test
     fun twoNoticesOfOneNeftTransferAreAskedAbout() {
-        val debit = row("Amt Deducted! Rs.50000 from your HDFC Bank A/c XX5997 for NEFT transaction via HDFC Bank Online Banking on 22-05-25")
-        val done = row("NEFT transaction of Rs.50000 from your HDFC Bank A/c XX5997 on 22-05-25 has been credited to beneficiary RAVI KUMAR")
+        val debit = row("Amt Deducted! Rs.50000 from your HDFC Bank A/c XX8352 for NEFT transaction via HDFC Bank Online Banking on 22-05-25")
+        val done = row("NEFT transaction of Rs.50000 from your HDFC Bank A/c XX8352 on 22-05-25 has been credited to beneficiary RAVI KUMAR")
         assertEquals(1, Analytics.possibleDuplicates(listOf(debit, done), emptySet()).size)
     }
 }

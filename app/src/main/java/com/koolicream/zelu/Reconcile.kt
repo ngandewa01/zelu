@@ -239,7 +239,7 @@ object Reconcile {
 
     // One payment told twice by your own bank: the ATM's message and the account's ("withdrawn at SBI ATM" from SBIATM and
     // "debited ... towards ATM WDL" from SBIINB), or the debit card's ("Debit Card XX3308 was used for Rs.450 at APOLLO")
-    // and the account's ("Rs.450 debited from A/c XX5997 for POS txn at APOLLO"). Same account, day and amount, the
+    // and the account's ("Rs.450 debited from A/c XX8352 for POS txn at APOLLO"). Same account, day and amount, the
     // same shop (or both cash), told by two different senders or in two different shapes (card and account), and never
     // two different references. The account's own message stays. Two real payments of the same amount come from one
     // sender in one shape, or carry their own references, so they both stay.
@@ -341,7 +341,7 @@ object Reconcile {
             for (a in fromApp) fromBank.filter { kotlin.math.abs(it.ms - a.ms) <= TOLD_AGAIN_MS }.minByOrNull { kotlin.math.abs(it.ms - a.ms) }?.let { fromBank.remove(it); drop.add(a.id) }
         }
         // The same income told by the bank and by someone else ("your December salary of Rs.85,000 is credited to HDFC Bank
-        // a/c ending 5997" from the payroll app): one salary, so the bank's own message is kept.
+        // a/c ending 8352" from the payroll app): one salary, so the bank's own message is kept.
         val credits = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.INCOME && it.account.isNotBlank() && it.id !in drop }
         for ((_, g) in credits.groupBy { tail(it.account) + "|" + Math.round(it.amount * 100) }) {
             if (g.size < 2) continue
@@ -424,7 +424,7 @@ object Reconcile {
 
     // Merge account labels that are the same real account. Each account number is resolved
     // to the bank it appears under MOST often, so a stray signature ("...-SBI" on an IT
-    // refund credited to an HDFC account) can't split HDFC 5997 into a phantom SBI 5997.
+    // refund credited to an HDFC account) can't split HDFC 8352 into a phantom SBI 8352.
     // Also folds "CC 6781" into "HDFC CC 6781" and "HDFC 1208" into "HDFC CC 1208".
     // One account written with different tails ("898" and "4898", or "8003" and "4xxx8003" read badly) is one account:
     // same bank, same kind, and at least three trailing digits in common.
@@ -439,7 +439,7 @@ object Reconcile {
         }
         val count = HashMap<Triple<String, Boolean, String>, Int>()
         for (r in rows) split(r.account)?.let { count[it] = (count[it] ?: 0) + 1 }
-        // "898" and "4898" are one account written short. "1997" and "5997" are two accounts: when both tails have all
+        // "898" and "4898" are one account written short. "1997" and "8352" are two accounts: when both tails have all
         // four digits, three matching digits prove nothing.
         fun same(a: String, b: String) = a == b ||
             (minOf(a.length, b.length) >= 3 && minOf(a.length, b.length) < 4 && a.takeLast(minOf(a.length, b.length)) == b.takeLast(minOf(a.length, b.length)))
@@ -558,8 +558,8 @@ object Reconcile {
     //  - Loan EMIs arrive as repeated NACH notices: keep one per month per loan.
     /**
      * One credit reported by two banks: the bank that sent the money (SBI, as the income tax refund banker: "An IT Refund
-     * amount of Rs 20990 ... credited to your account XXXXXXXXXX5997") and your own bank ("INR 20,990.00 deposited in HDFC
-     * Bank A/c XX5997"). Once the account labels are joined (canonicalizeAccounts puts both on HDFC 5997), two credits
+     * amount of Rs 20990 ... credited to your account XXXXXXXXXX8352") and your own bank ("INR 20,990.00 deposited in HDFC
+     * Bank A/c XX8352"). Once the account labels are joined (canonicalizeAccounts puts both on HDFC 8352), two credits
      * of the same amount on one account within a day, from senders of different banks, are one payment: the message from
      * the account's own bank stays. Two credits from the account's own bank are left alone.
      */

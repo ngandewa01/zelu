@@ -20,7 +20,7 @@ class FixedPlanTest {
     }
 
     @Test fun paidByAPaymentToItsPayee() {
-        val pay = Row("p", "2026-11-05", 3200000L, Dir.DEBIT, "HDFC Loan 448", null, "", "HDFCBK", "HDFC 5997", Kind.EXPENSE, "EMI", 0L)
+        val pay = Row("p", "2026-11-05", 3200000L, Dir.DEBIT, "HDFC Loan 448", null, "", "HDFCBK", "HDFC 8352", Kind.EXPENSE, "EMI", 0L)
         assertNotNull(FixedPlan.paidBy(emi, "2026-11", listOf(pay)))
         assertNull(FixedPlan.paidBy(emi, "2026-12", listOf(pay)))
         // A small payment to the same payee is not the planned bill.
@@ -35,7 +35,7 @@ class FixedPlanTest {
     }
 
     private fun pay(date: String, rupees: Double, payee: String) =
-        Row("r$date$payee", date, Math.round(rupees * 100), Dir.DEBIT, payee, null, "", "HDFCBK", "HDFC 5997", Kind.EXPENSE, "Domestic help", 0L)
+        Row("r$date$payee", date, Math.round(rupees * 100), Dir.DEBIT, payee, null, "", "HDFCBK", "HDFC 8352", Kind.EXPENSE, "Domestic help", 0L)
 
     @Test fun monthlyMaidIsOffered() {
         val rows = listOf(pay("2026-07-01", 1700.0, "Sunita"), pay("2026-08-02", 1700.0, "Sunita"), pay("2026-09-01", 1700.0, "Sunita"),

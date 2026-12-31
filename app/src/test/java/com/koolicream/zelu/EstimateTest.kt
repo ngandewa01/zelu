@@ -6,7 +6,7 @@ import java.util.Calendar
 
 class EstimateTest {
     private fun pay(date: String, rupees: Double, cat: String = "Food") =
-        Row("e$date$rupees", date, Math.round(rupees * 100), Dir.DEBIT, "Shop", null, "", "HDFCBK", "HDFC 5997", Kind.EXPENSE, cat, 0L)
+        Row("e$date$rupees", date, Math.round(rupees * 100), Dir.DEBIT, "Shop", null, "", "HDFCBK", "HDFC 8352", Kind.EXPENSE, cat, 0L)
 
     @Test fun latestWeekCountsMost() {
         // Saturdays 2026-11-07, 10-31, 10-24, 10-17 (today is Sun 2026-11-08).

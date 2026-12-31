@@ -11,11 +11,11 @@ class BillSideTest {
     private val today = "2026-12-20"
     private fun b(id: String, due: String, name: String?, amount: Double = 1500.0, source: String = "manual", account: String = "", min: Double? = null, recurring: Boolean = true, raw: String = "") =
         Reminder(id, due, amount, min, name, account, recurring, raw, source)
-    private fun row(date: String, amount: Double, who: String?, account: String = "HDFC 5997", raw: String = "", cat: String = "Bills") =
+    private fun row(date: String, amount: Double, who: String?, account: String = "HDFC 8352", raw: String = "", cat: String = "Bills") =
         Row("r$date$who", date, paiseOf(amount), Dir.DEBIT, who, null, raw, "HDFCBK", account, Kind.EXPENSE, cat)
     private fun data(vararg rows: Row, bills: List<Reminder> = emptyList(), x: BillExtras = BillExtras(), mandates: List<Mandate> = emptyList()) =
         BillData(bills, rows.toList(), emptyMap(), today, loans = loansIn(rows.toList(), emptyMap()), mandates = mandates, extras = x)
-    private fun mandate(name: String, status: String = "active") = Mandate("k", name, 1.0, "HDFC 5997", status, null, 0L, 0L, "", "")
+    private fun mandate(name: String, status: String = "active") = Mandate("k", name, 1.0, "HDFC 8352", status, null, 0L, 0L, "", "")
 
     @Test fun aBillKeepsItsKeyFromMonthToMonth() {
         assertEquals("man-17", billKey(b("man-17-2026-12", today, "Rent"))); assertEquals("man-17", billKey(b("man-17-2026-12@2027-01-20", today, "Rent"))); assertEquals("man-17", billKey(b("man-17", today, "Rent")))
@@ -25,7 +25,7 @@ class BillSideTest {
 
     @Test fun theAccountIsYoursThenTheMessagesThenTheLastPayments() {
         val gym = b("man-1-2026-12", today, "Cult Gym"); val pay = row("2026-11-20", 1500.0, "CULT GYM PUNE", raw = "Paid by UPI")
-        assertEquals("HDFC 5997", paidFrom(gym, data(pay), lastPaymentOf(gym, data(pay))))
+        assertEquals("HDFC 8352", paidFrom(gym, data(pay), lastPaymentOf(gym, data(pay))))
         assertEquals(CASH, paidFrom(gym, data(pay, x = BillExtras(from = mapOf("man-1" to CASH))), pay))
         assertEquals("SBI 11", paidFrom(b("s", today, "Jio", source = "S", account = "SBI 11"), data(), null)); assertNull(paidFrom(gym, data(), null))
         // The card's own number is not where its bill is paid from.
@@ -36,8 +36,8 @@ class BillSideTest {
 
     @Test fun howItIsPaid() {
         val gym = b("man-1", today, "Gym")
-        assertEquals("UPI", paidHow(gym, false, "HDFC 5997", row(today, 1.0, "Gym", raw = "UPI/12"))); assertEquals("Card", paidHow(gym, false, null, row(today, 1.0, "Gym", "HDFC CC 1291")))
-        assertEquals("Cash", paidHow(gym, false, CASH, null)); assertEquals("Autopay", paidHow(gym, true, "HDFC 5997", null)); assertNull(paidHow(gym, false, "HDFC 5997", null))
+        assertEquals("UPI", paidHow(gym, false, "HDFC 8352", row(today, 1.0, "Gym", raw = "UPI/12"))); assertEquals("Card", paidHow(gym, false, null, row(today, 1.0, "Gym", "HDFC CC 1291")))
+        assertEquals("Cash", paidHow(gym, false, CASH, null)); assertEquals("Autopay", paidHow(gym, true, "HDFC 8352", null)); assertNull(paidHow(gym, false, "HDFC 8352", null))
         assertEquals("Auto-debit", paidHow(b("loan-x-2026-12-11", today, "HDFC Loan 7781", source = "loan"), true, null, null))
         assertEquals("Bank transfer", paidHow(gym, false, null, row(today, 1.0, "Gym", raw = "NEFT to Gym")))
     }
@@ -51,7 +51,7 @@ class BillSideTest {
     @Test fun namesAreThePhonesOwn() {
         assertEquals("HDFC card •• 1291", billName(b("c", today, null, source = "S", account = "HDFC CC 1291", min = 9.0))); assertEquals("Credit card •• 0000", billName(b("c", today, null, source = "S", account = "Credit CC 0000", min = 9.0)))
         assertEquals("Rent", billName(b("man-1", today, "Rent")))
-        assertEquals("HDFC", payAccountName("HDFC 5997")); assertEquals("HDFC, Savings •• 5997", payAccountFull("HDFC 5997")); assertEquals("HDFC card, •• 1291", payAccountFull("HDFC CC 1291"))
+        assertEquals("HDFC", payAccountName("HDFC 8352")); assertEquals("HDFC, Savings •• 8352", payAccountFull("HDFC 8352")); assertEquals("HDFC card, •• 1291", payAccountFull("HDFC CC 1291"))
         assertEquals("Cash in hand", payAccountFull(CASH)); assertEquals(SOME_BANK, payAccountFull(SOME_BANK)); assertEquals("Account ending 76", payAccountName("76"))
     }
 

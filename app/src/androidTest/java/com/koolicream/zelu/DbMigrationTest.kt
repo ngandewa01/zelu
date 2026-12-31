@@ -17,7 +17,7 @@ class DbMigrationTest {
     @Test fun version1PaymentsSurviveTheMoveToVersion2() {
         helper.createDatabase("migration-test", 1).apply {
             execSQL("INSERT INTO txn (id, date, amount_paise, direction, counterparty, ref, raw, source, account, kind, category, ms) " +
-                "VALUES ('ref-1', '2026-10-18', 34900, 'debit', 'SWIGGY', '629145872310', 'Sent Rs.349.00', 'AX-HDFCBK-S', 'HDFC 5997', 'expense', 'Food', 0)")
+                "VALUES ('ref-1', '2026-10-18', 34900, 'debit', 'SWIGGY', '629145872310', 'Sent Rs.349.00', 'AX-HDFCBK-S', 'HDFC 8352', 'expense', 'Food', 0)")
             close()
         }
         val db = helper.runMigrationsAndValidate("migration-test", 2, true)

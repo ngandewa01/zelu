@@ -6,7 +6,7 @@ import org.junit.Test
 
 // The steps between stored payments and what the screens count (see Reconcile).
 class ReconcileTest {
-    private fun row(id: String, date: String, amount: Double, dir: String, kind: String, cat: String, account: String = "HDFC 5997",
+    private fun row(id: String, date: String, amount: Double, dir: String, kind: String, cat: String, account: String = "HDFC 8352",
                     payee: String? = null, ref: String? = null, raw: String = "", source: String = "AX-HDFCBK-S") =
         Row(id, date, paiseOf(amount), Dir.of(dir), payee, ref, raw, source, account, Kind.of(kind), cat)
 
@@ -25,40 +25,40 @@ class ReconcileTest {
     // One income tax refund, told by SBI (the refund banker) and by HDFC (where the money landed).
     @Test
     fun aCreditToldByTwoBanksCountsOnce() {
-        val sbi = row("s", "2026-10-29", 20990.0, "credit", "income", "Tax refund", account = "SBI 5997", source = "JM-SBIBNK-S",
+        val sbi = row("s", "2026-10-29", 20990.0, "credit", "income", "Tax refund", account = "SBI 8352", source = "JM-SBIBNK-S",
             raw = "Dear Customer, For PAN XXXXXX066M, An IT Refund amount of Rs 20990 for AY-2026-27 has been credited to your " +
-                "account XXXXXXXXXX5997 on 2026-10-29. -SBI").copy(ms = 1792821540000L)
-        val hdfc = row("h", "2026-10-29", 20990.0, "credit", "income", "Tax refund", account = "HDFC 5997", source = "BP-HDFCBK-S",
-            raw = "Update! INR 20,990.00 deposited in HDFC Bank A/c XX5997 on 29-OCT-26 for NEFT Cr-SBIN0000TBU-ITDTAX REFUND " +
+                "account XXXXXXXXXX8352 on 2026-10-29. -SBI").copy(ms = 1792821540000L)
+        val hdfc = row("h", "2026-10-29", 20990.0, "credit", "income", "Tax refund", account = "HDFC 8352", source = "BP-HDFCBK-S",
+            raw = "Update! INR 20,990.00 deposited in HDFC Bank A/c XX8352 on 29-OCT-26 for NEFT Cr-SBIN0000TBU-ITDTAX REFUND " +
                 "2026-27. Avl bal INR 44,050.68.").copy(ms = 1792822020000L)
-        val other = row("o", "2026-10-20", 500.0, "debit", "expense", "Food", account = "HDFC 5997")
-        // The account labels are joined first (HDFC 5997 is where 5997 mostly appears), then the SBI notice drops out.
+        val other = row("o", "2026-10-20", 500.0, "debit", "expense", "Food", account = "HDFC 8352")
+        // The account labels are joined first (HDFC 8352 is where 8352 mostly appears), then the SBI notice drops out.
         val out = Reconcile.dedupCrossBank(Reconcile.canonicalizeAccounts(listOf(sbi, hdfc, other)))
         assertEquals(listOf("h", "o"), out.map { it.id }.sorted())
         // Two equal credits from your own bank on one day are two payments.
         val twice = hdfc.copy(id = "h2", ms = hdfc.ms + 3600_000L)
         assertEquals(2, Reconcile.dedupCrossBank(listOf(hdfc, twice)).size)
         // Days apart, the other bank's message is not an echo.
-        val late = sbi.copy(account = "HDFC 5997", date = "2026-10-25", ms = sbi.ms - 4 * 86_400_000L)
+        val late = sbi.copy(account = "HDFC 8352", date = "2026-10-25", ms = sbi.ms - 4 * 86_400_000L)
         assertEquals(2, Reconcile.dedupCrossBank(listOf(late, hdfc)).size)
     }
 
     @Test
     fun aTaxRefundIsIncome() {
-        fun cls(raw: String) = Classifier.classify(Txn("t", "2026-10-29", 2_099_000, Dir.CREDIT, null, null, raw, "BP-HDFCBK-S", "HDFC 5997"), emptyList())
-        val r = cls("Update! INR 20,990.00 deposited in HDFC Bank A/c XX5997 on 29-OCT-26 for NEFT Cr-SBIN0000TBU-ITDTAX REFUND 2026-27")
+        fun cls(raw: String) = Classifier.classify(Txn("t", "2026-10-29", 2_099_000, Dir.CREDIT, null, null, raw, "BP-HDFCBK-S", "HDFC 8352"), emptyList())
+        val r = cls("Update! INR 20,990.00 deposited in HDFC Bank A/c XX8352 on 29-OCT-26 for NEFT Cr-SBIN0000TBU-ITDTAX REFUND 2026-27")
         assertEquals("income" to "Tax refund", r.kind.key to r.category)
-        val s = cls("An IT Refund amount of Rs 20990 for AY-2026-27 has been credited to your account XXXXXXXXXX5997")
+        val s = cls("An IT Refund amount of Rs 20990 for AY-2026-27 has been credited to your account XXXXXXXXXX8352")
         assertEquals("income" to "Tax refund", s.kind.key to s.category)
     }
 
     // A failed ATM withdrawal: the reversal arrives seconds after the withdrawal, for the same amount on the same card.
     @Test
     fun aReversalWithinMinutesNetsWithoutAsking() {
-        val spend = row("w", "2026-04-03", 10000.0, "debit", "expense", "ATM / Cash", account = "HDFC 5997",
+        val spend = row("w", "2026-04-03", 10000.0, "debit", "expense", "ATM / Cash", account = "HDFC 8352",
             raw = "Withdrawn Rs.10000 From HDFC Bank Card x1208 At +HAFEEZPET On 2026-04-03:08:40:38 Bal Rs.747635 Not You?")
             .copy(ms = 1775185838000L)
-        val back = row("r", "2026-04-03", 10000.0, "credit", "refund", "Refund", account = "HDFC 5997",
+        val back = row("r", "2026-04-03", 10000.0, "credit", "refund", "Refund", account = "HDFC 8352",
             raw = "ATM Txn Reversed:Rs.10000 reversed to your HDFC Bank Card 1208 At +HAFEEZPET On 2026-04-03:08:40:40.Inconvenience regretted")
             .copy(ms = 1775185840000L)
         val p = Reconcile.pairRefunds(listOf(spend, back), emptyMap())
@@ -98,7 +98,7 @@ class ReconcileTest {
         val mine = Reconcile.detectSelfTransfers(listOf(out, inn), setOf("ref-9"))
         assertEquals("expense", mine.first { it.id == "ref-9" }.kind.key)
         // The same reference on the same account (a payment and its reversal) is not a transfer.
-        val same = Reconcile.detectSelfTransfers(listOf(out, inn.copy(account = "HDFC 5997", kind = Kind.REFUND, category = "Refund")))
+        val same = Reconcile.detectSelfTransfers(listOf(out, inn.copy(account = "HDFC 8352", kind = Kind.REFUND, category = "Refund")))
         assertEquals("expense", same.first { it.id == "ref-9" }.kind.key)
     }
 
@@ -204,15 +204,15 @@ class ReconcileTest {
     @Test
     fun joinedAccountsCountUnderTheOneYouChose() {
         val rows = listOf(
-            row("a", "2026-10-01", 10.0, "debit", "expense", "Food", account = "HDFC 5997"),
+            row("a", "2026-10-01", 10.0, "debit", "expense", "Food", account = "HDFC 8352"),
             row("b", "2026-10-02", 10.0, "debit", "expense", "Food", account = "HDFC 1208"),
             // The savings-looking label a loan's EMI messages create, which you joined to that loan.
             row("c", "2026-10-05", 900.0, "debit", "expense", "EMI", account = "HDFC 0448"),
         )
-        val r = Reconcile.joinAccounts(rows, mapOf("HDFC 1208" to "HDFC 5997", "HDFC 0448" to "HDFC Loan 448"))
-        assertEquals("HDFC 5997", r.first { it.id == "b" }.account)
+        val r = Reconcile.joinAccounts(rows, mapOf("HDFC 1208" to "HDFC 8352", "HDFC 0448" to "HDFC Loan 448"))
+        assertEquals("HDFC 8352", r.first { it.id == "b" }.account)
         // A label joined to a loan counts where the money left from: the bank's main account.
-        assertEquals("HDFC 5997", r.first { it.id == "c" }.account)
+        assertEquals("HDFC 8352", r.first { it.id == "c" }.account)
     }
 
     private fun bill(due: String, amount: Double, account: String = "HDFC", min: Double? = null) =
@@ -249,8 +249,8 @@ class ReconcileTest {
     @Test
     fun twoAccountsOfOneBankWithThreeSameDigitsStayTwo() {
         val a = row("a", "2026-12-28", 100.0, "debit", "expense", "Food", account = "HDFC 1997")
-        val b = row("b", "2026-12-28", 200.0, "debit", "expense", "Food", account = "HDFC 5997")
-        assertEquals(setOf("HDFC 1997", "HDFC 5997"), Reconcile.canonicalizeAccounts(listOf(a, b, b.copy(id = "b2"))).map { it.account }.toSet())
+        val b = row("b", "2026-12-28", 200.0, "debit", "expense", "Food", account = "HDFC 8352")
+        assertEquals(setOf("HDFC 1997", "HDFC 8352"), Reconcile.canonicalizeAccounts(listOf(a, b, b.copy(id = "b2"))).map { it.account }.toSet())
     }
 
     @Test
@@ -271,7 +271,7 @@ class ReconcileTest {
         val onCard = row("c", "2026-12-27", 900.0, "debit", "expense", "Shopping", account = "HDFC CC 1208", payee = "Croma")
         assertEquals(null, Reconcile.paidBy(card, listOf(groceries, onCard)))
         // A ₹199 bill is not paid by something else that cost ₹199.
-        val ott = Reminder("o", "2026-12-31", 199.0, null, "Netflix", "HDFC 5997", true, "", "AX-HDFCBK-S")
+        val ott = Reminder("o", "2026-12-31", 199.0, null, "Netflix", "HDFC 8352", true, "", "AX-HDFCBK-S")
         assertEquals(false, Reconcile.paysBill(ott, row("x", "2026-12-20", 199.0, "debit", "expense", "Food", payee = "Chai Point")))
         assertEquals(true, Reconcile.paysBill(ott, row("y", "2026-12-20", 199.0, "debit", "expense", "Entertainment", payee = "NETFLIX")))
     }
@@ -279,12 +279,12 @@ class ReconcileTest {
     @Test
     fun aSalaryToldByTheBankAndThePayrollAppCountsOnce() {
         val bank = row("sal-1", "2026-12-01", 85000.0, "credit", "income", "Income", payee = "Sample Tech Pvt Ltd",
-            raw = "Rs.85,000.00 credited to HDFC Bank A/c XX5997 on 01-12-26 by NEFT from SAMPLE TECH PVT LTD SALARY DEC")
+            raw = "Rs.85,000.00 credited to HDFC Bank A/c XX8352 on 01-12-26 by NEFT from SAMPLE TECH PVT LTD SALARY DEC")
         val app = row("sal-2", "2026-12-01", 85000.0, "credit", "income", "Income", source = "VM-PAYRBK-S",
-            raw = "Hi, your December salary of Rs.85,000.00 is credited to HDFC Bank a/c ending 5997.")
+            raw = "Hi, your December salary of Rs.85,000.00 is credited to HDFC Bank a/c ending 8352.")
         assertEquals(listOf("sal-1"), Reconcile.dedupEchoes(listOf(bank, app)).map { it.id })
         // Two salaries from two banks' own messages are both kept.
-        val other = row("sal-3", "2026-12-01", 85000.0, "credit", "income", "Income", source = "AX-ICICIB-S", account = "ICICI 5997")
+        val other = row("sal-3", "2026-12-01", 85000.0, "credit", "income", "Income", source = "AX-ICICIB-S", account = "ICICI 8352")
         assertEquals(2, Reconcile.dedupEchoes(listOf(bank, other)).size)
     }
 }

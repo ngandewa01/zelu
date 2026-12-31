@@ -229,7 +229,7 @@ class BrandsTest {
     }
 
     @Test fun gymsAndFitness() {
-        assertEquals("Fitness", cat("HIGHLIFE CROSSFIT", "Sent Rs.16000.00 From HDFC Bank A/C *5997 To HIGHLIFE CROSSFIT On 01/10/26 Ref 1"))
+        assertEquals("Fitness", cat("HIGHLIFE CROSSFIT", "Sent Rs.16000.00 From HDFC Bank A/C *8352 To HIGHLIFE CROSSFIT On 01/10/26 Ref 1"))
         assertEquals("Fitness", cat("Cult.fit"))
         assertEquals("Fitness", cat("POWER HOUSE GYM"))
         assertEquals("Fitness", cat("Snap Fitness"))
