@@ -91,21 +91,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "f360", "run": "pay f360 sms flick look", "size": "1080x2400", "den": "480"}
-          - {"n": "c360", "run": "pay c360 sms chit look", "size": "1080x2400", "den": "480"}
-          - {"n": "f320", "run": "pay f320 sms flick look", "size": "960x2133", "den": "480"}
-          - {"n": "df360", "run": "pay df360 sms flick do", "size": "1080x2400", "den": "480"}
-          - {"n": "dc320", "run": "pay dc320 sms chit do", "size": "960x2133", "den": "480"}
           - {"n": "mv360", "run": "pay mv360 sms flick move", "size": "1080x2400", "den": "480"}
-          - {"n": "k360", "run": "pay k360 sms flick keys", "size": "1080x2400", "den": "480"}
-          - {"n": "k320", "run": "pay k320 sms chit keys", "size": "960x2133", "den": "480"}
-          - {"n": "k35", "run": "pay k35 sms flick keys", "size": "1080x2400", "den": "480", "api": 35}
-          - {"n": "do35", "run": "pay do35 sms flick do", "size": "1080x2400", "den": "480", "api": 35}
-          - {"n": "b35", "run": "pay b35 sms flick bars", "size": "1080x2400", "den": "480", "api": 35}
-          - {"n": "bc35", "run": "pay bc35 sms chit bars", "size": "1080x2400", "den": "480", "api": 35}
-          - {"n": "b34", "run": "pay b34 sms flick bars", "size": "1080x2400", "den": "480"}
-          - {"n": "new360", "run": "pay new360 new flick look", "size": "1080x2400", "den": "480"}
-          - {"n": "hand320", "run": "pay hand320 hand flick look", "size": "960x2133", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

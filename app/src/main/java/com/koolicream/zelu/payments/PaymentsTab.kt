@@ -214,7 +214,12 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                 }
             }
             else itemsIndexed(days, key = { _, d -> "d:" + d.date }) { n, d ->
-                DaySection(d, today, accounts, flash == d.date, (if (jumping) Modifier else Modifier.animateItem(fadeInSpec = tween(260, easing = Look.easeOut), placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null)).riseIn(3, arriving && n < 4)) { i, at -> s.openPayment(i.row, at) }
+                DaySection(d, today, accounts, flash == d.date, (when (QaGlide.now) {
+                    0 -> Modifier.animateItem(fadeInSpec = null, placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null)
+                    1 -> if (jumping) Modifier else Modifier.animateItem(fadeInSpec = null, placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null)
+                    2 -> Modifier.animateItem(fadeInSpec = tween(260), placementSpec = null, fadeOutSpec = null)
+                    3 -> Modifier.animateItem(fadeInSpec = tween(260, easing = Look.easeOut), placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null)
+                    else -> Modifier }).riseIn(3, arriving && n < 4)) { i, at -> s.openPayment(i.row, at) }
             }
             // Room for a short list to stand that high too.
             if (typing) item(key = "room") { Spacer(Modifier.fillParentMaxHeight(0.85f)) }
@@ -549,3 +554,5 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
         if (!smsOk) PayButton("Read bank SMS", PayButtonLook.TEXT, Modifier.padding(top = 16.dp), onClick = onSms)
     }
 }
+
+internal object QaGlide { var now by mutableIntStateOf(0) }
