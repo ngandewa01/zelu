@@ -119,7 +119,9 @@ class QaFixTest {
             ok(n("Loan 0455") == 1 && n("Union") == 1, "one bill for the loan"); ok(l.filter { (it.bill.counterparty ?: "").contains("Suraksha", true) }.map { it.bill.amount }.sorted() == listOf(990.0, 1450.0), "two policies, each once")
             ok(n("Asha Finance") == 1 && l.any { (it.bill.counterparty ?: "").contains("Asha Finance", true) && dueType(it.bill) == DueType.EMI }, "the finance company is one EMI"); ok(n("Bharat") == 0, "no bill from the payment service"); ok(l.none { it.bill.counterparty.isNullOrBlank() }, "every bill has a name") }
         k.step("emi by hand") { k.nav(Tab.LEDGER); k.nav(Tab.DUES); k.settle(2500); up(-9000f); press("Asha Finance"); k.settle(1500); k.toEnd("bill-emi"); k.settle(700); k.picture("emi_row_on")
-            fun type() = mix().first { (it.bill.counterparty ?: "").contains("Asha Finance", true) }.let { dueType(it.bill) }; fun filed() = k.s.rows.filter { (it.counterparty ?: "").contains("Asha", true) }.map { it.category }.toSet()
+            fun type() = mix().first { (it.bill.counterparty ?: "").contains("Asha Finance", true) }.let { dueType(it.bill) }
+            fun filed() = k.s.rows.filter { (it.counterparty ?: "").contains("Asha", true) }.map { it.category }.toSet()
+
             press("loan’s EMI"); k.settle(2500); k.picture("emi_row_off"); ok(type() != DueType.EMI && filed() == setOf("Bills"), "said it is no EMI: ${type()} ${filed()}")
             k.launch(); k.settle(2500); ok(type() != DueType.EMI && filed() == setOf("Bills"), "kept after a restart"); k.nav(Tab.DUES); k.settle(2500); up(-9000f); press("Asha Finance"); k.settle(1500); k.toEnd("bill-emi"); press("loan’s EMI"); k.settle(2500)
             ok(type() == DueType.EMI && filed() == setOf("EMI"), "and that it is one again: ${type()} ${filed()}"); press("Undo"); k.settle(2500); ok(type() != DueType.EMI && filed() == setOf("Bills"), "Undo: ${type()} ${filed()}"); k.back() }
