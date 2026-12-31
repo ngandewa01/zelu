@@ -240,10 +240,10 @@ private fun DrawScope.coin3d(img: androidx.compose.ui.graphics.ImageBitmap, c: O
 
 /** Secondary action: outlined pill, ink text, under the primary's weight. */
 @Composable private fun FlSecondary(text: String, alpha: Float = 1f, onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 48.dp).graphicsLayer { this.alpha = alpha }.clip(RoundedCornerShape(24.dp))
+    Box(Modifier.padding(horizontal = 24.dp).heightIn(min = 48.dp).graphicsLayer { this.alpha = alpha }.clip(RoundedCornerShape(24.dp))
         .border(1.dp, Fl.ink.copy(alpha = if (Fl.dark) .20f else .14f), RoundedCornerShape(24.dp))
         .clickable(enabled = alpha > .5f) { onClick() }.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Fl.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(text, color = Fl.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }
 
@@ -716,7 +716,8 @@ private val SMS_ROWS = listOf(
 
 private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size: Float, color: Color, weight: FontWeight = FontWeight.Normal,
                            right: Boolean = false, alpha: Float = 1f, maxW: Int = Int.MAX_VALUE, center: Boolean = false) {
-    val l = m.measure(s, TextStyle(fontFamily = FlFont, fontSize = size.sp, fontWeight = weight, color = color), maxLines = 1,
+    // These rows are a picture of fixed height, so their letters grow only as far as they stay apart.
+    val l = m.measure(s, TextStyle(fontFamily = FlFont, fontSize = (size * fontScale.coerceAtMost(1.3f) / fontScale).sp, fontWeight = weight, color = color), maxLines = 1,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxW))
     drawText(l, topLeft = Offset(when { right -> x - l.size.width; center -> x - l.size.width / 2; else -> x }, y - l.size.height / 2), alpha = alpha)
 }
