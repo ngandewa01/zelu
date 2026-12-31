@@ -1287,7 +1287,7 @@ object Parser {
     // A plain "Bal Rs762.15" (Union Bank) counts too; "Avl", "Current" and the rest are optional in front of it.
     private val TXN_BAL = Regex("""(?:(?:avl|avail(?:able)?|current|curr|closing)\.?\s*)?bal(?:ance)?\.?\s*(?:is|:|-)?\s*(?:Rs\.?|INR|₹)?\s*:?\s*([\d,]+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
 
-    // "Avl Bal Rs 32,855.00" tail on a debit/credit alert (for banks with no daily balance SMS).
+    // "Avl Bal Rs 12,855.00" tail on a debit/credit alert (for banks with no daily balance SMS).
     fun balanceFromTxn(body: String): Double? =
         TXN_BAL.find(body.replace("\n", " "))?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
 

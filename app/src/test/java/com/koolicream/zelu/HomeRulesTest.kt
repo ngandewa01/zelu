@@ -216,8 +216,8 @@ class HomeRulesTest {
     @Test fun theUsualEmiIsTheMiddleOfTheLastThree() { assertEquals(12000.0, usualEmiOf(emis), 0.0); assertEquals(0.0, usualEmiOf(emptyList()), 0.0) }
     @Test fun theNextEmiIsAMonthAfterTheLast() = assertEquals("2026-12-05", nextEmiDate(emis))
     @Test fun loansComeFromEmisAndFromAccountsYouMarked() {
-        val rows = emis + row("x", today, 200.0) + row("k", today, 900.0, "Someone", account = "Kisetsu 77")
-        assertEquals(setOf("HDFC Loan 4321", "Kisetsu 77"), loansIn(rows, mapOf("Kisetsu 77" to "loan", "HDFC 1234" to "savings")).keys)
+        val rows = emis + row("x", today, 200.0) + row("k", today, 900.0, "Someone", account = "Asha 77")
+        assertEquals(setOf("HDFC Loan 4321", "Asha 77"), loansIn(rows, mapOf("Asha 77" to "loan", "HDFC 1234" to "savings")).keys)
     }
 
     // ---- bank cards ----
