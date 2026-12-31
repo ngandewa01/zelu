@@ -187,7 +187,7 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
                     TabIcon(tab, on, if (on) c.ink else c.ink3, c.bar)
                     if (tab == Tab.DUES && due > 0) Box(Modifier.offset(13.dp, (-8).dp).wrapContentSize(Alignment.TopStart, unbounded = true).background(c.bar, RoundedCornerShape(11.dp)).padding(2.dp)
                         .background(c.accent, RoundedCornerShape(9.dp)).height(18.dp).widthIn(min = 18.dp).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
-                        Text(if (due > 99) "99+" else "$due", color = c.onAccent, style = Look.text(11f, FontWeight.SemiBold, line = 18.sp, even = true), maxLines = 1, softWrap = false,
+                        Text(if (due > 99) "99+" else "$due", color = c.onAccent, style = Look.text(11f, FontWeight.SemiBold, line = 18.sp), maxLines = 1, softWrap = false,
                             modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
@@ -201,27 +201,26 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
     }
 }
 
-/** Keeps the phone's own clock and signs readable over an open sheet: light in dark, dark in light; [over] another sheet or an open
- * page the strip is dimmed twice, so light there too. */
-@Composable private fun ClockInk(over: Boolean) {
-    val view = LocalView.current; val dark = ZTheme.dark || over
+/** Keeps the phone's own clock and signs readable over an open sheet: light in dark, dark in light. */
+@Composable private fun ClockInk() {
+    val view = LocalView.current; val dark = ZTheme.dark
     SideEffect {
         generateSequence(view.parent) { it.parent }.filterIsInstance<DialogWindowProvider>().firstOrNull()?.window?.let { w ->
-            WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !ZTheme.dark } }
+            WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
     }
 }
 
-/** A sheet from the bottom, with a title, an optional line under it and a round close button. Say [over] when it opens over another sheet or an open page. */
+/** A sheet from the bottom, with a title, an optional line under it and a round close button. */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun LookSheet(title: String, sub: String? = null, closeButton: Boolean = true, over: Boolean = false, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun LookSheet(title: String, sub: String? = null, closeButton: Boolean = true, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = Look.colors
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.sheet, contentColor = c.ink,
         tonalElevation = 0.dp, scrimColor = SheetScrim, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), contentWindowInsets = { WindowInsets(0) },
-        dragHandle = { ClockInk(over); Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) } }) {
+        dragHandle = { ClockInk(); Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) } }) {
         Column(Modifier.fillMaxWidth().belowClock().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(evenAmounts(title), color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.semantics { heading() })
+                    Text(title, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.semantics { heading() })
                     if (sub != null) Text(sub, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 4.dp))
                 }
                 if (closeButton) { Spacer(Modifier.width(12.dp)); RoundButton(LineIcons.CLOSE, "Close", fill = c.key, onClick = onDismiss) }
@@ -247,7 +246,7 @@ private val TABS = listOf(Tab.LEDGER to "Home", Tab.PAYEES to "Payments", Tab.SP
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { LineIcon(icon, c.ink); Spacer(Modifier.width(12.dp)) }
             Text(text, color = c.ink, style = Look.text(15f, FontWeight.Medium), modifier = Modifier.weight(1f))
-            if (detail != null) Text(evenAmounts(detail), color = c.ink3, style = Look.text(13f), modifier = Modifier.padding(horizontal = 12.dp))
+            if (detail != null) Text(detail, color = c.ink3, style = Look.text(13f), modifier = Modifier.padding(horizontal = 12.dp))
             LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))

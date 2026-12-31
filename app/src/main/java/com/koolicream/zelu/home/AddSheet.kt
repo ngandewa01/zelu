@@ -192,7 +192,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                 }
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.height(20.dp), contentAlignment = Alignment.Center) {
-                        if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f, even = true), maxLines = 1)
+                        if (sum.any { it in AmountCalc.OPS }) Text(sum.replace(Regex("[+−]"), " $0 ") + " =", color = c.ink2, style = Look.text(15f), maxLines = 1)
                     }
                     val shown = moneyExact(total)
                     Text(shown, color = c.ink, style = Look.text(if (shown.length > 9) 40f else 56f, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.02).em), maxLines = 1, softWrap = false,
@@ -203,11 +203,11 @@ internal fun addKey(v: String, k: Char): String = when (k) {
                 if (type == 2) {
                     val accounts = remember(s.rows, s.balances) { (listOf(cash) + s.rows.map { it.account } + s.balances.keys).filter { it.isNotBlank() && it != "manual" }.distinct() }
                     Label("Moved to")
-                    Chips { accounts.forEach { a -> LookChip(accountSaid(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
+                    Chips { accounts.forEach { a -> LookChip(AccountBook.displayName(a).ifBlank { a }, to == a, if (a == cash) LineIcons.CASH else LineIcons.BANK) { to = if (to == a) null else a } } }
                 } else {
                     Label("What for")
                     val cats = remember(type) { if (type == 1) (listOf("Income") + IncomeCats.all).distinct()
-                        else (spendCategories() + CustomCats.names).distinct() }
+                        else (listOf("Food", "Groceries", "Travel", "Shopping", "Bills", "Health") + Classifier.CATEGORIES.keys + CustomCats.names).distinct() }
                     Chips { cats.forEach { k -> LookChip(catName(k), cat == k, LineIcons.ofCategory(k)) { cat = k } } }
                 }
                 NoteField(note, onDone = { focus.clearFocus() }) { note = it.take(80) }
@@ -222,7 +222,7 @@ internal fun addKey(v: String, k: Char): String = when (k) {
             }
         }
     }
-    if (discard) ConfirmSheet("Discard this payment?", moneyExact(total) + " hasn’t been saved yet.", keep = "Keep editing", go = "Discard", over = true, onGo = { discard = false; close() }) { discard = false }
+    if (discard) ConfirmSheet("Discard this payment?", moneyExact(total) + " hasn’t been saved yet.", keep = "Keep editing", go = "Discard", onGo = { discard = false; close() }) { discard = false }
 }
 
 @Composable private fun Label(text: String) = Text(text, color = Look.colors.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(vertical = 8.dp).semantics { heading() })
@@ -264,7 +264,7 @@ private fun Modifier.wrapWide(w: Dp) = layout { m, k ->
     BasicTextField(value, onChange, singleLine = true, interactionSource = src, textStyle = Look.text(16f).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp).testTag("add-note").semantics { contentDescription = "Note" }, decorationBox = { field ->
-            Box(Modifier.fillMaxWidth().height(48.dp).background(c.key, RoundedCornerShape(12.dp)).border(1.5.dp, if (focused) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 17.5.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.fillMaxWidth().height(48.dp).background(c.key, RoundedCornerShape(12.dp)).border(1.5.dp, if (focused) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) Text("Note, like sabzi from the market", color = c.ink3, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 field()
             }

@@ -13,6 +13,8 @@ import org.junit.runner.RunWith
 class QaStripTest {
     private val v = InstrumentationRegistry.getArguments().getString("v") ?: "strip"
 
+    private val changes = InstrumentationRegistry.getArguments().getString("part") == "changes"
+
     @Test fun strip() {
         val k = QaKit(v); k.png = true; val d = k.app.resources.displayMetrics.density; var bad = 0; var seen = 0
         fun hex(c: Int) = String.format("%06X", c and 0xFFFFFF)
@@ -33,6 +35,13 @@ class QaStripTest {
         k.step("seed") { QaHomeTest().seedFor(k) }
         for ((t, skin, dark) in listOf(Triple("flick_dark", Skin.FLICKBOOK, true), Triple("flick_light", Skin.FLICKBOOK, false), Triple("chit_dark", Skin.CHIT_BOARD, true), Triple("chit_light", Skin.CHIT_BOARD, false))) {
             fun st(n: String, f: () -> Unit) = k.step("$t $n") { f(); k.nav(Tab.LEDGER); look("$t $n") }
+            // Each change of the phone alone, on Zelu just opened: its own dark mode, text size, display size and language. Then every tab.
+            if (changes) { fun change(n: String, on: String, off: String) = k.step("$t change $n") { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); k.launch(); k.settle(2500); look("$t before $n"); val was = System.identityHashCode(k.act)
+                    k.sh(on); k.settle(3500); now()?.let { k.act = it }; k.log("made anew " + (System.identityHashCode(k.act) != was)); look("$t after $n")
+                    for (x in listOf(Tab.PAYEES, Tab.SPEND, Tab.DUES, Tab.LEDGER)) { k.nav(x); k.settle(900); look("$t after $n on ${x.key}") }
+                    k.tapTag("add-transaction"); k.settle(1000); k.back(); k.settle(700); look("$t after $n add closed"); k.sh(off); k.settle(3500); now()?.let { k.act = it }; look("$t after $n undone") }
+                change("dark", "cmd uimode night yes", "cmd uimode night no"); change("text", "settings put system font_scale 1.3", "settings put system font_scale 1.0"); change("display", "wm density 440", "wm density 480")
+                if (android.os.Build.VERSION.SDK_INT >= 33) change("language", "cmd locale set-app-locales ${k.app.packageName} --locales hi-IN", "cmd locale set-app-locales ${k.app.packageName} --locales en-IN"); continue }
             k.step("$t start") { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); k.launch(); k.settle(2500); look("$t start"); k.picture("start_$t") }
             st("add closed") { k.tapTag("add-transaction"); k.settle(1000); k.tap("Close"); k.settle(500) }
             st("add back") { k.tapTag("add-transaction"); k.settle(1000); k.back(); k.settle(500) }
