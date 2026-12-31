@@ -50,7 +50,7 @@ internal fun foundLoans(d: BillData, now: BillMonth, next: BillMonth?, all: List
 }
 
 /** The bank a lender's name starts with: "Union Bank Of India" is UNION, "HDFC Ltd" HDFC. */
-private fun bankIn(name: String): String? = IndianBanks.labelFor(name) ?: name.trim().split(" ").let { w -> IndianBanks.labelFor(w.take(2).joinToString(" ")) ?: IndianBanks.labelFor(w[0]) } ?: AccountBook.bankOf(name)
+private fun bankIn(name: String): String? = Parser.bankNamed(name) ?: name.trim().substringBefore(' ').uppercase()
 
 private fun Found.shown(d: BillData, now: BillMonth, next: BillMonth?, all: List<Row>, today: String, lender: (String) -> String?, type: (String) -> String?): FoundLoan? {
     val usual = usualEmiOf(rows); val emis = rows.filter { it.amount in usual * 0.5..usual * 2.5 }.distinctBy { it.date to it.paise }

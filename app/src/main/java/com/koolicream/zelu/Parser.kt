@@ -376,6 +376,8 @@ object Parser {
     private val VPA_TOKEN = Regex("""\S+@\S+""")
     // The text may name the bank only in full ("HDFC Bank", "Telangana Grameena Bank"). A short name on its own
     // ("MGB", "SBI") can be a shop, a payee or a signature, so it never decides the bank: the sender does.
+    /** The bank a lender's name says: "Union Bank Of India" is UNION; null for one that is no bank. */
+    fun bankNamed(name: String): String? = IndianBanks.labelFor(name) ?: bankInText(name).takeIf { it.isNotEmpty() }
     private fun bankInText(text: String): String {
         val m = BANK.find(VPA_TOKEN.replace(text, " "))?.value ?: return ""
         val label = IndianBanks.labelFor(m)
