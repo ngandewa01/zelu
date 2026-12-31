@@ -18,15 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -39,19 +34,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 
 // The payment time line and the section heading, shared by Home and Payments.
 
@@ -99,42 +87,39 @@ import androidx.compose.ui.unit.sp
             else Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
         }
         Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
-            WholeName(name, c.ink, Look.text(16f, FontWeight.SemiBold, line = 1.3.em))
-            WholeName(what, c.ink2, Look.text(14f), Modifier.padding(top = 2.dp))
+        NameAndAmount(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
+            Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(what, color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
         }
-        Spacer(Modifier.width(8.dp))
-        Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
     }
 }
 
 /**
- * A name beside an amount of any length: on one line, a little smaller when it nearly fits, else on two. Only a name too long for
- * two lines is cut.
+ * A name over a quiet line, with an amount at the right. A name that would be cut beside a long amount takes the whole width, on
+ * two lines if it must, and the amount moves down beside the quiet line. Children: the name, the quiet line, the amount.
  */
-@Composable internal fun WholeName(text: String, color: Color, style: TextStyle, modifier: Modifier = Modifier) {
-    val measurer = rememberTextMeasurer(24); var laid by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val policy = remember(text, style, measurer) {
-        fun at(size: Float, lines: Int, width: Int) = measurer.measure(text, style.copy(fontSize = size.sp), TextOverflow.Ellipsis, maxLines = lines, constraints = Constraints(maxWidth = width))
-        fun whole(r: TextLayoutResult) = !r.hasVisualOverflow && (r.lineCount < 2 || r.getLineEnd(0).let { it >= text.length || text[it - 1].isWhitespace() || text[it].isWhitespace() || text[it - 1] == '-' })
-        val base = style.fontSize.value
-        fun fit(width: Int): TextLayoutResult {
-            for (less in 0..2) at(base - less, 1, width).let { if (!it.hasVisualOverflow) return it }
-            for (less in 0..3) at(base - less, 2, width).let { if (whole(it)) return it }
-            return at(base - 2, 2, width)
-        }
-        object : MeasurePolicy {
-            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-                val r = fit(constraints.maxWidth); laid = r
-                return layout(constraints.constrainWidth(r.size.width), constraints.constrainHeight(r.size.height)) { }
-            }
-            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = fit(width).size.height
-            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = fit(width).size.height
-            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = 0
-            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = at(base, 1, Constraints.Infinity).size.width
+@Composable internal fun NameAndAmount(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier, NameAndAmountPolicy)
+
+private object NameAndAmountPolicy : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val (name, line, amount) = measurables; val w = constraints.maxWidth; val gap = 8.dp.roundToPx(); val lead = 2.dp.roundToPx()
+        val sum = amount.measure(Constraints(maxWidth = w)); val beside = (w - sum.width - gap).coerceAtLeast(0)
+        val under = name.maxIntrinsicWidth(Constraints.Infinity) > beside
+        val top = name.measure(Constraints(maxWidth = if (under) w else beside)); val low = line.measure(Constraints(maxWidth = beside))
+        val h = top.height + lead + if (under) maxOf(low.height, sum.height) else low.height
+        return layout(w, maxOf(h, sum.height)) {
+            top.place(0, 0)
+            if (under) { val row = maxOf(low.height, sum.height); low.place(0, top.height + lead + (row - low.height) / 2); sum.place(w - sum.width, top.height + lead + (row - sum.height) / 2) }
+            else { low.place(0, top.height + lead); sum.place(w - sum.width, (h - sum.height) / 2) }
         }
     }
-    Layout({ }, modifier.drawBehind { laid?.let { drawText(it, color) } }, policy)
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+        val (name, line, amount) = measurables; val beside = (width - amount.maxIntrinsicWidth(Constraints.Infinity) - 8.dp.roundToPx()).coerceAtLeast(0)
+        val under = name.maxIntrinsicWidth(Constraints.Infinity) > beside; val sum = amount.minIntrinsicHeight(width); val low = line.minIntrinsicHeight(beside)
+        return name.minIntrinsicHeight(if (under) width else beside) + 2.dp.roundToPx() + if (under) maxOf(low, sum) else low
+    }
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
 
 /** Between two rows: a day's name, or how long nothing happened. */

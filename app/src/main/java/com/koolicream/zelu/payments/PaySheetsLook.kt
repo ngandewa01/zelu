@@ -103,8 +103,14 @@ import kotlinx.coroutines.delay
     val c = Look.colors; val still = noMotion(); val today = Dates.today()
     val all = rememberPayItems(s)
     val list = remember(ids) { all.filter { it.id in ids }.let { l -> ids.mapNotNull { id -> l.firstOrNull { it.id == id } } } }
-    val named = remember(ids) { mutableStateListOf<String>() }
+    val named = remember(ids) { mutableStateListOf<String>() }; val skipped = remember(ids) { mutableStateListOf<String>() }
     fun left() = list.filter { i -> i.id !in named }
+    /** The next one not looked at yet. When the rest were skipped the sheet ends by itself, without saying all are named. */
+    fun next() = left().firstOrNull { it.id !in skipped }.also { n ->
+        if (n == null && skipped.isNotEmpty() && left().isNotEmpty()) { val rest = left().size
+            if (named.isNotEmpty()) s.message = LookMessage(named.size.toString() + " named, $rest left without a name")
+            onDismiss() }
+    }
     var now by remember(ids) { mutableStateOf(list.firstOrNull()) }
     var picked by remember(ids) { mutableStateOf<String?>(null) }
     val fly = remember { Animatable(0f) }; val first = remember(ids) { list.firstOrNull()?.id }
@@ -117,7 +123,7 @@ import kotlinx.coroutines.delay
         if (!still) { delay(320); fly.animateTo(1f, tween(320, easing = payEaseIn)); delay(40) }
         val name = i.row.counterparty?.trim()?.lowercase()
         list.forEach { if (it.id == i.id || (!name.isNullOrEmpty() && it.row.counterparty?.trim()?.lowercase() == name)) named += it.id }
-        fly.snapTo(0f); now = left().firstOrNull(); picked = null
+        fly.snapTo(0f); next().let { if (it != null || left().isEmpty()) now = it }; picked = null
     }
     val i = now
     val sub = if (i == null) "All done" else (list.indexOf(i) + 1).toString() + " of " + list.size + ", " + paidTotal(left().sumOf { it.paise }) + " left to name"
@@ -138,6 +144,7 @@ import kotlinx.coroutines.delay
                         Text(payName(i), color = c.ink, style = Look.text(18f, FontWeight.SemiBold))
                         Text(listOf(homeDay(i.date) + (if (i.date.take(4) != today.take(4)) " " + i.date.take(4) else ""), TxnTime.label(i.row), payMethod(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(13f))
                     }
+                    PayButton("Skip", PayButtonLook.TEXT, enabled = picked == null) { if (picked == null) { skipped += i.id; next()?.let { now = it } } }
                 }
                 Text(paid(i.paise), color = c.ink, style = Look.text(40f, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.02f).em), maxLines = 1, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.weight(1f))
