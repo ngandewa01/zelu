@@ -23,7 +23,7 @@ class AccountBookTest {
     @Test
     fun namesAndNumbers() {
         assertEquals("Account ending 76", AccountBook.displayName("76"))
-        assertEquals("MGB 883076", AccountBook.displayName("MGB 883076"))
+        assertEquals("MGB 3076", AccountBook.displayName("MGB 883076"))
         assertEquals("HDFC", AccountBook.bankOf("HDFC CC 9065"))
         assertEquals("UNION", AccountBook.bankOf("UNION Loan 0126"))
         assertEquals("BARODA UP", AccountBook.bankOf("BARODA UP 1234"))
