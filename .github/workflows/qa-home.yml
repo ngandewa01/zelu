@@ -76,6 +76,8 @@ jobs:
           - {"n": "acts", "run": "bills acts", "size": "1080x2400", "den": "480"}
           - {"n": "more", "run": "bills more", "size": "1080x2400", "den": "480"}
           - {"n": "states", "run": "bills states", "size": "1080x2400", "den": "480"}
+          - {"n": "bars", "run": "bills bars", "size": "1080x2400", "den": "480", "api": 35}
+          - {"n": "oldbars", "run": "bills bars", "size": "1080x2400", "den": "480"}
           - {"n": "motion", "run": "bills motion", "size": "1080x2400", "den": "480"}
           - {"n": "narrow", "run": "bills narrow", "size": "960x2133", "den": "480"}
           - {"n": "nosms", "run": "bills 'new hand'", "size": "1080x2400", "den": "480"}
@@ -95,7 +97,7 @@ jobs:
           DEN: ${{ matrix.den }}
           DATE: '122014302026.00'
         with:
-          api-level: 34
+          api-level: ${{ matrix.api || 34 }}
           profile: pixel_6
           arch: x86_64
           target: google_apis

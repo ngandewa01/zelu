@@ -118,7 +118,7 @@ class QaBillsTest {
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
         fun fresh(skin: Skin, dark: Boolean) { theme(skin, dark); k.ui { BillsUi.off = 0; BillsUi.open = null; BillsUi.add = null; BillsUi.pay = null; BillsUi.remove = null; BillsUi.message = null }; k.launch(); k.settle(1200); k.onUi { mockMonths(); BillNotes.setAsked(k.app, "again", null) }; k.settle(900); k.nav(Tab.DUES); k.settle(2200) }
-        val kinds = when (part) { "acts", "more", "motion", "states" -> emptyList(); "flick", "narrow" -> listOf(Skin.FLICKBOOK to false, Skin.FLICKBOOK to true); "chit" -> listOf(Skin.CHIT_BOARD to false, Skin.CHIT_BOARD to true); else -> Skin.entries.flatMap { listOf(it to false, it to true) } }
+        val kinds = when (part) { "acts", "more", "motion", "states", "bars" -> emptyList(); "flick", "narrow" -> listOf(Skin.FLICKBOOK to false, Skin.FLICKBOOK to true); "chit" -> listOf(Skin.CHIT_BOARD to false, Skin.CHIT_BOARD to true); else -> Skin.entries.flatMap { listOf(it to false, it to true) } }
         for ((skin, dark) in kinds) {
             val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
             k.step("bills $t") { fresh(skin, dark); top("DECEMBER"); k.shot("bills_${mode}_$t", 6) }
@@ -178,6 +178,19 @@ class QaBillsTest {
             k.step("alerts off") { fresh(); k.ui { k.s.notifBlocked = true }; k.settle(700); k.shot("notice_alerts"); k.ui { k.s.notifBlocked = false } }
             k.step("new account") { k.seed(emptyList()) { c -> fill(c); Storage.saveRows(c, Storage.loadRows(c) + listOf(row("2026-12-10", "Bakery", "Food", 220.0, "New bank 0007"), row("2026-12-12", "Bakery", "Food", 180.0, "New bank 0007"))) }; fresh(); k.shot("notice_account") }
         }
+        if (part == "bars") for ((skin, dark) in listOf(Skin.FLICKBOOK to true, Skin.FLICKBOOK to false, Skin.CHIT_BOARD to true, Skin.CHIT_BOARD to false)) {
+            val t = (if (skin == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (dark) "dark" else "light")
+            // The strip behind the clock, read in the middle of its height between the clock and the signs, and the page just under it.
+            fun strip(what: String, picture: Boolean = false) { val b = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                fun at(x: Int, y: Int) = Integer.toHexString(b.getPixel(x, y)).takeLast(6)
+                k.log("STRIP $t $what: ${at(b.width / 2, (12 * den).toInt())} ${at((b.width * 0.62f).toInt(), (12 * den).toInt())} below ${at((3 * den).toInt(), (75 * den).toInt())} foot ${at((3 * den).toInt(), b.height - (6 * den).toInt())}"); if (picture) k.picture("strip_${t}_$what", 540) }
+            fun shut(what: String, open: () -> Unit) { open(); k.settle(900); strip(what + "_open", true); k.back(); k.settle(300); strip(what + "_closed", true); k.settle(2000); strip(what + "_closed_later") }
+            k.step("bars $t") { fresh(skin, dark); strip("start", true)
+                shut("bill") { press("Gym membership") }; shut("card") { press("Credit card") }; shut("loan") { press("Home loan") }
+                shut("add") { k.tapTag("bill-add") }; shut("pay") { ticket("Gym membership", "Pay") }; shut("menu") { k.tap("Menu") }
+                press("Gym membership"); hit("Remove this bill"); k.settle(900); strip("remove_open", true); hit("Keep bill"); k.settle(500); strip("remove_kept", true); k.back(); k.settle(600); strip("remove_closed", true)
+                k.tapTag("bill-add"); k.settle(900); k.touch("Rent, gym, phone"); k.settle(1800); strip("keys_open", true); k.back(); k.settle(300); strip("keys_down", true); k.settle(2000); strip("keys_down_later", true); k.back(); k.settle(400); strip("keys_closed", true); k.settle(2000); strip("keys_closed_later", true) }
+        }
         if (part == "motion") {
             fun speed(x: Int) { for (a in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) k.sh("settings put global $a $x"); k.settle(400) }
             fun press1(w: String) { k.nodes().firstOrNull { k.words(it).contains(w) && it.config.contains(SemanticsActions.OnClick) }?.let { n -> k.onUi { n.config[SemanticsActions.OnClick].action?.invoke() } } ?: k.log("NO '$w'") }
@@ -192,6 +205,7 @@ class QaBillsTest {
                 k.settle(1500); ticket("House help", "Yes, it’s paid"); k.settle(4000); ticket("Gym membership", "Mark paid"); k.settle(5500); film.close() }
             speed(1)
         }
+        if (mode == "hand") k.step("hand page") { fresh(); press("Electricity"); page("hand_page"); k.back(); k.settle(700) }
         if (mode == "hand") k.step("hand paid") { fresh(); ticket("House help", "Yes, it’s paid"); k.settle(2200); top("HAND PAID"); k.shot("hand_paid", 3) }
         if (mode == "new") k.step("new add") { fresh(); k.tap("Gym"); k.settle(900); k.shot("new_gym"); for (x in listOf("9", "00")) k.tap(x); k.tap("Add Gym"); k.settle(2000); top("NEW ADDED"); k.shot("new_added", 2) }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
