@@ -82,6 +82,20 @@ class OldFiltersTest {
             assertEquals("$a / $b", listOf(Kind.EXPENSE, Kind.INCOME), Reconcile.detectSelfTransfers(listOf(out(a), back(b))).map { it.kind })
     }
 
+    @Test fun aLineRightAfterHdfcsReferenceDropsNothing() {
+        for (gap in listOf("\n", " ")) for (l in listOf("You have earned 12 reward points on this transaction.", "If this was not approved by you, call 18000000000.", "Never share your OTP, PIN or security code with anyone.", "Not You? Call 18000000000"))
+            assertEquals(l, "Zomato" to 640.0, read("Sent Rs.640.00${gap}From HDFC Bank A/C *5997${gap}To Zomato${gap}On 28/12/26${gap}Ref 636200000640$gap$l")?.let { it.counterparty to it.amount })
+    }
+
+    @Test fun moneyFromYourselfIsAMoveInBothBanks() {
+        val out = row("Sent Rs.9100.00 From HDFC Bank A/C *5997 To ASHA KULKARNI On 28/12/26 Ref 636200009100 Not You? Call 18000000000")
+        val into = row("Dear Customer, Acct XX777 is credited with Rs 9100.00 on 28-Dec-26 from MRS ASHA RAMESH KULKARNI. UPI:636200009100-ICICI Bank.", "AX-ICICIT-S")
+        for (c in listOf(into, into.copy(kind = Kind.TRANSFER, category = "Transfer"))) for (ref in listOf(into.ref, null))
+            assertEquals("${c.kind} $ref", listOf(Kind.TRANSFER, Kind.TRANSFER), Reconcile.detectSelfTransfers(listOf(out, c.copy(ref = ref))).map { it.kind })
+        val rent = row("Sent Rs.9100.00 From HDFC Bank A/C *5997 To RAMESH LANDLORD On 28/12/26 Ref 636200009111 Not You? Call 18000000000")
+        assertEquals(Kind.EXPENSE, Reconcile.detectSelfTransfers(listOf(rent, into.copy(kind = Kind.TRANSFER, category = "Transfer", ref = null)))[0].kind)
+    }
+
     @Test fun aShopsReceiptAndTheBanksDebitAreOnePayment() {
         val bank = row("Sent Rs.599.00\nFrom HDFC Bank A/C *5997\nTo AIRTEL\nOn 28/12/26\nRef 636200000002")
         val second = row("Sent Rs.599.00\nFrom HDFC Bank A/C *5997\nTo AIRTEL\nOn 28/12/26\nRef 636200000003")
