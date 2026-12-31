@@ -190,15 +190,31 @@ internal fun payDayShort(date: String, today: String): String = when (date) { to
 
 internal fun weekday(date: String): String = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")[Dates.parse(date).get(java.util.Calendar.DAY_OF_WEEK) - 1]
 
-/** One bar of the day strip. [level] is 0 to 1 of the tallest day, 0 with nothing that day. */
-internal class StripDay(val date: String, val paise: Long, val level: Float, val future: Boolean)
+/** One bar of the day strip. */
+internal class StripDay(val date: String, val paise: Long, val future: Boolean)
 internal fun stripDays(from: String, to: String, picked: List<PayItem>, moneyIn: Boolean, today: String): List<StripDay> {
     val sums = HashMap<String, Long>()
     for (i in picked) sums[i.date] = (sums[i.date] ?: 0) + (if (moneyIn) i.into else i.out)
-    val top = sums.filterKeys { it in from..to }.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     return (0..Dates.daysBetween(from, to)).map { n ->
         val d = Dates.shiftDays(from, n)
-        val v = (sums[d] ?: 0).coerceAtLeast(0)
-        StripDay(d, v, v.toFloat() / top, d > today)
+        StripDay(d, (sums[d] ?: 0).coerceAtLeast(0), d > today)
     }
+}
+
+/**
+ * What a full bar of the strip stands for: the most spent on any day in view. [seen] pairs an amount with how much of its bar shows,
+ * 0 to 1. A bar sliding in or out counts by how far in it is, on a ratio scale, so the others grow and shrink with the finger and
+ * never jump.
+ */
+internal fun stripTop(seen: List<Pair<Double, Float>>): Double {
+    val bars = seen.filter { it.first > 0 && it.second > 0f }
+    val whole = bars.filter { it.second >= 1f }.maxOfOrNull { it.first } ?: bars.minOfOrNull { it.first } ?: return 0.0
+    return bars.maxOf { (v, part) -> if (v <= whole) v else whole * Math.pow(v / whole, part.toDouble()) }.coerceAtLeast(whole)
+}
+
+/** A bar's height in dp: 72 for [top], at least 14 for any spending and always more for more, 10 for none. */
+internal fun stripBar(amount: Double, top: Double): Float {
+    if (amount <= 0 || top <= 0) return 10f
+    val part = (amount / top).coerceIn(0.0, 1.0).toFloat()
+    return maxOf(14f + 10f * part, 72f * part)
 }

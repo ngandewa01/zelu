@@ -87,17 +87,16 @@ import kotlinx.coroutines.launch
 // payments that still need a name, a bar for every day, the category chips with search and filter, then every payment by day.
 
 /** A column of the strip: a day, or a month in a longer period. */
-internal class StripColumn(val from: String, val to: String, val paise: Long, val level: Float, val future: Boolean, val top: String, val bottom: String, val name: String, val today: Boolean)
+internal class StripColumn(val from: String, val to: String, val paise: Long, val future: Boolean, val top: String, val bottom: String, val name: String, val today: Boolean)
 
 /** The strip for a period: its days, or its months when it is longer. */
 internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Boolean, today: String): List<StripColumn> = when (chart) {
-    is DayChart -> stripDays(chart.start, chart.end, picked, moneyIn, today).map { StripColumn(it.date, it.date, it.paise, it.level, it.future, weekday(it.date).take(1), it.date.takeLast(2).toInt().toString(), homeDay(it.date), it.date == today) }
+    is DayChart -> stripDays(chart.start, chart.end, picked, moneyIn, today).map { StripColumn(it.date, it.date, it.paise, it.future, weekday(it.date).take(1), it.date.takeLast(2).toInt().toString(), homeDay(it.date), it.date == today) }
     is MonthChart -> {
         val sums = HashMap<String, Long>(); for (i in picked) MonthCycle.monthOf(i.date).let { m -> sums[m] = (sums[m] ?: 0) + (if (moneyIn) i.into else i.out) }
         val months = Analytics.monthsUpTo(MonthCycle.monthOf(minOf(chart.to, today)), chart.points.size)
-        val top = months.maxOfOrNull { sums[it] ?: 0 }?.coerceAtLeast(1) ?: 1
         months.map { m -> val v = (sums[m] ?: 0).coerceAtLeast(0); val (a, b) = MonthCycle.range(m)
-            StripColumn(a, b, v, v.toFloat() / top, false, MONTH_ABBR[m.substring(5, 7).toInt() - 1], "’" + m.substring(2, 4), payMonth(m, today), false) }
+            StripColumn(a, b, v, false, MONTH_ABBR[m.substring(5, 7).toInt() - 1], "’" + m.substring(2, 4), payMonth(m, today), false) }
     }
 }
 
@@ -110,6 +109,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     val (from, to) = remember(v) { when (val ch = v.chart) { is DayChart -> ch.start to ch.end; is MonthChart -> ch.from to ch.to } }
     val all = rememberPayItems(s); val accounts = rememberPayAccounts(s); val people = rememberPeople(s)
     val pick = PayNav.pick
+    remember(s) { s.readLater() }
     val inPeriod = remember(all, from, to) { all.filter { it.date in from..to } }
     val totals = remember(inPeriod) { payTotals(inPeriod) }
     val shown = remember(inPeriod, pick, people, Notes.byId) { payPicked(inPeriod, pick, people) { id -> Notes.byId[id] } }
@@ -197,7 +197,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             if (nothingYet) return@LazyColumn
             item(key = "naming") {
                 Box(Modifier.padding(horizontal = 16.dp).riseIn(1, arriving)) {
-                    if (hand) SmsLine { askSms() } else NamingCard(unnamed, busy = s.sortIds != null, stillUnnamed = { ids -> all.any { it.unnamed && it.id in ids } }, shown = !pick.unnamedOnly, onAll = { s.message = LookMessage("All payments named") }, onName = { s.namePayments(unnamed.map { it.row }) }) { PayNav.pick = pick.copy(unnamedOnly = true) }
+                    if (hand) SmsLine { askSms() } else NamingCard(unnamed, busy = s.sortIds != null, stillUnnamed = { ids -> all.any { it.unnamed && it.id in ids } }, shown = !pick.unnamedOnly && PayNav.later != today, onLater = { s.nameLater() }, onAll = { s.message = LookMessage("All payments named") }, onName = { s.namePayments(unnamed.map { it.row }) }) { PayNav.pick = pick.copy(unnamedOnly = true) }
                 }
             }
             item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown) { jump(strip[it], it) } } }
@@ -301,7 +301,7 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
 // ---- the naming card ----
 
 /** The payments nothing could sort, as a chit with a stub: how many are left. When the last is named it is stamped and tears, once the naming sheet is gone ([busy] while it is open). */
-@Composable private fun NamingCard(unnamed: List<PayItem>, busy: Boolean, stillUnnamed: (Set<String>) -> Boolean, shown: Boolean, onAll: () -> Unit, onName: () -> Unit, onShow: () -> Unit) {
+@Composable private fun NamingCard(unnamed: List<PayItem>, busy: Boolean, stillUnnamed: (Set<String>) -> Boolean, shown: Boolean, onLater: () -> Unit, onAll: () -> Unit, onName: () -> Unit, onShow: () -> Unit) {
     val still = noMotion()
     // The card keeps its last ones while it is stamped and torn. Going to a period with none to name isn't naming them.
     var kept by remember { mutableStateOf(unnamed) }; var going by remember { mutableStateOf(false) }
@@ -315,12 +315,12 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
         kept = unnamed; going = false; tear.snapTo(0f)
     }
     val list = unnamed.ifEmpty { kept.ifEmpty { return } }
-    if (shown) Chit(list, going, tear.value, onName, onShow)
+    if (shown) Chit(list, going, tear.value, onName, onShow, onLater)
 }
 
 private const val STUB = 80; private const val BITE = 9f
 
-@Composable private fun Chit(list: List<PayItem>, stamped: Boolean, tear: Float, onName: () -> Unit, onShow: () -> Unit) {
+@Composable private fun Chit(list: List<PayItem>, stamped: Boolean, tear: Float, onName: () -> Unit, onShow: () -> Unit, onLater: () -> Unit) {
     val c = Look.colors; val n = if (stamped) 0 else list.size
     val upi = remember(list) { list.all { payMethod(it.row) == "UPI" } }
     val e = payEaseIn.transform(tear)
@@ -331,7 +331,15 @@ private const val STUB = 80; private const val BITE = 9f
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp)) {
                 Text((if (upi) "UPI payment" else "Payment") + (if (n == 1) " needs" else "s need") + " a name", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                 val turn = payTurn()
-                Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.padding(top = 4.dp).then(turn.modifier))
+                // "Later" stands on the quiet line, so the two buttons keep their place on a small phone. Its touch area is 48 high.
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.weight(1f).then(turn.modifier))
+                    Box(Modifier.height(18.dp).wrapContentHeight(unbounded = true)) {
+                        Box(Modifier.height(48.dp).pressable(enabled = !stamped, onClick = onLater).semantics { contentDescription = "Later, hide until tomorrow" }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                            Text("Later", color = c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+                        }
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 SideOrUnder(Modifier.padding(top = 12.dp)) {
                     PayButton("Name them", PayButtonLook.INK, onClick = onName)
@@ -396,16 +404,25 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
         }
         LaunchedEffect(Unit) { if (grow.value < 1f) { delay(140); grow.animateTo(1f, tween(480 + 12 * cols.size, easing = androidx.compose.animation.core.LinearEasing)) } }
         val span = 480f + 12 * cols.size
+        // The days in view set the scale, on every frame of a swipe. When the amounts themselves change (a chip, a search), the old
+        // scale runs over to the new one.
+        val barPx = with(density) { 26.dp.toPx() }; val shownCols = rememberUpdatedState(cols)
+        val inView = remember(row, barPx) { derivedStateOf {
+            val l = row.layoutInfo; stripTop(l.visibleItemsInfo.mapNotNull { i -> shownCols.value.getOrNull(i.index)?.let { d ->
+                val left = i.offset + (i.size - barPx) / 2; d.paise.toDouble() to ((minOf(left + barPx, l.viewportEndOffset.toFloat()) - maxOf(left, l.viewportStartOffset.toFloat())) / barPx).coerceIn(0f, 1f) } }) } }
+        val before = remember(playKey) { doubleArrayOf(0.0, 0.0) }; val turn = remember(cols) { before[0] = before[1]; Animatable(if (before[0] <= 0.0 || still) 1f else 0f) }
+        LaunchedEffect(turn) { turn.animateTo(1f, tween(480, easing = Look.easeOut)) }
+        fun top(): Double { val now = inView.value; val k = turn.value; return (if (k >= 1f || now <= 0.0 || before[0] <= 0.0) now else before[0] * Math.pow(now / before[0], k.toDouble())).also { before[1] = it } }
         LazyRow(Modifier.fillMaxWidth().testTag("pay-strip").semantics { contentDescription = if (cols.any { it.from != it.to }) "Months" else "Days" }, row, contentPadding = PaddingValues(horizontal = 8.dp),
             flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row, androidx.compose.foundation.gestures.snapping.SnapPosition.Center)) {
             itemsIndexed(cols, key = { _, d -> d.from }) { i, d ->
                 val on = i == picked
-                val tall by androidx.compose.animation.core.animateDpAsState(if (d.future || d.paise <= 0) 10.dp else maxOf(14f, Math.round(d.level * 72).toFloat()).dp, tween(480, easing = Look.easeOut), label = "bar")
+                val paise by animateFloatAsState(if (d.future) 0f else d.paise.toFloat(), tween(480, easing = Look.easeOut), label = "bar")
                 val fill by animateColorAsState(when { on -> c.accent; d.future -> Color.Transparent; else -> c.ink.copy(alpha = if (d.paise <= 0) 0.09f else 0.22f).compositeOver(c.page) }    /* solid, so that grey turns straight into the accent */, tween(200, easing = Look.easeOut), label = "fill")
                 Column(Modifier.width(w).pressable(0.94f, enabled = !d.future) { onPick(i) }.semantics(mergeDescendants = true) { selected = on; contentDescription = d.name + ", " + if (d.future) "still to come" else if (d.paise > 0) (if (Privacy.hideBalance) "amount hidden" else payMoney(d.paise)) else "nothing" }
                     .padding(top = 4.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Canvas(Modifier.size(26.dp, 76.dp)) {
-                        val k = Look.easeOut.transform(((grow.value * span - 12 * i) / 480f).coerceIn(0f, 1f)); val h = tall.toPx() * k; if (h <= 0f) return@Canvas
+                        val k = Look.easeOut.transform(((grow.value * span - 12 * i) / 480f).coerceIn(0f, 1f)); val h = stripBar(paise.toDouble(), top()).dp.toPx() * k; if (h <= 0f) return@Canvas
                         val top = size.height - h; val r = minOf(13.dp.toPx(), h / 2)
                         if (on && c.barRing != Color.Transparent) { val o = 1.5.dp.toPx(); drawRoundRect(c.barRing, Offset(-o, top - o), Size(size.width + 2 * o, h + 2 * o), CornerRadius(r + o)) }
                         if (d.future) { val o = 1.5.dp.toPx(); drawRoundRect(c.ink.copy(alpha = 0.12f), Offset(o / 2, top + o / 2), Size(size.width - o, h - o), CornerRadius(r - o / 2), Stroke(o)) }
@@ -461,7 +478,8 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
     val c = Look.colors; val fill by animateColorAsState(if (on) c.ink else c.key, tween(200), label = "chip"); val ink = if (on) c.page else c.ink
     Row(Modifier.height(40.dp).pressable(0.96f, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).semantics { selected = on }.background(fill, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { LineIcon(icon, ink, size = 16.dp); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+        // A long name of yours is shortened, so the chip after it still shows.
+        Text(text, color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (text.length > 14) Modifier.widthIn(max = 84.dp) else Modifier)
     }
 }
 

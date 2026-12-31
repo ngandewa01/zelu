@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -88,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -251,13 +253,17 @@ private fun Modifier.wrapWide(w: Dp) = layout { m, k ->
     val c = Look.colors
     BoxWithConstraints(modifier.height(48.dp).background(c.chip, CircleShape).padding(4.dp)) {
         val one = maxWidth / names.size
+        // With large letters on a narrow phone the words are drawn smaller rather than into each other.
+        val measurer = rememberTextMeasurer(); val style = Look.text(14f, FontWeight.SemiBold); val density = LocalDensity.current
+        val size = remember(names, one, style, density) { val room = with(density) { (one - 8.dp).toPx() }; val wide = names.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+            if (wide <= room) 14f else 14f * room / wide * 0.99f }
         val x by animateFloatAsState(at.toFloat(), tween(300, easing = Look.easeOut), label = "segment")
         Box(Modifier.offset(one * x).width(one).fillMaxHeight().background(c.ink, RoundedCornerShape(20.dp)))
         Row(Modifier.fillMaxSize()) {
             names.forEachIndexed { i, n ->
                 val ink by animateColorAsState(if (i == at) c.page else c.ink2, tween(250), label = "word")
                 Box(Modifier.weight(1f).fillMaxHeight().pressable(1f, role = Role.Tab) { onPick(i) }.semantics { selected = i == at }, contentAlignment = Alignment.Center) {
-                    Text(n, color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                    Text(n, color = ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false)
                 }
             }
         }
