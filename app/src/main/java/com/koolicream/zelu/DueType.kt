@@ -7,8 +7,9 @@ internal fun dueType(r: Reminder): DueType {
     val t = ((r.counterparty ?: "") + " " + r.raw).lowercase()
     return when {
         r.minAmount != null || r.account.contains(" CC ") || r.account.startsWith("CC ") || r.account.endsWith(" CC") -> DueType.CARD
+        r.emi != null && r.emi -> DueType.EMI
         // A whole word: "premium" has the letters "emi" in it, and an insurance premium is a bill, not a loan's EMI.
-        !INSURANCE_WORD.containsMatchIn(t) && EMI_WORD.containsMatchIn(t) -> DueType.EMI
+        r.emi == null && !INSURANCE_WORD.containsMatchIn(t) && (EMI_WORD.containsMatchIn(t) || namesLender(r.counterparty)) -> DueType.EMI
         r.recurring -> DueType.AUTOPAY
         else -> DueType.BILL
     }

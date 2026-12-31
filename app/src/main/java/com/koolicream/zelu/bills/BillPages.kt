@@ -208,6 +208,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
     PageFacts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
         b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual" && !s.smsOk) "Added" to "By you" else null))
+    EmiRow(s, f)
     val c = Look.colors
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(5, !noMotion()))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
@@ -301,6 +302,19 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     val ctx = LocalContext.current
     val lender = remember(b) { b.counterparty?.let { LoanBook.get(ctx, it) }?.lender?.takeIf { it.isNotBlank() } ?: LENDER_IN_NAME.find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) } }
     PageFacts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
+    // A loan's own number leaves no doubt; a lender known by its name alone may be something else.
+    if (!NUMBERED_LOAN.containsMatchIn(b.counterparty ?: "")) EmiRow(s, f)
+}
+
+private val NUMBERED_LOAN = Regex("(?i)\\bloan\\s+\\d{3,}$")
+
+/** Whether this bill is an EMI, for you to put right either way: "Leave EMIs out of budget" goes by it. */
+@Composable private fun EmiRow(s: AppState, f: BillFace) {
+    if ((f.bill.counterparty ?: "").trim().length < 3) return
+    val on = dueType(f.bill) == DueType.EMI
+    Box(Modifier.fillMaxWidth().padding(top = 16.dp).then(rise(5, !noMotion())).testTag("bill-emi")) {
+        SwitchRow(null, "This is a loan’s EMI", if (s.excludeEmi) "EMIs are left out of your budget" else "EMIs count in your budget", on) { s.sayEmi(f, it) }
+    }
 }
 
 /** The six months that end with the one the bill is in. */
