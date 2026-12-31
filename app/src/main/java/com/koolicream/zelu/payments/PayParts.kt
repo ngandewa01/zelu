@@ -171,7 +171,9 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val nameStyle = Look.text(16f, FontWeight.SemiBold, line = 1.3.em)
     fun longest(words: String, style: TextStyle) = if (words.isEmpty()) 0 else words.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
     // Where the words would take three lines beside the amount, or one would have to shrink a lot, or it is a move with its two accounts to tell, the amount goes under them.
-    val beside = if (narrow) with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f else 0f
+    val beside = with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f
+    // On a wider phone a name that would be cut takes the whole width, on two lines if it must, and the amount moves down beside the quiet line, as on Home.
+    val down2 = !narrow && measurer.measure(name, nameStyle, softWrap = false, maxLines = 1).size.width > beside
     fun fitted(words: String, style: TextStyle, room: Float): TextStyle { val long = longest(words, style); return if (long <= room) style else style.copy(fontSize = style.fontSize * (room / long).coerceAtLeast(0.76f)) }
     fun rows(words: String, style: TextStyle) = measurer.measure(words, fitted(words, style, beside), constraints = Constraints(maxWidth = beside.toInt().coerceAtLeast(1))).lineCount
     val under = narrow && (i.type == PayType.MOVE || beside < 0.86f * maxOf(longest(name, nameStyle), longest(meta.orEmpty(), Look.text(14f))) || rows(name, nameStyle) > 2 || (meta == null && rows("What was this?", Look.text(14f, FontWeight.SemiBold)) > 1))
@@ -185,8 +187,8 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, if (into) "money in" else meta ?: "not named yet", listOfNotNull(date, time).joinToString(" "), if (hidden) "amount hidden" else sum, tag).filter { it.isNotEmpty() }.joinToString(", ") },
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(64.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.End) {
-            if (date != null) Text(date, color = c.ink, style = Look.text(13f, FontWeight.SemiBold, line = 1.25.em, even = true), maxLines = 1, softWrap = false)
-            Text(time, color = c.ink2, style = Look.text(13f, line = if (date != null) 1.25.em else 1.4.em, even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
+            if (date != null) Text(date, color = c.ink, style = Look.text(sideSize(), FontWeight.SemiBold, line = 1.25.em, even = true), maxLines = 1, softWrap = false)
+            Text(time, color = c.ink2, style = Look.text(sideSize(), line = if (date != null) 1.25.em else 1.4.em, even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.width(8.dp))
         Rail(if (!i.unnamed) Modifier else Modifier.drawWithContent {
@@ -199,16 +201,19 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         PayTile(i, name, 44.dp, 14.dp, 15f, 16.dp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
-            Text(name, color = c.ink, style = whole(name, nameStyle), maxLines = lines, overflow = TextOverflow.Ellipsis)
-            // The tag stands beside the category, or under it where the two don't fit.
-            SideOrUnder(Modifier.padding(top = 2.dp), under = 4.dp) {
-                if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = lines, softWrap = narrow)
-                else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
-                if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
+            Text(name, color = c.ink, style = whole(name, nameStyle), maxLines = if (down2) 2 else lines, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                // The tag stands beside the category, or under it where the two don't fit.
+                SideOrUnder(Modifier.weight(1f), under = 4.dp) {
+                    if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = if (down2) 2 else lines, softWrap = narrow || down2)
+                    else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
+                    if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
+                }
+                if (down2) { Spacer(Modifier.width(8.dp)); amount() }
             }
             if (under) Box(Modifier.padding(top = 4.dp)) { amount() }
         }
-        if (!under) { Spacer(Modifier.width(8.dp)); amount() }
+        if (!under && !down2) { Spacer(Modifier.width(8.dp)); amount() }
     }
 }
 
