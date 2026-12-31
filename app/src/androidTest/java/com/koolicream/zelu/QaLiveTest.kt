@@ -19,7 +19,7 @@ class QaLiveTest {
     @Test fun after() { val k = QaKit("after"); k.step("launch") { k.launch(); k.shot("home", 2) }
         for ((n, w) in listOf("insights" to Tab.SPEND, "bills" to Tab.DUES, "payments" to Tab.PAYEES)) k.step(n) { k.nav(w); k.settle(1200); k.shot(n) }
         fun ok(what: String, yes: Boolean) = k.log((if (yes) "CHECK ok " else "FAILED ") + what)
-        k.step("passbook") { k.nav(Tab.LEDGER); k.settle(900); k.touchTag("home-banks"); k.settle(1800); ok("the bank card opens its passbook", k.has("account-figure")); k.shot("passbook", 2); k.back(); k.settle(900); ok("and closes", !k.has("account-figure")) }
+        k.step("passbook") { k.nav(Tab.LEDGER); k.settle(900); k.scrollHome(); k.touchTag("home-banks"); k.settle(1800); ok("the bank card opens its passbook", k.has("account-figure")); k.shot("passbook", 2); k.back(); k.settle(900); ok("and closes", !k.has("account-figure")) }
         k.step("card") { k.nav(Tab.DUES); k.settle(1800); ok("the cards are there", k.has("card-deck")); ok("with the limit you set", k.allText().contains("17,500")); k.tap("Details"); k.settle(1600); ok("Details opens the card's page", k.has("bill-page")); k.shot("card", 2); k.back(); k.settle(900) }
         k.log("END") }
 }
