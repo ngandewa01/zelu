@@ -277,9 +277,9 @@ private const val ARRIVED = 700f
             Text(time, color = c.ink2, style = Look.text(13f, line = 1.25.em, even = true), maxLines = 1, softWrap = false)
         }
         Rail(Modifier, up, down)
-        Box(Modifier.size(44.dp).background(if (into) c.ink else if (unknown) c.accent else c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).background(if (into) c.ink else c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
             if (into) LineIcon(LineIcons.MONEY_IN, c.page, size = 16.dp)
-            else Text(if (unknown) "?" else tileLetters(name), color = if (unknown) c.onAccent else c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+            else Text(if (unknown) "?" else tileLetters(name), color = if (unknown) c.ink2 else c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
         }
         Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)

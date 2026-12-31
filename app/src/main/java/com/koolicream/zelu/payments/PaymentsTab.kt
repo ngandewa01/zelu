@@ -420,13 +420,13 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
             itemsIndexed(cols, key = { _, d -> d.from }) { i, d ->
                 val on = i == picked
                 val paise by animateFloatAsState(if (d.future) 0f else d.paise.toFloat(), tween(480, easing = Look.easeOut), label = "bar")
-                val fill by animateColorAsState(when { on -> c.accent; d.future -> Color.Transparent; else -> c.ink.copy(alpha = if (d.paise <= 0) 0.09f else 0.22f).compositeOver(c.page) }    /* solid, so that grey turns straight into the accent */, tween(200, easing = Look.easeOut), label = "fill")
+                val fill by animateColorAsState(when { on -> c.ink; d.future -> Color.Transparent; else -> c.ink.copy(alpha = if (d.paise <= 0) 0.09f else 0.22f).compositeOver(c.page) }    /* solid, so that grey turns straight into the accent */, tween(200, easing = Look.easeOut), label = "fill")
                 Column(Modifier.width(w).pressable(0.94f, enabled = !d.future) { onPick(i) }.semantics(mergeDescendants = true) { selected = on; contentDescription = d.name + ", " + if (d.future) "still to come" else if (d.paise > 0) (if (Privacy.hideBalance) "amount hidden" else payMoney(d.paise)) else "nothing" }
                     .padding(top = 4.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Canvas(Modifier.size(26.dp, 76.dp)) {
                         val k = Look.easeOut.transform(((grow.value * span - 12 * i) / 480f).coerceIn(0f, 1f)); val h = stripBar(paise.toDouble(), top()).dp.toPx() * k; if (h <= 0f) return@Canvas
                         val top = size.height - h; val r = minOf(13.dp.toPx(), h / 2)
-                        if (on && c.barRing != Color.Transparent) { val o = 1.5.dp.toPx(); drawRoundRect(c.barRing, Offset(-o, top - o), Size(size.width + 2 * o, h + 2 * o), CornerRadius(r + o)) }
+                        if (false) { val o = 1.5.dp.toPx(); drawRoundRect(c.barRing, Offset(-o, top - o), Size(size.width + 2 * o, h + 2 * o), CornerRadius(r + o)) }
                         if (d.future) { val o = 1.5.dp.toPx(); drawRoundRect(c.ink.copy(alpha = 0.12f), Offset(o / 2, top + o / 2), Size(size.width - o, h - o), CornerRadius(r - o / 2), Stroke(o)) }
                         else drawRoundRect(fill, Offset(0f, top), Size(size.width, h), CornerRadius(r))
                     }

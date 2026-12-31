@@ -76,6 +76,9 @@ case $what in
    adb shell date $DATE; TT=2400 rep faces-$m 15 -e class com.koolicream.zelu.QaFacesTest#faces -e v faces-$m -e mode $m | tee out/faces-$m.txt; done ;;
  loans) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
    adb shell date $DATE; TT=2400 rep loans 15 -e class com.koolicream.zelu.QaLoansTest#loans -e v loans | tee out/loans.txt ;;
+ mock) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done
+   if [ $1 = first ]; then adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; else adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; fi
+   adb shell wm size; adb shell date $DATE; TT=2400 rep $2 15 -e class com.koolicream.zelu.QaMockTest#mock -e v $2 -e part $1 | tee out/mock-$2.txt ;;
  flows) adb shell settings put global animator_duration_scale 1; timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.AppFlowsTest,com.koolicream.zelu.BackupKeepsDeviceTest $R 2>&1 | grep -E "INSTRUMENTATION_STATUS: test=|STATUS_CODE|^Tests|^OK|FAIL|Exception|AssertionError|Not seen|crash|Process|shortMsg|longMsg" | awk '!s[$0]++ || /STATUS_CODE/' | head -90 | tee out/flows.txt; adb logcat -d -v time | grep -A14 "FATAL EXCEPTION" | head -40 | tee out/flows_crash.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0

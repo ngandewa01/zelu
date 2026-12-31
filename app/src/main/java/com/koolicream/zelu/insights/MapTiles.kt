@@ -117,6 +117,10 @@ internal object MapEntries {
     const val UNNAMED_KEY = "?"; const val MORE_KEY = "+"
     fun all(sp: InsightsData.Spending): List<MapEntry> {
         val up = sp.riser
+        if (MockLook.five) { val keep = (listOfNotNull(up) + sp.cats).distinct().take(3).sortedBy { sp.cats.indexOf(it) }; val rest = sp.cats.filter { it !in keep }
+            return keep.mapIndexed { i, o -> MapEntry(o.name, catName(o.name), o.spent, InsightsData.percent(o.share), i, rise = if (o === up) o.changeShown else null) } +
+                (if (rest.isEmpty()) emptyList() else listOf(MapEntry(MORE_KEY, plural(rest.size, "smaller one", "smaller ones"), rest.sumOf { it.spent }, "", 3))) +
+                (if (sp.unnamed > 0.5) listOf(MapEntry(UNNAMED_KEY, "Not named", sp.unnamed, plural(sp.unnamedPayments, "payment", "payments"), 9, un = true)) else emptyList()) }
         return sp.cats.mapIndexed { i, o -> MapEntry(o.name, catName(o.name), o.spent, InsightsData.percent(o.share), i, rise = if (o === up) o.changeShown else null) } +
             (if (sp.unnamed > 0.5) listOf(MapEntry(UNNAMED_KEY, "Not named", sp.unnamed, plural(sp.unnamedPayments, "payment", "payments"), 9, un = true)) else emptyList())
     }

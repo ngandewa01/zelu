@@ -155,12 +155,12 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 /** What stands for a payment: its letters, an arrow for money in, two arrows for a move, "?" for one to name. */
 @Composable internal fun PayTile(i: PayItem, name: String, size: Dp, corner: Dp, letters: Float, icon: Dp) {
     val c = Look.colors
-    val fill = when { i.unnamed -> c.accent; i.type == PayType.IN -> c.ink; else -> c.chip }
+    val fill = when { i.type == PayType.IN -> c.ink; else -> c.chip }
     Box(Modifier.size(size).background(fill, RoundedCornerShape(corner)).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         when {
             i.type == PayType.IN -> LineIcon(LineIcons.MONEY_IN, c.page, size = icon)
             i.type == PayType.MOVE -> LineIcon(LineIcons.SWAP, c.ink2, size = icon)
-            else -> Text(if (i.unnamed) "?" else tileLetters(name), color = if (!i.unnamed) c.ink else if (ZTheme.dark) c.onAccent else c.ink2, style = Look.text(letters, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
+            else -> Text(if (i.unnamed) "?" else tileLetters(name), color = if (!i.unnamed) c.ink else c.ink2, style = Look.text(letters, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
         }
     }
 }
@@ -206,12 +206,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
             Text(time, color = c.ink2, style = Look.text(sideSize(), line = if (date != null) 1.25.em else 1.4.em, even = true), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.width(8.dp))
-        Rail(if (!i.unnamed) Modifier else Modifier.drawWithContent {
-            drawContent()
-            val at = Offset(size.width / 2, size.height / 2)
-            if (c.dotRing != Color.Transparent) drawCircle(c.dotRing, 6.5.dp.toPx(), at)
-            drawCircle(c.accent, 5.dp.toPx(), at)
-        }, up = up, down = down, dot = !i.unnamed)
+        Rail(Modifier, up = up, down = down)
         Spacer(Modifier.width(8.dp))
         PayTile(i, name, 44.dp, 14.dp, 15f, 16.dp)
         Spacer(Modifier.width(8.dp))
@@ -223,7 +218,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
                     if (meta == null) { val ask = Look.text(14f, FontWeight.SemiBold)
                         // Beside an amount with paise it gets a little smaller, so its question mark is never cut.
                         val fit = if (narrow) 14f else fitSize(measurer, "What was this?", ask, 14f, beside).coerceAtLeast(12f)
-                        Text("What was this?", color = c.ink, style = ask.copy(fontSize = fit.sp), maxLines = if (narrow) lines else 2) }
+                        Text("What was this?", color = askInk(), style = ask.copy(fontSize = fit.sp), maxLines = if (narrow) lines else 2) }
                     else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
                     if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
                 }
