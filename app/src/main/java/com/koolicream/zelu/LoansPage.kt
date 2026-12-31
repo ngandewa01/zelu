@@ -66,6 +66,7 @@ internal object LoanExtras {
         .mapNotNull { e -> e.split("\t").takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
     fun linkMandate(c: Context, key: String, loan: String) = add(c, "mandate_links", key + "\t" + loan)
     fun unlinkMandate(c: Context, key: String) { p(c).edit().putStringSet("mandate_links", (p(c).getStringSet("mandate_links", emptySet()) ?: emptySet()).filterNot { it.startsWith(key + "\t") }.toSet()).apply() }
+    fun setNotLoan(c: Context, name: String, on: Boolean) { val now = notLoans(c); p(c).edit().putStringSet("not_loans", if (on) now + name else now - name).apply() }
     fun add(c: Context, key: String, v: String) { p(c).edit().putStringSet(key, (p(c).getStringSet(key, emptySet()) ?: emptySet()) + v).apply() }
 }
 
@@ -366,7 +367,7 @@ private fun loanName(n: String): String {
 }
 
 
-/** Lenders you pay an EMI to by mandate ("deducted ... towards Kisetsu Saison Finance India P UMRN ..."): an EMI-category
+/** Lenders you pay an EMI to by mandate ("deducted ... towards ASHA FINANCE UMRN ..."): an EMI-category
  *  payee seen in at least two different months, at amounts within 15% of each other, counts as a loan. */
 internal fun emiLenders(rows: Collection<Row>): Set<String> =
     rows.filter { it.category == "EMI" && it.direction == Dir.DEBIT && !(it.counterparty ?: "").isBlank() }.groupBy { it.counterparty!! }

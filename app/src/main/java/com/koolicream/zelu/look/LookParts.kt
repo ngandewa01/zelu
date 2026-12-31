@@ -1,5 +1,6 @@
 package com.koolicream.zelu
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +44,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,9 +53,12 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,6 +76,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -82,8 +89,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.ui.unit.Dp
-import androidx.compose.runtime.mutableStateOf
 
 // The parts every screen of the new look shares: round buttons, the top bar, the bottom bar and the sheet.
 
@@ -106,32 +111,31 @@ internal fun Modifier.pressable(scale: Float = 0.97f, enabled: Boolean = true, r
         .alpha(fade).raised(CircleShape, if (enabled) Look.colors.low else emptyList(), fill), contentAlignment = Alignment.Center) { content() }
 }
 
-/** An arrow to the time before or after, straight on the page: 48 to press, no circle behind it. Disabled it fades. */
-@Composable private fun StepArrow(icon: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val fade by animateFloatAsState(if (enabled) 1f else 0.35f, tween(200), label = "step")
-    Box(Modifier.size(48.dp).pressable(0.94f, enabled, onClick = onClick).semantics { contentDescription = label }.alpha(fade), contentAlignment = Alignment.Center) { LineIcon(icon, Look.colors.ink) }
-}
-
-/** The two arrows beside a period, 96 wide. They stand [StepInset] further right than their place, so the drawn arrow ends at the page's margin. */
-@Composable internal fun StepArrows(before: String, after: String, canBefore: Boolean, canAfter: Boolean, modifier: Modifier = Modifier, onStep: (Int) -> Unit) {
-    Row(modifier.offset(x = StepInset)) {
-        StepArrow(LineIcons.LEFT, before, canBefore) { onStep(-1) }
-        StepArrow(LineIcons.RIGHT, after, canAfter) { onStep(1) }
+/** The moon and sun switch: the spot glides to the one in use. */
+@Composable internal fun DarkSwitch() {
+    val ctx = LocalContext.current; val c = Look.colors; val dark = ZTheme.dark
+    var middle by remember { mutableStateOf(Offset.Zero) }
+    val x by animateDpAsState(if (dark) 4.dp else 48.dp, tween(360, easing = Look.easeDrawer), label = "spot")
+    Box(Modifier.size(96.dp, 48.dp).onGloballyPositioned { middle = it.boundsInRoot().center }.clip(RoundedCornerShape(24.dp)).background(c.chip)
+        .toggleable(dark, role = Role.Switch) { on ->
+            ThemeChange.run(middle) {
+                ZTheme.dark = on
+                ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark", on).apply()
+            }
+        }.semantics { contentDescription = "Dark theme" }) {
+        Box(Modifier.offset(x, 4.dp).size(44.dp, 40.dp).raised(RoundedCornerShape(20.dp), c.low, c.card))
+        Row(Modifier.padding(4.dp)) {
+            Box(Modifier.size(44.dp, 40.dp), contentAlignment = Alignment.Center) { MoonIcon(dark, if (dark) c.ink else c.ink3) }
+            Box(Modifier.size(44.dp, 40.dp), contentAlignment = Alignment.Center) { SunIcon(!dark, if (dark) c.ink3 else c.ink) }
+        }
     }
-}
-private val StepInset = 16.dp
-
-/** Light or dark, kept for the next start. The page behind fades over; what is in front changes at once. */
-internal fun chooseDark(ctx: android.content.Context, on: Boolean) = ThemeChange.run(null) {
-    ZTheme.dark = on
-    ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark", on).apply()
 }
 
 internal val TopBarHeight = 64.dp
 
 /**
- * The bar at the top of every tab: "zelu" on Home, the tab's name on the others, then the eye and the menu
- * (light and dark are in the menu). It stays put while the page scrolls under it. A name that is too long for a narrow phone is drawn just as much
+ * The bar at the top of every tab: "zelu" on Home, the tab's name on the others, then the eye, the light and dark switch and
+ * the menu. It stays put while the page scrolls under it. A name that is too long for a narrow phone is drawn just as much
  * smaller as it needs to stay whole.
  */
 /**
@@ -169,6 +173,7 @@ internal fun fitSize(measurer: TextMeasurer, text: String, style: TextStyle, wis
             }
             Row(horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(if (hidden) "Show amounts" else "Hide amounts", onClick = { Privacy.setBalance(ctx, !hidden) }) { EyeIcon(hidden, c.ink) }
+                DarkSwitch()
                 RoundButton(LineIcons.MENU, "Menu", onClick = onMenu)
             }
         }
@@ -298,10 +303,17 @@ internal val LocalSheetAway = staticCompositionLocalOf<(() -> Unit) -> Unit> { {
     Column(Modifier.fillMaxWidth().pressable(0.985f, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { LineIcon(icon, c.ink); Spacer(Modifier.width(12.dp)) }
-            Text(text, color = c.ink, style = Look.text(15f, FontWeight.Medium), modifier = Modifier.weight(1f))
-            if (detail != null) Text(evenAmounts(detail), color = if (warn) c.warn else c.ink3, style = Look.text(13f, if (warn) FontWeight.Medium else FontWeight.Normal), modifier = Modifier.padding(horizontal = 12.dp))
+            val low = detail != null && veryLarge()   // the detail then stands under the words, so neither is squeezed
+            Column(Modifier.weight(1f)) {
+                Text(text, color = c.ink, style = Look.text(15f, FontWeight.Medium))
+                if (low) Text(evenAmounts(detail!!), color = if (warn) c.warn else c.ink3, style = Look.text(13f, if (warn) FontWeight.Medium else FontWeight.Normal))
+            }
+            if (detail != null && !low) Text(evenAmounts(detail), color = if (warn) c.warn else c.ink3, style = Look.text(13f, if (warn) FontWeight.Medium else FontWeight.Normal), modifier = Modifier.padding(horizontal = 12.dp))
             LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
     }
 }
+
+/** True where the phone's letters are so large that hardly 200 of the mock's 360 fit across: things that stand side by side go under each other. */
+@Composable internal fun veryLarge(): Boolean = LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 200f }

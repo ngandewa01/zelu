@@ -194,11 +194,10 @@ class MainActivity : FragmentActivity() {
         applyRecentsPrivacy()
         securityPrefs().registerOnSharedPreferenceChangeListener(lockPrefListener)
         val sp = getSharedPreferences("zelu_theme", MODE_PRIVATE)
-        // Until you choose, light and dark follow the phone; the switch in the menu always wins.
+        // Until you choose, light and dark follow the phone; the switch at the top always wins.
         ZTheme.dark = darkChosen(this)
         ZTheme.palette = paletteIndex(sp)
         Privacy.load(this)
-        IncomeCats.load(this)
         Demo.load(this)
         // The phone's launch logo gives way to the same logo drawn by Zelu (OpeningLogo), which stays until Home is ready.
         if (savedInstanceState == null || locked) Opening.done = locked

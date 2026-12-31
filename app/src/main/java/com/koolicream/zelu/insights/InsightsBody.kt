@@ -127,7 +127,8 @@ private const val ARRIVED = 700f
                 LineIcon(LineIcons.DOWN, Look.colors.ink, size = 16.dp)
             }
         }
-        StepArrows(view.prevLabel, view.nextLabel, view.canPrev, view.canNext, onStep = onStep)
+        RoundButton(LineIcons.LEFT, view.prevLabel, view.canPrev) { onStep(-1) }
+        RoundButton(LineIcons.RIGHT, view.nextLabel, view.canNext) { onStep(1) }
     }
 }
 

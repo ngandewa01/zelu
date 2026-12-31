@@ -101,7 +101,7 @@ import androidx.compose.ui.composed
         Spacer(Modifier.width(8.dp))
         NameAndAmount(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(what, color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(what, color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
         }
     }
@@ -120,12 +120,11 @@ private fun Modifier.glows(on: Boolean, onDone: () -> Unit): Modifier = if (!on)
 
 /**
  * A name over a quiet line, with an amount at the right. A name that would be cut beside a long amount takes the whole width, on
- * two lines if it must, and the amount moves down beside the quiet line. Nothing is cut in the middle: an amount or a single word wider
- * than the row is drawn smaller, and the quiet line goes where only its first letters would fit. Children: the name, the quiet line, the amount.
+ * two lines if it must, and the amount moves down beside the quiet line, or under it where only the first letters of that line would fit
+ * beside it. Nothing is cut in the middle: an amount or a single word wider than the row is drawn smaller. Children: the name, the quiet line, the amount.
  */
 @Composable internal fun NameAndAmount(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier, NameAndAmountPolicy)
 
-private const val READ = 72   // as wide as "Uncategor" at the quiet line's size: with less room it tells nothing
 private object NameAndAmountPolicy : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val (name, line, amount) = measurables; val w = constraints.maxWidth; val gap = 8.dp.roundToPx(); val lead = 2.dp.roundToPx()
@@ -133,20 +132,23 @@ private object NameAndAmountPolicy : MeasurePolicy {
         val sum = amount.measure(Constraints(maxWidth = full)); val sumWide = (sum.width * less).toInt(); val beside = (w - sumWide - gap).coerceAtLeast(0)
         val under = name.maxIntrinsicWidth(Constraints.Infinity) > beside
         val word = if (under) maxOf(w, name.minIntrinsicWidth(Constraints.Infinity)) else beside; val nameLess = if (under) w.toFloat() / word else 1f
-        val top = name.measure(Constraints(maxWidth = word)); val low = line.measure(Constraints(maxWidth = beside))
-        val told = !under || beside >= minOf(line.maxIntrinsicWidth(Constraints.Infinity), READ.sp.roundToPx())
-        val h = top.height + lead + if (under) maxOf(low.height, sum.height) else low.height
+        val tight = cut(line.maxIntrinsicWidth(Constraints.Infinity), beside); val third = under && tight   // a line of its own for the amount
+        val top = name.measure(Constraints(maxWidth = word)); val low = line.measure(Constraints(maxWidth = if (tight) w else beside))
+        val h = top.height + lead + if (third) low.height + lead + sum.height else if (under) maxOf(low.height, sum.height) else low.height
         return layout(w, maxOf(h, sum.height)) {
             fun Placeable.right(y: Int) = if (less >= 1f) place(w - width, y) else placeWithLayer(w - width, y) { scaleX = less; scaleY = less; transformOrigin = TransformOrigin(1f, 0.5f) }
             if (nameLess >= 1f) top.place(0, 0) else top.placeWithLayer(0, 0) { scaleX = nameLess; scaleY = nameLess; transformOrigin = TransformOrigin(0f, 1f) }
-            if (under) { val row = maxOf(low.height, sum.height); if (told) low.place(0, top.height + lead + (row - low.height) / 2); sum.right(top.height + lead + (row - sum.height) / 2) }
-            else { low.place(0, top.height + lead); sum.right((h - sum.height) / 2) }
+            if (third) { low.place(0, top.height + lead); if (less >= 1f) sum.place(0, h - sum.height) else sum.placeWithLayer(0, h - sum.height) { scaleX = less; scaleY = less; transformOrigin = TransformOrigin(0f, 0.5f) } }
+            else if (under) { val row = maxOf(low.height, sum.height); low.place(0, top.height + lead + (row - low.height) / 2); sum.right(top.height + lead + (row - sum.height) / 2) }
+            else { low.place(0, top.height + lead); sum.right(((if (tight) top.height else h) - sum.height).coerceAtLeast(0) / 2) }
         }
     }
+    /** True where the quiet line would be cut beside the amount: it then has the whole width, with the amount up beside the name or on a line of its own. */
+    private fun cut(line: Int, beside: Int) = line > beside
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int {
         val (name, line, amount) = measurables; val beside = (width - amount.maxIntrinsicWidth(Constraints.Infinity) - 8.dp.roundToPx()).coerceAtLeast(0)
         val under = name.maxIntrinsicWidth(Constraints.Infinity) > beside; val sum = amount.minIntrinsicHeight(width); val low = line.minIntrinsicHeight(beside)
-        return name.minIntrinsicHeight(if (under) maxOf(width, name.minIntrinsicWidth(Constraints.Infinity)) else beside) + 2.dp.roundToPx() + if (under) maxOf(low, sum) else low
+        return name.minIntrinsicHeight(if (under) maxOf(width, name.minIntrinsicWidth(Constraints.Infinity)) else beside) + 2.dp.roundToPx() + if (under && cut(line.maxIntrinsicWidth(Constraints.Infinity), beside)) line.minIntrinsicHeight(width) + 2.dp.roundToPx() + sum else if (under) maxOf(low, sum) else low
     }
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = minIntrinsicHeight(measurables, width)
 }
