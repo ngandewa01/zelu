@@ -138,6 +138,8 @@ internal fun webName(s: String): String? {
     // Without www only a bank's own capitals with a dot count: "SOMESHOP.COM", not "AMAZON IN" or "SRI COM".
     if (!www && (s.any { it.isLowerCase() } || ' ' in s.trim())) return null
     if (name.none { it.isLetter() }) return null
+    // "S.S.STORE", "M.K.SHOP": initials and what the shop is, no address.
+    if (!www && '.' in name && name.split('.').all { it.length <= 2 }) return null
     return name.split(' ', '.', '-').filter { it.isNotEmpty() }.joinToString(" ") { w ->
         if (w.uppercase() in KEEP_CAPS) w.uppercase() else w.lowercase().replaceFirstChar { it.uppercase() } }
 }

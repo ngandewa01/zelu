@@ -92,6 +92,7 @@ import kotlinx.coroutines.withContext
     var held by remember { mutableStateOf<BillsFace?>(null) }
     val tearing = remember { mutableStateMapOf<String, Pair<Tearing, String>>() }
     val m = held?.takeIf { it.off == off } ?: fresh ?: return
+    val cards = rememberCards(s, book) ?: return   // drawn together, so the page doesn't jump when the cards arrive
     val places = remember { BillPlaces() }
     var lit by remember { mutableStateOf<String?>(null) }
     val play = remember { !BillsUi.played && !still }
@@ -140,6 +141,7 @@ import kotlinx.coroutines.withContext
     val none = m.all.isEmpty() && m.off == 0 && (book?.data?.bills?.isEmpty() ?: true)
     Column(Modifier.fillMaxWidth().testTag("bills").onPlaced { places.root = it }) {
         Spacer(Modifier.height(8.dp))
+        CardStack(s, cards, play) { b -> m.find(b.face.id)?.takeIf { b.off == 0 && m.off == 0 }?.let { act(it, ChitAct.CARD_PAID) } ?: s.payBill(b.face, true) }
         Box(Modifier.billRiseIn(0, play)) { Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
         BillsNotice(s, accounts, nudge = !s.smsOk && !none, onAllow = askSms, Modifier.billRiseIn(1, play))
         val slide = remember(m.off) { Animatable(if (play || still) 0f else 1f) }
@@ -180,7 +182,7 @@ import kotlinx.coroutines.withContext
             val wide = remember(final, style, density, wish) { with(density) { measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width.toDp() } }
             // On a narrow phone the gaps beside the arrows give way before the figure does.
             val tight = wide > maxWidth - 116.dp; val gap = if (tight) 5.dp else 12.dp; val between = if (tight) 4.dp else 8.dp
-            val room = maxWidth - 96.dp - between - gap; val size = if (wide <= room) wish else wish * (room / wide) * 0.99f
+            val room = maxWidth - 96.dp - between - gap; val size = remember(final, room, style, density, wish) { fitSize(measurer, final, style, wish, with(density) { room.toPx() }) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (hidden) HOME_MASK else if (!still && sum.value != h.sum.toFloat()) money(sum.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
                     modifier = Modifier.weight(1f).padding(top = 8.dp, end = gap).lineHigh(wish).graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = if (unturned) 0f else 1f - drop.value }

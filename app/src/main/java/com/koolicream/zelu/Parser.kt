@@ -290,6 +290,8 @@ object Parser {
             """use this link\b.{0,120}\bto pay\b|\boverdue\b|\b(?:is|are|has been) scheduled\b""",
         RegexOption.IGNORE_CASE,
     )
+    // "Please deposit premium of Rs.1,450 before 22-12": asked for without the word due.
+    private val ASKED_FOR = Regex("""\b(?:please|kindly)\s+(?:deposit|remit|clear)\s+(?:the\s+|your\s+)?(?:\w+\s+)?(?:premium|emi|instal?lment|bill|dues)\b(?!\s+(?:fd|rates?))""", RegexOption.IGNORE_CASE)
     // Money that has ACTUALLY left the account (past tense / completed).
     private val DEBIT_DONE = Regex(
         """\b(kat\s+gay[ae]|kata\s+gaya|bheje\s+gaye|spent|spend\s+of|withdrawn|withdrawal|purchased?|debited|deducted|paid|sent|transferred|w/?d|swiped|charged|moved\s+out|used\s+at)\b|""" +
@@ -317,6 +319,25 @@ object Parser {
     private val NOT_A_BILL = Regex(
         """\b(?:fd|fixed\s+deposit|term\s+deposit|deposit)\b(?!.{0,80}\binstal)[^\n]{0,90}?\b(?:matur\w*|renew\w*|interest)\b|\bmaturity\s+(?:date|amount|value|proceeds)\b|""" +
             """\binterest\s+on\s+(?:your\s+)?(?:fd|fixed\s+deposit|deposit)\b|\bfore-?clos\w*|\bpre-?clos\w*|\bconverted\s+to\b""", RegexOption.IGNORE_CASE)
+    // The same words also stand in a real reminder: "EMI is due ... deposit it to avoid penal interest", "For foreclosure visit the app",
+    // "please deposit premium ... to renew". An EMI, a premium, a bill or a total that is due on a day is still to be paid.
+    private val STILL_DUE = Regex(
+        """(?<!\bno\s)(?<!\bno\sfurther\s)(?<!\bno\smore\s)\b(?:emi|instal?lment|premium(?!\s+(?:fd|fixed|deposit|rates?|interest|customers?|members?\w*|accounts?|cards?|banking|plans?))|bill|dues|rent|maintenance|fees?)\b""" +
+            """(?:[^\n.]|\.(?=\d)|(?<=rs)\.){0,90}?(?:\b(?:is|are|now|falls?)\s+(?:due|payable|overdue)\b|(?<!was\s)\bdue\s+(?:on|by|date|for\s+payment)\b|\boverdue\b|\bpayable\b)""" +
+            """(?!\s+(?:for|towards|on)\s+(?:matur|fore-?clos|pre-?clos))|""" +
+            """\b(?:total|min(?:imum)?)\s+(?:(?:amt|amount|outstanding)\s+)?due\b(?!\s+(?:for|towards|on)\s+(?:matur|fore-?clos|pre-?clos))|""" +
+            """\b(?:pay|deposit|remit|clear)\s+(?:the\s+|your\s+|this\s+)?(?:\w+\s+){0,2}?(?:premium(?!\s+(?:fd|fixed|deposit|rates?|interest))|emi|instal?lment|bill|dues)\b""", RegexOption.IGNORE_CASE)
+    // Said first, these are what the message is about, whatever else it mentions after them.
+    private val CLOSES = Regex(
+        """\bfore-?clos(?:ed|ure\s+(?:amount|amt|value|charges?|statement|letter|request|quote))\b|\bpre-?clos(?:ed|ure\s+(?:amount|amt|value|charges?|statement|letter|request|quote))\b|""" +
+            """\bmaturity\s+(?:date|amount|value|proceeds|benefit)\b|\b(?:fd|fixed\s+deposit|term\s+deposit)\b|(?<!can\sbe\s)(?<!may\sbe\s)(?<!could\sbe\s)\bconverted\s+to\b""", RegexOption.IGNORE_CASE)
+    /** [NOT_A_BILL]'s words in a message that asks for nothing. One that also names an EMI, a premium or a total due on a day is a bill. */
+    private fun asksForNothing(text: String, receivedMs: Long?): Boolean {
+        if (!NOT_A_BILL.containsMatchIn(text)) return false
+        val due = STILL_DUE.find(text) ?: return true
+        val closes = CLOSES.find(text)
+        return (closes != null && closes.range.first < due.range.first) || (parseDueDate(text, receivedMs) == null && firstDate(text) == null)
+    }
     private val MONEY_TO_COME = Regex("""\b(?:will|shall|to|would)\s+be\s+(?:\w+\s+)?(?:credited|refunded|deposited|settled|paid\s+(?:out|to\s+you))\b|\bpayable\s+to\s+you\b""", RegexOption.IGNORE_CASE)
     private val PAY_IT = Regex("""\b(?:debit(?:ed)?|deduct(?:ed)?|emi|premium|bill|dues?|please\s+pay|kindly\s+pay|pay\s+(?:now|by|before|your))\b""", RegexOption.IGNORE_CASE)
     private val MIN_AMT = Regex(
@@ -708,7 +729,25 @@ object Parser {
     // money spent from an account of yours, even though the message also gives the date the bill is due.
     private val PAY_LATER_SPEND = Regex("""\b(?:paid|charged|spent)\b[^.]{0,40}\b(?:on|using|via|with)\s+(?:amazon\s+pay\s*later|simpl|lazypay|pay\s*later)\b""", RegexOption.IGNORE_CASE)
 
-    private fun screen(raw: String, source: String): Screen? {
+    // Two HDFC card alerts that never say "spent". A card used by UPI: "Txn Rs.320.00 On HDFC Bank Card 4821 At
+    // paytmqr12@ptys by UPI 635212345678 On 18-12"; and one charged with no code: "Rs.450.00 without OTP/PIN HDFC Bank
+    // Card x4821 At NETFLIX On 18-12-2026". The whole opening has to be there, so an offer or a rule about such payments isn't one.
+    private const val HDFC_CARD = """hdfc\s+bank\s+(?:credit\s+|debit\s+|rupay\s+){0,2}card\s+(?:ending\s+)?[xX*]*\d{4}\s+at\s+"""
+    private const val RUPEES = """(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d{1,2})?"""
+    private val CARD_BY_UPI = Regex("""^(?:alert\s*[:!]\s*)?txn\s+($RUPEES)\s+on\s+($HDFC_CARD\S.{0,60}?)\s+by\s+upi\s+(?:ref\.?\s*(?:no\.?)?\s*)?(\d{6,})\b""", RegexOption.IGNORE_CASE)
+    private val CARD_NO_CODE = Regex("""^(?:alert\s*[:!]\s*)?($RUPEES)\s+without\s+(?:otp\s*/\s*pin|pin\s*/\s*otp)\s+(?:on\s+|from\s+)?($HDFC_CARD)(?=\S)""", RegexOption.IGNORE_CASE)
+    // Turned down, or sent back: then it is not a spend, and the message's own words say what it is.
+    private val CARD_UNDONE = Regex("""\b(?:declined|failed|unsuccessful|not\s+(?:approved|debited|charged|completed|processed|successful)|cancell?ed|pending|refund(?:ed)?|revers(?:ed|al)|credited)\b""", RegexOption.IGNORE_CASE)
+    /** Those two said as a plain card spend, which the rest of the parser reads; null for any other message. */
+    private fun plainCardSpend(text: String): String? = when {
+        CARD_UNDONE.containsMatchIn(text) -> null
+        CARD_BY_UPI.containsMatchIn(text) -> CARD_BY_UPI.replace(text) { m -> m.groupValues[1] + " spent on " + m.groupValues[2] + " by UPI Ref " + m.groupValues[3] }
+        CARD_NO_CODE.containsMatchIn(text) -> CARD_NO_CODE.replace(text) { m -> m.groupValues[1] + " spent on " + m.groupValues[2] }
+        else -> null
+    }
+
+    private fun screen(said: String, source: String): Screen? {
+        val raw = plainCardSpend(said) ?: said
         val text = if (RETRY_WORKED.containsMatchIn(raw)) FAILED_SENTENCE.replace(raw, " ") else raw
         if (INSURER_ACK.containsMatchIn(text)) return null
         // A lender's receipt for an EMI ("Your payment of Loan EMI Rs.14849 has been received ... dashboard") names no
@@ -831,7 +870,8 @@ object Parser {
             """\breceived\s+your\s+payment\b|\bthank(?:s|\s+you)\s+for\s+(?:paying|your\s+payment)\b""", RegexOption.IGNORE_CASE)
 
     private fun parseSmsCore(body: String, receivedMs: Long?, source: String, fund: String?): Txn? {
-        val text = normalize(body).let { t -> AEPS_AMOUNT.replace(t) { m -> "Rs " + m.groupValues[1] + " debited for " + m.groupValues[2] } }
+        val said = normalize(body); val cardSpend = plainCardSpend(said)
+        val text = (cardSpend ?: said).let { t -> AEPS_AMOUNT.replace(t) { m -> "Rs " + m.groupValues[1] + " debited for " + m.groupValues[2] } }
             .let { t -> if (fund == null) t else AT_NAV.replace(FUND_BUY.replace(t) { m ->
                 // Rewritten as a plain debit so the rest of the parser reads it; "mutual fund" keeps it under Investments.
                 "Rs " + m.groupValues[2] + " debited for " + m.groupValues[1].replaceFirstChar { it.uppercase() } + " in " + fund + " (mutual fund)" }, "") }
@@ -981,7 +1021,8 @@ object Parser {
         val id = if (ref != null) "ref-$ref" + (if (direction == Dir.CREDIT) CREDIT_ID_SUFFIX else "")
         else "sms-" + hash("$date|$amount|${direction.key}|$text")   // .key: the same ids as before the enum
 
-        return Txn(id, date, paiseOf(amount), direction, counterparty, ref, text, source, account, receivedMs ?: 0L)
+        // Stored in the bank's own words, so a rebuild finds the message it came from.
+        return Txn(id, date, paiseOf(amount), direction, counterparty, ref, if (cardSpend != null) said else text, source, account, receivedMs ?: 0L)
     }
 
     // For the "add by hand" screen: the first rupee amount in a message, and the account it names.
@@ -1057,11 +1098,11 @@ object Parser {
         val text = Regex("""(?i)\b(INR|Rs\.?|₹)\s*Dr\.?\s*(?=\d)""").replace(WS.replace(body, " ").trim(), "$1 ")
         if (text.isEmpty() || NOT_REMINDER.containsMatchIn(text)) return null
         // Must read like an upcoming / due payment.
-        if (!FUTURE_DEBIT.containsMatchIn(text) && !DUES_NOTICE.containsMatchIn(text)) return null
+        if (!FUTURE_DEBIT.containsMatchIn(text) && !DUES_NOTICE.containsMatchIn(text) && !ASKED_FOR.containsMatchIn(text)) return null
         // A statement with nothing to pay ("Total Amt Due: Rs.0.00 ... No payment is required").
         if (NOTHING_DUE.containsMatchIn(text)) return null
         // Money that comes to you, or stays yours: a deposit that matures, a salary on its way, a payout.
-        if (NOT_A_BILL.containsMatchIn(text) || (MONEY_TO_COME.containsMatchIn(text) && !PAY_IT.containsMatchIn(text))) return null
+        if (asksForNothing(text, receivedMs) || (MONEY_TO_COME.containsMatchIn(text) && !PAY_IT.containsMatchIn(text))) return null
 
         val amounts = AMOUNT.findAll(text).toList()
         if (amounts.isEmpty()) return null
