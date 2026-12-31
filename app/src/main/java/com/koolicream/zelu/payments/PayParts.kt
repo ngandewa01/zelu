@@ -170,12 +170,13 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val sumStyle = Look.text(16f, FontWeight.SemiBold, even = true); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
     val nameStyle = Look.text(16f, FontWeight.SemiBold, line = 1.3.em)
     fun longest(words: String, style: TextStyle) = if (words.isEmpty()) 0 else words.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
-    // Where a word would not fit beside the amount, or it is a move with its two accounts to tell, the amount goes under them.
-    val under = narrow && (i.type == PayType.MOVE || with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f < maxOf(longest(name, nameStyle), longest(meta.orEmpty(), Look.text(14f))))
+    // Where a word would have to shrink a lot to stand beside the amount, or it is a move with its two accounts to tell, the amount goes under them.
+    val beside = if (narrow) with(density) { (screen - 212).dp.toPx() } - measurer.measure(sum, sumStyle, softWrap = false, maxLines = 1).size.width - 1f else 0f
+    val under = narrow && (i.type == PayType.MOVE || beside < 0.86f * maxOf(longest(name, nameStyle), longest(meta.orEmpty(), Look.text(14f))))
     fun whole(words: String, style: TextStyle): TextStyle {
         if (!narrow || words.isEmpty()) return style
-        val room = with(density) { (screen - 204).dp.toPx() } - 1f; val long = longest(words, style)
-        return if (!under || long <= room) style else style.copy(fontSize = style.fontSize * (room / long).coerceAtLeast(0.76f))
+        val room = if (under) with(density) { (screen - 204).dp.toPx() } - 1f else beside; val long = longest(words, style)
+        return if (long <= room) style else style.copy(fontSize = style.fontSize * (room / long).coerceAtLeast(0.76f))
     }
     val amount: @Composable () -> Unit = {
         Text(sum, color = if (quiet) c.ink3 else if (into) c.moneyIn else c.ink,
