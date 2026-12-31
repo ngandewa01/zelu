@@ -183,6 +183,8 @@ class QaBillsTest {
             // The strip behind the clock, read in the middle of its height between the clock and the signs, and the page just under it.
             fun strip(what: String, picture: Boolean = false) { val b = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
                 fun at(x: Int, y: Int) = Integer.toHexString(b.getPixel(x, y)).takeLast(6)
+                var lo = 255; var hi = 0; for (y in (6 * den).toInt()..(24 * den).toInt()) for (x in (14 * den).toInt()..(44 * den).toInt()) { val g = (b.getPixel(x, y) shr 8) and 255; if (g < lo) lo = g; if (g > hi) hi = g }
+                k.log("CLOCK $t $what: contrast ${hi - lo}" + if (hi - lo < 70) " HARD TO READ" else "")
                 k.log("STRIP $t $what: ${at(b.width / 2, (12 * den).toInt())} ${at((b.width * 0.62f).toInt(), (12 * den).toInt())} below ${at((3 * den).toInt(), (75 * den).toInt())} foot ${at((3 * den).toInt(), b.height - (6 * den).toInt())}"); if (picture) k.picture("strip_${t}_$what", 540) }
             fun shut(what: String, open: () -> Unit) { open(); k.settle(900); strip(what + "_open", true); k.back(); k.settle(300); strip(what + "_closed", true); k.settle(2000); strip(what + "_closed_later") }
             k.step("bars $t") { fresh(skin, dark); strip("start", true)
