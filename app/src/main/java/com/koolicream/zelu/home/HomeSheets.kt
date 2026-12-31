@@ -93,6 +93,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable private fun PeriodRow(name: String, range: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val c = Look.colors
     Column(Modifier.fillMaxWidth().selectable(on, enabled = enabled, role = Role.RadioButton, onClick = onClick)) {

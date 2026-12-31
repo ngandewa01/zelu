@@ -75,13 +75,14 @@ jobs:
       matrix:
         include:
           - {"n": "acts", "run": "five acts", "size": "1080x2400", "den": "480"}
-          - {"n": "acts320", "run": "five acts", "size": "960x2133", "den": "480", "font": "1.3"}
-          - {"n": "looks", "run": "five looks", "size": "1080x2400", "den": "480"}
-          - {"n": "looks320", "run": "five looks", "size": "960x2133", "den": "480"}
-          - {"n": "looksbig", "run": "five looks", "size": "1080x2400", "den": "480", "font": "2.0"}
-          - {"n": "side", "run": "five looks", "size": "1080x2400", "den": "480", "side": "1"}
+          - {"n": "rest", "run": "rest rest flick_light", "size": "1080x2400", "den": "480"}
+          - {"n": "restdark", "run": "rest rest chit_dark", "size": "1080x2400", "den": "480", "api": "35"}
+          - {"n": "rest320", "run": "rest rest chit_light", "size": "960x2133", "den": "480", "font": "1.3"}
+          - {"n": "restbig", "run": "rest rest flick_light", "size": "1080x2400", "den": "480", "font": "2.0"}
+          - {"n": "restside", "run": "rest rest flick_dark", "size": "1080x2400", "den": "480", "side": "1"}
           - {"n": "twice", "run": "teamfirst twice", "size": "1080x2400", "den": "480"}
-          - {"n": "later", "run": "teamfirst later", "size": "1080x2400", "den": "480"}
+          - {"n": "no", "run": "teamfirst no", "size": "960x2133", "den": "480"}
+          - {"n": "film", "run": "teamfilm 1", "size": "1080x2400", "den": "480"}
           - {"n": "account", "run": "account acts", "size": "1080x2400", "den": "480"}
           - {"n": "billsall", "run": "bills acts", "size": "1080x2400", "den": "480"}
           - {"n": "fix34", "run": "fix", "size": "1080x2400", "den": "480"}

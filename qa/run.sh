@@ -72,8 +72,55 @@ case $what in
    adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaAccountTest#account -e v $m -e mode $m | tee out/account-$m.txt; done ;;
  flows) adb shell settings put global animator_duration_scale 1; timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.AppFlowsTest $R 2>&1 | grep -E "INSTRUMENTATION_STATUS: test=|STATUS_CODE|^Tests|^OK|FAIL|Exception|AssertionError|Not seen|crash|Process|shortMsg|longMsg" | awk '!s[$0]++ || /STATUS_CODE/' | head -90 | tee out/flows.txt; adb logcat -d -v time | grep -A14 "FATAL EXCEPTION" | head -40 | tee out/flows_crash.txt ;;
 
+ team) n=$1; sc=$2; shift 2; [ -n "$ANIM" ] && for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a $ANIM; done
+   if [ -n "$NOSMS" ]; then adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; adb shell pm revoke $P android.permission.POST_NOTIFICATIONS; fi
+   adb shell date $DATE; TT=2700 rep $n 20 -e class com.koolicream.zelu.QaTeamTest#run -e v $n -e script $sc "$@" | tee out/team-$n.txt ;;
+ teamfirst) way=$1; for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell date $DATE
+   # Made-up bank messages in the phone's own inbox, then the very first launch, pressed through as a person would.
+   python3 qa/inbox.py | while read -r l; do echo "$l"; done > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l
+   adb uninstall $P.test >/dev/null; adb uninstall $P >/dev/null; adb install apk/app-debug.apk | tail -1
+   n=0; pic() { n=$((n+1)); f=$(printf 'f%02d_%s' $n $1); adb exec-out screencap -p > out/$f.png; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > out/$f.xml; echo "$(cut -d' ' -f1 /proc/uptime) $f: $(grep -oE '(text|content-desc)="[^"]+"' out/$f.xml | cut -d'"' -f2 | tr '\n' '|' | cut -c1-600)" | tee -a out/steps.txt; }
+   tapt() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > /tmp/u.xml; xy=$(python3 qa/at.py "$1" < /tmp/u.xml); echo "TAP $1 at $xy" | tee -a out/steps.txt; [ -n "$xy" ] && adb shell input tap $xy; }
+   adb shell "screenrecord --time-limit 175 --bit-rate 12000000 /sdcard/f.mp4" & S=$!; sleep 2
+   adb shell am start -W -n $P/com.koolicream.zelu.MainActivity; sleep 9; pic name; tapt "Your name"; sleep 1; adb shell input text Asha; sleep 1; pic typed; adb shell input keyevent BACK; sleep 1; tapt Continue; sleep 3; pic month; tapt Continue; sleep 4; pic sms
+   tapt "Allow SMS access"; sleep 3; pic asked
+   if [ $way = no ]; then tapt "Don.t allow"; sleep 3; pic refused; tapt "Open Settings"; sleep 4; pic settings; adb shell input keyevent BACK; sleep 3; pic back; tapt "I.ll add them myself"; sleep 5; pic after; sleep 4; pic after2
+   else tapt "Allow"; sleep 1; pic allowed; sleep 3; pic next; tapt "Turn on|Allow notif|Allow|Continue|Remind"; sleep 3; pic notif; tapt "Allow"; for i in 1 2 3 4 5 6; do adb exec-out screencap -p > out/scan_$i.png; done; sleep 3; pic scan; sleep 6; pic later; tapt "Continue|Done|Looks right|Open Zelu|Save"; sleep 5; pic then; sleep 3; tapt "Done|Continue|Not now"; sleep 5; pic home; fi
+   adb shell pkill -INT screenrecord; wait $S; sleep 1; adb pull /sdcard/f.mp4 out/f.mp4 >/dev/null; command -v ffmpeg >/dev/null || (sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1); (cd out; ffmpeg -v error -y -i f.mp4 -c:v libx264 -crf 26 -preset fast -vf "scale=720:-2" -fps_mode passthrough x.mp4 && mv x.mp4 f.mp4) ;;
+ teamfilm) sp=$1; for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell date $DATE
+   ins -e class com.koolicream.zelu.QaTeamTest#run -e v seed -e script seedonly | tail -2
+   film() { adb shell "screenrecord --time-limit 170 --bit-rate 16000000 /sdcard/$1.mp4" & S=$!; sleep 2; }
+   cut_() { sleep 1; adb shell pkill -INT screenrecord; wait $S; sleep 1; adb pull /sdcard/$1.mp4 out/$1.mp4 >/dev/null; }
+   for a in animator_duration_scale; do adb shell settings put global $a $sp; done
+   adb shell am force-stop $P; film cold; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity; sleep 9; cut_ cold
+   adb shell am force-stop $P; film play; adb shell cat /proc/uptime | tee out/film_start.txt; T=170 ins -e class com.koolicream.zelu.QaTeamTest#run -e v film -e script motionplay -e ax 0 | tail -3; cut_ play
+   adb shell pm clear $P; adb shell pm revoke $P android.permission.READ_SMS; film first; adb shell am start -W -n $P/com.koolicream.zelu.MainActivity; sleep 14; cut_ first
+   command -v ffmpeg >/dev/null || (sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1); ls -la out; (cd out; for f in *.mp4; do ffmpeg -v error -y -i $f -c:v libx264 -crf 26 -preset fast -vf "scale=720:-2" -fps_mode passthrough x_$f && mv x_$f $f; done); ls -la out ;;
+ teamperf) O=com.koolicream.zelu; for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell date $DATE
+   ls -la apk/ | tee out/perf.txt; ins -e class com.koolicream.zelu.QaTeamTest#run -e v seed -e script $1 | tail -2; adb shell am force-stop $P; adb install -g apk/release.apk 2>&1 | tail -1
+   U=$(adb shell stat -c %u /data/data/$O | tr -d '\r'); for d in databases shared_prefs files; do adb shell "rm -rf /data/data/$O/$d; cp -r /data/data/$P/$d /data/data/$O/$d"; done; adb shell "chown -R $U:$U /data/data/$O; restorecon -R /data/data/$O"
+   W=${SIZE%x*}; H=${SIZE#*x}; Y=$((H-160)); say() { echo "## $*" | tee -a out/perf.txt; }
+   starts() { say "$1 cold starts"; for i in 1 2 3 4 5 6 7 8; do adb shell am force-stop $O; sleep 2; adb shell am start -W -n $O/com.koolicream.zelu.MainActivity | grep -E "LaunchState|TotalTime" | tr '\n' ' ' | tee -a out/perf.txt; echo >> out/perf.txt; sleep 4; done; }
+   gi() { say "gfx $1"; adb shell dumpsys gfxinfo $2 | grep -E "Total frames|Janky frames|percentile|Number|Slow" | grep -v gpu | tee -a out/perf.txt; adb shell dumpsys gfxinfo $2 framestats > out/fs_$1.txt; }
+   rs() { adb shell dumpsys gfxinfo $1 reset >/dev/null; }
+   starts first; adb exec-out screencap -p > out/perf_home.png
+   say "warm starts"; for i in 1 2 3 4 5; do adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $O/com.koolicream.zelu.MainActivity | grep -E "LaunchState|TotalTime" | tr '\n' ' ' | tee -a out/perf.txt; echo >> out/perf.txt; sleep 2; done
+   adb shell am force-stop $O; adb logcat -c; adb shell am start -W -n $O/com.koolicream.zelu.MainActivity >/dev/null; sleep 10; adb logcat -d -v time | grep -E "Displayed|Fully drawn|Choreographer|Davey" | tee -a out/perf.txt
+   fling() { for q in 1 2 3; do adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 180; sleep 1; done; for q in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/10)) $((W/2)) $((H*7/10)) 180; sleep 1; done; }
+   i=0; for x in 13 31 74 88; do i=$((i+1)); n=$(echo home payments insights bills | cut -d' ' -f$i); rs $O; adb shell input tap $((W*x/100)) $Y; sleep 3; gi open_$n $O; rs $O; fling; gi scroll_$n $O; adb exec-out screencap -p > out/perf_$n.png; done
+   for k in 1 2; do rs $O; for x in 13 31 74 88 13; do adb shell input tap $((W*x/100)) $Y; sleep 1; done; gi tabs_$k $O; done
+   rs $O; adb shell input tap $((W/2)) $Y; sleep 2; gi add_open $O; adb exec-out screencap -p > out/perf_add.png; adb shell input keyevent BACK; sleep 1
+   rs $O; adb shell input tap $((W*90/100)) 170; sleep 2; gi menu_open $O; adb shell input keyevent BACK; sleep 1; say memory; adb shell dumpsys meminfo $O | grep -E "TOTAL|Java Heap|Native Heap|Graphics" | tee -a out/perf.txt
+   say "idle on home, 10 s"; rs $O; sleep 10; gi idle $O; adb logcat -d -v time | grep -E "Choreographer|Davey|ANR" | tail -60 | tee -a out/perf.txt
+   adb shell cmd package compile -m speed -f $O | tee -a out/perf.txt; starts "after full compile"
+   say "yardstick: Android Settings on the same emulator"; for i in 1 2 3 4 5; do adb shell am force-stop com.android.settings; sleep 2; adb shell am start -W -a android.settings.SETTINGS | grep -E "LaunchState|TotalTime" | tr '\n' ' ' | tee -a out/perf.txt; echo >> out/perf.txt; sleep 2; done
+   rs com.android.settings; fling; gi yard_settings com.android.settings
+   say "tap right after start"; adb shell am force-stop $O; adb shell am start -W -n $O/com.koolicream.zelu.MainActivity > /dev/null; rs $O; adb shell input tap $((W*74/100)) $Y; for t in 1 2 3 4 5 6; do adb exec-out screencap -p > out/early_$t.png; done; gi early $O ;;
  five) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
    [ -n "$SIDE" ] && adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1
    adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaFiveTest#five -e v $m -e mode $m | tee out/five-$m.txt; done ;;
+ rest) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
+   [ -n "$SIDE" ] && adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1
+   adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaRestTest#rest -e v $m -e mode $m ${2:+-e look $2} | tee out/rest-$m.txt; done ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
