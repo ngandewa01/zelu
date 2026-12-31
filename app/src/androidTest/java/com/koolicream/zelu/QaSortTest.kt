@@ -21,7 +21,7 @@ class QaSortTest {
     private fun paid(to: String, a: String, d: String, h: Int) = RawSms(H, "Sent Rs.$a\nFrom HDFC Bank A/C *0001\nTo $to\nOn ${day(d)}\nRef ${ref++}\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000", at(d, h, 10))
     private fun messages() = listOf(
         paid("ASHA MEHTA", "8000.00", "2026-12-19", 10), paid("ASHA MEHTA", "3000.00", "2026-12-12", 11), paid("PHONEPE", "1111.00", "2026-12-18", 12), paid("PHONEPE", "2222.00", "2026-12-10", 12),
-        paid("Amazon Pay", "333.00", "2026-12-17", 9), paid("Amazon Pay", "444.00", "2026-12-09", 9), paid("SWIGGY", "250.00", "2026-12-20", 13), paid("SRI BALAJI KIRANA", "180.00", "2026-12-16", 18), paid("JAR", "500.00", "2026-12-15", 7),
+        paid("Amazon Pay", "333.00", "2026-12-17", 9), paid("Amazon Pay", "444.00", "2026-12-09", 9), paid("SWIGGY", "250.00", "2026-12-20", 13), paid("SRI BALAJI KIRANA", "180.00", "2026-12-16", 18), paid("JAR SAVE", "500.00", "2026-12-15", 7),
         RawSms(H, "Credit Alert!\nRs.1500.00 credited to HDFC Bank A/c XX0001 on 14-12-26 from VPA asha.mehta@upi (UPI 636200000777)", at("2026-12-14", 15, 0)))
 
     private fun ok(c: Boolean, w: String) = k.log((if (c) "CHECK ok " else "CHECK FAILED ") + w)
@@ -31,7 +31,9 @@ class QaSortTest {
     private fun of(name: String) = k.s.rows.filter { it.counterparty.equals(name, true) }
     private fun row(name: String, d: String) = k.s.rows.first { it.counterparty.equals(name, true) && it.date == d }
     private fun open(r: Row) { k.ui { k.s.openPayment(r) }; k.settle(1500) }
-    private fun sheet() { k.reveal("pay-category"); if (!k.tapTag("pay-category")) k.log("CHECK FAILED no category button"); k.settle(1200) }
+    /** Opens the category sheet: by the category's button, or by "Something else" under "What was this?" for one not sorted yet. */
+    private fun sheet() { val tag = if (k.has("pay-category")) "pay-category" else "naming-more"; if (tag == "naming-more") { k.reveal("Something else"); k.settle(500) }
+        if (k.has(tag)) k.tapTag(tag) else k.log("CHECK FAILED no way to the categories"); k.settle(1200) }
     private fun gone() { k.ui { k.s.detailRow = null; k.s.message = null; k.s.undo = null }; k.settle(600) }
     private fun spent() = k.s.rows.filter { it.kind == Kind.EXPENSE && it.direction == Dir.DEBIT && it.date.startsWith("2026-12") }.sumOf { it.paise } / 100.0
     private fun list(w: String) = k.s.rows.filter { it.counterparty != null }.sortedBy { it.date }.forEach { k.log("  $w ${it.date} ${it.direction} ${it.paise / 100.0} ${it.counterparty} ${it.kind} ${it.category}") }
