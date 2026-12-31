@@ -329,7 +329,7 @@ fun ZeluApp() {
                     // Allowed in Android settings: carry on instead of leaving them on "Open settings".
                     if (stage == Stage.PERM && smsOk) { onbSms = true; stage = if (Notifier.enabled(context)) Stage.SCAN else Stage.NOTIF }
                     // Catch up on anything the phone held back while Zelu was closed.
-                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
+                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = !WholeRead.due(context))
                 }
             }
             lifecycleOwner.lifecycle.addObserver(obs)
@@ -357,7 +357,7 @@ fun ZeluApp() {
             // Coming back after Android closed the app in the background (or the theme changed): stay on the screen you were on.
             if (stage == Stage.APP || stage == Stage.ACCOUNTS) {
                 smsOk = hasPerm()
-                if (smsOk && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = true)
+                if (smsOk && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = !WholeRead.due(context))
                 return@LaunchedEffect
             }
             // Setup was finished before (with or without SMS, maybe with only bills typed in): open straight to the app.
