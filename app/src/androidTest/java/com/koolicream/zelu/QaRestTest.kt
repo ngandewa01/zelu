@@ -57,6 +57,19 @@ class QaRestTest {
     /** On the screen, not only in the page. */
     private fun node0(w: String): Boolean { val high = k.app.resources.displayMetrics.heightPixels; return k.nodes().any { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains(w, true) && it.boundsInWindow.let { b -> b.height > 40 && b.bottom <= high + 200 } } }
 
+    @Test fun days() {
+        k.png = true
+        k.step("seed") { k.seed(messages() + loan) { c -> MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 90000.0)
+            Storage.addManualReminder(c, "House help", 4000.0, "2026-12-15", true); Thread.sleep(4); Storage.addManualReminder(c, "Netflix", 199.0, "2026-12-22", true) } }
+        fun sheet(day: String) = said1().contains("spent, 1 payment") && said1().contains(day)
+        k.step("a day") { start(); k.nav(Tab.SPEND); k.settle(3500); k.reveal("Calendar"); k.settle(800); k.shot("ins"); hit("14 Dec, "); k.settle(1500); k.shot("day_pay"); ok("the day's sheet is open", sheet("Monday 14 Dec"), said1().takeLast(300)) }
+        k.step("its payment") { hit("Medplus"); k.settle(2000); k.shot("day_payment"); ok("the payment opened", k.s.detailRow?.date == "2026-12-14", k.s.detailRow?.date); k.back(); k.settle(1500); ok("back in Insights", k.s.view == Tab.SPEND && k.s.detailRow == null) }
+        k.step("a day with a bill") { hit("15 Dec, "); k.settle(1500); k.shot("day_bill"); ok("the bill is in it", said1().contains("House help, ")); hit("Close"); k.settle(1200); ok("closed", !said1().contains("House help, Not paid, ")); k.shot("day_closed") }
+        k.step("a day to come") { hit("22 Dec, "); k.settle(1500); k.shot("day_next"); ok("its bill", said1().contains("Netflix, To pay")); k.back(); k.settle(1000) }
+        for (p in listOf("3", "12", "all", "year")) k.step("period $p") { k.ui { k.s.homePeriod = HomePeriod(p) }; k.settle(3000); k.reveal("Calendar"); k.settle(800); k.shot("period_$p"); k.log("PERIOD $p: " + Regex("[0-9]+ [A-Z][a-z]+[^|]{0,5} – [0-9]+ [A-Z][a-z]+( [’0-9]+)?").findAll(said1()).map { it.value }.distinct().toList()) }
+        k.log("END")
+    }
+
     @Test fun rest() {
         k.png = true; k.log("today ${Dates.today()} ${k.app.resources.displayMetrics} text ${k.app.resources.configuration.fontScale}")
         k.step("seed") { k.seed(messages() + loan + listOf(upi("LAKSHMI DEVI", "2500.00", "2026-12-14", 9, 5), upi("LAKSHMI DEVI", "700.00", "2026-12-19", 9, 5), upi("GREENSOCIETY", "1200.00", "2026-12-18", 11, 5))) { c ->
