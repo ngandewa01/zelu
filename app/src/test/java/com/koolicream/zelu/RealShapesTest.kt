@@ -43,4 +43,19 @@ class RealShapesTest {
             "Cardless Cash Withdrawal request of Rs. 9730.00 for mobile number 1234 via HDFC Bank has been created successfully on 01-01-26 at 10:15")) assertNull(t, read(t, "VM-HDFCBK-S"))
         assertEquals("Cash withdrawal", read("Cardless cash withdrawal successful: As per your request for Order ID 123456789, Rs. 9730.00 was withdrawn on 01-01-26,10:19 at HDFC Bank ATM", "VM-HDFCBK-S")?.counterparty)
     }
+
+    @Test fun aCardBillPaidThroughAnAppIsNotSpending() {
+        fun upi(to: String, min: Int, n: Int = 0) = late("Sent Rs.4210.00\nFrom HDFC Bank A/C *4321\nTo $to\nOn 01/01/26\nRef 60011234569$n", min)
+        val got = late("Payment of Rs 4,210.00 has been received on your ICICI Bank Credit Card XX7788 through Bharat Bill Payment System on 01-JAN-26.", 20, "VM-ICICIT-S")
+        fun kinds(vararg r: Row, mine: Set<String> = emptySet()) = Reconcile.cardBillsByReceipt(r.toList(), mine).filter { it.direction == Dir.DEBIT }.map { it.category }
+        assertEquals(listOf("Card bill"), kinds(got, upi("Axis Bank", 5)))
+        assertEquals(listOf("Card bill"), kinds(got, upi("payaxis", 5)))
+        assertEquals(listOf("Card bill", "Unknown"), kinds(got, upi("Axis Bank", 12), upi("RAVI RAO", 2, 1)))
+        val twice = late("Payment of Rs 4,210.00 has been received on your ICICI Bank Credit Card XX7788 through Bharat Bill Payment System on 01-JAN-26.", 22, "VM-ICICIT-S").copy(id = "second")
+        assertEquals("two equal bill payments", listOf("Card bill", "Card bill"), kinds(got, twice, upi("Axis Bank", 12), upi("payaxis", 2, 1)))
+        assertEquals("your own choice stays", listOf("Unknown"), upi("Axis Bank", 5).let { kinds(got, it, mine = setOf(it.id)) })
+        assertEquals("a person paid hours before", listOf("Unknown"), kinds(got, upi("RAVI RAO", -200)))
+        assertEquals("no card said it was paid", listOf("Unknown"), kinds(upi("Axis Bank", 5)))
+        assertEquals("the bill's own debit is already there", listOf("Card bill", "Unknown"), kinds(got, late("Sent Rs.4210.00\nFrom HDFC Bank A/C *4321\nTo CRED Club\nOn 01/01/26\nRef 600112345681", 18), upi("RAVI RAO", 10, 1)))
+    }
 }

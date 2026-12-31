@@ -338,6 +338,33 @@ object Reconcile {
         return out
     }
 
+    // A card bill paid by UPI often leaves the bank under the app's or its bank's name ("To Axis Bank", "To cred.club"), which says
+    // nothing of a card. The card's own "payment received" for the same sum, soon after, does: that debit settles the bill and
+    // is not spending. Half an hour for any payee without a category; the card may take the day to say so when the payee is a bank or a payment app.
+    // One debit for each "received"; a payment you filed yourself is left alone.
+    private const val BILL_SOON_MS = 45 * 60_000L
+    private const val BILL_DAY_MS = 24 * 3600_000L
+    private val PAY_APP = Regex("""\b(?:cred|mobikwik|paytm|phonepe|amazon\s*pay|freecharge|bharat\s*(?:connect|bill\s*pay(?:ment)?)|billdesk|bbps|cheq|payzapp|(?:[a-z]+\s+)?bank(?:\s+(?:ltd|limited))?|axis|sbi\s*cards?|credit\s*card)\b""", RegexOption.IGNORE_CASE)
+    fun cardBillsByReceipt(rows: List<Row>, userSet: Set<String> = emptySet()): List<Row> {
+        val receipts = rows.filter { it.direction == Dir.CREDIT && it.kind == Kind.TRANSFER && it.category == "Card bill" && it.ms > 0 && it.account.contains("CC") }.sortedBy { it.ms }
+        if (receipts.isEmpty()) return rows
+        val debits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() && !it.account.contains("CC") && it.ms > 0 }.groupBy { it.paise }
+        val used = HashSet<String>(); val bill = HashSet<String>()
+        val told = ArrayList<Row>()
+        for (c in receipts) {
+            // The card can say "received" twice for one payment, in other words each time; two equal payments come in the same words.
+            if (told.any { it.account == c.account && it.paise == c.paise && c.ms - it.ms <= 2 * BILL_DAY_MS && opening(it.raw) != opening(c.raw) }) continue
+            told.add(c)
+            val near = debits[c.paise].orEmpty().filter { it.id !in used && c.ms - it.ms in -5 * 60_000L..BILL_DAY_MS }
+            val known = near.filter { it.kind == Kind.TRANSFER && it.category == "Card bill" }.minByOrNull { kotlin.math.abs(c.ms - it.ms) }
+            if (known != null) { used.add(known.id); continue }
+            val d = near.filter { it.kind == Kind.EXPENSE && it.id !in userSet && (it.category == "Unknown" || it.category == "Wallet") &&
+                (c.ms - it.ms <= BILL_SOON_MS || it.category == "Wallet" || PAY_APP.containsMatchIn(it.counterparty.orEmpty())) }.minByOrNull { kotlin.math.abs(c.ms - it.ms) } ?: continue
+            used.add(d.id); bill.add(d.id)
+        }
+        return if (bill.isEmpty()) rows else rows.map { if (it.id in bill) it.copy(kind = Kind.TRANSFER, category = "Card bill") else it }
+    }
+
     private fun within3(a: String, b: String): Boolean = (-3..3).any { a == Dates.shiftDays(b, it) }
 
     // One card bill logged twice (two SMS for the same payment): same card, same amount, same or next day. The
