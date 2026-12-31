@@ -709,7 +709,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
             val said = remember(undo, s.message) { s.message ?: undo?.let { LookMessage(it.first) { undoLast() } } }
-            LookToast(said, Modifier.align(Alignment.BottomCenter)) { if (s.message != null) s.message = null else undo = null }
+            LookToast(said, Modifier.align(Alignment.BottomCenter).zIndex(3.5f)) { if (s.message != null) s.message = null else undo = null }
             // A page opened over Home; Back closes it.
             androidx.activity.compose.BackHandler(page != null) { back() }
             // Back is one step: another tab goes back to the start tab first; on the start tab it asks before leaving.
@@ -739,7 +739,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             DatePickHost()
             TimePickHost()
             similarAsk?.let { a -> SimilarDialog(a, onApply = { picked, future -> applySimilar(a, picked, future) }, onDismiss = { similarAsk = null }) }
-            when (val p = page) {
+            // A page covers the top bar and the bottom bar, so its own Back and name can be seen and pressed.
+            if (page != null) Box(Modifier.fillMaxSize().zIndex(3f)) { when (val p = page) {
                 // The design's card wallet, opened on the tapped card (the old card page is no longer used here).
                 is Page.Card -> CardWalletPage(s, p.account, onRowClick = { detailRow = it }, onBack = { back() })
                 is Page.Account -> androidx.compose.runtime.key(p.account) { AccountPage(s, p.account) { back() } }
@@ -809,7 +810,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                             .sortedByDescending { it.date }.take(150); newEventOpen = true })
                 }
                 null -> {}
-            }
+            } }
             if (addNew) Box(Modifier.fillMaxSize().zIndex(4f)) { AddSheet(s) }
         }
     } }
