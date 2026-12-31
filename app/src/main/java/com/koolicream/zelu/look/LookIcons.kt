@@ -112,7 +112,6 @@ internal object LineIcons {
     internal const val PUPIL = "M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"
     internal const val SLASH = "M4 4l16 16"
     internal const val CRESCENT = "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"
-    internal const val RAYS = "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
 
     private val made = HashMap<String, Path>()
     fun path(d: String): Path = made.getOrPut(d) { PathParser().parsePathString(d).toPath() }
@@ -137,23 +136,6 @@ private fun DrawScope.on24(block: DrawScope.() -> Unit) = scale(size.minDimensio
             scale(1f, 1f - 0.5f * k, c) { drawPath(LineIcons.path(LineIcons.LID), tint, style = line(1.75f)) }
             if (k < 1f) scale(1f - 0.6f * k, c) { drawPath(LineIcons.path(LineIcons.PUPIL), tint, alpha = 1f - k, style = line(1.75f)) }
             if (k > 0f) drawPath(Path().also { slash.getSegment(0f, slash.length * k, it, true) }, tint, style = line(1.75f))
-        }
-    }
-}
-
-@Composable internal fun MoonIcon(on: Boolean, tint: Color) {
-    val k by animateFloatAsState(if (on) 1f else 0f, tween(360, easing = Look.easeOut), label = "moon")
-    Canvas(Modifier.size(20.dp)) {
-        on24 { rotate(-35f * (1 - k), Offset(12f, 12f)) { scale(0.86f + 0.14f * k, Offset(12f, 12f)) { drawPath(LineIcons.path(LineIcons.CRESCENT), tint, style = line(1.9f)) } } }
-    }
-}
-
-@Composable internal fun SunIcon(on: Boolean, tint: Color) {
-    val k by animateFloatAsState(if (on) 1f else 0f, tween(360, easing = Look.easeOut), label = "sun")
-    Canvas(Modifier.size(20.dp)) {
-        on24 {
-            drawCircle(tint, 4f, Offset(12f, 12f), style = line(1.9f))
-            rotate(-45f * (1 - k), Offset(12f, 12f)) { scale(0.6f + 0.4f * k, Offset(12f, 12f)) { drawPath(LineIcons.path(LineIcons.RAYS), tint, alpha = 0.4f + 0.6f * k, style = line(1.9f)) } }
         }
     }
 }
