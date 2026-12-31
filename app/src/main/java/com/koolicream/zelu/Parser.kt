@@ -552,6 +552,10 @@ object Parser {
         """\b(?:to|from|by|at)\s+(?:VPA\s+)?(?:M/S\.?\s*)?([\w.\-]+@[\w.\-]+|[A-Za-z][A-Za-z0-9 .&'\-*]{1,70}?)(?=\s*\(|\s+(?:on|upi|ref|refno|via|of|rs|inr|using|by\s+upi)\b|\s+from\s+your\b|[.,;]|$)""",
         RegexOption.IGNORE_CASE,
     )
+    private val CP_SHORT = Regex(
+        """\b(?:to|from|by|at)\s+(?:VPA\s+)?(?:M/S\.?\s*)?([\w.\-]+@[\w.\-]+|[A-Za-z][A-Za-z0-9 .&'\-*]{1,40}?)(?=\s*\(|\s+(?:on|upi|ref|refno|via|of|rs|inr|using|by\s+upi)\b|\s+from\s+your\b|[.,;]|$)""",
+        RegexOption.IGNORE_CASE,
+    )
     // Fallback merchant: NAME right after the amount, e.g. "INR2100.76 TOIT BREWPUB."
     private val MERCHANT_AFTER = Regex("""(?:Rs\.?|INR|₹)\s*:?\s*[\d,]+(?:\.\d{1,2})?\s+(?:to\s+|at\s+)?([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\s+(?:on|upi|ref|via|avbl|available|bal)\b|[.,;]|$)""", RegexOption.IGNORE_CASE)
 
@@ -1025,6 +1029,8 @@ object Parser {
         if (counterparty == null) counterparty = LOCAL_SENDER.find(text)?.groupValues?.get(1)?.trim()?.trimEnd('.')?.takeIf { it.length >= 2 }
         if (counterparty == null) counterparty = PAREN_NAME.find(text)?.groupValues?.get(1)?.let { cleanCp(it) }
         // Scan all "to/from/by/at NAME" matches and take the first real one (skips "by Rs …").
+        // A name of up to 40 letters first: a longer read can start too early and swallow it ("from your ICICI Bank FASTag for toll at NELAMANGALA TOLL PLAZA").
+        if (counterparty == null) counterparty = CP_SHORT.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         if (counterparty == null) counterparty = CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         if (counterparty == null) counterparty = cleanCp(MERCHANT_AFTER.find(text)?.groupValues?.get(1))
 

@@ -41,4 +41,9 @@ class OldFiltersTest {
 
     @Test fun aCardAlertThatEndsWithTheTimeZoneNamesTheShop() =
         assertEquals("SHARMA TEXTILES", read("Alert: You've spent INR 812.00 on your AMEX card ** 31007 at SHARMA TEXTILES on 28 December 2026 at 08:15 PM IST. Call 18000000000 if this was not made by you.", "VM-AMEXIN-S")?.counterparty)
+
+    @Test fun aTollIsNamedAfterItsPlaza() {
+        assertEquals("NELAMANGALA TOLL PLAZA", read("Rs.135.00 has been deducted from your ICICI Bank FASTag for toll at NELAMANGALA TOLL PLAZA on 18-10-26. Avl bal Rs.450.00", "VM-ICICIT-S")?.counterparty)
+        assertEquals("Khed Shivapur Toll Plaza", read("Dear Customer, Rs.65.00 has been paid from your ICICI Bank FASTag linked to vehicle MH12AB1234 at Khed Shivapur Toll Plaza on 18-10-2026 14:22. Avl Bal: Rs.435.50.", "JD-ICICIT")?.counterparty)
+    }
 }
