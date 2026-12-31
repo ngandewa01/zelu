@@ -34,7 +34,7 @@ class CreditCardsTest {
         assertEquals("HDFC 1208", cards(listOf(row("2026-12-05", 10.0, "HDFC 1208")), types = mapOf("HDFC 1208" to "card")).single().key)
         // A bill for the savings account that pays is no card.
         assertTrue(cards(listOf(row("2026-12-05", 10.0, "HDFC 5997")), listOf(bill("HDFC 5997", "2026-12-23", 900.0))).isEmpty())
-        assertEquals("AMEX card •• 1005", cards(listOf(row("2026-12-05", 10.0, "AMEX 41005"))).single().fullName)
+        assertEquals("Amex card •• 1005", cards(listOf(row("2026-12-05", 10.0, "AMEX 41005"))).single().fullName)
     }
 
     @Test fun oneCardUnderSeveralLabelsIsOneCard() {
