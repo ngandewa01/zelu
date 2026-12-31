@@ -667,6 +667,8 @@ object Parser {
         Regex("""propelld""", RegexOption.IGNORE_CASE) to "Propelld",
         Regex("""tier\s?1|tier\s?2|\bnps\b|\bpran\b""", RegexOption.IGNORE_CASE) to "NPS",
         Regex("""\bepf\b|epfo|provident fund|\bpf\s+passbook|\buan\b""", RegexOption.IGNORE_CASE) to "EPF",
+        // Paid to Amazon Pay by UPI: it can be shopping, a gas cylinder or a recharge, so it keeps its own name and is asked about.
+        Regex("""\bto\s+amazon\s*pay(?=\s+on\s+\d)""", RegexOption.IGNORE_CASE) to "Amazon Pay",
         Regex("""amazon""", RegexOption.IGNORE_CASE) to "Amazon",
         Regex("""flipkart""", RegexOption.IGNORE_CASE) to "Flipkart",
         Regex("""myntra""", RegexOption.IGNORE_CASE) to "Myntra",

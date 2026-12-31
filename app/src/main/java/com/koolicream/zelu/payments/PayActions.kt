@@ -35,7 +35,7 @@ internal fun kindOfCategory(c: String): Kind = if (c == "Investment") Kind.INVES
 /** Sets what a payment was; others to the same name follow, and so will new ones. [quiet] leaves the message bar alone. */
 internal fun AppState.payCategory(i: PayItem, category: String, quiet: Boolean = false) {
     val r = i.row; val name = r.counterparty?.takeIf { it.isNotBlank() }; val kind = kindOfCategory(category)
-    val words = if (quiet) null else if (i.unnamed) "Zelu will call " + payName(i) + " " + catName(category) + " from now on" else "Moved to " + catName(category) + (if (name != null) ". Other " + payName(i) + " payments follow" else "")
+    val words = if (quiet) null else if (Classifier.askedEachTime(name)) "Moved to " + catName(category) else if (i.unnamed) "Zelu will call " + payName(i) + " " + catName(category) + " from now on" else "Moved to " + catName(category) + (if (name != null) ". Other " + payName(i) + " payments follow" else "")
     payEdit(words, now = { if (i.tag != PayTag.DUPLICATE) rows = nowCategory(rows, r, kind, category) }) { c ->
         // A duplicate stays one: its category follows its shop's.
         if (i.tag != PayTag.DUPLICATE || name == null) Storage.setOverride(c, r.id, kind, category)

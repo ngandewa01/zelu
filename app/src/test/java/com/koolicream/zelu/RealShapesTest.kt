@@ -148,4 +148,12 @@ class RealShapesTest {
         // Two the same day with one receipt, and one three days later with its own.
         assertEquals(listOf("Card bill", "Bills", "Card bill"), kinds(got(4335, "b"), paid("PhonePe", 4320, 79), got(5, "a"), paid("PhonePe", 0, 77), paid("PhonePe", 1)).sortedBy { it != "Card bill" }.let { listOf(it[0], it[2], it[1]) })
     }
+
+    @Test fun amazonPayIsAskedAboutEachTime() {
+        fun paid(n: String) = late("Sent Rs.894.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0).let { listOf(it.counterparty, it.category) }
+        assertEquals(listOf("Amazon Pay", "Unknown"), paid("AMAZON PAY"))
+        assertEquals(listOf("Amazon", "Shopping"), paid("Amazon India"))
+        assertEquals(true, Classifier.askedEachTime("AMAZON PAY"))
+        assertEquals(false, Classifier.askedEachTime("Amazon"))
+    }
 }

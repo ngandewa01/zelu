@@ -385,6 +385,9 @@ object Classifier {
 
     private val BILL_PAY = Regex("""\bbill ?pay\b""")
 
+    /** Paid for something else each time, so an answer is about that one payment and never becomes a rule for the name. */
+    fun askedEachTime(payee: String?): Boolean = payee.orEmpty().trim().equals("Amazon Pay", ignoreCase = true)
+
     private val BILLS_IN_APP = Regex("""^(?:phonepe|google\s+pay|airtel\s+payments?\s+bank(?:\s+(?:ltd|limited))?)$""", RegexOption.IGNORE_CASE)
     fun billsInApp(payee: String?): Boolean = BILLS_IN_APP.matches(payee.orEmpty().trim())
 
@@ -431,6 +434,7 @@ object Classifier {
         if (t.direction == Dir.DEBIT && onCard(t.account) && AMAZON_PAY.containsMatchIn(t.raw)) return Result(Kind.EXPENSE, "Shopping")
         // A purchase on Amazon Pay Later is shopping on Amazon, like a card swipe.
         if (t.direction == Dir.DEBIT && BNPL_SPEND.containsMatchIn(t.raw) && AMAZON_PAY.containsMatchIn(t.raw)) return Result(Kind.EXPENSE, "Shopping")
+        if (t.direction == Dir.DEBIT && askedEachTime(t.counterparty)) return Result(Kind.EXPENSE, "Unknown")
         if (WALLET.containsMatchIn(t.raw)) {
             if (t.direction == Dir.CREDIT || WALLET_SPEND.containsMatchIn(t.raw))
                 return Result(Kind.IGNORE, "Wallet")
