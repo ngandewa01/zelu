@@ -541,6 +541,13 @@ object Reconcile {
                 kept.forEach { emiKeep.add(it.id) }
             }
         }
+        // The shop's own receipt ("Your payment of Rs.599 for Airtel ... Txn ID 7788...") names no account and carries the shop's
+        // number, not the bank's: with your bank's debit for that shop, day and amount it is one payment. One receipt for each debit.
+        val receiptEcho = HashSet<String>()
+        for ((_, g) in rows.filter { it.direction == Dir.DEBIT && it.counterparty in Parser.CANON_NAMES }.groupBy { "${it.date}|${it.paise}|${it.counterparty}" }) {
+            val receipts = g.filter { it.account.isBlank() && it.ref.isNullOrBlank() && !isBankSender(it.source) }
+            receipts.take(g.count { it.account.isNotBlank() }).forEach { receiptEcho.add(it.id) }
+        }
         // A biller's own "payment received" note (no account) is the same payment as your bank's debit of that
         // amount within three days. Keep the bank's row, which has the account.
         val bankDebits = rows.filter { it.direction == Dir.DEBIT && it.account.isNotBlank() }
@@ -551,7 +558,7 @@ object Reconcile {
         return rows.filter { r ->
             val cp = r.counterparty
             when {
-                r.id in billerEcho -> false
+                r.id in billerEcho || r.id in receiptEcho -> false
                 r.category == "EMI" -> r.id in emiKeep
                 cp != null && Parser.CANON_NAMES.contains(cp) -> {
                     val list = seenBrand.getOrPut("${r.date}|${r.amount}|$cp|${r.direction}") { ArrayList() }

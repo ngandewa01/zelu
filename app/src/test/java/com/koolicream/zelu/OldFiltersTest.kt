@@ -81,4 +81,14 @@ class OldFiltersTest {
         for ((a, b) in listOf("RAMESH LANDLORD" to "BLUE SKY DESIGNS", "ASHA KULKARNI" to "SUNIL KULKARNI", "ASHA" to "ASHA KULKARNI"))
             assertEquals("$a / $b", listOf(Kind.EXPENSE, Kind.INCOME), Reconcile.detectSelfTransfers(listOf(out(a), back(b))).map { it.kind })
     }
+
+    @Test fun aShopsReceiptAndTheBanksDebitAreOnePayment() {
+        val bank = row("Sent Rs.599.00\nFrom HDFC Bank A/C *5997\nTo AIRTEL\nOn 28/12/26\nRef 636200000002")
+        val second = row("Sent Rs.599.00\nFrom HDFC Bank A/C *5997\nTo AIRTEL\nOn 28/12/26\nRef 636200000003")
+        val receipt = row("Your payment of Rs.599 for Airtel mobile 98XXXXXX01 has been received. Txn ID 778899001122.", "AD-AIRTEL-S")
+        assertEquals(listOf(bank.id), Reconcile.dedupBillers(listOf(receipt, bank)).map { it.id })
+        assertEquals(listOf(bank.id), Reconcile.dedupBillers(listOf(bank, receipt)).map { it.id })
+        assertEquals(listOf(bank.id, second.id), Reconcile.dedupBillers(listOf(bank, second, receipt)).map { it.id })
+        assertEquals(listOf(receipt.id), Reconcile.dedupBillers(listOf(receipt)).map { it.id })
+    }
 }
