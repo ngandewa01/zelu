@@ -97,11 +97,11 @@ import kotlinx.coroutines.withContext
 internal object AccountNav { var from: Rect? = null }
 
 /** An account's name, the line under it, and its two letters, as Home's bank cards write them. */
-internal class AccountFace(val name: String, val sub: String, val letters: String)
+internal class AccountFace(val name: String, val sub: String, val letters: String, val key0: String = "")
 internal fun accountFace(key: String, cashName: String): AccountFace {
     if (key.equals(cashName, ignoreCase = true) || key.equals("cash", ignoreCase = true)) return AccountFace("Cash", "In hand", "₹")
     val name = (AccountBook.bankOf(key)?.let(::bankSaid) ?: AccountBook.displayName(key)).replace('\u00A0', ' ')
-    return AccountFace(name, "Savings" + (AccountBook.lastDigits(key)?.let { " ••\u00A0$it" } ?: ""), tileLetters(name))
+    return AccountFace(name, "Savings" + (AccountBook.lastDigits(key)?.let { " ••\u00A0$it" } ?: ""), tileLetters(name), key)
 }
 
 /** The name on a row: a move says which of your accounts is on its other side. */
@@ -306,21 +306,22 @@ private val HEAD = 56.dp
                     Text(face.sub, color = soft, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
                 }
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.size(36.dp).background(trace, RoundedCornerShape(12.dp)).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { Text(face.letters, color = ink, style = Look.text(13f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1) }
+                BankTile(face.key0, face.letters, 36.dp, trace, ink)
             }
             Row(Modifier.padding(top = 24.dp).testTag("account-figure").clearAndSetSemantics { contentDescription = if (none) "Balance not known" else if (Privacy.hideBalance) "Balance hidden" else (if (about) "about " else "") + sum }) {
                 if (about) Text("about", color = soft, style = Look.text(big * 0.42f, FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().padding(end = 6.dp))
                 FitText(sum, if (none) soft else ink, big.sp, Modifier.alignByBaseline().weight(1f, fill = false).then(turn.modifier), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.025f).em), minScale = 0.5f)
             }
-            val words = bookSource(book, today) { paid(it) }
+            val since = book.cameIn - book.wentOut
+            val words = book.word?.takeIf { book.state != BookNow.LOST }?.let { w -> (if (w.typed) "You typed it " else "From your bank ") + bookWhen(w.ms, today) + (if (book.state == BookNow.COUNTED) ", " + (if (since < 0) "−" else "+") + paid(kotlin.math.abs(since)) + " since" else "") } ?: bookSource(book, today) { paid(it) }
             if (book.word == null) {
                 Text(words, color = soft, style = Look.text(14f), modifier = Modifier.padding(top = 8.dp))
                 Box(Modifier.padding(top = 12.dp, bottom = 8.dp).fillMaxWidth().heightIn(min = 44.dp).pressable(onClick = onType).clip(RoundedCornerShape(24.dp)).background(ink).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                     Text("Type the balance", color = c.hero, style = Look.text(14f, FontWeight.SemiBold)) }
             } else Row(Modifier.offset(x = (-8).dp).heightIn(min = 48.dp).pressable(0.98f, label = "How Zelu got this", onClick = onHow).testTag("account-source").padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(strongAmounts(words, ink), color = soft, style = Look.text(14f, line = 1.35.em), modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(6.dp))
-                LineIcon(INFO, soft, size = 16.dp)
+                Spacer(Modifier.width(4.dp))
+                LineIcon(LineIcons.RIGHT, soft, size = 14.dp)
             }
         }
     }
@@ -364,16 +365,8 @@ internal const val INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01
         Box(Modifier.fillMaxWidth().height(48.dp)) {
             val fade by animateFloatAsState(if (open) 0f else 1f, tween(160, easing = Look.easeOut), label = "tools")
             if (fade > 0f) Row(Modifier.fillMaxSize().alpha(fade), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                    drawContent(); val w = 20.dp.toPx()
-                    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - w, size.width), Offset(size.width - w, 0f), Size(w, size.height), blendMode = BlendMode.DstIn)
-                }.horizontalScroll(rememberScrollState()).testTag("account-chips"), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    BookChip("All", null, on == BookFilter.ALL) { onPick(BookFilter.ALL) }; BookChip("Out", null, on == BookFilter.OUT) { onPick(BookFilter.OUT) }; BookChip("In", null, on == BookFilter.IN) { onPick(BookFilter.IN) }
-                    if (toName > 0) BookChip("To name", toName, on == BookFilter.TO_NAME) { onPick(BookFilter.TO_NAME) }
-                    Spacer(Modifier.width(12.dp))
-                }
-                Spacer(Modifier.width(4.dp))
-                Box(Modifier.size(48.dp).pressable(0.92f) { onSearch(true) }.semantics { contentDescription = "Search payments" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.SEARCH, c.ink) }
+                val said = when (on) { BookFilter.ALL -> "All payments"; BookFilter.OUT -> "Money out"; BookFilter.IN -> "Money in"; BookFilter.TO_NAME -> "To name" }
+                MockTools(said, on != BookFilter.ALL, listOf("All" to (on == BookFilter.ALL), "Out" to (on == BookFilter.OUT), "In" to (on == BookFilter.IN)), { onPick(listOf(BookFilter.ALL, BookFilter.OUT, BookFilter.IN)[it]) }, { onSearch(true) }, { onPick(BookFilter.ALL) }) { }
             }
             SearchOver(open, query, onField, onQuery) { onSearch(false) }
         }
@@ -482,7 +475,7 @@ internal const val INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row { if (meta == null) { Box(Modifier.padding(top = 1.dp).size(18.dp).background(c.chip, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) { Text("?", color = c.ink2, style = Look.text(12f, FontWeight.SemiBold, line = 1.em).copy(fontSize = with(d) { 12.dp.toSp() })) }; Spacer(Modifier.width(6.dp)) }
-                    Text(name, color = c.ink, style = nameStyle) }
+                    Text(name, color = c.ink, style = nameStyle, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 Text(meta ?: "What was this?", color = if (meta == null) askInk() else c.ink2, style = Look.text(13f, if (meta == null) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.padding(top = 2.dp))
                 if (under) Box(Modifier.padding(top = 4.dp)) { figures(Alignment.Start) }
             }
@@ -494,22 +487,25 @@ internal const val INFO = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01
 
 /** The bank's last word, or yours, in its place between the payments: above it Zelu has counted. */
 @Composable private fun WordLine(w: LastWord, today: String, onClick: () -> Unit) {
-    val c = Look.colors; val turn = payTurn(); val stamp = if (w.typed) "YOU TYPED" else "BANK SAID"
-    Row(Modifier.out(12.dp).pressable(0.985f, onClick = onClick).testTag("bank-said").semantics(mergeDescendants = true) { }.background(c.chip, RoundedCornerShape(12.dp)).padding(12.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.align(Alignment.CenterVertically).rotate(-4f).border(1.5.dp, c.ink, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) { Text(stamp, color = c.ink, style = Look.text(12f, FontWeight.SemiBold, Look.fonts.word, spacing = 0.06.em), maxLines = 1, softWrap = false) }
-            Text(strongAmounts(paid(w.paise, hide = turn.hidden) + " on " + homeDate(w.date, today), c.ink), color = c.ink2, style = Look.text(14f), modifier = Modifier.align(Alignment.CenterVertically).then(turn.modifier))
+    val c = Look.colors; val turn = payTurn()
+    Column(Modifier.pressable(0.985f, onClick = onClick).testTag("bank-said").semantics(mergeDescendants = true) { }) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text((if (w.typed) "Balance you typed, " else "Bank balance, ") + homeDate(w.date, today), color = c.ink2, style = Look.text(13.5f), modifier = Modifier.weight(1f))
+            Text(paid(w.paise, hide = turn.hidden), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), modifier = turn.modifier)
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
     }
 }
 
 /** Money that moved without a message: the bank's figure went another way than these payments. */
 @Composable private fun GapLine(unseen: Long, onClick: () -> Unit) {
     val c = Look.colors; val turn = payTurn()
-    Row(Modifier.padding(vertical = 8.dp).out(12.dp).pressable(0.985f, onClick = onClick).testTag("book-gap").semantics(mergeDescendants = true) { }.heightIn(min = 48.dp).drawBehind { val w = 1.5.dp.toPx(); drawRoundRect(c.ink.copy(alpha = 0.28f), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(12.dp.toPx()), Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 3 * w)))) }
-        .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(strongAmounts(bookGapWords(unseen) { paid(it, hide = turn.hidden) }, c.ink), color = c.ink2, style = Look.text(13.5f), modifier = Modifier.weight(1f).then(turn.modifier))
-        Spacer(Modifier.width(8.dp)); LineIcon(INFO, c.ink3, size = 16.dp)
+    Column(Modifier.pressable(0.985f, onClick = onClick).testTag("book-gap").semantics(mergeDescendants = true) { }) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("No SMS for this", color = c.ink2, style = Look.text(13.5f), modifier = Modifier.weight(1f))
+            Text((if (unseen > 0) "+" else "") + paid(kotlin.math.abs(unseen), hide = turn.hidden), color = c.ink2, style = Look.text(15f, FontWeight.SemiBold, even = true), modifier = turn.modifier)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
     }
 }
 

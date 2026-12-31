@@ -455,22 +455,12 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
         Box(Modifier.fillMaxWidth().height(48.dp)) {
             val fade by animateFloatAsState(if (open) 0f else 1f, tween(160, easing = Look.easeOut), label = "tools")
             if (fade > 0f) Row(Modifier.fillMaxSize().alpha(fade), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                    drawContent(); val w = 20.dp.toPx()
-                    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - w, size.width), Offset(size.width - w, 0f), Size(w, size.height), blendMode = BlendMode.DstIn)
-                }.onSizeChanged { wide = it.width }.horizontalScroll(row).testTag("pay-chips"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolChip("All", null, pick.chip == null, at(null)) { PayNav.pick = pick.copy(chip = null) }
-                    chips.forEach { k -> ToolChip(if (k == MONEY_IN) k else catName(k), if (k == MONEY_IN) LineIcons.MONEY_IN else LineIcons.ofCategory(k), pick.chip == k, at(k)) { PayNav.pick = pick.copy(chip = if (pick.chip == k && k != MONEY_IN) null else k) } }
-                    Spacer(Modifier.width(12.dp))
-                }
-                Spacer(Modifier.width(8.dp))
-                IconTouch("Search payments") { PayNav.searching = true }
-                Spacer(Modifier.width(4.dp))
-                FilterTouch(pick.words, onFilter)
+                val parts = listOfNotNull(pick.chip?.let { if (it == MONEY_IN) it else catName(it) }, if (pick.unnamedOnly) "To name" else null, if (pick.peopleOnly) "People" else null, pick.accounts.takeIf { it.isNotEmpty() }?.joinToString(", ") { accounts.short(it) }, if (pick.largestFirst) "Largest first" else null)
+                MockTools(parts.joinToString(", ").ifEmpty { "All payments" }, parts.isNotEmpty(), listOf("All" to (pick.chip != MONEY_IN), "In" to (pick.chip == MONEY_IN)), { PayNav.pick = pick.copy(chip = if (it == 0) null else MONEY_IN) }, { PayNav.searching = true }, { PayNav.clear() }, onFilter)
             }
             AnimatedSearch(open, pick, onField)
         }
-        if (pick.words > 0) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (MockLook.filters == 0) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (pick.unnamedOnly) Word("To name") { PayNav.pick = pick.copy(unnamedOnly = false) }
             if (pick.peopleOnly) Word("People") { PayNav.pick = pick.copy(peopleOnly = false) }
             pick.accounts.forEach { a -> Word(accounts.short(a)) { PayNav.pick = pick.copy(accounts = pick.accounts - a) } }

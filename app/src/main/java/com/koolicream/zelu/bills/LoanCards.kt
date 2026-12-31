@@ -128,6 +128,7 @@ internal const val LOAN_PAGE = "loan:"
         }.padding(start = 32.dp, top = 14.dp, end = 16.dp, bottom = 14.dp)) {
         Column(Modifier.clearAndSetSemantics { }) {
             Row(Modifier.fillMaxWidth()) {
+                if (bankLogoRes(l.payee) != null) { BankTile(l.payee, l.letters, 28.dp, trace, c.ink); Spacer(Modifier.width(10.dp)) }
                 Text(l.name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
                 if (!large) { Spacer(Modifier.width(12.dp)); when_(Modifier.alignByBaseline()) }
             }

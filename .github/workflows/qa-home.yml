@@ -95,7 +95,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "phone", "run": "mock rest phone", "size": "1080x2400", "den": "480"}
+          - {"n": "talllight", "run": "mock main-light talllight", "size": "1080x7200", "den": "480"}
+          - {"n": "talldark", "run": "mock main-dark talldark", "size": "1080x7200", "den": "480"}
+          - {"n": "phonelight", "run": "mock rest-light phonelight", "size": "1080x2400", "den": "480"}
+          - {"n": "phonedark", "run": "mock rest-dark phonedark", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

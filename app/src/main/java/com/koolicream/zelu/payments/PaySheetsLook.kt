@@ -65,27 +65,16 @@ import kotlinx.coroutines.withContext
     val used = remember(items, start) { (items.flatMap { listOfNotNull(it.row.account, it.otherSide?.account) } + start.accounts).filter { it.isNotBlank() }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
     LookSheet("Filter", onDismiss = onDismiss) {
         val away = LocalSheetAway.current
-        PayLabel("Order")
-        PaySeg(listOf("Newest first", "Largest first"), if (d.largestFirst) 1 else 0, Modifier.padding(bottom = 16.dp)) { d = d.copy(largestFirst = it == 1) }
-        if (used.isNotEmpty()) {
-            PayLabel("Paid from")
-            FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                used.forEach { a -> SheetChip(accounts.short(a), a in d.accounts) { d = d.copy(accounts = if (a in d.accounts) d.accounts - a else d.accounts + a) } }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 64.dp).toggleable(d.peopleOnly, role = Role.Switch) { d = d.copy(peopleOnly = it) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(c.chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.PEOPLE, c.ink, size = 20.dp) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Only people", color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
-                Text("Money sent to or got from a person", color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            LookSwitch(d.peopleOnly)
-        }
+        val cats = remember(items) { payChips(items).filter { it != MONEY_IN } }
+        MockPick("Show", listOf("All payments" to (d.chip != MONEY_IN && !d.unnamedOnly), "Money in" to (d.chip == MONEY_IN), "To name" to d.unnamedOnly), first = true) { d = when (it) { 0 -> d.copy(chip = null, unnamedOnly = false); 1 -> d.copy(chip = MONEY_IN, unnamedOnly = false); else -> d.copy(chip = null, unnamedOnly = true) } }
+        MockPick("Category", listOf("Any" to (d.chip == null || d.chip == MONEY_IN)) + cats.map { catName(it) to (d.chip == it) }) { d = d.copy(chip = if (it == 0) null else cats[it - 1]) }
+        MockPick("Account", listOf("Any" to d.accounts.isEmpty()) + used.map { accounts.short(it) to (it in d.accounts) }) { d = if (it == 0) d.copy(accounts = emptySet()) else used[it - 1].let { a -> d.copy(accounts = if (a in d.accounts) d.accounts - a else d.accounts + a) } }
+        MockPick("Paid to", listOf("Anyone" to !d.peopleOnly, "People only" to d.peopleOnly)) { d = d.copy(peopleOnly = it == 1) }
+        MockPick("Order", listOf("Newest first" to !d.largestFirst, "Largest first" to d.largestFirst)) { d = d.copy(largestFirst = it == 1) }
+        Spacer(Modifier.height(16.dp))
         val any = d.largestFirst || d.peopleOnly || d.accounts.isNotEmpty()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PayButton("Clear all", PayButtonLook.TEXT, enabled = any) { d = d.copy(largestFirst = false, peopleOnly = false, accounts = emptySet()) }
+            if (any || d.chip != null || d.unnamedOnly) PayButton("Clear", PayButtonLook.TEXT) { d = PayPick(query = d.query) }
             PayButton("Show " + plural(n, "payment", "payments"), PayButtonLook.INK, Modifier.weight(1f).height(48.dp).testTag("pay-show")) { away { onApply(d) } }
         }
     }

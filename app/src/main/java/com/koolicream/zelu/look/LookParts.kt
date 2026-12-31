@@ -102,8 +102,8 @@ internal fun Modifier.pressable(scale: Float = 0.97f, enabled: Boolean = true, r
 
 @Composable internal fun RoundButton(label: String, enabled: Boolean = true, fill: Color = Look.colors.card, onClick: () -> Unit, content: @Composable () -> Unit) {
     val fade by animateFloatAsState(if (enabled) 1f else 0.35f, tween(200), label = "round")
-    Box(Modifier.size(48.dp).pressable(0.94f, enabled, onClick = onClick).semantics { contentDescription = label }
-        .alpha(fade).raised(CircleShape, if (enabled) Look.colors.low else emptyList(), fill), contentAlignment = Alignment.Center) { content() }
+    // Straight on the page: 48 to press, nothing drawn behind it, and the drawn icon ends at the page's margin.
+    Box(Modifier.offset(x = if (label.startsWith("Back")) (-12).dp else 12.dp).size(48.dp).pressable(0.94f, enabled, onClick = onClick).semantics { contentDescription = label }.alpha(fade), contentAlignment = Alignment.Center) { content() }
 }
 
 /** An arrow to the time before or after, straight on the page: 48 to press, no circle behind it. Disabled it fades. */

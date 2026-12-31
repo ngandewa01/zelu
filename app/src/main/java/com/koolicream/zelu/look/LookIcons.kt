@@ -130,15 +130,7 @@ private fun DrawScope.on24(block: DrawScope.() -> Unit) = scale(size.minDimensio
 /** The eye: hiding amounts narrows the lid, shrinks the pupil away and draws a slash across. */
 @Composable internal fun EyeIcon(hidden: Boolean, tint: Color) {
     val k by animateFloatAsState(if (hidden) 1f else 0f, tween(300, easing = Look.easeOut), label = "eye")
-    val slash = remember { PathMeasure().apply { setPath(LineIcons.path(LineIcons.SLASH), false) } }
-    Canvas(Modifier.size(24.dp)) {
-        on24 {
-            val c = Offset(12f, 12f)
-            scale(1f, 1f - 0.5f * k, c) { drawPath(LineIcons.path(LineIcons.LID), tint, style = line(1.75f)) }
-            if (k < 1f) scale(1f - 0.6f * k, c) { drawPath(LineIcons.path(LineIcons.PUPIL), tint, alpha = 1f - k, style = line(1.75f)) }
-            if (k > 0f) drawPath(Path().also { slash.getSegment(0f, slash.length * k, it, true) }, tint, style = line(1.75f))
-        }
-    }
+    LidEye(k, tint)
 }
 
 private object TabIcons {

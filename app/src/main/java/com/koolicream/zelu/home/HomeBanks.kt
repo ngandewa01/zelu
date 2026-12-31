@@ -81,7 +81,14 @@ import kotlinx.coroutines.withContext
     var typing by remember { mutableStateOf<String?>(null) }
     // Without bank SMS, or with no bank found, the last card adds one.
     val all: List<BankCard?> = known + if (!s.smsOk || known.isEmpty()) listOf(null) else emptyList()
-    val list = rememberLazyListState()
+    val list = rememberLazyListState(); var editing by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Accounts", color = Look.colors.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.weight(1f))
+        Box(Modifier.heightIn(min = 48.dp).pressable { editing = true }.testTag("edit-accounts"), contentAlignment = Alignment.Center) { Text("Edit", color = Look.colors.ink, style = Look.text(14f, FontWeight.SemiBold)) }
+    }
+    if (editing) { var off by remember { mutableStateOf(Storage.hiddenAccounts(ctx)) }
+        val every = remember { bankCards(s.balances, Storage.typedBalanceTimes(ctx), s.registry.mapValues { it.value.second }, Storage.declinedKeys(ctx), s.rows, cash, today) }
+        HomeAccountsSheet(every, off, { k, on -> Storage.setAccountHidden(ctx, k, !on); off = Storage.hiddenAccounts(ctx); changed++ }, { }) { editing = false } }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = ((maxWidth - 32.dp) * 0.84f).coerceAtMost(320.dp)
         // Every card is as high as the one whose last line needs two lines, so the dots stay put while swiping.
@@ -149,10 +156,8 @@ import kotlinx.coroutines.withContext
                     Text(sub, color = soft, style = Look.text(13f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(36.dp).background(trace, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    if (b == null) LineIcon(LineIcons.PLUS, ink, size = 16.dp)
-                    else Text(b.letters, color = ink, style = Look.text(13f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1)
-                }
+                if (b == null) Box(Modifier.size(36.dp).background(trace, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.PLUS, ink, size = 16.dp) }
+                else BankTile(b.key, b.letters, 36.dp, trace, ink)
             }
             Spacer(Modifier.height(24.dp))
             // "about" stands before a figure Zelu counted itself, as on the account's page.

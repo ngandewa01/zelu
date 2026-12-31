@@ -62,27 +62,16 @@ internal fun AppState.typeBalance(account: String, amount: Double) {
 }
 
 @Composable internal fun HowSheet(face: AccountFace, book: Passbook, today: String, onType: () -> Unit, onDismiss: () -> Unit) {
-    val c = Look.colors; val w = book.word ?: return
-    LookSheet("How Zelu got this", face.name + ", " + face.sub, over = true, onDismiss = onDismiss) {
-        Column(Modifier.fillMaxWidth().background(c.key, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp).testTag("how-sums")) {
-            SumLine((if (w.typed) "You typed, " else "Your bank said, ") + homeDate(w.date, today), paid(w.paise), first = true)
-            if (book.cameIn > 0) SumLine("Came in since", paid(book.cameIn, plus = true), color = c.moneyIn)
-            if (book.wentOut > 0) SumLine("Went out since", "−" + paid(book.wentOut))
-            if (book.state == BookNow.COUNTED) SumLine("Now, about", paid(book.now!!), total = true)
+    val c = Look.colors; val w = book.word ?: return; var sms by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val raw = w.entry?.row?.raw?.takeIf { it.isNotBlank() && !w.typed }
+    val moved = listOfNotNull(if (book.wentOut > 0) paid(book.wentOut) + " went out" else null, if (book.cameIn > 0) paid(book.cameIn) + " came in" else null).joinToString(" and ")
+    LookSheet("This balance", over = true, onDismiss = onDismiss) {
+        Text(strongAmounts((if (w.typed) "You typed " else "Your bank said ") + paid(w.paise) + " on " + homeDate(w.date, today) + "." + (if (moved.isNotEmpty()) " Since then " + moved + "." else ""), c.ink), color = c.ink2, style = Look.text(17f, line = 1.45.em), modifier = Modifier.testTag("how-sums").padding(bottom = 20.dp))
+        if (sms && raw != null) Text(if (Privacy.hideBalance) withoutAmounts(raw) else raw.trim(), color = c.ink2, style = smsStyle(12.5f, 1.55f), modifier = Modifier.padding(bottom = 16.dp))
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            PayButton("Correct it", PayButtonLook.INK, onClick = onType)
+            if (raw != null) PayButton(if (sms) "Hide the SMS" else "See the SMS", PayButtonLook.TEXT) { sms = !sms }
         }
-        Text(when {
-            book.state == BookNow.LOST -> "More went out than was there, so some money in never sent an SMS. Zelu stays with " + (if (w.typed) "your figure" else "your bank’s last figure") + " until there is a new one."
-            w.typed -> "No bank SMS with a balance has come since, so Zelu counts from your figure."
-            book.state == BookNow.COUNTED -> "If a payment never sent an SMS, this can be off. The next bank SMS with a balance sets it right."
-            else -> "Nothing has moved since, so this is the bank’s own figure."
-        }, color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(vertical = 16.dp))
-        if (book.entries.isNotEmpty()) Text("In the list, a plain balance is your bank’s own. One with “about” was worked out by Zelu.", color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 16.dp))
-        w.entry?.row?.raw?.takeIf { it.isNotBlank() && !w.typed }?.let { raw ->
-            PayLabel("The bank’s SMS")
-            Text(if (Privacy.hideBalance) withoutAmounts(raw) else raw.trim(), color = c.ink2, style = smsStyle(12.5f, 1.55f), modifier = Modifier.fillMaxWidth().background(c.key, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp))
-            Spacer(Modifier.height(16.dp))
-        }
-        PayButton("Type the right balance", PayButtonLook.TINT, Modifier.fillMaxWidth(), onClick = onType)
     }
 }
 

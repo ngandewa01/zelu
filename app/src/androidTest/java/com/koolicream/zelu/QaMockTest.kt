@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 // Arguments: v = name, part = main | rest | first
 @RunWith(AndroidJUnit4::class)
 class QaMockTest {
-    private val args = InstrumentationRegistry.getArguments(); private val v = args.getString("v") ?: "mock"; private val part = args.getString("part") ?: "main"
+    private val args = InstrumentationRegistry.getArguments(); private val v = args.getString("v") ?: "mock"; private val whole = args.getString("part") ?: "main"; private val part = whole.substringBefore("-")
     private lateinit var k: QaKit
     private val B = "HDFC 5997"; private val S = "SBI 2210"; private val I = "ICICI 8834"; private val H = "HDFC CC 1291"; private val C = "ICICI CC 7003"
     private fun lines(n: String) = InstrumentationRegistry.getInstrumentation().context.assets.open(n).bufferedReader().readLines().filter { it.isNotBlank() }.map { it.split("\t") }
@@ -36,9 +36,10 @@ class QaMockTest {
         row("2026-12-11", "9:05 AM", "HDFC Loan 0455", "EMI", 32400.0, B, Kind.EXPENSE); row("2026-12-05", "9:12 AM", "Kaveri Finance", "EMI", 7450.0, B, Kind.EXPENSE)
         for (m in listOf("2026-07", "2026-08", "2026-09", "2026-10", "2026-11")) row("$m-22", "10:10 AM", "Asha Finance", "EMI", 5300.0, S, Kind.EXPENSE)
         // Each bank's own words, with the balance after it, so the bank's page can tell the balance beside every payment.
-        val ends = mapOf(B to 62480.0, S to 24115.0, I to 118620.0); val done = HashMap<String, Row>()
-        for ((ac, end) in ends) { var bal = end; for (r in out.filter { it.account == ac }.sortedByDescending { it.ms }) { val into = r.direction == Dir.CREDIT
-            val raw = "Rs.${rs(r.amount)} ${if (into) "credited to" else "debited from"} A/c XX${ac.takeLast(4)} ${if (into) "from" else "to"} ${r.counterparty}. UPI Ref ${(r.ms / 1000).toString().padStart(12, '0')}. Avl Bal Rs.${rs(bal)}"
+        val ends = mapOf(B to 62480.0, S to 24115.0, I to 118620.0); val done = HashMap<String, Row>(); val last = HashMap<String, Pair<Double, Long>>()
+        for ((ac, end0) in ends) { var bal = end0; var first = true; var lost = false; for (r in out.filter { it.account == ac }.sortedByDescending { it.ms }) { val into = r.direction == Dir.CREDIT; val told = ac != B || r.date <= "2026-12-18"
+            if (told && first) { first = false; last[ac] = bal to r.ms }; if (ac == B && !lost && r.date <= "2026-12-14") { lost = true; bal += 500.0 }
+            val raw = "Rs.${rs(r.amount)} ${if (into) "credited to" else "debited from"} A/c XX${ac.takeLast(4)} ${if (into) "from" else "to"} ${r.counterparty}. UPI Ref ${(r.ms / 1000).toString().padStart(12, '0')}." + if (told) " Avl Bal Rs.${rs(bal)}" else ""
             done[r.id] = r.copy(raw = raw); bal += if (into) -r.amount else r.amount } }
         val all = out.map { r -> done[r.id] ?: r.copy(raw = if (r.account == "Cash") "Added by you" else "Rs.${rs(r.amount)} spent on Card XX${r.account.takeLast(4)} at ${r.counterparty}.") }
         for (f in lines("ins_bills.tsv")) if (f[0] == "0" && f[5] == "paid" && f[3] != "card" && f[2] != "Home loan") row(f[1], "9:00 AM", f[2], "Transfer", f[4].toDouble(), S, Kind.TRANSFER)
@@ -46,7 +47,7 @@ class QaMockTest {
         for (f in lines("ins_bills.tsv")) if (f[2] != "Home loan") {
             if (f[3] != "card") bill(c, f[2], f[4].toDouble(), f[1], f[5] == "paid")
             else { val a = if (f[2] == "Credit card") H else C; val id = "mkcard-${f[1]}"; Storage.saveReminders(c, listOf(Reminder(id, f[1], f[4].toDouble(), 500.0, null, a, false, "Card bill", "sms"))); if (f[5] == "paid") { Storage.setReminderDone(c, id, true); BillNotes.setMarked(c, id, f[1]) } } }
-        val now = ms("2026-12-20", "1:05 PM"); Storage.saveBalances(c, emptyMap(), ends.mapValues { it.value to now })
+        val now = ms("2026-12-20", "1:05 PM"); Storage.saveBalances(c, emptyMap(), last)
         Storage.saveLimits(c, mapOf("$H#total" to (200000.0 to now), H to (163400.0 to now), "$C#total" to (120000.0 to now), C to (104200.0 to now))); Storage.confirmShownAccounts(c)
     }
 
@@ -63,7 +64,7 @@ class QaMockTest {
         k = QaKit(v); k.log("today ${Dates.today()} ${k.app.resources.displayMetrics} sdk ${android.os.Build.VERSION.SDK_INT}")
         if (part == "first") { first(); return }
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) }; k.prefs("zelu_ui").edit().putBoolean("onboarded", true).commit(); LeaveOutEmis.set(k.app, true) }
-        for (dark in listOf(false, true)) { val t = if (dark) "dark" else "light"
+        for (dark in listOf(false, true)) { val t = if (dark) "dark" else "light"; if ("-" in whole && !whole.endsWith(t)) continue
             fun shot(n: String) = k.shot("${n}_$t")
             if (part == "main") {
             k.step("main $t") { MockLook.five = false; open(dark); shot("home"); k.nav(Tab.PAYEES); k.settle(2500); shot("payments"); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(3000); shot("insights"); k.nav(Tab.DUES); k.waitFor(9000) { k.has("bills") }; k.settle(3000); shot("bills") }
@@ -80,6 +81,11 @@ class QaMockTest {
             if (part == "rest") {
                 k.step("add $t") { open(dark); k.tapTag("add-transaction"); k.settle(1300); for (d in listOf("4", "8", "0")) key(d); k.settle(500); shot("add"); k.back(); k.settle(600); k.back() }
                 k.step("naming $t") { open(dark, Tab.PAYEES); k.ui { k.s.namePayments() }; k.settle(1500); shot("naming"); k.tap("Something else"); k.settle(1300); shot("naming_all"); k.back(); k.back() }
+                k.step("homeaccounts $t") { Storage.setAccountHidden(k.app, S, true); open(dark); k.reveal("Accounts"); k.tapTag("edit-accounts"); k.settle(1300); shot("homeaccounts"); k.back(); Storage.setAccountHidden(k.app, S, false) }
+                k.step("how $t") { open(dark); k.ui { k.s.open(Page.Account(B)) }; k.waitFor(9000) { k.has("account-figure") }; k.settle(1500); k.tapTag("account-source"); k.settle(1300); shot("how"); k.back(); k.back() }
+                k.step("eye $t") { open(dark); k.tap("Hide amounts"); k.settle(1200); shot("hidden"); k.tap("Show amounts") }
+                for (f in 1..3) k.step("filters $f $t") { MockLook.filters = f; open(dark, Tab.PAYEES); shot("pay_f$f"); k.ui { PayNav.pick = PayPick(chip = "Groceries") }; k.settle(1500); shot("pay_f${f}_on"); open(dark); k.ui { k.s.open(Page.Account(B)) }; k.waitFor(9000) { k.has("account-figure") }; k.settle(1500); shot("bank_f$f"); k.back(); MockLook.filters = 1 }
+                k.step("filteropen $t") { MockLook.open = "Show"; open(dark, Tab.PAYEES); k.tap("Filter"); k.settle(1300); shot("filter_open"); k.back(); MockLook.open = null }
                 k.step("menu $t") { open(dark); k.tap("Menu"); k.settle(1200); shot("menu"); k.back() }
                 k.step("settings $t") { open(dark); k.ui { k.s.settingsOpen = true }; k.settle(1300); shot("settings"); k.ui { k.s.settingsOpen = false } }
                 k.step("more $t") { open(dark); k.ui { k.s.menuSection = null; k.s.menuOpen = true }; k.settle(1300); k.shot("more_$t", 2); k.ui { k.s.menuOpen = false } }
