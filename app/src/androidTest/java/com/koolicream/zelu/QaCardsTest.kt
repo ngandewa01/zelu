@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class QaCardsTest {
     private val args = InstrumentationRegistry.getArguments(); private val v = args.getString("v") ?: "cards"; private val part = args.getString("mode") ?: "look"
-    private val H = "HDFC CC 1291"; private val S = "SBI CC 5544"; private val I = "ICICI CC 7003"; private val A = "AXIS CC 4455"; private val B = "HDFC 5997"
+    private val H = "HDFC CC 1291"; private val S = "SBI CC 5544"; private val I = "ICICI CC 7003"; private val A = "AXIS CC 4455"; private val B = "HDFC 8352"
     private fun ms(d: String) = Dates.parse(d).timeInMillis + 40_000_000L
     private var n = 0
     private fun row(date: String, who: String, cat: String, a: Double, acc: String, kind: Kind = Kind.EXPENSE, dir: Dir = Dir.DEBIT) = Row("qc" + (n++), date, paiseOf(a), dir, who, null, "Paid by card", "sms", acc, kind, cat, ms(date))

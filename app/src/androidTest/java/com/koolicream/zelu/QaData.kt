@@ -13,11 +13,11 @@ internal object QaData {
     private var ref = 700000000000L
     private fun r() = (ref++).toString()
 
-    fun upi(to: String, v: Double, t: Long) = RawSms("AX-HDFCBK-S", "Sent Rs.${a(v)}\nFrom HDFC Bank A/C *5997\nTo $to\nOn ${f("dd/MM/yy", t)}\nRef ${r()}\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000", t)
+    fun upi(to: String, v: Double, t: Long) = RawSms("AX-HDFCBK-S", "Sent Rs.${a(v)}\nFrom HDFC Bank A/C *8352\nTo $to\nOn ${f("dd/MM/yy", t)}\nRef ${r()}\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000", t)
     fun card(at: String, v: Double, t: Long, lim: Double = 137600.0) = RawSms("JD-ICICIT-S", "INR ${a(v)} spent using ICICI Bank Card XX0937 on ${f("dd-MMM-yy", t)} on $at. Avl Limit: INR ${a(lim)}. If not you, call 1800 0000/SMS BLOCK 0937 to 9200000000.", t)
     fun hdfcCard(at: String, v: Double, t: Long) = RawSms("AX-HDFCBK-S", "Rs.${a(v)} spent on HDFC Bank Card x4821 at $at on ${f("yyyy-MM-dd:HH:mm:ss", t)}.Not U? To Block & Reissue Call 18000000000", t)
-    fun inFrom(who: String, v: Double, t: Long) = RawSms("AX-HDFCBK-S", "Credit Alert!\nRs.${a(v)} credited to HDFC Bank A/c XX5997 on ${f("dd-MM-yy", t)} from VPA ${who.lowercase().replace(" ", "")}@okaxis (UPI ${r()})", t)
-    fun salary(v: Double, t: Long) = RawSms("AX-HDFCBK-S", "Update! INR ${a(v)} deposited in HDFC Bank A/c XX5997 on ${f("dd-MMM-yy", t).uppercase()} for NEFT Cr-CITI0000002-ACME TECHNOLOGIES PVT LTD-SALARY-CITIN26000000000.Avl bal INR 1,48,210.40", t)
+    fun inFrom(who: String, v: Double, t: Long) = RawSms("AX-HDFCBK-S", "Credit Alert!\nRs.${a(v)} credited to HDFC Bank A/c XX8352 on ${f("dd-MM-yy", t)} from VPA ${who.lowercase().replace(" ", "")}@okaxis (UPI ${r()})", t)
+    fun salary(v: Double, t: Long) = RawSms("AX-HDFCBK-S", "Update! INR ${a(v)} deposited in HDFC Bank A/c XX8352 on ${f("dd-MMM-yy", t).uppercase()} for NEFT Cr-CITI0000002-ACME TECHNOLOGIES PVT LTD-SALARY-CITIN26000000000.Avl bal INR 1,48,210.40", t)
     fun statement(bank: String, sender: String, last: String, total: Double, due: Long, t: Long) = RawSms(sender, "Dear Customer, your $bank Bank Credit Card XX$last statement is generated. Total Amt Due Rs ${a(total)}, Min Amt Due Rs ${a(total / 20)}. Due Date ${f("dd-MMM-yy", due)}.", t)
     fun emi(v: Double, t: Long) = RawSms("VM-SBIINB-S", "Your A/C XXXXX981190 has been debited by Rs ${a(v)} on ${f("dd/MM/yy", t)} towards NACH EMI of LOAN A/c XX7781 BAJAJ FINANCE LTD. Avl Bal Rs 32,110.20 -SBI", t)
 
