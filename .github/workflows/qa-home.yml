@@ -44,6 +44,7 @@ jobs:
         with: { cache-read-only: true }
       - run: mkdir -p ~/.android && cp qa/debug.keystore ~/.android/debug.keystore && echo ANDROID_USER_HOME=$HOME/.android >> $GITHUB_ENV
       - run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -80
+      - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk apk/new.apk && git fetch -q --depth 1 origin a43ce5544a2d47a7c4a9d3763d2f518801df5a47 && git checkout -q FETCH_HEAD -- app/src/main && ./gradlew assembleDebug --no-daemon -q 2>&1 | grep -v "^w:" | tail -20; cp app/build/outputs/apk/debug/app-debug.apk apk/base.apk; cp apk/new.apk app/build/outputs/apk/debug/app-debug.apk
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
@@ -74,11 +75,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "look", "run": "cards look", "size": "1080x2400", "den": "480"}
-          - {"n": "small", "run": "cards look", "size": "960x2133", "den": "480"}
+          - {"n": "art", "run": "faces art", "size": "1080x2400", "den": "480"}
+          - {"n": "faces", "run": "faces look", "size": "1080x2400", "den": "480"}
+          - {"n": "faces35", "run": "faces look", "size": "960x2133", "den": "480", "api": 35, "font": "1.3"}
+          - {"n": "swipe", "run": "swipe", "size": "1080x2400", "den": "480"}
           - {"n": "acts", "run": "cards acts", "size": "1080x2400", "den": "480"}
-          - {"n": "acts35", "run": "cards acts", "size": "960x2133", "den": "480", "api": 35, "font": "1.3"}
-          - {"n": "bills", "run": "bills 'acts states'", "size": "1080x2400", "den": "480"}
           - {"n": "flows", "run": "flows", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:

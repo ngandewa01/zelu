@@ -68,6 +68,10 @@ case $what in
   adb logcat -d -v time | grep -E "FATAL|AndroidRuntime|has died" | head -40 | tee out/rel_crash.txt; adb shell pidof $O | tee out/rel_pid.txt ;;
  cards) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
    adb shell date $DATE; TT=2400 rep $m 15 -e class com.koolicream.zelu.QaCardsTest#cards -e v $m -e mode $m | tee out/cards-$m.txt; done ;;
+ faces) for m in $1; do for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS
+   adb shell date $DATE; TT=2400 rep faces-$m 15 -e class com.koolicream.zelu.QaFacesTest#faces -e v faces-$m -e mode $m | tee out/faces-$m.txt; done ;;
+ swipe) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done
+   for r in 1 2 3; do for w in base new; do adb install -r -g apk/$w.apk | tail -1; adb shell date $DATE; adb shell dumpsys gfxinfo $P reset >/dev/null; T=400 ins -e class com.koolicream.zelu.QaSwipeTest#swipe -e v swipe-$w$r | tail -3; done; done; adb logcat -d -s ZQA:I | grep FRAMES | tee out/swipe.txt ;;
  flows) adb shell settings put global animator_duration_scale 1; timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.AppFlowsTest $R 2>&1 | grep -E "INSTRUMENTATION_STATUS: test=|STATUS_CODE|^Tests|^OK|FAIL|Exception|AssertionError|Not seen|crash|Process|shortMsg|longMsg" | awk '!s[$0]++ || /STATUS_CODE/' | head -90 | tee out/flows.txt; adb logcat -d -v time | grep -A14 "FATAL EXCEPTION" | head -40 | tee out/flows_crash.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
