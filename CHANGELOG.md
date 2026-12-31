@@ -14,8 +14,12 @@ Each release lists what users see. Newest first.
 - Payments: a search looks through every month, not only the one in view.
 - One bank balance everywhere: Home, Linked accounts and the bank's page show the same figure.
 - Linked accounts: a lender your EMIs go to is listed as a loan, not as a savings account.
+- Older Zelu's message filters are back where they were better: a payment is no longer skipped because its message ends with a line about reward points, your PIN or "not you?", shops and tolls get their names again, and money moved between your own accounts is found again.
+- A new reading of your messages no longer loses an old payment whose message is gone when a later one has the same words, and what you said about a payment stays with it.
 - After one "Don't allow", Zelu can ask for SMS once more.
 - Loans, events and the older pages show their back button and name again.
+- A normal start reads only new messages. The whole inbox is read after an update, after a restore and once a week.
+- About 50 smaller faults from the test list are fixed.
 
 ## 1.6.04 (internal) — 2026-12-31
 

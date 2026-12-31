@@ -191,7 +191,7 @@ class PassbookTest {
     }
 
     @Test fun aLoansFigureIsNotThisAccountsMoney() {
-        val b = book(listOf(pay("2026-12-15", "10:00", 100.0, 1000.0), pay("2026-12-16", "10:00", 500.0, into = true, raw = "Your Loan A/c *0126 Credited for Rs:500.00. Avl Bal Rs:32855")))
+        val b = book(listOf(pay("2026-12-15", "10:00", 100.0, 1000.0), pay("2026-12-16", "10:00", 500.0, into = true, raw = "Your Loan A/c *0455 Credited for Rs:500.00. Avl Bal Rs:32855")))
         assertEquals("~1500 1000", b.line())
     }
 

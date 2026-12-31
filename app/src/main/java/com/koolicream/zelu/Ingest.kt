@@ -34,6 +34,7 @@ object Ingest {
         val plan = Rebuild.plan(inbox, stored, Storage.loadMandates(context), Storage.storedReminders(context))
         Storage.migrateCreditIds(context, stored)
         val p = read(context, inbox + plan.messages, onProgress)
+        Rebuild.keepIds(p.rows, stored).let { p.rows.clear(); p.rows.addAll(it) }
         p.rows.addAll(plan.keep)
         return store(context, p, replace = true)
     }
