@@ -34,6 +34,20 @@ class QaFixTest {
         RawSms("AD-KEKAHR-S", "Your salary of Rs.95,000 for December is scheduled to be credited on 26-12-2026.", at("2026-12-19", 12, 0))) +
         (1..18).filter { it != 7 && it != 14 }.map { n -> upi(listOf("SRI BALAJI KIRANA", "SWIGGY", "BLINKIT", "MEDPLUS")[n % 4], if (n == 10) "64000.00" else "${120 + (n * 397) % 1400}.00", "2026-12-%02d".format(n), 13, 10 + n) }
 
+    private fun mix(): List<BillLine> { val (a, b) = MonthCycle.range(MonthCycle.monthOf(Dates.today())); return billsBetween(loadBillData(k.app, Storage.loadReminders(k.app), k.s.rows, k.s.reminderState, Dates.today()), a, b).all }
+    private fun mixed(): List<RawSms> = listOf("09" to "SEP", "10" to "OCT", "11" to "NOV").flatMap { (m, w) -> listOf(
+        RawSms(H, "UPDATE: INR 25,600.00 debited from HDFC Bank XX0001 on 24-$w-26. Info: ACH D- UNION BANK OF INDIA-00455$m. Avl bal:INR 84,120.00", at("2026-$m-24", 8, 5)),
+        RawSms(U, "Your Loan A/c *0455 Credited for Rs:25600.00 on 24-$m-2026 09:20:30 by BRANCH Avl Bal Rs:12855.00.Don't share Card PIN/CVV -Union Bank of India", at("2026-$m-24", 9, 21)),
+        RawSms(H, "UPDATE: INR 7,450.00 debited from HDFC Bank XX0001 on 23-$w-26. Info: ACH D- ASHA FINANCE INDIA P-00777$m. Avl bal:INR 74,120.00", at("2026-$m-23", 8, 9)),
+        RawSms(H, "Sent Rs.1450.00\nFrom HDFC Bank A/C *0001\nTo SURAKSHA GENERAL INSURANCE\nOn 22/$m/26\nRef 63620${m}00001\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000", at("2026-$m-22", 8, 5)),
+        RawSms(H, "Sent Rs.990.00\nFrom HDFC Bank A/C *0001\nTo SURAKSHA GENERAL INSURANCE\nOn 22/$m/26\nRef 63620${m}00002\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000", at("2026-$m-22", 8, 6)),
+        RawSms(H, "Sent Rs.${2300 + m.toInt() * 40}.00\nFrom HDFC Bank A/C *0001\nTo BHARAT CONNECT UTILITIES\nOn 21/$m/26\nRef 63620${m}00003\nNot You?\nCall 18000000000/SMS BLOCK UPI to 7300000000", at("2026-$m-21", 19, 6))) } + listOf(
+        RawSms(U, "Your Loan A/c *0455 Debited for Rs:23990.00 on 30-11-2026 23:10:11 by INT Avl Bal Rs:12855.00 -Union Bank of India", at("2026-11-30", 23, 11)),
+        RawSms(U, "Dear Customer, Installment of Rs.25600.00 in your Loan A/c *0455 is due on 24-12-2026. Please keep sufficient balance. -Union Bank of India", at("2026-12-18", 10, 0)),
+        RawSms(H, "E-Mandate! Rs.1450.00 will be deducted on 22/12/26, 00:00:00\nFor SURAKSHA GENERAL INSUR mandate\nUMN aa11bb22cc33@okbank\nMaintain Balance\n-HDFC Bank", at("2026-12-20", 9, 0)),
+        RawSms(H, "Dear Customer, UPI Mandate of Rs.1450.00 towards SURAKSHA GENERAL INSURANCE COMPANY LIMITED is scheduled on 23-12-2026. -HDFC Bank", at("2026-12-20", 9, 5)),
+        RawSms(H, "E-Mandate! Rs.990.00 will be deducted on 22/12/26, 00:00:00\nFor SURAKSHA GENERAL INSUR mandate\nUMN dd44ee55ff66@okbank\nMaintain Balance\n-HDFC Bank", at("2026-12-20", 9, 1)),
+        RawSms(H, "Upcoming debit: Rs.7,450.00 will be debited from HDFC Bank A/c XX0001 on 23-12-26 towards ACH D- ASHA FINANCE INDIA P", at("2026-12-20", 9, 9)))
     private fun ok(c: Boolean, what: String) = k.log((if (c) "CHECK ok " else "CHECK FAILED ") + what)
     private fun theme(skin: Skin, dark: Boolean) { k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit(); PayNav.clear(); PayNav.shop = null; PayNav.from = null; k.launch(); k.settle(2500) }
     private fun top(): List<SemanticsNode> { val all = ArrayList<SemanticsNode>(); fun go(n: SemanticsNode) { all += n; n.children.forEach { go(it) } }; k.onUi { k.roots().last().let { go(it) } }; return all }
@@ -97,6 +111,18 @@ class QaFixTest {
             press("Name them"); k.settle(900); press("Skip"); press("Bills"); k.settle(1500); for (i in 1..n) if (k.s.sortIds != null) press("Skip"); k.settle(700); k.picture("named_some"); k.log("toast " + k.s.message?.text + " left " + k.s.rows.count { isUnnamed(it) }) }
         k.step("long name") { k.s.rows.filter { it.amount == 64000.0 }.forEach { Storage.setOverride(k.app, it.id, Kind.EXPENSE, "Home interiors and renovation") }; k.launch(); k.settle(1500); k.nav(Tab.PAYEES); k.settle(2500); k.picture("chips"); up(260 * d); k.picture("chips_up") }
         k.step("small letters") { k.sh("settings put system font_scale 1.3"); k.settle(1500); theme(Skin.FLICKBOOK, false); k.picture("home_big"); up(420 * d); k.picture("recent_big"); k.nav(Tab.PAYEES); k.settle(2500); k.picture("ticket_big"); up(260 * d); k.picture("rows_big"); k.nav(Tab.LEDGER); k.settle(900); k.tapTag("add-transaction"); k.settle(1500); k.picture("add_big"); k.back(); k.sh("settings put system font_scale 1.0") }
+        // One loan, two policies of one insurer, a finance company and a payment service, each told several times.
+        k.step("mixed bills") { k.sh("settings put system font_scale 1.0"); k.settle(1500); k.seed(mixed()) { c -> MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 90000.0) }
+            theme(Skin.FLICKBOOK, false); k.ui { k.s.excludeEmi = false }; k.nav(Tab.DUES); k.settle(3000); k.picture("mix_bills"); up(500 * d); k.picture("mix_low")
+            val l = mix(); l.forEach { k.log("  mix ${it.bill.dueDate} ${it.bill.amount} '${it.bill.counterparty}' ${it.bill.source} ${it.part} ${dueType(it.bill)}") }
+            fun n(w: String) = l.count { (it.bill.counterparty ?: "").contains(w, true) }
+            ok(n("Loan 0455") == 1 && n("Union") == 1, "one bill for the loan"); ok(l.filter { (it.bill.counterparty ?: "").contains("Suraksha", true) }.map { it.bill.amount }.sorted() == listOf(990.0, 1450.0), "two policies, each once")
+            ok(n("Asha Finance") == 1 && l.any { (it.bill.counterparty ?: "").contains("Asha Finance", true) && dueType(it.bill) == DueType.EMI }, "the finance company is one EMI"); ok(n("Bharat") == 0, "no bill from the payment service"); ok(l.none { it.bill.counterparty.isNullOrBlank() }, "every bill has a name") }
+        k.step("emi by hand") { k.nav(Tab.LEDGER); k.nav(Tab.DUES); k.settle(2500); up(-9000f); press("Asha Finance"); k.settle(1500); k.toEnd("bill-emi"); k.settle(700); k.picture("emi_row_on")
+            fun type() = mix().first { (it.bill.counterparty ?: "").contains("Asha Finance", true) }.let { dueType(it.bill) }; fun filed() = k.s.rows.filter { (it.counterparty ?: "").contains("Asha", true) }.map { it.category }.toSet()
+            press("loan’s EMI"); k.settle(2500); k.picture("emi_row_off"); ok(type() != DueType.EMI && filed() == setOf("Bills"), "said it is no EMI: ${type()} ${filed()}")
+            k.launch(); k.settle(2500); ok(type() != DueType.EMI && filed() == setOf("Bills"), "kept after a restart"); k.nav(Tab.DUES); k.settle(2500); up(-9000f); press("Asha Finance"); k.settle(1500); k.toEnd("bill-emi"); press("loan’s EMI"); k.settle(2500)
+            ok(type() == DueType.EMI && filed() == setOf("EMI"), "and that it is one again: ${type()} ${filed()}"); press("Undo"); k.settle(2500); ok(type() != DueType.EMI && filed() == setOf("Bills"), "Undo: ${type()} ${filed()}"); k.back() }
         k.log("END")
     }
 }

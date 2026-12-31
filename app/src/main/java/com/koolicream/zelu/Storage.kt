@@ -591,7 +591,10 @@ object Storage {
     fun saveReminders(context: Context, newOnes: List<Reminder>, replace: Boolean = false): Int = synchronized(lock) {
         val map = if (replace) HashMap<String, Reminder>() else readReminderMap(context).toMutableMap()
         var added = 0
-        for (r in newOnes) if (!map.containsKey(r.id)) { map[r.id] = r; added++ }
+        for (r0 in newOnes) {
+            val r = secondMandate(r0, map)
+            if (!map.containsKey(r.id)) { map[r.id] = r; added++ }
+        }
         writeReminderMap(context, map)
         added
     }
@@ -622,7 +625,7 @@ object Storage {
             val key = (r.counterparty ?: "").lowercase().trim()
             val dup = out.any { d ->
                 (d.counterparty ?: "").lowercase().trim() == key &&
-                    kotlin.math.abs(d.amount - r.amount) < 1.0 &&
+                    kotlin.math.abs(d.amount - r.amount) < 1.0 && !differentNumbers(d, r) &&
                     (-3..3).any { Dates.shiftDays(d.dueDate, it) == r.dueDate }
             }
             if (!dup) out.add(r)

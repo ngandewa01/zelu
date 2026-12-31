@@ -26,6 +26,7 @@ internal fun scheduledDues(sms: List<Reminder>, rows: List<Row>, today: String, 
 }
 
 // Made once: these run for every bill, and making a pattern is the slow part on a phone.
+private val LOAN_LABEL = Regex(".* loan \\d{3,4}")   // two loans of one bank on one day are two
 private val NOT_WORD = Regex("[^a-z0-9]+")
 private val CARD_BILL_NAME = Regex("\\s*[•·]+\\s*\\d{4}\\s*bill$", RegexOption.IGNORE_CASE)
 private val BANK_NAMES = listOf("^union bank of?$" to "Union Bank of India", "^hdfc$" to "HDFC Bank", "\\bhdfc\\b" to "HDFC", "\\bicici\\b" to "ICICI", "\\bsbi\\b" to "SBI").map { (p, n) -> Regex("(?i)$p") to n }
@@ -44,8 +45,15 @@ internal fun alreadyListed(list: Collection<Reminder>, bill: Reminder): Boolean 
         val a = plain(r.counterparty)
         if (a.isEmpty()) return@any sameNamelessBill(r, bill)
         if (kotlin.math.abs(Dates.daysBetween(r.dueDate, bill.dueDate)) > 5) return@any false
+        // Two payments seen repeating are two; whether they are one company under two spellings is asked later (oneBillEach).
+        if (r.source == "repeat" && bill.source == "repeat") return@any false
+        // "HDFC Ergo" is not "HDFC Life".
+        if (isInsurance(r) && isInsurance(bill) && !sameCompany(r.counterparty, bill.counterparty)) return@any false
         val na = a.last().takeIf { it.length >= 3 && it.all(Char::isDigit) }; val nb = b.last().takeIf { it.length >= 3 && it.all(Char::isDigit) }
         if (na != null && nb != null && na != nb) return@any false
+        if (differentNumbers(r, bill)) return@any false
+        // Two policies of one insurer: each keeps its own premium.
+        if (r.source != "plan" && bill.source != "plan" && r.source != "manual" && isInsurance(bill) && isInsurance(r) && kotlin.math.abs(r.amount - bill.amount) > bill.amount * 0.03) return@any false
         val near = minOf(r.amount, bill.amount) >= maxOf(r.amount, bill.amount) * 0.6
         a.containsAll(b) || b.containsAll(a) || (near && (word(a) in b.joinToString(" ") || word(b) in a.joinToString(" ")))
     }
@@ -88,7 +96,7 @@ internal fun impliedDues(reminders: List<Reminder>, mandates: List<Mandate>, loa
     fun known(name: String, date: String) = (reminders + out).any { r ->
         val a = (r.counterparty ?: "").lowercase(); val b = name.lowercase()
         val w = b.split(NOT_WORD).firstOrNull { it.length >= 3 } ?: b
-        (a.contains(w) || b.contains(a.take(6).ifBlank { "\u0000" })) && kotlin.math.abs(Dates.daysBetween(r.dueDate, date)) <= 5 }
+        !(LOAN_LABEL.matches(a) && LOAN_LABEL.matches(b) && a != b) && (a.contains(w) || b.contains(a.take(6).ifBlank { "\u0000" })) && kotlin.math.abs(Dates.daysBetween(r.dueDate, date)) <= 5 }
     fun rollFrom(d0: String, notBefore: String): String {
         var d = d0; var g = 0
         while (d < notBefore && g++ < 60) {
@@ -99,7 +107,7 @@ internal fun impliedDues(reminders: List<Reminder>, mandates: List<Mandate>, loa
     }
     mandates.filter { it.status == "active" || it.status == "scheduled" }.forEach { md ->
         val d = rollFrom(md.nextDate ?: return@forEach, today)
-        if (!known(md.merchant, d)) out += Reminder("auto-${md.key}-$d", d, md.amount ?: 0.0, null, md.merchant, md.account, true, "autopay", "mandate")
+        if (!known(md.merchant, d)) out += Reminder("auto-${md.key}-$d", d, md.amount ?: 0.0, null, md.merchant, md.account, true, autopayWords(md), "mandate")
     }
     loans.forEach { (name, rs) ->
         val debits = rs.filter { it.direction == Dir.DEBIT }.sortedByDescending { it.date }

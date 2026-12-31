@@ -63,6 +63,7 @@ data class Reminder(
     val raw: String,
     val source: String,
     val done: Boolean = false,  // ticked off as paid (applied at load time)
+    val emi: Boolean? = null,   // whether it is an EMI, by your word or its payments (applied when the list is made)
 )
 
 // A UPI AutoPay / e-mandate you set up (or that was changed), built from the bank's messages.
