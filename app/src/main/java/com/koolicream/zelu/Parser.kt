@@ -713,10 +713,13 @@ object Parser {
     // Card x4821 At NETFLIX On 18-12-2026". The whole opening has to be there, so an offer or a rule about such payments isn't one.
     private const val HDFC_CARD = """hdfc\s+bank\s+(?:credit\s+|debit\s+|rupay\s+){0,2}card\s+(?:ending\s+)?[xX*]*\d{4}\s+at\s+"""
     private const val RUPEES = """(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d{1,2})?"""
-    private val CARD_BY_UPI = Regex("""^(?:alert\s*[:!]\s*)?txn\s+($RUPEES)\s+on\s+($HDFC_CARD\S(?:[^.]|\.(?=\S)){0,60}?)\s+by\s+upi\s+(?:ref\.?\s*(?:no\.?)?\s*)?(\d{6,})\b""", RegexOption.IGNORE_CASE)
+    private val CARD_BY_UPI = Regex("""^(?:alert\s*[:!]\s*)?txn\s+($RUPEES)\s+on\s+($HDFC_CARD\S.{0,60}?)\s+by\s+upi\s+(?:ref\.?\s*(?:no\.?)?\s*)?(\d{6,})\b""", RegexOption.IGNORE_CASE)
     private val CARD_NO_CODE = Regex("""^(?:alert\s*[:!]\s*)?($RUPEES)\s+without\s+(?:otp\s*/\s*pin|pin\s*/\s*otp)\s+(?:on\s+|from\s+)?($HDFC_CARD)(?=\S)""", RegexOption.IGNORE_CASE)
+    // Turned down, or sent back: then it is not a spend, and the message's own words say what it is.
+    private val CARD_UNDONE = Regex("""\b(?:declined|failed|unsuccessful|not\s+(?:approved|debited|charged|completed|processed|successful)|cancell?ed|pending|refund(?:ed)?|revers(?:ed|al)|credited)\b""", RegexOption.IGNORE_CASE)
     /** Those two said as a plain card spend, which the rest of the parser reads; null for any other message. */
     private fun plainCardSpend(text: String): String? = when {
+        CARD_UNDONE.containsMatchIn(text) -> null
         CARD_BY_UPI.containsMatchIn(text) -> CARD_BY_UPI.replace(text) { m -> m.groupValues[1] + " spent on " + m.groupValues[2] + " by UPI Ref " + m.groupValues[3] }
         CARD_NO_CODE.containsMatchIn(text) -> CARD_NO_CODE.replace(text) { m -> m.groupValues[1] + " spent on " + m.groupValues[2] }
         else -> null

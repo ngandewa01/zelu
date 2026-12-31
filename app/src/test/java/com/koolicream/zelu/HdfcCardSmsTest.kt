@@ -43,6 +43,9 @@ class HdfcCardSmsTest {
             "Txn Rs.320.00 On HDFC Bank Card 4821 At freshmart@ptys by UPI 635212345678 On 18-12 declined due to insufficient limit",
             "Txn Rs.320.00 On HDFC Bank Card 4821 At freshmart@ptys by UPI 635212345678 On 18-12 has failed. Amount not debited",
             "Declined! Txn Rs.320.00 On HDFC Bank Card 4821 At freshmart@ptys by UPI 635212345678: wrong UPI PIN",
+            "Rs.450.00 without OTP/PIN HDFC Bank Card x4821 At BOOK CORNER On 18-12-2026 unsuccessful",
+            "Rs.450.00 without OTP/PIN HDFC Bank Card x4821 At NETFLIX will be charged on 20-12-2026",
+            "Txn Rs.320.00 On HDFC Bank Card 4821 At freshmart@ptys by UPI 635212345678 is pending",
             "Rs.450.00 without OTP/PIN HDFC Bank Card x4821 At BOOK CORNER On 18-12-2026 was declined. Call 18002586161",
             "Rs.450.00 without OTP/PIN HDFC Bank Card x4821 At BOOK CORNER is not approved. Transaction declined",
             "Pay up to Rs.5000 without OTP/PIN on your HDFC Bank Card x4821 at over 1 lakh shops. T&C apply",
@@ -54,6 +57,11 @@ class HdfcCardSmsTest {
             "HDFC Bank Credit Card XX4821 Statement: Total due: Rs.18,240.00 Min.due: Rs.910.00 Due date: 05-01-2027",
             "Reminder: Rs.18,240.00 is due on HDFC Bank Card 4821. Pay by UPI before 05-01-2027",
         )) assertNull("read as a payment: $m", read(m))
+    }
+
+    @Test fun aSpendSentBackIsMoneyComingBack() {
+        for (end in listOf("has been reversed", "refunded")) { val r = row("Txn Rs.320.00 On HDFC Bank Card 4821 At freshmart@ptys by UPI 635212345678 On 18-12 $end"); assertEquals(end, Kind.REFUND, r.kind); assertEquals(end, Dir.CREDIT, r.direction) }
+        assertEquals(320.0, read("Txn Rs.320.00 On HDFC Bank Card 4821 At SRI SAI M.G. ROAD by UPI 635212345678 On 18-12. Avl Lmt: Rs.45,000")!!.amount, 0.0)
     }
 
     @Test fun payingTheCardsBillByUpiIsNoSpend() {
