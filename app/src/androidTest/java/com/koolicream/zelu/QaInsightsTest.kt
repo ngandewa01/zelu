@@ -59,14 +59,17 @@ class QaInsightsTest {
         k.onUi { k.s.showOnHome(HomePeriod("m", 1)) }; k.settle(300); k.onUi { k.s.showOnHome(HomePeriod()) }; k.waitFor(12_000) { f.get(o) != null }; k.log("again ${f.get(o) != null}"); k.settle(300)
     }
 
+    /** A reminder check in the background reads the month rule again, and the app's own months with it: the mock's go back in. */
+    private fun kept(k: QaKit) { if (mode == "sms") repeat(3) { if (MonthCycle.range("2026-10").first != "2026-09-27" || MonthCycle.range("2026-11").first != "2026-10-27") { k.log("months lost"); val was = k.s.homePeriod; months(k); if (was != k.s.homePeriod) k.onUi { k.s.showOnHome(was) }; k.settle(2500) } } }
+
     @Test fun insights() {
         val k = QaKit(v); k.png = part == "still" || part == "few" || part == "phone"; k.skipIntro = mode == "hand" || mode == "empty"
         k.log("today ${Dates.today()} ${k.app.resources.displayMetrics}")
         k.step("seed") { k.seed(emptyList()) { c -> fill(c) } }
         fun theme(skin: Skin, dark: Boolean) = k.prefs("zelu_theme").edit().putString("colours", skin.label).putBoolean("dark", dark).commit()
-        fun open(skin: Skin, dark: Boolean) { theme(skin, dark); k.launch(); k.settle(1500); if (mode == "sms") months(k); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(2500) }
+        fun open(skin: Skin, dark: Boolean) { theme(skin, dark); k.launch(); k.settle(1500); if (mode == "sms") months(k); k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(2500); kept(k) }
         fun name(s: Skin, d: Boolean) = (if (s == Skin.FLICKBOOK) "flick" else "chit") + "_" + (if (d) "dark" else "light")
-        fun ready() { if (k.scenario == null) open(Skin.FLICKBOOK, false) }
+        fun ready() { if (k.scenario == null) open(Skin.FLICKBOOK, false) else kept(k) }
         val m = if (mode == "sms") "" else mode + "_"
         if (part == "still" || part == "few") for (skin in Skin.entries) for (dark in listOf(false, true)) { if (part == "few" && dark != (skin != Skin.FLICKBOOK)) continue
             k.step("page ${name(skin, dark)}") { open(skin, dark); k.shot("ins_$m${name(skin, dark)}") } }
