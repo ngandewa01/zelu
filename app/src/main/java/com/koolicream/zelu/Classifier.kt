@@ -226,7 +226,7 @@ object Classifier {
     private val INVEST = Regex(
         """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|uan|pf contribution|nps|tier\s?1|tier\s?2|pran|""" +
             """mutual fund|zerodha|groww|upstox|kuvera|smallcase|indmoney|demat|elss|folio|sip debit|""" +
-            """icici direct|hdfc securities|paytm money|angel ?one|ppf|nippon india|sovereign gold|""" +
+            """icici direct|hdfc securities|paytm money|angel ?one|ppf|jar\s+save|jar\s+gold|myjar|nippon india|sovereign gold|""" +
             """etmoney|5paisa|motilal|fixed deposit|recurring deposit|term deposit|tdr|stdr|bse limited|nse clearing|""" +
             // Banks write FDs and RDs short: "AMT TRF TO FD A.C NO20044...", "FD No XX4321", "RD A/c".
             """(?:to|into)\s+(?:an?\s+|the\s+|your\s+)?fd|fd\s*(?:a/?c|acct|account|no\.?|number|booking)|fd\s*(?:no\.?\s*)?(?:x+|\*+)?\d{3,}|rd\s*(?:a/?c|acct|account)|""" +

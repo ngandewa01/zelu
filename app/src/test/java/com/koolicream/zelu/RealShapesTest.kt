@@ -130,4 +130,10 @@ class RealShapesTest {
             "AAKASH INSTITUTE" to "Education", "POLICYBAZAAR COM" to "Insurance", "BIG BAZAAR" to "Groceries", "Airtel Payments Bank Limited" to "Unknown", "AIRTEL" to "Bills")
         assertEquals(want, want.keys.associateWith { n -> late("Sent Rs.471.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0).category })
     }
+
+    @Test fun moneyPutIntoJarIsSavings() {
+        fun paid(n: String) = late("Sent Rs.37.00\nFrom HDFC Bank A/C *4321\nTo $n\nOn 01/01/26\nRef 600112345678", 0)
+        assertEquals(listOf(Kind.INVEST, "Investment"), paid("Jar Save daily").let { listOf(it.kind, it.category) })
+        assertEquals("a shop with the word in its name", Kind.EXPENSE, paid("ASHA JAR AND POTS").kind)
+    }
 }
