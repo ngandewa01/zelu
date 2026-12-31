@@ -47,6 +47,13 @@ class QaRestTest {
     private fun see(name: String, pages: Int = 1, back: Int = 1, open: () -> Unit) { k.step(name) { open(); k.settle(1500); k.shot(name, pages); repeat(back) { k.back(); k.settle(700) } } }
     private fun said1(): String = plain(k.allText())
 
+    @Test fun months() {
+        k.step("seed") { k.seed(messages() + loan) { c -> MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 27)); Storage.saveMonthlyBudget(c, 90000.0) } }
+        fun mem() = android.os.Debug.MemoryInfo().also { android.os.Debug.getMemoryInfo(it) }.let { "java ${it.getMemoryStat("summary.java-heap")} native ${it.getMemoryStat("summary.native-heap")} graphics ${it.getMemoryStat("summary.graphics")} all ${it.totalPss}" }
+        for (n in 1..6) k.step("month $n") { if (n % 2 == 1) start(); k.ui { k.s.monthCycleOpen = true }; k.settle(4000); if (n % 3 == 0) hit("Use the last working day"); k.settle(1500); k.log("MEM $n ${mem()}"); k.back(); k.settle(1000) }
+        k.log("END")
+    }
+
     @Test fun rest() {
         k.png = true; k.log("today ${Dates.today()} ${k.app.resources.displayMetrics} text ${k.app.resources.configuration.fontScale}")
         k.step("seed") { k.seed(messages() + loan + listOf(upi("LAKSHMI DEVI", "2500.00", "2026-12-14", 9, 5), upi("LAKSHMI DEVI", "700.00", "2026-12-19", 9, 5), upi("GREENSOCIETY", "1200.00", "2026-12-18", 11, 5))) { c ->
@@ -79,8 +86,6 @@ class QaRestTest {
         see("categories_in") { start(); k.ui { k.s.catsOpen = true }; k.settle(900); hit("Income") }
         see("budgets", 2) { start(); k.ui { k.s.budgetsOpen = true } }
         see("help") { start(); k.ui { k.s.helpOpen = true } }
-        see("month") { start(); k.ui { k.s.monthCycleOpen = true } }
-        see("month_working") { start(); k.ui { k.s.monthCycleOpen = true }; k.settle(900); hit("Working day") }
         see("linked") { start(); k.ui { k.s.stage = Stage.ACCOUNTS } }
         k.log("left the app: " + k.external.joinToString(" ;; ")); k.log("END")
     }
