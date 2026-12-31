@@ -493,10 +493,10 @@ internal fun AddTransactionDialog(s: AppState) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     listOf(100, 500, 1000).forEach { q ->
                         Text("+" + fmtPlain(q.toDouble()).let { if (q >= 1000) "1,000" else it }, fontFamily = ZStyle.num, color = ZColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.zPress().clip(zRound(18.dp)).background(ZColor.Tile).clickable {
+                            modifier = Modifier.weight(1f, fill = false).zPress().clip(zRound(18.dp)).background(ZColor.Tile).clickable {
                                 val sum = (amtText.toDoubleOrNull() ?: 0.0) + q
                                 amtText = if (sum % 1.0 == 0.0) sum.toLong().toString() else sum.toString()
-                            }.testTag("quick-$q").padding(horizontal = 16.dp, vertical = 8.dp))
+                            }.testTag("quick-$q").padding(horizontal = 16.dp, vertical = 8.dp).shrinks(), maxLines = 1, softWrap = false)
                     }
                 }
                 Spacer(Modifier.height(24.dp))
