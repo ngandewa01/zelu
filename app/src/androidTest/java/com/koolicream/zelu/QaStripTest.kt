@@ -19,6 +19,7 @@ class QaStripTest {
         fun part(x: Int): Double { val v1 = x / 255.0; return if (v1 <= 0.03928) { v1 / 12.92 } else { Math.pow((v1 + 0.055) / 1.055, 2.4) } }
         fun lum(c: Int): Double = 0.2126 * part((c shr 16) and 255) + 0.7152 * part((c shr 8) and 255) + 0.0722 * part(c and 255)
         fun far(a: Int, b: Int): Int = listOf(16, 8, 0).maxOf { Math.abs(((a shr it) and 255) - ((b shr it) and 255)) }
+        fun now(): MainActivity? { var a: MainActivity? = null; k.inst.runOnMainSync { a = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull() }; return a }
         fun look(at: String) {
             for (wait in listOf(300L, 1800L)) { Thread.sleep(wait); val b = k.inst.uiAutomation.takeScreenshot()?.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return
                 val h = ViewCompat.getRootWindowInsets(k.act!!.window.decorView)?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())?.top ?: (24 * d).toInt()
@@ -44,14 +45,19 @@ class QaStripTest {
             st("period picked") { k.tapTag("home-period"); k.settle(900); k.tap("Last month"); k.settle(900); k.ui { k.s.showOnHome(HomePeriod()) } }
             st("safe sheet") { k.tapTag("home-safe"); k.settle(900); k.tap("Got it"); k.settle(500) }
             st("bank page") { k.ui { k.s.open(Page.Account(k.s.balances.keys.first())) }; k.settle(1500); k.picture("bankpage_$t"); k.back(); k.settle(700) }
-            st("bank typed") { k.waitFor(9000) { k.has("home-banks") }; k.scrollHome(); k.settle(900); k.toEnd("home-banks"); k.settle(900); if (!k.tap("Add a bank")) { k.toEnd("home-banks"); k.settle(1500); k.tap("Add a bank") }; k.settle(1200); k.touchTag("bank-name"); k.settle(2200); k.back(); k.settle(900); if (k.nodes().any { k.words(it).startsWith("Save balance") }) k.back(); k.settle(700) }
             st("payment page") { k.tap("DMart"); k.settle(1500); k.back(); k.settle(700) }
-            st("theme there and back") { k.tap(if (dark) "Light theme" else "Dark theme"); k.settle(1500); look("$t other side"); k.tap(if (dark) "Dark theme" else "Light theme"); k.settle(1500) }
+            st("theme there and back") { k.tap("Dark theme"); k.settle(1500); look("$t other side"); k.tap("Dark theme"); k.settle(1500) }
             st("tabs") { for (x in listOf(Tab.PAYEES, Tab.SPEND, Tab.DUES)) { k.nav(x); k.settle(700); look("$t tab ${x.key}") } }
             st("payments search") { k.nav(Tab.PAYEES); k.settle(700); if (k.nodes().any { k.words(it).startsWith("Search") }) { k.tap("Search"); k.settle(2000); k.back(); k.settle(900); look("$t search back"); k.back(); k.settle(700) } }
-            st("home button") { k.sh("input keyevent 3"); k.settle(1500); k.sh("am start -n ${k.app.packageName}/com.koolicream.zelu.MainActivity"); k.settle(2500) }
-            st("made again") { k.scenario!!.recreate(); k.scenario!!.onActivity { k.act = it }; k.settle(4000) }
-            st("made again then typed") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.back(); k.settle(900); look("$t again keyboard away"); k.back(); k.settle(700) }
+            // The phone makes the screen again: by hand, when the phone itself turns dark or light, and for another text size.
+            fun again() { k.settle(3500); now()?.let { k.act = it } }
+            st("made again") { k.scenario!!.recreate(); again() }
+            st("made again then typed") { k.tapTag("add-transaction"); k.settle(1000); k.touchTag("add-note"); k.settle(2200); k.back(); k.settle(900); k.back(); k.settle(700) }
+            st("made again menu") { k.tap("Menu"); k.settle(900); k.tap("Close"); k.settle(500) }
+            for (m in listOf("yes", "no")) st("phone dark $m") { k.sh("cmd uimode night $m"); again() }
+            st("made again theme") { k.tap("Dark theme"); k.settle(1500); look("$t again other side"); k.tap("Dark theme"); k.settle(1500) }
+            st("text size") { k.sh("settings put system font_scale 1.15"); again(); look("$t text larger"); k.sh("settings put system font_scale 1.0"); again() }
+            st("home button") { k.sh("input keyevent 3"); k.settle(1500); k.sh("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${k.app.packageName}/com.koolicream.zelu.MainActivity"); k.settle(2500); again() }
         }
         k.log("STRIPS seen $seen bad $bad"); k.log("END")
     }

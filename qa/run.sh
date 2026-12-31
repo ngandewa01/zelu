@@ -23,7 +23,7 @@ case $what in
  home) for m in $1; do
    if [ $m != new ] && [ $m != hand ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
    adb shell date $DATE; rep $m 25 -e class com.koolicream.zelu.QaHomeTest#home -e v $m -e mode $m ${2:+-e look $2} | tee out/home-$m.txt; done ;;
- keys) adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell date $DATE; rep keys 10 -e class com.koolicream.zelu.QaKeysTest#keys -e v keys | tee out/keys.txt; adb exec-out screencap -p > out/last.png ;;
+ keys) adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell date $DATE; rep keys 10 -e class com.koolicream.zelu.QaKeysTest#keys -e v keys | tee out/keys.txt; adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; rep bank 6 -e class com.koolicream.zelu.QaKeysTest#keys -e v bank -e mode hand | tee out/bank.txt; adb exec-out screencap -p > out/last.png ;;
  strip) adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell date $DATE; TT=2400 rep strip 25 -e class com.koolicream.zelu.QaStripTest#strip -e v strip | tee out/strip.txt ;;
  motion) adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
    adb shell date $DATE; ins -e class com.koolicream.zelu.QaMotionTest#ready | tail -3
