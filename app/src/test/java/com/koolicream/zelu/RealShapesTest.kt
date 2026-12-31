@@ -37,4 +37,10 @@ class RealShapesTest {
         }
         assertEquals(Dir.CREDIT, late("Update! INR 3,17,450.00 deposited in HDFC Bank A/c XX4321 on 01-JAN-26 for RTGS Cr-ICIC0001234-ASHA KULKARNI-RAVI RAO-ICICR42026010112345678.Avl bal INR 3,10,000.00.", 0).direction)
     }
+
+    @Test fun cashAskedForIsCountedOnceTheAtmGivesIt() {
+        for (t in listOf("Thank you for cash withdrawal request of Rs. 9730. Ref No. XX1234 is valid for 24 hours. Not you?Call HDFC Bank PhoneBanking at 18000000000",
+            "Cardless Cash Withdrawal request of Rs. 9730.00 for mobile number 1234 via HDFC Bank has been created successfully on 01-01-26 at 10:15")) assertNull(t, read(t, "VM-HDFCBK-S"))
+        assertEquals("Cash withdrawal", read("Cardless cash withdrawal successful: As per your request for Order ID 123456789, Rs. 9730.00 was withdrawn on 01-01-26,10:19 at HDFC Bank ATM", "VM-HDFCBK-S")?.counterparty)
+    }
 }

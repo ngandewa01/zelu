@@ -71,6 +71,9 @@ object Parser {
     // a payment link someone sent you, a cancelled AutoPay, money only blocked for an IPO, a cheque still clearing, a
     // card's spending cap, an interest certificate or tax form, and a new insurance policy.
     private val NO_MONEY_MOVED = Regex(
+        // "Thank you for cash withdrawal request of Rs. 9730. Ref No. XX1234 is valid for 24 hours", "Cardless Cash Withdrawal request
+        // of Rs. 9730.00 ... has been created": the bank texts again once the ATM gives the cash.
+        """\bcash\s+withdrawal\s+request\s+of\b|""" +
         """\b(?:turn|convert)\s+(?:it|this|the\s+(?:purchase|amount|spend)|your\s+(?:purchase|spend))\s+(?:in)?to\s+(?:\d+\s+)?(?:easy\s+|no[- ]cost\s+)?(?:emis?|instal+ments?)\b|\breply\s+emi\b|""" +
             """\bis\s+now\s+an?\s+(?:\d+[- ]months?\s+)?(?:smart\s*|easy\s*|flexi\s*)?emi\b|""" +
             """\breward\s+points?\b|\bbirthday\s+(?:gift|bonus)\b|\breferral\s+(?:reward|bonus)\b|""" +
