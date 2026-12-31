@@ -51,12 +51,13 @@ internal fun AppState.typeBalance(account: String, amount: Double) {
     }
 }
 
-@Composable private fun Fact(what: String, value: String, first: Boolean = false, color: Color = Look.colors.ink, total: Boolean = false) {
+/** A line of the sum. Where the amount leaves its words too little room, they stand above it. */
+@Composable private fun SumLine(what: String, value: String, first: Boolean = false, color: Color = Look.colors.ink, total: Boolean = false) {
     val c = Look.colors
     if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Text(what, color = if (total) c.ink else c.ink2, style = Look.text(15f, if (total) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.weight(1f))
-        Text(value, color = color, style = if (total) Look.text(20f, FontWeight.SemiBold, Look.fonts.figure) else Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
+    FlowRow(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 8.dp), Arrangement.SpaceBetween, Arrangement.Center) {
+        Text(what, color = if (total) c.ink else c.ink2, style = Look.text(15f, if (total) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.align(Alignment.CenterVertically).padding(end = 16.dp))
+        Text(value, color = color, style = if (total) Look.text(20f, FontWeight.SemiBold, Look.fonts.figure) else Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
     }
 }
 
@@ -64,10 +65,10 @@ internal fun AppState.typeBalance(account: String, amount: Double) {
     val c = Look.colors; val w = book.word ?: return
     LookSheet("How Zelu got this", face.name + ", " + face.sub, over = true, onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().background(c.key, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp).testTag("how-sums")) {
-            Fact((if (w.typed) "You typed, " else "Your bank said, ") + homeDate(w.date, today), paid(w.paise), first = true)
-            if (book.cameIn > 0) Fact("Came in since", paid(book.cameIn, plus = true), color = c.moneyIn)
-            if (book.wentOut > 0) Fact("Went out since", "−" + paid(book.wentOut))
-            if (book.state == BookNow.COUNTED) Fact("Now, about", paid(book.now!!), total = true)
+            SumLine((if (w.typed) "You typed, " else "Your bank said, ") + homeDate(w.date, today), paid(w.paise), first = true)
+            if (book.cameIn > 0) SumLine("Came in since", paid(book.cameIn, plus = true), color = c.moneyIn)
+            if (book.wentOut > 0) SumLine("Went out since", "−" + paid(book.wentOut))
+            if (book.state == BookNow.COUNTED) SumLine("Now, about", paid(book.now!!), total = true)
         }
         Text(when {
             book.state == BookNow.LOST -> "More went out than was there, so some money in never sent an SMS. Zelu stays with " + (if (w.typed) "your figure" else "your bank’s last figure") + " until there is a new one."
@@ -158,7 +159,8 @@ private fun joined(days: List<BookDay>, x: (Int) -> Float, y: (Long) -> Float, f
         if (!open) moveTo(x(i - 1), y(p.paise)); lineTo(x(i), y(q.paise)); open = true }
 }
 
-private fun paidShort(paise: Long, hide: Boolean) = if (hide) HOME_MASK else chartMoney(paise / 100.0)
+private fun paidShort(paise: Long, hide: Boolean) = if (hide) HOME_MASK else if (paise >= CRORE) "₹" + String.format(java.util.Locale.US, "%.2f", paise.toDouble() / CRORE).trimEnd('0').trimEnd('.') + "Cr" else chartMoney(paise / 100.0)
+private const val CRORE = 1_000_000_000L
 
 @Composable private fun Key(text: String, draw: androidx.compose.ui.graphics.drawscope.DrawScope.(Float) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     Canvas(Modifier.size(24.dp, 12.dp)) { draw(1.dp.toPx()) }; Spacer(Modifier.width(6.dp)); Text(text, color = Look.colors.ink2, style = Look.text(13f), maxLines = 1, softWrap = false)
