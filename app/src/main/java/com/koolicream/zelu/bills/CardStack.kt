@@ -254,8 +254,8 @@ private class Gone(val key: String, val side: Float)
 }
 
 /** One card: its bank, its last digits, and its bill, on the face of its bank. The number is never whole, since no message tells it. */
-@Composable internal fun CardFront(card: CreditCard, bill: CardBill?, face: CardFace, size: IntSize, today: String) {
-    val c = Look.colors; val ink = Color(face.ink); val d = LocalDensity.current; val art = rememberFaceArt(face, ZTheme.dark, size)
+@Composable internal fun CardFront(card: CreditCard, bill: CardBill?, face: CardFace, room: IntSize, today: String) {
+    val c = Look.colors; val ink = Color(face.ink); val d = LocalDensity.current; val art = rememberFaceArt(face, ZTheme.dark, room)
     val due = dueLook(bill, today); val edge = if (face.pale) Color(0xFF141416).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.16f)
     // A card keeps a card's shape, so its words grow with the phone's text size only so far; the page around it follows the setting.
     CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.25f))) {
