@@ -45,7 +45,6 @@ import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.foundation.selection.toggleable
 
 // Dialogs about payments and money: budgets, card limits, categories, splits, duplicates, and the ones opened
 // from a payment or a list of payments.
@@ -120,28 +119,42 @@ internal fun CardLimitDialog(s: AppState) {
 @Composable
 internal fun CategoriesDialog(s: AppState) {
     with(s) {
-        if (catsOpen) LookSheet(stringResource(R.string.categories), onDismiss = { catsOpen = false }) {
-            val names = (rows.filter { it.kind == Kind.EXPENSE || it.category in catOff }.map { it.category } + catOff).distinct().filter { it.isNotBlank() }.sortedBy { catName(it).lowercase() }
-            var catTab by remember { mutableStateOf(0) }
-            PaySeg(listOf(stringResource(R.string.spending), stringResource(R.string.income)), catTab, Modifier.padding(bottom = 16.dp)) { catTab = it }
-            if (catTab == 1) { IncomeCategoriesBody(); return@LookSheet }
-            Text(stringResource(R.string.tap_to_count_a_category), color = Look.colors.ink2, style = Look.text(13f), modifier = Modifier.padding(bottom = 8.dp))
-            names.forEach { c ->
-                val counts = c !in catOff
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).lineBottom(Look.colors.line).toggleable(counts, role = androidx.compose.ui.semantics.Role.Switch) {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { Storage.setCategoryCounts(context, c, !counts) }
-                        catOff = withContext(Dispatchers.IO) { Storage.categoriesOff(context) }
-                        refreshRows()
+        if (catsOpen) Dialog(onDismissRequest = { catsOpen = false }) {
+            val names = (rows.filter { it.kind == Kind.EXPENSE || it.category in catOff }.map { it.category } + catOff).distinct().filter { it.isNotBlank() }.sorted()
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = popMax(620.dp))) {
+                var catTab by remember { mutableStateOf(0) }
+                Text(stringResource(R.string.categories), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KindTab("spending", stringResource(R.string.spending), catTab == 0) { catTab = 0 }
+                    KindTab("income", stringResource(R.string.income), catTab == 1) { catTab = 1 }
+                }
+                Spacer(Modifier.height(10.dp))
+                if (catTab == 1) IncomeCategoriesBody() else {
+                MutedText(stringResource(R.string.tap_to_count_a_category), 12)
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    names.forEach { c ->
+                        val counts = c !in catOff
+                        Row(Modifier.fillMaxWidth().clip(zRound(12.dp)).clickable {
+                            scope.launch {
+                                withContext(Dispatchers.IO) { Storage.setCategoryCounts(context, c, !counts) }
+                                catOff = withContext(Dispatchers.IO) { Storage.categoriesOff(context) }
+                                refreshRows()
+                            }
+                        }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CatDot(c, 30.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(catName(c), color = if (counts) ZColor.Ink else ZColor.Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(if (counts) "Counted" else "Not counted", color = if (counts) ZColor.Income else ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
-                }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CatDot(c, 40.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Text(catName(c), color = Look.colors.ink, style = Look.text(15f, FontWeight.Medium), modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(12.dp))
-                    Text(if (counts) "Counted" else "Not counted", color = Look.colors.ink2, style = Look.text(13f))
-                    Spacer(Modifier.width(12.dp))
-                    LookSwitch(counts)
+                }
+                }
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.align(Alignment.End).zFill(zRound(24.dp), ZColor.Accent)
+                    .clickable { catsOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                    Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
