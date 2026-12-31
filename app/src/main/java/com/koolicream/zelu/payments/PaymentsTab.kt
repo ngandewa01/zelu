@@ -194,10 +194,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     Spacer(Modifier.height(16.dp))
                     PayPeriodButton(v) { periodOpen = true }
                     PayFigure(totals.spent, v, count) { s.showOnHome(numbers.step(period, it)) }
-                    Row(Modifier.padding(top = 8.dp)) {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         val turn = payTurn()
                         Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
-                        Text(" in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f))
+                        Text("in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f))
                     }
                     if (nothingYet) NoPayments(s.smsOk, onAdd = { s.addNew = true }, onSms = { askSms() })
                 }

@@ -256,7 +256,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         Row {
             options.forEachIndexed { i, o ->
                 Box(Modifier.width(w).height(40.dp).pressable(1f, role = Role.RadioButton) { onPick(i) }.semantics { selected = i == picked }, contentAlignment = Alignment.Center) {
-                    Text(o, color = if (i == picked) c.page else c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                    Text(o, color = if (i == picked) c.page else c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 8.dp).shrinks())
                 }
             }
         }
