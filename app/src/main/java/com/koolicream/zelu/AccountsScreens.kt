@@ -210,6 +210,8 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 @Composable fun card(a: AccountBook.Acct, faded: Boolean = false) {
+                    // With large letters the sum goes under the name, so neither is squeezed.
+                    val large = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 290 }
                     Column(Modifier.fillMaxWidth().padding(top = 10.dp).zCard(zRound(20.dp))
                         .clickable { open = a.key }.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -217,12 +219,13 @@ private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") ni
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(accountTitle(a), color = if (faded) ZColor.Muted else ZColor.Ink, fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    fontWeight = FontWeight.SemiBold, maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
                                 MutedText(acctLine(a.type, a.count), 12)
                                 AccountBook.cardLink(book, a)?.let { Text(stringResource(R.string.looks_like_the_card_of, AccountBook.displayName(it.key)), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                             }
-                            if (!faded) sums[a.key]?.let { (sum, what) -> AccountSum(sum, what, 15) }
+                            if (!faded && !large) sums[a.key]?.let { (sum, what) -> AccountSum(sum, what, 15) }
                         }
+                        if (!faded && large) sums[a.key]?.let { (sum, what) -> Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.End) { AccountSum(sum, what, 15) } }
                         if (a.parts.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             Text(stringResource(R.string.n_numbers, a.parts.size + 1), color = ZColor.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
