@@ -187,7 +187,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                 }
                 if (i.type != PayType.MOVE) {
                     if (real.size > 1) ShopFacts(i, name, real, today, people, Modifier.rise(3)) { at -> focus.clearFocus(); i.row.counterparty?.let { s.openShop(it, into, at) } }
-                    else Text((if (into) "First payment from " else "First visit to ") + name, color = c.ink2, style = Look.text(15f), modifier = Modifier.rise(3))
+                    else Text((if (into) "First payment from " else "First visit to ") + name, color = c.ink2, style = Look.text(15f), modifier = Modifier.rise(3).padding(top = 20.dp))
                 }
                 Column(Modifier.rise(4).fillMaxWidth().padding(top = 24.dp).lineTop(c.line)) { payDetails(i, accounts, name).forEach { (k, v) -> DetailLine(k, v) } }
                 if (i.row.source == "manual" || i.row.raw.isBlank()) Row(Modifier.rise(4).padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.FILE, c.ink2, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Added by you", color = c.ink2, style = Look.text(14f)) }

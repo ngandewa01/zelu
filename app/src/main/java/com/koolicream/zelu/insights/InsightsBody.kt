@@ -197,7 +197,7 @@ private const val ARRIVED = 700f
 @Composable private fun Crumb(name: String, onBack: () -> Unit) {
     val c = Look.colors
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).pressable(0.94f, onClick = onBack).semantics { contentDescription = "Back to all categories" }.raised(RoundedCornerShape(22.dp), c.low, c.card), contentAlignment = Alignment.Center) { LineIcon(LineIcons.LEFT, c.ink) }
+        Box(Modifier.size(44.dp).pressable(0.94f, onClick = onBack).semantics { contentDescription = "Back to all categories" }, contentAlignment = Alignment.CenterStart) { LineIcon(LineIcons.LEFT, c.ink) }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.heightIn(min = 48.dp).pressable(onClick = onBack).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Text("All", color = c.ink, style = Look.text(15f, FontWeight.SemiBold)) }
             LineIcon(LineIcons.RIGHT, c.ink, size = 16.dp)
