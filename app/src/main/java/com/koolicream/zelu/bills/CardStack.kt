@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,11 +24,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,7 +51,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -69,6 +79,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -96,6 +107,21 @@ internal object CardLimits {
     }
 }
 
+/** The face of each card: the one it was given, or the one you picked. Backup.kt carries it. */
+internal object CardFacesKept {
+    var version by mutableIntStateOf(0)
+        private set
+    private fun p(c: Context) = c.getSharedPreferences("zelu_card_faces", Context.MODE_PRIVATE)
+    private fun saved(c: Context) = p(c).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
+    fun of(c: Context, cards: List<CreditCard>): Map<String, CardFace> = facesFor(cards, saved(c)).mapValues { it.value.face }
+    /** Writes down the faces new cards were given, so that they stay whatever card comes next. */
+    @Synchronized fun keep(c: Context, cards: List<CreditCard>) { val had = saved(c)
+        facesFor(cards, had).filter { (k, v) -> had[k] != v.toString() }.takeIf { it.isNotEmpty() }?.let { new -> p(c).edit().apply { new.forEach { (k, v) -> putString(k, v.toString()) } }.apply() } }
+    @Synchronized fun pick(c: Context, card: CreditCard, face: CardFace) {
+        p(c).edit().apply { card.keys.forEach { remove(it) }; putString(card.key, KeptFace(face, true, faceBankOf(card).id).toString()) }.apply(); version++
+    }
+}
+
 /** The cards as they are drawn, each with its bill. */
 internal class CardsFace(val cards: List<Pair<CreditCard, CardBill?>>) {
     fun find(key: String): CreditCard? = cards.firstOrNull { it.first.key == key }?.first
@@ -115,7 +141,7 @@ internal class CardsFace(val cards: List<Pair<CreditCard, CardBill?>>) {
             val out = Storage.hiddenAccounts(ctx) + s.registry.filterValues { it.first != "accepted" }.keys
             val cards = creditCards(s.rows, spendRowsOf(s), s.reminders + b.data.bills, s.limits, s.manualLimits, types, out, s.cardNetworks, from, to)
             val now = b.face(ctx, 0, s.excludeEmi); val next = b.face(ctx, 1, s.excludeEmi)
-            CardsFace(inOrder(cards.map { it to billOf(it, now, next, b.data.bills, b.data.marks, b.auto, to, b.data.markedOn) })).also { CardsFace.last = it }
+            CardsFace(inOrder(cards.map { it to billOf(it, now, next, b.data.bills, b.data.marks, b.auto, to, b.data.markedOn) })).also { f -> CardFacesKept.keep(ctx, f.cards.map { it.first }); CardsFace.last = f }
         } catch (e: Exception) { CrashLog.warn("CardStack", e); value ?: CardsFace(emptyList()) } }
     }
     return face
@@ -133,8 +159,8 @@ internal const val CARD_PAGE = "card:"
     var limitFor by remember { mutableStateOf<CreditCard?>(null) }
     val own = remember(card, CardLimits.version) { CardLimits.of(ctx, card) }
     fun open(from: Rect?) { BillsUi.open = if (bill != null) OpenBill(bill.face.id, BillKind.CARD, bill.off, from) else OpenBill(CARD_PAGE + card.key, BillKind.CARD, 0, from) }
-    // Each card keeps its colour, whatever its place in the stack.
-    val looks = remember(list.map { it.first.key }.toSet()) { list.map { it.first.key }.sorted().withIndex().associate { it.value to it.index } }
+    // Each card keeps its face, whatever its place in the stack.
+    val looks = remember(face, CardFacesKept.version) { CardFacesKept.of(ctx, list.map { it.first }) }
     Column(Modifier.fillMaxWidth().padding(bottom = 32.dp).testTag("cards")) {
         Text(if (list.size == 1) "Credit card" else "Credit cards", color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.padding(bottom = 12.dp).semantics { heading() })
         Box(Modifier.billRiseIn(0, play)) { Deck(list, at, looks, today, still, onFront = { BillsUi.card = list[it].first.key }, onOpen = ::open) }
@@ -172,18 +198,21 @@ private class Gone(val key: String, val side: Float)
  * The cards on top of each other. The front one follows the finger, tilting; let go past a quarter of the way, or with a flick, and
  * it slides off, tucks in behind the others, and the next comes forward. Swiping left goes on, swiping right goes back.
  */
-@Composable private fun Deck(list: List<Pair<CreditCard, CardBill?>>, front: Int, looks: Map<String, Int>, today: String, still: Boolean, onFront: (Int) -> Unit, onOpen: (Rect?) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+@Composable private fun Deck(list: List<Pair<CreditCard, CardBill?>>, front: Int, looks: Map<String, CardFace>, today: String, still: Boolean, onFront: (Int) -> Unit, onOpen: (Rect?) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val n = list.size; val layers = minOf(n - 1, 2); val high = (maxWidth / 1.72f).coerceIn(172.dp, 236.dp)
     val density = LocalDensity.current; val scope = rememberCoroutineScope()
     val wide = constraints.maxWidth.toFloat(); val far = wide * 1.12f; val flick = with(density) { 700.dp.toPx() }
     val x = remember { Animatable(0f) }; val back = remember { Animatable(0f) }; var gone by remember { mutableStateOf<Gone?>(null) }
     val tuck = remember { arrayOf<Job?>(null) }
     // What is still to do when a card has slid off. A finger that is back sooner does it at once, so quick swipes all count.
-    val due = remember { arrayOf<(suspend () -> Unit)?>(null) }; val slide = remember { arrayOf<Job?>(null) }
+    val due = remember { arrayOf<(suspend () -> Unit)?>(null) }
+    // Where the finger has brought the card. Kept apart from the slide, which may still be stopping when the finger is back:
+    // counted from there, a quick swipe back could end up as another one on.
+    val pull = remember { floatArrayOf(0f) }; val slide = remember { arrayOf<Job?>(null) }
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     fun turn(side: Float) {   // side -1: off to the left, the next card comes; 1: to the right, the one before
         val to = Math.floorMod(front + if (side < 0) 1 else -1, n); val left = list[front].first.key
-        due[0] = { onFront(to); x.snapTo(0f) }
+        due[0] = { onFront(to); pull[0] = 0f; x.snapTo(0f) }
         slide[0] = scope.launch {
             if (!still) { x.animateTo(side * far, tween(210, easing = Look.easeOut)); gone = Gone(left, side); back.snapTo(1f) }
             due[0]?.let { due[0] = null; it() }
@@ -193,16 +222,19 @@ private class Gone(val key: String, val side: Float)
     val (card, bill) = list[front]
     val said = card.name + (card.last4?.let { ", ending in $it" } ?: "") + ". " + (bill?.takeIf { !it.paid }?.let { "Bill " + (if (Privacy.hideBalance) "amount hidden" else billAmount(it.face.bill.amount)) + ", " + cardDueWords(it.face.bill.dueDate, today) } ?: cardBillWords(bill, today) { if (Privacy.hideBalance) "hidden amount" else money(it) })
     Box(Modifier.fillMaxWidth().height(high + (PEEK * layers).dp).onPlaced { place = it }.testTag("card-deck")
-        .draggable(rememberDraggableState { d -> scope.launch { x.snapTo((x.value + d).coerceIn(-far, far)) } }, Orientation.Horizontal, enabled = n > 1, onDragStarted = { due[0]?.let { due[0] = null; slide[0]?.cancel(); gone = null; it() } }, onDragStopped = { v ->
-            val side = if (abs(v) > flick) sign(v) else sign(x.value)
-            if (side != 0f && side == sign(x.value) && (abs(v) > flick || abs(x.value) > wide * 0.26f)) turn(side)
+        .draggable(rememberDraggableState { d -> pull[0] = (pull[0] + d).coerceIn(-far, far); scope.launch { x.snapTo(pull[0]) } }, Orientation.Horizontal, enabled = n > 1, onDragStarted = {
+            val open = due[0]; if (open == null) pull[0] = x.value else { due[0] = null; slide[0]?.cancel(); gone = null; open() }
+        }, onDragStopped = { v ->
+            val at = pull[0]; val side = if (abs(v) > flick) sign(v) else sign(at)
+            if (side != 0f && side == sign(at) && (abs(v) > flick || abs(at) > wide * 0.26f)) turn(side)
             else scope.launch { if (still) x.snapTo(0f) else x.animateTo(0f, tween(260, easing = Look.easeOut)) }
         })
         .pressable(0.985f, label = "Open card") { onOpen(place?.takeIf { it.isAttached }?.boundsInRoot()) }
         .semantics { contentDescription = said
             if (n > 1) { stateDescription = "Card ${front + 1} of $n"
                 customActions = listOf(CustomAccessibilityAction("Next card") { onFront(Math.floorMod(front + 1, n)); true }, CustomAccessibilityAction("Previous card") { onFront(Math.floorMod(front - 1, n)); true }) } }) {
-        val way = if (x.value > 0f) -1 else 1
+        // Only a change of direction draws the stack anew, not every step of the finger.
+        val way by remember { derivedStateOf { if (x.value > 0f) -1 else 1 } }
         list.forEachIndexed { i, (card, bill) ->
             val k = Math.floorMod((i - front) * way, n); val off = gone?.takeIf { it.key == card.key }
             // Four deep is all that can ever be seen.
@@ -215,32 +247,31 @@ private class Gone(val key: String, val side: Float)
                     alpha = (layers + 1 - depth).coerceIn(0f, 1f)
                     if (k == 0) { translationX = x.value; if (!still) rotationZ = x.value / far * TILT; transformOrigin = TransformOrigin(0.5f, 0.9f) }
                     else if (off != null) { translationX = off.side * far * b; rotationZ = off.side * TILT * b }
-                }.clearAndSetSemantics { }) { CardFace(card, bill, looks[card.key] ?: 0, today) }
+                }.clearAndSetSemantics { }) { CardFront(card, bill, looks[card.key] ?: PLAIN_FACES.faces[0], IntSize(constraints.maxWidth, with(density) { high.roundToPx() }), today) }
             }
         }
     }
 }
 
-/** The card's own colours, all from the theme: ink, the accent, the tint and the paper. */
-@Composable private fun cardPaint(i: Int): Pair<Color, Color> { val c = Look.colors
-    return when (Math.floorMod(i, 4)) { 0 -> c.hero to c.onHero; 1 -> c.accent to c.onAccent; 2 -> c.chip to c.ink; else -> c.card to c.ink } }
-
-/** One card: its bank, its last digits, and its bill. The number is never whole, since no message tells it. */
-@Composable private fun CardFace(card: CreditCard, bill: CardBill?, look: Int, today: String) {
-    val c = Look.colors; val (fill, ink) = cardPaint(look); val soft = ink.copy(alpha = 0.8f); val d = LocalDensity.current
+/** One card: its bank, its last digits, and its bill, on the face of its bank. The number is never whole, since no message tells it. */
+@Composable internal fun CardFront(card: CreditCard, bill: CardBill?, face: CardFace, size: IntSize, today: String) {
+    val c = Look.colors; val ink = Color(face.ink); val d = LocalDensity.current; val art = rememberFaceArt(face, ZTheme.dark, size)
+    val due = dueLook(bill, today); val edge = if (face.pale) Color(0xFF141416).copy(alpha = 0.14f) else Color.White.copy(alpha = 0.16f)
     // A card keeps a card's shape, so its words grow with the phone's text size only so far; the page around it follows the setting.
     CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.25f))) {
-        Box(Modifier.fillMaxSize().raised(RoundedCornerShape(20.dp), c.mid, fill).border(1.dp, ink.copy(alpha = 0.08f), RoundedCornerShape(20.dp)).padding(20.dp)) {
+        Column(Modifier.fillMaxSize().raised(RoundedCornerShape(20.dp), c.mid, Color(face.ground[0])).drawBehind {
+            if (art != null) drawImage(art, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt())) else drawRect(Brush.linearGradient(face.ground.map { Color(it) }))
+        }.border(1.dp, edge, RoundedCornerShape(20.dp)).padding(20.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 Text(card.name, color = ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title, line = 1.25.em), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
-                if (card.network.isNotBlank()) Text(card.network, color = soft, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+                if (card.network.isNotBlank()) Text(card.network, color = ink, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
             }
-            Chip(ink, Modifier.align(Alignment.CenterStart).offset(y = (-16).dp))
-            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { Chip(face.gold) }
+            // As high with a bill as without one, so the chip is in one place on every card.
+            Row(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { 54.sp.toDp() } + 5.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    val late = bill != null && !bill.paid && bill.face.bill.dueDate < today
-                    Text(when { bill == null -> "No bill yet"; bill.paid -> "Bill paid"; else -> cardDueWords(bill.face.bill.dueDate, today) }, color = soft, style = Look.text(14f, if (late) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (bill != null && !bill.paid) FitText(billAmount(bill.face.bill.amount), ink, 30.sp, Modifier.padding(top = 4.dp).lineHigh(30f), style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.02f).em))
+                    DueLabel(when { bill == null -> "No bill yet"; bill.paid -> "Bill paid"; else -> cardDueWords(bill.face.bill.dueDate, today) }, due, face)
+                    if (bill != null && !bill.paid) FitText(billAmount(bill.face.bill.amount), ink, 30.sp, Modifier.padding(top = 5.dp).lineHigh(30f), style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.02f).em))
                 }
                 if (card.last4 != null) Text("•• " + card.last4, color = ink, style = Look.text(16f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
             }
@@ -248,8 +279,60 @@ private class Gone(val key: String, val side: Float)
     }
 }
 
-@Composable private fun Chip(ink: Color, modifier: Modifier) = Row(modifier.size(34.dp, 25.dp).border(1.5.dp, ink.copy(alpha = 0.4f), RoundedCornerShape(6.dp)), Arrangement.SpaceEvenly) {
-    repeat(2) { Box(Modifier.fillMaxHeight().width(1.5.dp).background(ink.copy(alpha = 0.4f))) }
+private val DUE_YELLOW = Color(0xFFFFB01F)
+private val DUE_YELLOW_WORDS = Color(0xFFFFC24D)
+private val DUE_DARK = Color(0xFF1B1C19)
+private val LATE_RED = Color(0xFFA8200D)
+
+/** When the bill is due. Close or late it stands on a label of its own, the same on every face, so a face's colours never say anything about the bill. */
+@Composable private fun DueLabel(words: String, due: DueLook, face: CardFace) {
+    val high = with(LocalDensity.current) { 24.sp.toDp() }
+    if (due != DueLook.SOON && due != DueLook.LATE) { Box(Modifier.height(high), contentAlignment = Alignment.CenterStart) { Text(words, color = Color(face.ink), style = Look.text(14f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis) }; return }
+    val late = due == DueLook.LATE
+    val (paper, word) = if (late) (if (face.pale) LATE_RED to Color.White else Color.White to LATE_RED) else if (face.pale) DUE_DARK to DUE_YELLOW_WORDS else DUE_YELLOW to DUE_DARK
+    Row(Modifier.offset(x = (-3).dp).height(high).background(paper, CircleShape).padding(start = if (late) 5.dp else 10.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (late) Box(Modifier.padding(end = 6.dp).size(with(LocalDensity.current) { 15.sp.toDp() }).background(word, CircleShape), contentAlignment = Alignment.Center) {
+            Text("!", color = paper, style = Look.text(11f, FontWeight.Bold, line = 1.em), maxLines = 1, softWrap = false) }
+        Text(words, color = word, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The chip, gold or silver. */
+@Composable private fun Chip(gold: Boolean) {
+    val metal = remember(gold) { if (gold) listOf(Color(0xFFF3D48A), Color(0xFFB98A36)) else listOf(Color(0xFFF1F3F5), Color(0xFFA3AAB1)) }; val line = Color(if (gold) 0xFF6E4D16 else 0xFF5B636B).copy(alpha = 0.6f)
+    Box(Modifier.size(34.dp, 25.dp).drawBehind {
+        val u = 1.dp.toPx(); drawRoundRect(Brush.linearGradient(metal), cornerRadius = CornerRadius(6 * u))
+        for (x in listOf(11.5f, 22.5f)) drawLine(line, Offset(x * u, 0f), Offset(x * u, size.height), u)
+        drawLine(line, Offset(0f, size.height / 2), Offset(11.5f * u, size.height / 2), u); drawLine(line, Offset(22.5f * u, size.height / 2), Offset(size.width, size.height / 2), u)
+    })
+}
+
+/** The faces a card can wear, on its own page. A press puts one on at once. */
+@Composable internal fun FacePicker(card: CreditCard, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current; val c = Look.colors; val all = CardsFace.last?.cards?.map { it.first } ?: listOf(card)
+    val now = remember(all, card, CardFacesKept.version) { CardFacesKept.of(ctx, all)[card.key] }
+    Column(modifier.fillMaxWidth().raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp).testTag("card-faces")) {
+        Text("Face for this card", color = c.ink, style = Look.text(15f, FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            val inRow = if (maxWidth < 76.dp * 3 * LocalDensity.current.fontScale) 2 else 3; val wide = (maxWidth - 12.dp * (inRow - 1)) / inRow
+            Column(Modifier.selectableGroup(), Arrangement.spacedBy(12.dp)) {
+                faceChoices(card, now).chunked(inRow).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                    row.forEach { f -> FaceChoice(f, f.id == now?.id, wide) { CardFacesKept.pick(ctx, card, f) } } } }
+            }
+        }
+    }
+}
+
+@Composable private fun FaceChoice(f: CardFace, on: Boolean, wide: Dp, onPick: () -> Unit) {
+    val c = Look.colors; val high = wide / 1.72f; val d = LocalDensity.current
+    val art = rememberFaceArt(f, ZTheme.dark, with(d) { IntSize((wide - 8.dp).roundToPx(), (high - 8.dp).roundToPx()) })
+    Column(Modifier.width(wide).selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton, onClick = onPick)) {
+        // The ring stands clear of the face, so it shows on every colour.
+        Box(Modifier.size(wide, high).then(if (on) Modifier.border(2.5.dp, c.ink, RoundedCornerShape(14.dp)) else Modifier).padding(4.dp).clip(RoundedCornerShape(10.dp)).drawBehind {
+            if (art != null) drawImage(art, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt())) else drawRect(Brush.linearGradient(f.ground.map { Color(it) }))
+        }.border(1.dp, if (f.pale) Color(0xFF141416).copy(alpha = 0.18f) else Color.White.copy(alpha = 0.16f), RoundedCornerShape(10.dp)))
+        Text(f.name, color = if (on) c.ink else c.ink2, style = Look.text(13f, if (on) FontWeight.SemiBold else FontWeight.Normal, line = 1.3.em), modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+    }
 }
 
 /** Which card is in front; the one in view is longer. Too many for dots, and it is said in figures. */

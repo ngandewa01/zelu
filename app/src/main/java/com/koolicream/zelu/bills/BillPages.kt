@@ -227,6 +227,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val w = card ?: return
     CardMeter(w.limit, w.used)
     f.from?.let { PageFacts(listOf("Paid from" to payAccountFull(it))) }
+    CardsFace.last?.cards?.firstOrNull { it.first.owns(b.account) }?.let { FacePicker(it.first, Modifier.padding(top = 24.dp).then(rise(5, !noMotion()))) }
     CardSpends(s, w.recent)
 }
 
@@ -286,6 +287,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     CardMeter(card.limitTotal, card.limitLeft?.let { l -> card.limitTotal?.let { (it - l).coerceAtLeast(0.0) } })
     val (limit, note) = bankLimitWords(card, ::billAmount)
     PageFacts(listOf("Bill" to "No message from the bank yet", "Bank’s credit limit" to limit) + if (card.limitTotal == null && card.limitLeft != null) listOf("Whole limit" to "Not in its messages") else emptyList())
+    FacePicker(card, Modifier.padding(top = 24.dp).then(rise(5, !noMotion())))
     CardSpends(s, remember(card, s.rows) { s.rows.filter { card.owns(it.account) }.newestFirst().take(12) })
 }
 

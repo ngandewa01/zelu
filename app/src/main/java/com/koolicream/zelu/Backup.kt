@@ -10,7 +10,7 @@ object Backup {
     // The name, the month rule (calendar or payday) and the loan details are settings too: without them a restore on a new
     // phone moved every monthly total back to the 1st and lost the loans.
     private val PREF_FILES = listOf("zelu_theme", "zelu_prefs", "zelu_ui", "zelu_notify", "zelu_menu", "zelu_hints",
-        "zelu_profile", "zelu_month", "loan_terms")
+        "zelu_profile", "zelu_month", "zelu_card_faces", "loan_terms")
 
     fun export(context: Context): String {
         val files = JSONObject()
