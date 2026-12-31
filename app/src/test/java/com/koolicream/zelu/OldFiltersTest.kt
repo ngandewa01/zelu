@@ -66,4 +66,7 @@ class OldFiltersTest {
             assertEquals(l, "Zomato", read("$upi $l")?.counterparty)
         for (l in listOf("Click www.hdfcbank.com.evil.example.in to block.", "Click hdfcbank-help.com to block.", "Click help.xyz/hdfcbank.com to block.")) assertNull(l, read("$upi $l"))
     }
+
+    @Test fun aThirdPartyMandateIsNamedAfterTheCompany() =
+        assertEquals("Groww", read("Rs.2083.00 debited from a/c x4412 on 18-10-26 Info: ACH-DR-TP ACH GROWW-NE1234567890. Avl Bal Rs.11,240.75 -Kotak Bank", "VK-KOTAKB-S")?.counterparty)
 }
