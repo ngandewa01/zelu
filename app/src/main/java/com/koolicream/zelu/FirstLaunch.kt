@@ -832,19 +832,20 @@ private fun DrawScope.text(m: TextMeasurer, s: String, x: Float, y: Float, size:
                 letterSpacing = (-.6).sp, maxLines = 2, textAlign = TextAlign.Center,
                 modifier = Modifier.shrinks().graphicsLayer { alpha = head; translationY = (1 - head) * 12.dp.toPx() })
             Spacer(Modifier.height(156.dp))   // the coin rings here
+            val lines = if (androidx.compose.ui.platform.LocalConfiguration.current.fontScale > 1.15f) 2 else 1
             rows.forEachIndexed { i, (t1, t2, t3) ->
                 val a = out(cl((ms - rings[i] - 120f) / 300f))
-                androidx.compose.foundation.layout.Row(Modifier.padding(top = if (i > 0) 8.dp else 0.dp).fillMaxWidth().height(64.dp)
+                androidx.compose.foundation.layout.Row(Modifier.padding(top = if (i > 0) 8.dp else 0.dp).fillMaxWidth().heightIn(min = 64.dp)
                     .graphicsLayer { alpha = a; translationY = -(1 - a) * 12.dp.toPx() }
-                    .background(rowBg, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    .background(rowBg, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Canvas(Modifier.size(36.dp)) { zeluTile(center, size.width) }
                     Spacer(Modifier.size(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(t1, color = Fl.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp, maxLines = 1,
+                        Text(t1, color = Fl.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp, maxLines = lines,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Text(t2, color = Fl.soft, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
+                        Text(t2, color = Fl.soft, fontSize = 13.sp, lineHeight = 18.sp, maxLines = lines)
                     }
-                    Text(t3, color = Fl.soft, fontSize = 12.sp, modifier = Modifier.align(Alignment.Top).padding(top = 14.dp, start = 8.dp))
+                    Text(t3, color = Fl.soft, fontSize = 12.sp, modifier = Modifier.align(Alignment.Top).padding(top = 6.dp, start = 8.dp))
                 }
             }
             Spacer(Modifier.height(24.dp))
