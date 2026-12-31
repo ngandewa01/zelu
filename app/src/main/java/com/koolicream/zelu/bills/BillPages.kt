@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -143,7 +145,8 @@ import kotlinx.coroutines.withContext
     }
     val f = book?.ready(o.off, s.excludeEmi)?.find(o.id) ?: later
     PageFrame(close) {
-        val face = f ?: return@PageFrame; val d = book?.data ?: return@PageFrame
+        if (o.id.startsWith(CARD_PAGE)) { CardsFace.last?.find(o.id.removePrefix(CARD_PAGE))?.let { PlainCardPage(s, it) }; return@PageFrame }
+        val face = (if (o.kind == BillKind.CARD && o.off == 1) CardsFace.last?.bill(o.id) else null) ?: f ?: return@PageFrame; val d = book?.data ?: return@PageFrame
         when (o.kind) {
             BillKind.BILL -> BillPage(s, face, d, today)
             BillKind.CARD -> CardPage(s, face, today)
@@ -167,13 +170,13 @@ private fun rise(place: Int, on: Boolean) = Modifier.billRiseIn(place, on, wait 
     }
 }
 
-private class PageAct(val icon: String, val label: String, val on: Boolean? = null, val run: () -> Unit)
+internal class PageAct(val icon: String, val label: String, val on: Boolean? = null, val run: () -> Unit)
 
-/** The round buttons under the amount. One with [PageAct.on] is a switch: solid while it is on. */
-@Composable private fun PageActs(acts: List<PageAct>) {
+/** The round buttons under the amount. One with [PageAct.on] is a switch: solid while it is on. [rises]: they come in after the page's top. */
+@Composable internal fun PageActs(acts: List<PageAct>, rises: Boolean = true) {
     val c = Look.colors
     // Two sit close together in the middle; three or four share the width.
-    Box(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(2, !noMotion())), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(2, rises && !noMotion())), contentAlignment = Alignment.Center) {
         Row((if (acts.size == 2) Modifier.widthIn(max = 240.dp) else Modifier).fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             acts.forEach { a -> key(a.icon) {   // made anew when a button and a switch trade places, so no word is left out
                 Column(Modifier.weight(1f).heightIn(min = 76.dp).then(if (a.on == null) Modifier.pressable(0.94f, onClick = a.run)
@@ -222,31 +225,45 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     PageActs(billActs(s, f))
     val card by produceState<WalletCard?>(null, b.account, s.rows, s.limits) { value = withContext(Dispatchers.IO) { walletCards(ctx, s, listOf(b), today).firstOrNull { it.account.takeLast(4) == b.account.takeLast(4) } } }
     val w = card ?: return
-    val limit = w.limit; val used = w.used
-    // Only when the bank has said both: how much of the limit is used is never guessed.
+    CardMeter(w.limit, w.used)
+    f.from?.let { PageFacts(listOf("Paid from" to payAccountFull(it))) }
+    CardSpends(s, w.recent)
+}
+
+/** How much of the bank's limit is used. Only when the bank has said both: it is never guessed. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun CardMeter(limit: Double?, used: Double?) {
+    val c = Look.colors
     if (limit != null && limit > 0 && used != null) Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(3, !noMotion())).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp)) {
         val part = (used / limit).coerceIn(0.0, 1.0).toFloat(); val still = noMotion(); val grown = remember { Animatable(if (still) 1f else 0f) }
         LaunchedEffect(Unit) { grown.animateTo(1f, tween(700, 260, Look.easeOut)) }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-            Text(buildAnnotatedString { withStyle(SpanStyle(color = c.ink2, fontSize = 14.sp)) { append(billAmount(used)) }; append(" used") }.let(::evenAmounts), color = c.ink, style = Look.text(17f, FontWeight.SemiBold), modifier = Modifier.weight(1f).alignByBaseline())
+        // Side by side, or one under the other in large letters: a sum is never split.
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Text(buildAnnotatedString { withStyle(SpanStyle(color = c.ink2, fontSize = 14.sp)) { append(billAmount(used)) }; append(" used") }.let(::evenAmounts), color = c.ink, style = Look.text(17f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 12.dp).alignByBaseline())
             Text(evenAmounts(billAmount((limit - used).coerceAtLeast(0.0)) + " available"), color = c.ink2, style = Look.text(14f), modifier = Modifier.alignByBaseline())
         }
         Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.ink.copy(alpha = 0.12f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(part * grown.value).background(c.ink, RoundedCornerShape(5.dp))) }
         Text(evenAmounts("${Math.round(part * 100)}% of " + billAmount(limit) + " limit"), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 8.dp))
     }
-    f.from?.let { PageFacts(listOf("Paid from" to payAccountFull(it))) }
-    val spent = w.recent.filter { it.direction == Dir.DEBIT }
+}
+
+/** The last payments on a card; each opens its own page. */
+@Composable private fun CardSpends(s: AppState, recent: List<Row>) {
+    val c = Look.colors
+    // On a narrow phone or with large letters the name takes the room at the end, so it isn't broken.
+    val tight = LocalConfiguration.current.let { it.screenWidthDp < 350 || it.fontScale > 1.1f }
+    val spent = recent.filter { it.direction == Dir.DEBIT }
     if (spent.isNotEmpty()) Column(rise(5, !noMotion())) {
         SectionHeading("On this card", null) {}
         Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp), c.low, c.card).padding(horizontal = 12.dp, vertical = 4.dp)) {
             spent.forEachIndexed { i, r ->
                 val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).growsFrom { s.openPayment(r, it) }.padding(top = 8.dp, bottom = 8.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).growsFrom { s.openPayment(r, it) }.padding(top = 8.dp, bottom = 8.dp, end = if (tight) 8.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(dayMonth(r.date), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     }
                     Text(billAmount(r.amount), color = c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
@@ -254,6 +271,22 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
             }
         }
     }
+}
+
+/** A card no bill message has come for: what it was used for this month, the bank's limit and its last payments. */
+@Composable private fun PlainCardPage(s: AppState, card: CreditCard) {
+    val c = Look.colors; val screen = LocalConfiguration.current.screenWidthDp; val big = (screen * 0.15f).coerceIn(48f, 60f)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).then(rise(0, !noMotion())), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(64.dp).background(c.hero, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.CARD, c.onHero) }
+        Text(card.fullName, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+        Text("Spent in " + Dates.monthLong(Dates.todayMonth()).substringBefore(' '), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
+        FitText(billAmount(card.spent), c.ink, big.sp, Modifier.padding(top = 16.dp).lineHigh(big), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
+        Text(if (card.payments == 0) "No payments yet" else plural(card.payments, "payment", "payments"), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 8.dp))
+    }
+    CardMeter(card.limitTotal, card.limitLeft?.let { l -> card.limitTotal?.let { (it - l).coerceAtLeast(0.0) } })
+    val (limit, note) = bankLimitWords(card, ::billAmount)
+    PageFacts(listOf("Bill" to "No message from the bank yet", "Bank’s credit limit" to limit) + if (card.limitTotal == null && card.limitLeft != null) listOf("Whole limit" to "Not in its messages") else emptyList())
+    CardSpends(s, remember(card, s.rows) { s.rows.filter { card.owns(it.account) }.newestFirst().take(12) })
 }
 
 private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")

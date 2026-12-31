@@ -64,6 +64,7 @@ internal object BillsUi {
     var pay by mutableStateOf<BillFace?>(null)
     var remove by mutableStateOf<BillFace?>(null)
     var goTo by mutableStateOf<String?>(null)               // a bill to scroll to and light up, by id or key
+    var card by mutableStateOf<String?>(null)               // the credit card in front of the stack
     var message by mutableStateOf<LookMessage?>(null)
     fun say(text: String, undo: (() -> Unit)? = null) { message = LookMessage(text, undo) }
 }

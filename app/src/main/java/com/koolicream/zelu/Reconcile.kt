@@ -236,6 +236,7 @@ object Reconcile {
     }
 
     private const val TOLD_AGAIN_MS = 10 * 60_000L
+    private val UPI_WORD = Regex("""\bupi\b""", RegexOption.IGNORE_CASE)
     // "Sent Rs.500 From HDFC Bank" and "Rs.500 debited from a/c": how a message starts, without its figures. Two payments of the
     // same kind start with the same words.
     private fun opening(raw: String): String = raw.lowercase().filter { it in 'a'..'z' }.take(12)
@@ -275,6 +276,15 @@ object Reconcile {
                 // Keep the account's own message (not the card's or the ATM's).
                 drop.add(if (CARD_SHAPE.containsMatchIn(a.raw) && !CARD_SHAPE.containsMatchIn(b.raw)) a.id else b.id)
             }
+        }
+        // A card used by UPI is told by the bank, with its reference, and by the UPI app, often without one and by the shop's own
+        // name where the bank has only its address: within minutes, for the same card and sum, one spend. Each of the bank's
+        // messages answers for one of the app's, so two teas at one stall stay two.
+        val byCard = rows.filter { it.direction == Dir.DEBIT && it.account.contains("CC ") && it.kind == Kind.EXPENSE && it.ms > 0 }
+        for ((_, g) in byCard.groupBy { tail(it.account) + "|" + Math.round(it.amount * 100) }) {
+            val fromApp = g.filter { it.ref.isNullOrBlank() && !isBankSender(it.source) }; if (fromApp.isEmpty()) continue
+            val fromBank = g.filter { !it.ref.isNullOrBlank() && isBankSender(it.source) && UPI_WORD.containsMatchIn(it.raw) }.toMutableList()
+            for (a in fromApp) fromBank.filter { kotlin.math.abs(it.ms - a.ms) <= TOLD_AGAIN_MS }.minByOrNull { kotlin.math.abs(it.ms - a.ms) }?.let { fromBank.remove(it); drop.add(a.id) }
         }
         // The same income told by the bank and by someone else ("your December salary of Rs.85,000 is credited to HDFC Bank
         // a/c ending 5997" from the payroll app): one salary, so the bank's own message is kept.
