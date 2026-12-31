@@ -40,7 +40,7 @@ case $what in
    adb shell date $DATE; rep $part-$m 12 -e class com.koolicream.zelu.QaInsightsTest#insights -e v $part-$m -e mode $m -e part $part | tee out/$part-$m.txt; done; [ $part = film ] && adb shell pkill -INT screenrecord; sleep 3; [ $part = film ] && adb pull /sdcard/m.mp4 out/film.mp4 ;;
  all) adb shell settings put secure show_ime_with_hard_keyboard 0; for m in $1; do
    if [ $m = sms ]; then adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; else adb shell pm revoke $P android.permission.READ_SMS; adb shell pm revoke $P android.permission.RECEIVE_SMS; fi
-   adb shell appwidget grantbind --package $P --user 0; adb shell date $DATE; rep $2-$m 15 -e class com.koolicream.zelu.QaAllTest#all -e v $2-$m -e mode $m -e part $2 | tee out/all-$2-$m.txt; done ;;
+   adb shell appwidget grantbind --package $P --user 0; adb shell date $DATE; [ $2 = back ] && adb shell settings put secure show_ime_with_hard_keyboard 1; rep $2-$m 15 -e class com.koolicream.zelu.QaAllTest#all -e v $2-$m -e mode $m -e part $2 | tee out/all-$2-$m.txt; done ;;
  changes) adb shell date $DATE; TT=2400 rep changes 25 -e class com.koolicream.zelu.QaStripTest#strip -e v changes -e part changes | tee out/changes.txt ;;
  motion) adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
    adb shell date $DATE; ins -e class com.koolicream.zelu.QaMotionTest#ready | tail -3

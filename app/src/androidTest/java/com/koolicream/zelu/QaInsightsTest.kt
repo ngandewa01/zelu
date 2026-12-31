@@ -33,6 +33,8 @@ class QaInsightsTest {
                 val kind = if (f[5] == "in") Kind.INCOME else if (f[5] == "tr") Kind.TRANSFER else if (f[2] == "Home loan EMI") Kind.TRANSFER else if (f[7] == "0") Kind.IGNORE else Kind.EXPENSE
                 val r = row(f[0], f[1], f[2], if (f[3] == "?") "Unknown" else if (f[3] == "Transport") "Travel" else f[3], f[4].toDouble(), acc[f[9]] ?: f[9], kind = kind); out += r
                 if (mode == "sms" && f[8] != "") events += r.id to f[8] }
+            // The mock ticks December's paid bills off from the bank's messages but leaves those out of its payments: seen here as transfers, which no total counts.
+            for (f in lines("ins_bills.tsv")) if (f[0] == "0" && f[5] == "paid" && f[3] != "card" && f[2] != "Home loan") out += row(f[1], "9:00 AM", f[2], "Transfer", f[4].toDouble(), "Your bank 0000", kind = Kind.TRANSFER)
             Storage.saveRows(c, out); events.forEach { (id, e) -> Storage.setEvent(c, id, e) }
             for (f in lines("ins_bills.tsv")) if (mode == "sms" || f[0] == "0") {
                 if (f[3] != "card") bill(c, f[2], f[4].toDouble(), f[1], f[5] == "paid")

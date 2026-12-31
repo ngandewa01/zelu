@@ -48,6 +48,7 @@ class QaAllTest {
             for ((tab, name) in tabs) { k.nav(tab); if (tab == Tab.SPEND) k.waitFor(15_000) { k.has("insights") }; if (tab == Tab.DUES && n == "november") { k.settle(1500); k.tap("Previous month") }; k.settle(3000); k.log("SAYS $n $name: " + said(26)); k.picture("sum_${n}_$name") }
             val c = k.app; val s = k.s; val today = Dates.today(); val b = loadBillData(c, s.reminders, s.rows, s.reminderState, today)
             if (n == "december" || n == "november") { val (from, to) = MonthCycle.range(if (n == "december") Dates.todayMonth() else Dates.shiftMonth(Dates.todayMonth(), -1)); val m = billsBetween(b, from, to)
+                if (n == "november") { k.nav(Tab.SPEND); k.waitFor(15_000) { k.has("insights") }; k.settle(1500); k.reveal("Calendar"); k.settle(1500); k.log("CALENDAR " + k.nodes().map { k.words(it) }.filter { "bill" in it }.take(4)); k.picture("sum_november_calendar") }
                 k.log("RULES $n $from..$to bills left ${m.left.size} ${m.leftSum} paid ${m.paid.size} ${m.paidSum} needYou ${m.needYou}") } }
 
         if (part == "back") {
@@ -57,7 +58,13 @@ class QaAllTest {
             k.step("bill kept") { open(); k.nav(Tab.DUES); k.settle(2500); big("Electricity"); k.settle(1800); k.log("bill open at first ${BillsUi.open != null}"); again(); k.settle(1500); k.log("bill open ${BillsUi.open != null}"); k.picture("back_bill"); k.back(); k.settle(1500); k.log("BACK 1 -> bill open ${BillsUi.open != null} on ${k.s.view}"); k.back(); k.settle(900); k.log("BACK 2 -> on ${k.s.view}") }
             k.step("payment over bills") { open(); k.reveal("Recent"); k.tap("DMart"); k.settle(1500); again(); k.settle(1000); k.log("payment open ${k.s.detailRow != null}"); k.back(); k.settle(1200); k.log("BACK 1 -> payment open ${k.s.detailRow != null} on ${k.s.view}") }
             k.step("add from every tab") { for ((tab, n) in tabs) { open(); k.nav(tab); k.settle(1500); k.tapTag("add-transaction"); k.settle(1200); key("7"); k.tap("Save payment"); k.settle(2500); k.log("ADDED from $n, now on ${k.s.view}, rows ${k.s.rows.count { it.source == "manual" && it.paise == 700L }}"); k.picture("added_$n") } }
-            k.step("paid from bills") { open(); k.nav(Tab.DUES); k.settle(2500); k.log("before: " + said(14)); k.tap("Mark paid"); k.settle(2500); k.picture("bills_paid"); k.log("after: " + said(14)); k.nav(Tab.LEDGER); k.settle(2000); k.log("home: " + said(14)); k.picture("bills_paid_home") }
+            fun line(w: String) { k.nav(Tab.LEDGER); k.settle(2200); k.log("SAFE $w: " + k.nodes().map { k.words(it) }.firstOrNull { "till payday" in it || "short for bills" in it }) }
+            k.step("safe after a tick") { open(); line("before"); k.nav(Tab.DUES); k.settle(2500); k.tap("Mark paid"); k.settle(2500); k.picture("safe_bills_ticked"); line("ticked"); k.picture("safe_home_ticked"); k.tapTag("home-safe"); k.settle(900); k.picture("safe_sheet_ticked"); k.log("SHEET " + said(60)); k.back(); k.settle(700)
+                k.scenario?.close(); k.scenario = null; k.launch(); k.settle(3500); line("opened again")
+                val c = k.app; val now = Dates.today(); val hour = System.currentTimeMillis()
+                Storage.saveRows(c, listOf(Row("qa-late-sms", now, paiseOf(4000.0), Dir.DEBIT, "Sunita K", null, "Paid at 2:40 PM", "sms", "Your bank 0000", Kind.EXPENSE, "Family", hour))); k.scenario?.close(); k.scenario = null; k.launch(); k.settle(3500); line("its message came") ; k.picture("safe_home_message")
+                Storage.saveRows(c, Storage.loadRows(c).filter { it.id != "qa-late-sms" }, replace = true) }
+            k.step("safe after a tick taken back") { open(); val b = k.s.reminders.first { it.counterparty == "House help" && it.dueDate == "2026-12-15" }; Storage.setReminderDone(k.app, b.id, null); k.scenario?.close(); k.scenario = null; k.launch(); k.settle(3500); line("start"); k.nav(Tab.DUES); k.settle(2500); k.tap("Mark paid"); k.settle(1200); k.tap("Undo"); k.settle(2500); line("undone"); k.log("MARK ${Storage.loadReminderState(k.app)[b.id]}") }
         }
 
         if (part == "duty") {
