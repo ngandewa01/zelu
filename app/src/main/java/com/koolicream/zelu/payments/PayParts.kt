@@ -146,9 +146,10 @@ internal fun Modifier.riseIn(order: Int, on: Boolean = true, wait: Int = 0, step
 internal enum class PayButtonLook { INK, TINT, TEXT }
 @Composable internal fun PayButton(text: String, look: PayButtonLook, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color? = null, onClick: () -> Unit) {
     val c = Look.colors
+    // With large letters a word that has no room is drawn a little smaller, never cut.
     Box(modifier.height(44.dp).pressable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(24.dp))
         .background(when (look) { PayButtonLook.INK -> c.ink; PayButtonLook.TINT -> c.chip; PayButtonLook.TEXT -> Color.Transparent }).padding(horizontal = if (look == PayButtonLook.TEXT) 12.dp else 16.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = color ?: if (look == PayButtonLook.INK) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+        Text(text, color = color ?: if (look == PayButtonLook.INK) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.shrinks())
     }
 }
 
@@ -180,7 +181,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     val quiet = i.type == PayType.MOVE || i.tag == PayTag.DUPLICATE || i.tag == PayTag.NOT_COUNTED || i.tag == PayTag.OUT_OF_BUDGET
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     // On a narrow phone a long name takes more lines, as on Home, and no word is broken in two: a long word gets a little smaller.
-    val screen = LocalConfiguration.current.screenWidthDp; val narrow = screen < 350; val lines = if (narrow) 3 else 1
+    val screen = LocalConfiguration.current.screenWidthDp; val narrow = screen < 350 || LocalConfiguration.current.fontScale > 1.45f; val lines = if (narrow) 3 else 1
     val sumStyle = Look.text(16f, FontWeight.SemiBold, even = true); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
     val nameStyle = Look.text(16f, FontWeight.SemiBold, line = 1.3.em)
     fun longest(words: String, style: TextStyle) = if (words.isEmpty()) 0 else words.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
@@ -220,7 +221,10 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The tag stands beside the category, or under it where the two don't fit.
                 SideOrUnder(Modifier.weight(1f), under = 4.dp) {
-                    if (meta == null) Text("What was this?", color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = if (down2) 2 else lines, softWrap = narrow || down2)
+                    if (meta == null) { val ask = Look.text(14f, FontWeight.SemiBold)
+                        // Beside an amount with paise it gets a little smaller, so its question mark is never cut.
+                        val fit = if (narrow) 14f else fitSize(measurer, "What was this?", ask, 14f, beside).coerceAtLeast(12f)
+                        Text("What was this?", color = c.ink, style = ask.copy(fontSize = fit.sp), maxLines = if (narrow) lines else 2) }
                     else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
                     if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
                 }
@@ -255,7 +259,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
         Row {
             options.forEachIndexed { i, o ->
                 Box(Modifier.width(w).height(40.dp).pressable(1f, role = Role.RadioButton) { onPick(i) }.semantics { selected = i == picked }, contentAlignment = Alignment.Center) {
-                    Text(o, color = if (i == picked) c.page else c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                    Text(o, color = if (i == picked) c.page else c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 8.dp).shrinks())
                 }
             }
         }
@@ -278,11 +282,18 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 /** The six answers offered for a payment nothing could sort, as the mock draws them: the word shown, and the category it is saved as. */
 internal val NAMING = listOf("Food" to "Food", "Groceries" to "Groceries", "Transport" to "Travel", "Shopping" to "Shopping", "Bills" to "Bills", "Health" to "Health")
 
-@Composable internal fun NamingGrid(on: String?, onPick: (label: String, category: String) -> Unit) {
+/** The six answers and, across the foot, the way to every other category. [on]: the category chosen; [onMore] opens the full list. */
+@Composable internal fun NamingGrid(on: String?, onMore: () -> Unit, onPick: (category: String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NAMING.chunked(3).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            line.forEach { (label, cat) -> CategoryButton(label, LineIcons.ofCategory(label), on == label, 72.dp, Modifier.weight(1f)) { onPick(label, cat) } }
+            line.forEach { (label, cat) -> CategoryButton(label, LineIcons.ofCategory(label), on == cat, 72.dp, Modifier.weight(1f)) { onPick(cat) } }
         } }
+        val c = Look.colors; val other = on != null && NAMING.none { it.second == on }; val ink = if (other) c.page else c.ink
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable(0.98f, onClick = onMore).semantics { selected = other }.background(if (other) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp).testTag("naming-more"),
+            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            LineIcon(LineIcons.ofCategory(if (other) on!! else "Other"), ink, size = 20.dp)
+            Text(if (other) catName(on!!) else "Something else", color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

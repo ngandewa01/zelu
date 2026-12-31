@@ -256,7 +256,7 @@ internal fun payMatches(r: Row, f: String, method: String): Boolean {
         PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(LineIcons.LEFT, "Back", onClick = onClose)
+                RoundIconButton(PhMore.CaretLeft, "Back", true, onClose)
                 Text("Search", color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(ZColor.Card).padding(horizontal = 16.dp),

@@ -66,4 +66,25 @@ class BillSpendTest {
         val before = safe(emptyList(), 30000.0); val after = safe(listOf(mine()), 34000.0)
         assertEquals(before.rest, after.rest, 0.0); assertEquals(before.perDay, after.perDay); assertEquals(4000.0, before.ticked, 0.0); assertEquals(0.0, after.ticked, 0.0)
     }
+
+    /** A whole month as in the safe-to-spend tests: every kind of bill ticked, added by hand, and the bank's message then coming late or not at all. */
+    @Test fun aMonthNeverCountsABillTwice() {
+        val month = listOf(help, bill("Rent", 16000.0, "man-r", "2026-12-05"), bill("Jio Fiber", 999.0, "man-j", "2026-12-18"), bill("Electricity", 1840.0, "man-e", "2026-12-20"), bill("Netflix", 649.0, "man-n", "2026-12-22"), bill("Cook", 4000.0, "man-c", "2026-12-18"))
+        val other = listOf(pay("shop", "Croma", 31200.0, "2026-12-07", cat = "Shopping"), pay("food", "Swiggy", 486.0, "2026-12-19", cat = "Food"))
+        fun spent(rows: List<Row>) = rows.filter { it.kind == Kind.EXPENSE }.sumOf { it.amount }
+        fun safe(b: Reminder, rows: List<Row>) = BillFacts(month.map { DatedBill(it) }, rows, mapOf(b.id to true), today, mapOf(b.id to today))
+            .let { safeToSpend(90000.0, spent(rows), billsThisMonth(it, "2026-12-01", "2026-12-31"), rows, "2026-12-01", "2026-12-31", today)!! }
+        for (b in month) {
+            val ticked = safe(b, other); val added = withoutBillTwins(other + mine(b))
+            assertEquals("${b.counterparty} added once", spent(other) + b.amount, spent(added), 0.001)
+            assertEquals("${b.counterparty}: what is left doesn't move", ticked.rest, safe(b, added).rest, 0.001)
+            for (late in 0..5) for ((who, sum) in listOf(b.counterparty!! to b.amount, "Sunita K" to b.amount, b.counterparty!! to b.amount + 40)) {
+                val m = pay("bank", who, sum, Dates.shiftDays(today, late), h = 13); val all = withoutBillTwins(added + m)
+                assertEquals("${b.counterparty} as $who $late days late counts once", spent(other) + sum, spent(all), 0.001)
+                assertEquals("the bank's own one stays", 1, all.count { it.id == "bank" }); assertEquals(0, all.count { it.id == billSpendId(b.id) })
+                // Read again and again, or added again from the page, it stays one.
+                assertEquals(all.map { it.id }, withoutBillTwins(all + mine(b)).map { it.id })
+            }
+        }
+    }
 }

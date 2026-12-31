@@ -186,7 +186,7 @@ private fun dayLabel(d: String): String = when (d) { Dates.today() -> "Today"; D
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
             var tab by remember { mutableIntStateOf(0) }   // 0 who you paid, 1 money lent and borrowed
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(LineIcons.LEFT, "Back") { close() }
+                RoundIconButton(PhMore.CaretLeft, "Back", true) { close() }
             }
             // Money you lent or borrowed has its page again: what each person owes you, and what you owe.
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(4.dp)) {

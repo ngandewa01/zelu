@@ -361,7 +361,7 @@ internal fun pieceAt(x: Float, widths: List<Float>, gap: Float): Int { var end =
     }.padding(top = 24.dp)) {
         androidx.compose.ui.layout.Layout(content = {
             all.forEachIndexed { i, f ->
-                val l = f.line; val late = !l.paid && f.bill.dueDate < today; val soon = !late && l.urgent(today); val quiet = !l.paid && !late && !soon
+                val l = f.line; val late = !l.paid && f.bill.dueDate < today; val soon = !late && l.urgent(today)
                 val fill = when { l.paid -> c.ink; late -> c.warn; soon -> c.accent; else -> c.ink.copy(alpha = 0.12f) }
                 val grown = remember { Animatable(if (play) 0f else 1f) }
                 LaunchedEffect(Unit) { if (play) grown.animateTo(1f, tween(520, 120 + i * 30, Look.easeOut)) }
@@ -369,8 +369,6 @@ internal fun pieceAt(x: Float, widths: List<Float>, gap: Float): Int { var end =
                     val box = Size(size.width, 14 * px)
                     drawRoundRect(fill, Offset(0f, 9 * px), box, CornerRadius(4 * px))
                     if (soon) drawRoundRect(c.barRing, Offset(0.75f * px, 9.75f * px), Size(box.width - 1.5f * px, 12.5f * px), CornerRadius(3.25f * px), Stroke(1.5f * px))
-                    // Bills to come: a thin grey outline, since the pale piece alone hardly shows.
-                    if (quiet) drawRoundRect(c.ink3, Offset(0.5f * px, 9.5f * px), Size(box.width - px, 13 * px), CornerRadius(3.5f * px), Stroke(px))
                 })
             }
         }, modifier = Modifier.onSizeChanged { wide = it.width }) { parts, limits ->
@@ -400,7 +398,7 @@ internal fun pieceAt(x: Float, widths: List<Float>, gap: Float): Int { var end =
             Spacer(Modifier.weight(1f).heightIn(min = 2.dp))
             Text(line, color = c.ink3, style = Look.text(12f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearOfStamp(line, Look.text(12f), stampText))
         }
-        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f }.border(1.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 12.dp).graphicsLayer { rotationZ = -12f; alpha = 0.7f }.border(1.dp, c.ink3, RoundedCornerShape(6.dp)).padding(horizontal = 7.5.dp, vertical = 2.5.dp).clearAndSetSemantics { }) {
             Text("PAID", color = c.ink3, style = stampText, maxLines = 1, softWrap = false)
         }
     }

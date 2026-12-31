@@ -194,10 +194,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     Spacer(Modifier.height(16.dp))
                     PayPeriodButton(v) { periodOpen = true }
                     PayFigure(totals.spent, v, count) { s.showOnHome(numbers.step(period, it)) }
-                    Row(Modifier.padding(top = 8.dp)) {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         val turn = payTurn()
                         Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
-                        Text(" in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f))
+                        Text("in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f))
                     }
                     if (nothingYet) NoPayments(s.smsOk, onAdd = { s.addNew = true }, onSms = { askSms() })
                 }
@@ -329,18 +330,17 @@ private const val STUB = 80; private const val BITE = 9f
 
 @Composable private fun Chit(list: List<PayItem>, stamped: Boolean, tear: Float, onName: () -> Unit, onShow: () -> Unit, onLater: () -> Unit) {
     val c = Look.colors; val n = if (stamped) 0 else list.size
-    val upi = remember(list) { list.all { payMethod(it.row) == "UPI" } }
     val e = payEaseIn.transform(tear)
     val shade = if (ZTheme.dark) emptyList() else listOf(Shade(3f, 8f, c.ink.copy(alpha = 0.08f)))
     Box(Modifier.padding(top = 24.dp).fillMaxWidth().testTag("pay-naming")) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 152.dp).then(if (tear == 0f) Modifier.raised(ChitShape, shade, c.card) else Modifier)) {
             Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationY = -12.dp.toPx() * e; alpha = 1f - e }.drawBehind { drawPath(chitPiece(size, left = true, density), c.card) }
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp)) {
-                Text((if (upi) "UPI payment" else "Payment") + (if (n == 1) " needs" else "s need") + " a name", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+                Text(if (n == 1) "What was this for?" else "What were these for?", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                 val turn = payTurn()
                 // "Later" stands on the quiet line, so the two buttons keep their place on a small phone. Its touch area is 48 high.
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.weight(1f).then(turn.modifier))
+                    Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden) + (if (n == 1) " in one payment" else " in $n payments"), color = c.ink2, style = Look.text(13f, even = true), modifier = Modifier.weight(1f).then(turn.modifier))
                     Box(Modifier.height(18.dp).wrapContentHeight(unbounded = true)) {
                         Box(Modifier.height(48.dp).pressable(enabled = !stamped, onClick = onLater).semantics { contentDescription = "Later, hide until tomorrow" }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             Text("Later", color = c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })

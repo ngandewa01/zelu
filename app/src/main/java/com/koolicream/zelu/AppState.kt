@@ -224,7 +224,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
-    fun noteMissed(n: Int) { missedCount = n; missedSeen = n; Storage.setMissedSeen(context, n) }
+    fun noteMissed(n: Int) { missedCount = n; missedSeen = n; WholeRead.setMissed(context, n); Storage.setMissedSeen(context, n) }
 
     fun backupNow() = withStorage {
         scope.launch {
@@ -548,9 +548,6 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
      * Reads the inbox again. [quick] (coming back to the app) reads only what arrived since the last read, with two days'
      * overlap for messages the phone delivered late, and leaves the Missed count as it was.
      */
-    /** A start reads only what is new. Once a week the inbox is read again from the top, for older messages that came later, as from another phone. */
-    fun readAllDue(): Boolean = System.currentTimeMillis() - context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).getLong("read_all_at", 0L) !in 0..7L * 86_400_000L
-
     // The first read stops at a number of messages. When it did, the oldest one read (ms), so Home can offer the rest.
     var olderSkippedFrom by mutableStateOf(context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE).getLong("older_from", 0L))
     fun dismissOlder() {
@@ -585,18 +582,17 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 if (stage == Stage.SCAN) { scanDone = 0; scanTotal = inbox.size; scanFound = 0 }
                 added = (if (fresh) Ingest.rebuild(context, inbox, onProgress) else Ingest.ingest(context, inbox, onProgress)).added
                 Storage.setDataVersion(context, Storage.PARSER_VERSION)
+                if (!quick || fresh) WholeRead.done(context)
                 Storage.setReadStamp(context, System.currentTimeMillis(), inbox.filter { Parser.isFinancialSender(it.address) }.maxOfOrNull { it.date } ?: 0L)
             }
             // Refresh everything (balances, card limits, fixed plan, prefs too), not just the rows. Shown before the
             // missed-message count below, which reads the inbox a second time.
             loadAll()
             loading = false
-            val sp = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
             if (!quick || fresh || added > 0) {
                 missed = withContext(Dispatchers.IO) { Ingest.unreadable(context).size }
-                missedCount = missed; sp.edit().putInt("missed_count", missed).apply()
-                if (!quick || fresh) sp.edit().putLong("read_all_at", System.currentTimeMillis()).apply()
-            } else if (missedCount == 0) missedCount = sp.getInt("missed_count", 0)
+                missedCount = missed; WholeRead.setMissed(context, missed)
+            } else if (missedCount == 0) missedCount = WholeRead.missed(context)
             if (stage == Stage.SCAN) finishFirstRun()
             if (notify) Toast.makeText(context, if (full) "Read everything again" else if (added == 0) "Nothing new in your messages" else plural(added, "new payment", "new payments") + " found", Toast.LENGTH_LONG).show()
         }

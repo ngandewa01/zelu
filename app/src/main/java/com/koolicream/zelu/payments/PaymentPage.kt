@@ -154,7 +154,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
         LaunchedEffect(keys) { if (keys && noteOpen) { delay(320); noteSpot.bringIntoView() } }
         LaunchedEffect(opened.id) { scroll.scrollTo(0) }
         Box(Modifier.fillMaxSize().testTag("pay-page")) {
-            key(opened.id) { Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(start = 32.dp, end = 32.dp, top = PageTop).navigationBarsPadding().padding(bottom = 24.dp)) {
+            key(opened.id) { Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = PageTop).navigationBarsPadding().padding(bottom = 24.dp)) {
                 fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
                 Column(Modifier.fillMaxWidth().rise(0).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PayTile(i, name, 64.dp, 20.dp, 22f, 24.dp)
@@ -173,7 +173,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                 val twin = remember(all, i) { if (i.tag == PayTag.DUPLICATE) duplicateChoices(i.row, s.rows).firstOrNull { it.date == i.date }?.let { TxnTime.label(it) } else null }
                 payTagLine(i, twin)?.let { Text(it, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().rise(1).padding(top = 8.dp)) }
                 if (i.ways > 1) SplitCard(s, i, Modifier.rise(1)) { over = Over.SPLIT }
-                if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on) { label, cat -> on = label; s.payCategory(i, cat) } }
+                if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on, onMore = { over = Over.CATEGORY }) { on = it; s.payCategory(i, it) } }
                 val early = remember(all, i) { likelyTwin(i.row, s.rows) }
                 if (early != null && early.second > 0) Row(Modifier.rise(2).padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(LineIcons.COPY, c.ink, size = 20.dp); Spacer(Modifier.width(12.dp))
@@ -251,7 +251,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     val ink by androidx.compose.animation.animateColorAsState(if (off) c.ink3 else if (into) c.moneyIn else c.ink, tween(260, easing = Look.easeOut), label = "amount")
     val measurer = rememberTextMeasurer(); val density = androidx.compose.ui.platform.LocalDensity.current
     val style = Look.text(54f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em); val wish = (screen * 0.15f).coerceIn(48f, 60f)
-    val room = with(density) { (screen - 64).dp.toPx() }
+    val room = with(density) { (screen - 40).dp.toPx() }
     val size = remember(text, room, style, density) { fitSize(measurer, text, style, wish, room) }
     Text(text, color = ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, modifier = Modifier.lineBox(size.dp * density.fontScale).testTag("pay-amount").drawWithContent {
         drawContent()

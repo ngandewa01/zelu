@@ -88,7 +88,7 @@ internal fun EraseDialog(s: AppState) {
 @Composable
 internal fun HelpDialog(s: AppState) {
     with(s) {
-        if (helpOpen) LookSheet(stringResource(R.string.help), onDismiss = { helpOpen = false }) {
+        if (helpOpen) Dialog(onDismissRequest = { helpOpen = false }) {
             // Four fix-it tiles with numbered steps, small chips for everything else, and one answer shown at the top.
             class Fix(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val steps: List<String>)
             val fixes = listOf(
@@ -117,9 +117,11 @@ internal fun HelpDialog(s: AppState) {
             val q = hq.trim().lowercase()
             val fx = fixes.filter { q.isEmpty() || (it.title + " " + it.steps.joinToString(" ")).lowercase().contains(q) }
             val tp = topics.filter { q.isEmpty() || (it.first + " " + it.second).lowercase().contains(q) }
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(20.dp).heightIn(max = popMax(640.dp))) {
+                Text(stringResource(R.string.help), color = ZColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
                 OutlinedTextField(value = hq, onValueChange = { hq = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_help)) }, modifier = Modifier.fillMaxWidth())
-                Column {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     Spacer(Modifier.height(12.dp))
                     Column(Modifier.fillMaxWidth().clip(zRound(14.dp)).background(ZColor.Paper).padding(14.dp)) {
                         val f = fixes.firstOrNull { "fix:" + it.key == hsel }
@@ -129,7 +131,7 @@ internal fun HelpDialog(s: AppState) {
                             f.steps.forEachIndexed { i, st ->
                                 Spacer(Modifier.height(10.dp))
                                 Row(verticalAlignment = Alignment.Top) {
-                                    Box(Modifier.size(22.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size((22f * androidx.compose.ui.platform.LocalConfiguration.current.fontScale.coerceIn(1f, 1.6f)).dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
                                         Text((i + 1).toString(), color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                     Spacer(Modifier.width(10.dp))
@@ -173,8 +175,13 @@ internal fun HelpDialog(s: AppState) {
                     if (fx.isEmpty() && tp.isEmpty()) MutedText(stringResource(R.string.nothing_matches_that_try_another), 13)
                 }
                 Spacer(Modifier.height(10.dp))
-                val go = sheetGo { helpOpen = false }
-                WideButton(stringResource(R.string.still_stuck_report_a_problem), solid = false) { go { reportOpen = true } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.still_stuck_report_a_problem), color = ZColor.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { helpOpen = false; reportOpen = true }.padding(vertical = 8.dp))
+                    Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable { helpOpen = false }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                        Text(stringResource(R.string.close), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
     }

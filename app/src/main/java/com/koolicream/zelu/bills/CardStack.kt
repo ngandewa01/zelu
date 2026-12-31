@@ -338,7 +338,7 @@ private val LATE_RED = Color(0xFFA8200D)
 }
 
 /** Which card is in front; the one in view is longer. Too many for dots, and it is said in figures. */
-@Composable private fun Dots(n: Int, at: Int) { val c = Look.colors
+@Composable internal fun Dots(n: Int, at: Int) { val c = Look.colors
     if (n > 7) { Text("${at + 1} of $n", color = c.ink2, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false); return }
     Row(Modifier.clearAndSetSemantics { }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         repeat(n) { i -> val w by animateDpAsState(if (i == at) 20.dp else 6.dp, tween(260, easing = Look.easeOut), label = "dot")
