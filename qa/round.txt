@@ -1,1 +1,1 @@
-1.6.03, old messages read again, a43ce554 [app]
+1.6.04, first round [unit] [app]

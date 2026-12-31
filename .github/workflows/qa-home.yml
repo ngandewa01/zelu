@@ -117,6 +117,16 @@ jobs:
       matrix:
         include:
           - {"n": "reread", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
+          - {"n": "uplongtwo", "run": "uplong", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
+          - {"n": "cacts", "run": "cards acts", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "mix34", "run": "mixed", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "fix34", "run": "fix", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "fix320", "run": "fix", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "fix412", "run": "fix", "size": "1236x2745", "den": "480", "api": 35, "old": "old"}
+          - {"n": "sms360a", "run": "home sms flick_light", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pf360", "run": "pay f360 sms flick look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
+          - {"n": "pf320", "run": "pay f320 sms flick look", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
