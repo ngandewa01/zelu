@@ -78,6 +78,7 @@ jobs:
           - {"n": "states", "run": "bills states", "size": "1080x2400", "den": "480"}
           - {"n": "bars", "run": "bills bars", "size": "1080x2400", "den": "480", "api": 35}
           - {"n": "oldbars", "run": "bills bars", "size": "1080x2400", "den": "480"}
+          - {"n": "smallbars", "run": "bills bars", "size": "960x2133", "den": "480"}
           - {"n": "motion", "run": "bills motion", "size": "1080x2400", "den": "480"}
           - {"n": "narrow", "run": "bills narrow", "size": "960x2133", "den": "480"}
           - {"n": "nosms", "run": "bills 'new hand'", "size": "1080x2400", "den": "480"}

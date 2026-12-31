@@ -189,7 +189,7 @@ class QaBillsTest {
                 shut("bill") { press("Gym membership") }; shut("card") { press("Credit card") }; shut("loan") { press("Home loan") }
                 shut("add") { k.tapTag("bill-add") }; shut("pay") { ticket("Gym membership", "Pay") }; shut("menu") { k.tap("Menu") }
                 press("Gym membership"); hit("Remove this bill"); k.settle(900); strip("remove_open", true); hit("Keep bill"); k.settle(500); strip("remove_kept", true); k.back(); k.settle(600); strip("remove_closed", true)
-                k.tapTag("bill-add"); k.settle(900); k.touch("Rent, gym, phone"); k.settle(1800); strip("keys_open", true); k.back(); k.settle(300); strip("keys_down", true); k.settle(2000); strip("keys_down_later", true); k.back(); k.settle(400); strip("keys_closed", true); k.settle(2000); strip("keys_closed_later", true) }
+                k.tapTag("bill-add"); k.settle(900); k.touch("Rent, gym, phone"); k.settle(1800); strip("keys_open", true); k.type("Rent, gym", "rent"); k.settle(700); strip("keys_typed", true); k.type("rent", ""); k.settle(500); k.back(); k.settle(300); strip("keys_down", true); k.settle(2000); strip("keys_down_later", true); k.back(); k.settle(400); strip("keys_closed", true); k.settle(2000); strip("keys_closed_later", true) }
         }
         if (part == "motion") {
             fun speed(x: Int) { for (a in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) k.sh("settings put global $a $x"); k.settle(400) }
