@@ -549,7 +549,7 @@ object Parser {
     private val DATE = Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b""")
     private val DATE_ISO = Regex("""\b(20\d{2})-(\d{1,2})-(\d{1,2})\b""")
     private val CP = Regex(
-        """\b(?:to|from|by|at)\s+(?:VPA\s+)?(?:M/S\.?\s*)?([\w.\-]+@[\w.\-]+|[A-Za-z][A-Za-z0-9 .&'\-*]{1,70}?)(?=\s*\(|\s+(?:on|upi|ref|refno|via|of|rs|inr|using)\b|\s+from\s+your\b|[.,;]|$)""",
+        """\b(?:to|from|by|at)\s+(?:VPA\s+)?(?:M/S\.?\s*)?([\w.\-]+@[\w.\-]+|[A-Za-z][A-Za-z0-9 .&'\-*]{1,70}?)(?=\s*\(|\s+(?:on|upi|ref|refno|via|of|rs|inr|using|by\s+upi)\b|\s+from\s+your\b|[.,;]|$)""",
         RegexOption.IGNORE_CASE,
     )
     // Fallback merchant: NAME right after the amount, e.g. "INR2100.76 TOIT BREWPUB."
@@ -624,6 +624,7 @@ object Parser {
         Regex("""pizza ?hut""", RegexOption.IGNORE_CASE) to "Pizza Hut",
         Regex("""\badobe\b""", RegexOption.IGNORE_CASE) to "Adobe",
         Regex("""olamoney|ola money""", RegexOption.IGNORE_CASE) to "OlaMoney",
+        Regex("""google\s+india\s+digital""", RegexOption.IGNORE_CASE) to "Google Pay",    // the company behind Google Pay takes its recharges and bills
         Regex("""nobroker""", RegexOption.IGNORE_CASE) to "NoBroker",
         Regex("""propelld""", RegexOption.IGNORE_CASE) to "Propelld",
         Regex("""tier\s?1|tier\s?2|\bnps\b|\bpran\b""", RegexOption.IGNORE_CASE) to "NPS",
@@ -985,6 +986,9 @@ object Parser {
         // Scan all "to/from/by/at NAME" matches and take the first real one (skips "by Rs …").
         if (counterparty == null) counterparty = CP.findAll(text).firstNotNullOfOrNull { cleanCp(it.groupValues[1]) }
         if (counterparty == null) counterparty = cleanCp(MERCHANT_AFTER.find(text)?.groupValues?.get(1))
+
+        // A shop's name the bank cut off ("At Blin On 28-12"), when only one well-known shop starts so.
+        if (direction == Dir.DEBIT) Brands.cutShop(counterparty)?.first?.takeIf { Regex("(?i)\\bat\\s+" + Regex.escape(counterparty!!) + "\\b").containsMatchIn(text) }?.let { counterparty = it }
 
         // A biller's own note names that biller, not the customer ID in it.
         if (billerOnly) counterparty = canonicalMerchant(text) ?: BILLER_NAMES.entries.firstOrNull { source.uppercase().contains(it.key) }?.value ?: counterparty

@@ -146,6 +146,7 @@ import kotlinx.coroutines.withContext
     val f = book?.ready(o.off, s.excludeEmi)?.find(o.id) ?: later
     PageFrame(close) {
         if (o.id.startsWith(CARD_PAGE)) { CardsFace.last?.find(o.id.removePrefix(CARD_PAGE))?.let { PlainCardPage(s, it) }; return@PageFrame }
+        if (o.id.startsWith(LOAN_PAGE)) { val l = LoansFace.last?.find(o.id.removePrefix(LOAN_PAGE)); if (l != null) PlainLoanPage(s, l, today); return@PageFrame }
         val face = (if (o.kind == BillKind.CARD && o.off == 1) CardsFace.last?.bill(o.id) else null) ?: f ?: return@PageFrame; val d = book?.data ?: return@PageFrame
         when (o.kind) {
             BillKind.BILL -> BillPage(s, face, d, today)
@@ -158,14 +159,14 @@ import kotlinx.coroutines.withContext
 private fun rise(place: Int, on: Boolean) = Modifier.billRiseIn(place, on, wait = 140, step = 40, ms = 340)
 
 /** The middle of the page's top: icon, name, when, the amount and a word under it. */
-@Composable private fun Hero(b: Reminder, name: String, whenText: String, warn: Boolean, paid: Boolean, under: String?, ink: Boolean = false) {
+@Composable private fun Hero(b: Reminder, name: String, whenText: String, warn: Boolean, paid: Boolean, under: String?, ink: Boolean = false, amount: String = billAmount(b.amount)) {
     val c = Look.colors; val screen = LocalConfiguration.current.screenWidthDp; val big = (screen * 0.15f).coerceIn(48f, 60f)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp).then(rise(0, !noMotion())), horizontalAlignment = Alignment.CenterHorizontally) {
         if (ink) Box(Modifier.size(64.dp).background(c.hero, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.CARD, c.onHero) }
         else BillTile(b, size = 64.dp)
         Text(name, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
         Text(whenText, color = if (warn) c.warn else c.ink2, style = Look.text(14f, if (warn) FontWeight.SemiBold else FontWeight.Normal), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-        FitText(billAmount(b.amount), if (paid) c.ink3 else c.ink, big.sp, Modifier.padding(top = 16.dp).lineHigh(big), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
+        FitText(amount, if (paid) c.ink3 else c.ink, big.sp, Modifier.padding(top = 16.dp).lineHigh(big), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
         if (under != null) Text(evenAmounts(under), color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -294,7 +295,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
 
 @Composable private fun LoanPage(s: AppState, f: BillFace, d: BillData) {
-    val b = f.bill; val out = s.excludeEmi; val loan = d.loans[b.counterparty] ?: emiPayments(b, d.rows)
+    val b = f.bill; val out = s.excludeEmi; val found = LoansFace.last?.ofBill(b.id); val loan = found?.rows?.takeIf { it.isNotEmpty() } ?: d.loans[b.counterparty] ?: emiPayments(b, d.rows)
     val last = loan.filter { it.direction == Dir.DEBIT }.maxOfOrNull { it.date }
     val next = if (!f.line.paid) b.dueDate else last?.let { monthlyDateIn(it, Dates.shiftDays(it, 1), Dates.shiftDays(it, 62)) } ?: b.dueDate
     Hero(b, f.name, "Next EMI " + homeDay(next), false, false, if (out) OUT_OF_BUDGET else "Counted in budget")
@@ -308,6 +309,23 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     PageFacts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
     // A loan's own number leaves no doubt; a lender known by its name alone may be something else.
     if (!NUMBERED_LOAN.containsMatchIn(b.counterparty ?: "")) EmiRow(s, f)
+    if (found != null && found.now == LoanNow.LATE) PaidOff(s, found)
+}
+
+@Composable private fun PaidOff(s: AppState, l: FoundLoan) = FullButton("This loan is paid off", Fill.TINT, Modifier.padding(top = 24.dp).then(rise(5, !noMotion())).testTag("loan-closed")) { s.closeLoan(l) }
+
+/** The page of a loan that has no bill this month or next: known from its interest, from one EMI, or quiet for a while. */
+@Composable private fun PlainLoanPage(s: AppState, l: FoundLoan, today: String) {
+    val out = s.excludeEmi; val b = Reminder(LOAN_PAGE + l.key, l.due ?: today, l.emi ?: 0.0, null, l.payee, l.from ?: "", true, "EMI loan", "loan")
+    val whenText = when (l.now) { LoanNow.UNKNOWN -> "EMI not in your SMS yet"; LoanNow.QUIET -> l.paidOn?.let { "Last EMI " + homeDay(it) } ?: "No EMI lately"; else -> loanWord(l, today) }
+    Hero(b, l.name, whenText, l.now == LoanNow.LATE, false, if (out) OUT_OF_BUDGET else "Counted in budget", amount = if (l.emi == null) "₹ —" else billAmount(l.emi))
+    PageActs(listOf(PageAct(LineIcons.EYE_OFF, if (out) "Count it" else "Leave out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "Left out of budget" else "Counted in budget") }))
+    val months = MonthCycle.monthOf(today).let { m -> (5 downTo 0).map { Dates.shiftMonth(m, -it) } }
+    val history = remember(l) { billHistory(b, months, emptyList(), emptyMap(), l.rows) }; val seen = history.count { it > 0 }
+    if (seen > 1 && l.paidOn != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(l.paidOn) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, 0.0)
+    PageFacts(listOfNotNull("Lender" to l.name, ("Loan" to l.sub).takeIf { l.sub != "EMI" }, l.from?.let { "Paid from" to payAccountFull(it) }, "EMIs seen" to l.seen.toString()))
+    if (l.now == LoanNow.QUIET || l.now == LoanNow.LATE) PaidOff(s, l)
+    if (!l.numbered) FullButton("This is not a loan", Fill.NONE, Modifier.padding(top = 8.dp)) { s.notALoan(l) }
 }
 
 private val NUMBERED_LOAN = Regex("(?i)\\bloan\\s+\\d{3,}$")
