@@ -292,8 +292,6 @@ private fun DrawScope.coin3d(img: androidx.compose.ui.graphics.ImageBitmap, c: O
         val mark = 92.dp.toPx(); val k = mark / 72f; val logo = if (shown) 80.dp.toPx() else mark / 2
         val home = Offset(size.width / 2, 108.dp.toPx())                // where the name screen's icon sits (Skip row 44, gap 32, half the icon 32)
         val small = 32.dp.toPx()
-        fun roundLogo(at: Offset, r: Float) { drawCircle(Color(ZeluMark.TOP), r, at); val g = r / 80f * 240f / 108f
-            ZeluMark.LINES.forEach { (col, p) -> drawPath(markPath(g, at.x, at.y, p), Color(col), style = Stroke(ZeluMark.STROKE * g, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
         if (ms < FLIP) {
             if (shown) roundLogo(first, logo)
             else {

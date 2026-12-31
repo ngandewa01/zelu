@@ -45,8 +45,8 @@ import androidx.compose.ui.semantics.semantics
         Triple(LineIcons.FILE, "Backup and export") { go { s.menuSection = "Backup and privacy"; s.menuOpen = true } },
         Triple(LineIcons.SHIELD, "Privacy") { go { s.privacyOpen = true } },
     )
-    Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        PageWindow()
+    Dialog({ close() }, WholePage) {
+        PageWindow(whole = true)
         if (calc) CalculatorDialog { calc = false }
         Column(Modifier.fillMaxSize().zPage().statusBarsPadding().padBarGap().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {

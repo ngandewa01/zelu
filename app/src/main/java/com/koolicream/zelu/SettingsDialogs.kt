@@ -129,7 +129,7 @@ internal fun HelpDialog(s: AppState) {
                             f.steps.forEachIndexed { i, st ->
                                 Spacer(Modifier.height(10.dp))
                                 Row(verticalAlignment = Alignment.Top) {
-                                    Box(Modifier.size(22.dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size((22f * androidx.compose.ui.platform.LocalConfiguration.current.fontScale.coerceIn(1f, 1.6f)).dp).zFill(CircleShape, ZColor.Accent), contentAlignment = Alignment.Center) {
                                         Text((i + 1).toString(), color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                     Spacer(Modifier.width(10.dp))

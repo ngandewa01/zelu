@@ -209,7 +209,7 @@ import kotlinx.coroutines.launch
                     Text(stringResource(R.string.not_now), color = ZColor.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(zRound(10.dp)).clickable { onNext() }.padding(horizontal = 18.dp, vertical = 8.dp))
                 }
-                // While saved data loads the phone's own launch picture still stands (see Opening).
+                // While saved data loads the logo still stands (see OpeningLogo).
                 else -> {}
             }
             }
