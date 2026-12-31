@@ -72,6 +72,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -129,6 +131,21 @@ internal val TopBarHeight = 64.dp
  * the menu. It stays put while the page scrolls under it. A name that is too long for a narrow phone is drawn just as much
  * smaller as it needs to stay whole.
  */
+/**
+ * The size at which [text] fits [room] pixels on one line: [wish], or smaller. Measured again after each step, since Android draws small
+ * letters relatively larger when the phone's letters are large: taken down by the share alone, a word would still be too wide.
+ */
+internal fun fitSize(measurer: TextMeasurer, text: String, style: TextStyle, wish: Float, room: Float): Float {
+    if (room <= 0f || text.isEmpty()) return wish
+    var size = wish
+    repeat(5) {
+        val wide = measurer.measure(text, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width
+        if (wide <= room) return size
+        size *= room / wide * 0.995f
+    }
+    return size
+}
+
 @Composable internal fun ZeluTopBar(title: String?, onMenu: () -> Unit, modifier: Modifier = Modifier) {
     val c = Look.colors; val ctx = LocalContext.current; val hidden = Privacy.hideBalance
     val narrow = LocalConfiguration.current.screenWidthDp <= 370
@@ -143,7 +160,7 @@ internal val TopBarHeight = 64.dp
                     val style = Look.text(26f, FontWeight.SemiBold, Look.fonts.title, spacing = (-0.01f).em)
                     val measurer = rememberTextMeasurer(); val density = LocalDensity.current
                     val room = with(density) { (maxWidth - 4.dp).toPx() }
-                    val size = remember(title, room, style, density) { measurer.measure(title, style, softWrap = false, maxLines = 1).size.width.let { w -> if (w <= room) 26f else (26f * room / w * 0.99f) } }
+                    val size = remember(title, room, style, density) { fitSize(measurer, title, style, 26f, room) }
                     Text(title, color = c.ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, modifier = Modifier.semantics { heading() })
                 }
             }

@@ -139,7 +139,7 @@ internal fun bankLimitWords(c: CreditCard, amount: (Double) -> String): Pair<Str
         total != null && left != null -> amount(total) to amount(left) + free
         total != null -> amount(total) to "How much is free isn’t in its messages"
         left != null -> amount(left) + " free" to if (c.limitTyped) "As you typed it. The whole limit isn’t known" else "The whole limit isn’t in its messages"
-        else -> "Not known" to "No message from the bank has said it"
+        else -> "Not known" to "No message from the bank has said\u00A0it"
     }
 }
 

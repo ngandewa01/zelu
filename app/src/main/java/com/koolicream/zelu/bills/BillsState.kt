@@ -63,6 +63,8 @@ internal object BillsUi {
     var add by mutableStateOf<BillDraft?>(null)
     var pay by mutableStateOf<BillFace?>(null)
     var remove by mutableStateOf<BillFace?>(null)
+    /** The bill just marked paid on its card at the top: an Undo then leaves the page where it is. */
+    var fromCards: String? = null
     var goTo by mutableStateOf<String?>(null)               // a bill to scroll to and light up, by id or key
     var card by mutableStateOf<String?>(null)               // the credit card in front of the stack
     var message by mutableStateOf<LookMessage?>(null)
@@ -96,10 +98,10 @@ internal fun notPaidMark(l: BillLine, today: String, rows: List<Row>): Boolean? 
 }
 
 internal fun AppState.payBill(f: BillFace, paid: Boolean, say: Boolean = true) {
-    val before = reminderState[f.id].takeUnless { f.id in tookBack }
+    val before = reminderState[f.id].takeUnless { f.id in tookBack }; val onCard = BillsUi.fromCards == f.id; BillsUi.fromCards = null
     tick(f.id, if (paid) true else notPaidMark(f.line, Dates.today(), rows))
     if (!say) return
-    if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); BillsUi.goTo = f.id }
+    if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); if (!onCard) BillsUi.goTo = f.id }
     else BillsUi.say("Marked not paid")
 }
 

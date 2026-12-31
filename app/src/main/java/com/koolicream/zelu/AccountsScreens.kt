@@ -56,6 +56,9 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.Locale
 
+/** An account's name on these pages, said as on the others: "Union Loan 0455", "HDFC card 9065". */
+private fun accountTitle(a: AccountBook.Acct): String = if (a.type == "loan") niceName(AccountBook.displayName(a.key)) else accountSaid(a.key)
+
 // "Not mine" on something that has payments: show them and ask once more. Removing deletes the account AND those payments from Zelu.
 @Composable internal fun RescanRangeDialog(onRun: (String, String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -204,7 +207,7 @@ import java.util.Locale
                             AcctLogo(a.key)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(AccountBook.displayName(a.key), color = if (faded) ZColor.Muted else ZColor.Ink, fontSize = 15.sp,
+                                Text(accountTitle(a), color = if (faded) ZColor.Muted else ZColor.Ink, fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 MutedText(acctLine(a.type, a.count), 12)
                                 AccountBook.cardLink(book, a)?.let { Text(stringResource(R.string.looks_like_the_card_of, AccountBook.displayName(it.key)), color = ZColor.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
@@ -291,7 +294,7 @@ import java.util.Locale
                         AcctLogo(a.key, 42)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(AccountBook.displayName(a.key), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(accountTitle(a), color = ZColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             MutedText(plural(a.count, if (a.type == "loan") "EMI" else "payment", if (a.type == "loan") "EMIs" else "payments"), 12)
                         }
                         val bal = if (a.type == "card") a.limit else a.balance

@@ -142,8 +142,7 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
         // A wide figure is drawn a little smaller, so the arrows still end at the margin.
         val room = with(density) { (maxWidth - 116.dp).toPx() }
         val size = remember(final, room, style, density, wish) {
-            val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
-            if (w <= room) wish else wish * room / w * 0.995f
+            fitSize(measurer, final, style, wish, room)
         }
         val now = if (hidden) HOME_MASK else if (still || reached == v.total) final else money(shown.value.toDouble())
         Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
