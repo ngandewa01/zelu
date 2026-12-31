@@ -45,13 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.layout.heightIn
 
 private val WEEKDAY = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
@@ -234,38 +227,16 @@ private fun workLabel(fromEnd: Boolean, n: Int) = if (fromEnd) (if (n == 1) "Las
     }
 }
 
-// Menu > Month starts on: a sheet in the menu's own style. A date, or a working day counted from either end of the month.
+// Menu > Settings > Month: the same question as on first launch, over the current screen.
+// Menu > Month starts on: the same gold wheel as the first-launch step, full screen, with a back button.
 @Composable internal fun MonthCycleSheet(rows: List<Row>, onClose: () -> Unit, onSaved: () -> Unit) {
-    val c = Look.colors; val context = LocalContext.current; val was = MonthCycle.rule
-    var working by remember { mutableStateOf(was.payday && !was.fixed) }
-    var day by remember { mutableIntStateOf(if (was.payday && was.fixed) was.day else 1) }
-    var end by remember { mutableStateOf(if (was.payday && !was.fixed) was.fromEnd to was.n else true to 1) }
-    var sat by remember { mutableStateOf(was.sat) }
-    val rule = if (working) MonthCycle.Rule(payday = true, fixed = false, fromEnd = end.first, n = end.second, sat = sat) else if (day == 1) MonthCycle.Rule() else MonthCycle.Rule(payday = true, fixed = true, day = day)
-    LookSheet("Month starts on", "Your plan and totals start again on this day", onDismiss = onClose) {
-        val away = LocalSheetAway.current
-        PaySeg(listOf("A date", "A working day"), if (working) 1 else 0, Modifier.padding(bottom = 16.dp)) { working = it == 1 }
-        if (!working) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            (1..31).chunked(7).forEach { week -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                week.forEach { d -> val on = d == day
-                    Box(Modifier.weight(1f).height(48.dp).pressable(0.94f, role = androidx.compose.ui.semantics.Role.RadioButton) { day = d }.semantics(mergeDescendants = true) { selected = on; contentDescription = MonthCycle.ord(d) }
-                        .background(if (on) c.ink else c.key, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                        FitText("$d", if (on) c.page else c.ink, 16.sp, fontWeight = FontWeight.SemiBold, style = Look.text(16f, FontWeight.SemiBold, even = true), minScale = 0.5f) } }
-                repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
-            } }
-        } else {
-            listOf(true to 1, true to 2, true to 3, false to 1, false to 2, false to 3).forEach { p ->
-                val on = p == end; val name = (if (p.first) (if (p.second == 1) "Last" else MonthCycle.ord(p.second) + " last") else MonthCycle.ord(p.second)) + " working day"
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).lineBottom(c.line).selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { end = p }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, color = c.ink, style = Look.text(16f, if (on) FontWeight.SemiBold else FontWeight.Medium), modifier = Modifier.weight(1f))
-                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (on) LineIcon(LineIcons.CHECK, c.ink, size = 20.dp, stroke = 2.4f) }
-                }
-            }
-            SwitchRow(null, "Saturday is a working day", null, sat) { sat = it }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PageWindow()
+        Box(Modifier.fillMaxSize().background(if (ZTheme.dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White)
+            .statusBarsPadding().navigationBarsPadding()) {
+            FlMonth(onNext = onSaved)
+            Box(Modifier.padding(start = 8.dp, top = 4.dp)) { RvCircle(DIc.CaretLeft, "Back", onClick = onClose) }
         }
-        val span = remember(rule) { val (from, to) = MonthCycle.rangeFor(rule, MonthCycle.monthOfFor(rule, Dates.today())); dayMonth(from) + " to " + dayMonth(to) }
-        Text(evenAmounts("This month is $span"), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(vertical = 16.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
-        WideButton(stringResource(R.string.save), solid = true) { away { MonthCycle.save(context, rule); onSaved() } }
     }
 }
 

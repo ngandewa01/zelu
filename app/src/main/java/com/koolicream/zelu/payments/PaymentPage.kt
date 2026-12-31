@@ -154,7 +154,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
         LaunchedEffect(keys) { if (keys && noteOpen) { delay(320); noteSpot.bringIntoView() } }
         LaunchedEffect(opened.id) { scroll.scrollTo(0) }
         Box(Modifier.fillMaxSize().testTag("pay-page")) {
-            key(opened.id) { Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(start = 32.dp, end = 32.dp, top = PageTop).navigationBarsPadding().padding(bottom = 24.dp)) {
+            key(opened.id) { Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = PageTop).navigationBarsPadding().padding(bottom = 24.dp)) {
                 fun Modifier.rise(n: Int) = riseIn(n, wait = 140, step = 40, time = 340)
                 Column(Modifier.fillMaxWidth().rise(0).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PayTile(i, name, 64.dp, 20.dp, 22f, 24.dp)
@@ -251,7 +251,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     val ink by androidx.compose.animation.animateColorAsState(if (off) c.ink3 else if (into) c.moneyIn else c.ink, tween(260, easing = Look.easeOut), label = "amount")
     val measurer = rememberTextMeasurer(); val density = androidx.compose.ui.platform.LocalDensity.current
     val style = Look.text(54f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em); val wish = (screen * 0.15f).coerceIn(48f, 60f)
-    val room = with(density) { (screen - 64).dp.toPx() }
+    val room = with(density) { (screen - 40).dp.toPx() }
     val size = remember(text, room, style, density) { fitSize(measurer, text, style, wish, room) }
     Text(text, color = ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, modifier = Modifier.lineBox(size.dp * density.fontScale).testTag("pay-amount").drawWithContent {
         drawContent()
