@@ -95,10 +95,11 @@ import kotlinx.coroutines.withContext
 // The credit cards at the top of Bills: a stack you swipe through, and under it what the front card was used for this month,
 // against a limit of your own. Which cards there are and what each says is worked out in rules/CreditCards.kt.
 
-/** The limits you set yourself, by card. Never the bank's: that one is only read. The name starts with "zelu_", so backups carry it. */
+/** The limits you set yourself, by card. Never the bank's: that one is only read. Backup.kt carries it. */
 internal object CardLimits {
     var version by mutableIntStateOf(0)
         private set
+    fun readAgain() { version++ }
     private fun p(c: Context) = c.getSharedPreferences("zelu_card_limits", Context.MODE_PRIVATE)
     fun of(c: Context, card: CreditCard): Double? = (listOf(card.key) + card.keys).firstNotNullOfOrNull { p(c).getString(it, null)?.toDoubleOrNull() }?.takeIf { it > 0 }
     fun set(c: Context, card: CreditCard, limit: Double?) {
@@ -111,6 +112,7 @@ internal object CardLimits {
 internal object CardFacesKept {
     var version by mutableIntStateOf(0)
         private set
+    fun readAgain() { version++ }
     private fun p(c: Context) = c.getSharedPreferences("zelu_card_faces", Context.MODE_PRIVATE)
     private fun saved(c: Context) = p(c).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
     fun of(c: Context, cards: List<CreditCard>): Map<String, CardFace> = facesFor(cards, saved(c)).mapValues { it.value.face }
