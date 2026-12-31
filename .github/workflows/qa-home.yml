@@ -78,7 +78,8 @@ jobs:
           - {"n": "rest320", "run": "rest rest chit_dark", "size": "960x2133", "den": "480", "font": "1.3"}
           - {"n": "restbig", "run": "rest rest flick_light", "size": "1080x2400", "den": "480", "font": "2.0"}
           - {"n": "acts", "run": "five acts", "size": "1080x2400", "den": "480"}
-          - {"n": "fix", "run": "fix", "size": "1080x2400", "den": "480"}
+          - {"n": "reads", "run": "reads", "size": "1080x2400", "den": "480"}
+          - {"n": "reads35", "run": "reads", "size": "1080x2400", "den": "480", "api": "35"}
           - {"n": "film", "run": "teamfilm 1", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
