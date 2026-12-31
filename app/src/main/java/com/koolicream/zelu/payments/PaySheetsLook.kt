@@ -117,19 +117,19 @@ import kotlinx.coroutines.withContext
             onDismiss() }
     }
     var now by remember(ids) { mutableStateOf(list.firstOrNull()) }
-    var picked by remember(ids) { mutableStateOf<String?>(null) }
+    var picked by remember(ids) { mutableStateOf<String?>(null) }; var more by remember(ids) { mutableStateOf(false) }
     val fly = remember { Animatable(0f) }; val first = remember(ids) { list.firstOrNull()?.id }
     // Each card after the first comes in as it takes its place. It has its own effect: the one below ends as soon as nothing is picked.
     val enter = remember(now?.id) { Animatable(if (still || now?.id == first) 1f else 0f) }
     LaunchedEffect(enter) { enter.animateTo(1f, tween(300, easing = Look.easeOut)) }
     LaunchedEffect(picked) {
-        val label = picked ?: return@LaunchedEffect; val i = now ?: return@LaunchedEffect
+        val cat = picked ?: return@LaunchedEffect; val i = now ?: return@LaunchedEffect
         val was = withContext(Dispatchers.IO) { Storage.snapshot(s.context) }; if (before == null) before = was
-        s.payCategory(i, NAMING.first { it.first == label }.second, quiet = true)
+        s.payCategory(i, cat, quiet = true)
         if (!still) { delay(320); fly.animateTo(1f, tween(320, easing = payEaseIn)); delay(40) }
         val name = i.row.counterparty?.trim()?.lowercase()
         val done = list.filter { it.id !in named && (it.id == i.id || (!name.isNullOrEmpty() && it.row.counterparty?.trim()?.lowercase() == name)) }.map { it.id }
-        named += done; last = Named(i, label, done, was)
+        named += done; last = Named(i, answerWord(cat), done, was)
         fly.snapTo(0f); next().let { if (it != null || left().isEmpty()) now = it }; picked = null
     }
     val i = now
@@ -160,15 +160,19 @@ import kotlinx.coroutines.withContext
                 val words = if (i.row.source == "manual") "Added by you" else i.row.raw.trim()
                 if (words.isNotEmpty()) Text(if (Privacy.hideBalance) withoutAmounts(words) else words, color = c.ink2, style = smsStyle(12f, 1.5f), maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().dashedTop(c.line).padding(top = 8.dp))
             }
-            picked?.let { Stamp(it.uppercase(), Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
+            picked?.let { Stamp(answerWord(it).uppercase().let { w -> if (w.length > 13) "SORTED" else w }, Modifier.align(Alignment.Center).offset(x = 40.dp, y = (-10).dp).graphicsLayer { alpha = 1f - fly.value }) }
         }
-        NamingGrid(picked) { label, _ -> if (picked == null) picked = label }
+        NamingGrid(picked, onMore = { if (picked == null) more = true }) { if (picked == null) picked = it }
         last?.let { l -> Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
             Text(payName(l.item) + " filed as " + l.label, color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             PayButton("Undo", PayButtonLook.TEXT, enabled = picked == null) { undo() }
         } }
     }
+    if (more && i != null) CategorySheet(i, onPick = { if (picked == null) picked = it }) { more = false }
 }
+
+/** An answer's word, as its button says it. */
+private fun answerWord(cat: String) = NAMING.firstOrNull { it.second == cat }?.first ?: catName(cat)
 
 /** The last answer given in the naming sheet: the payments it filed, and how everything stood before it. */
 private class Named(val item: PayItem, val label: String, val ids: List<String>, val was: Map<String, String?>)

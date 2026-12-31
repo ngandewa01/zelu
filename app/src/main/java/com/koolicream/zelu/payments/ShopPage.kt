@@ -33,6 +33,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 
 /** Everything paid to one shop, or got from one payer: how often, how much, month by month, and each payment. */
 @Composable internal fun ShopPage(s: AppState, shop: ShopRef, onGone: () -> Unit) {
@@ -84,17 +86,18 @@ import androidx.compose.ui.unit.sp
     }
 }
 
-/** Three facts side by side with no boxes. The middle one may shrink; none is cut. */
+/** Three facts side by side with no boxes, a third of the width each and all in one size: as large as the widest of them allows, so none is cut. */
 @Composable private fun Facts(list: List<Pair<String, String>>, modifier: Modifier) {
-    val c = Look.colors; val size = (LocalConfiguration.current.screenWidthDp * 0.056f).coerceIn(19f, 24f)
-    Row(modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        list.forEachIndexed { n, (what, value) -> Column(if (n == 1) Modifier.weight(1f) else Modifier) {
-            Text(what, color = c.ink2, style = Look.text(13f))
-            val style = Look.text(size, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em, even = n == 1)
-            // The money is small and quiet, as the mock shows it.
-            if (n == 1) FitText(value, c.ink2, 13.sp, Modifier.padding(top = 4.dp), fontWeight = FontWeight.SemiBold, style = style.copy(fontSize = 13.sp), minScale = 0.6f)
-            else Text(value, color = c.ink, style = style, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
-        } }
+    val c = Look.colors; val wish = (LocalConfiguration.current.screenWidthDp * 0.056f).coerceIn(19f, 24f); val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 24.dp)) {
+        val style = Look.text(wish, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em, even = false); val room = with(density) { ((maxWidth - 12.dp * (list.size - 1)) / list.size).toPx() }
+        val size = remember(list, room, style, density) { list.minOf { fitSize(measurer, it.second, style, wish, room) } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            list.forEach { (what, value) -> Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
+                Text(what, color = c.ink2, style = Look.text(13f))
+                Text(value, color = c.ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
+            } }
+        }
     }
 }
 
