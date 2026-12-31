@@ -124,6 +124,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     var barHeight by remember { mutableIntStateOf(0) }
     var column by remember(from, to) { mutableIntStateOf(strip.indexOfLast { !it.future }) }
     var moving by remember { mutableStateOf(false) }
+    // The days glide when something changes above them. While the list itself jumps they must not: they would vanish for a moment.
+    var jumping by remember { mutableStateOf(false) }
+    suspend fun leap(go: suspend () -> Unit) { jumping = true; try { withFrameNanos { }; go(); withFrameNanos { }; withFrameNanos { } } finally { jumping = false } }
+    // The figure counts up and the bars grow once, not each time they come back into view.
+    val nothingMoves = noMotion(); val count = remember { PayCount() }; val grown = remember { Animatable(if (nothingMoves) 1f else 0f) }
     var flash by remember { mutableStateOf<String?>(null) }
     var arriving by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(900); arriving = false }
@@ -140,10 +145,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
         if (at < 0) { s.message = LookMessage("Nothing on " + col.name + if (pick.narrows) " with this filter" else ""); return }
         scope.launch {
             moving = true
-            withFrameNanos { }
             val up = with(density) { 16.dp.roundToPx() } - barHeight
-            if (kotlin.math.abs(list.firstVisibleItemIndex - (lead + at)) > 12) list.scrollToItem((lead + at - 6).coerceAtLeast(0))
-            list.animateScrollToItem(lead + at, up)
+            leap {
+                if (kotlin.math.abs(list.firstVisibleItemIndex - (lead + at)) > 12) list.scrollToItem((lead + at - 6).coerceAtLeast(0))
+                list.animateScrollToItem(lead + at, up)
+            }
             flash = byDay[at].date
             delay(120); moving = false
         }
@@ -157,15 +163,15 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     LaunchedEffect(PayNav.day, days) { PayNav.day?.let { d -> val i = strip.indexOfFirst { d in it.from..it.to }; PayNav.day = null; if (i >= 0) jump(strip[i], i) } }
     // Another period starts at the top.
     val periodSeen = remember { arrayOf(period) }
-    LaunchedEffect(period) { if (periodSeen[0] != period) { periodSeen[0] = period; list.scrollToItem(0) } }
+    LaunchedEffect(period) { if (periodSeen[0] != period) { periodSeen[0] = period; if (list.firstVisibleItemIndex > 0) leap { list.scrollToItem(0) } else list.scrollToItem(0) } }
     // Taken up a moment after the screen is there, so it comes before the tabs' own Back also when the screen is made anew with the search open.
     var backCloses by remember { mutableStateOf(false) }; LaunchedEffect(PayNav.searching) { backCloses = PayNav.searching }
     if (backCloses) BackHandler { closeSearch() }
     // While you type, the search field stands under the top bar with what it finds right below it, clear of the keyboard.
     KeyboardOver()
     var inField by remember { mutableStateOf(false) }; val typing = PayNav.searching && inField
-    LaunchedEffect(typing) { if (typing) { withFrameNanos { }; if (list.firstVisibleItemIndex < TOOLS) list.animateScrollToItem(TOOLS) } }
-    LaunchedEffect(pick.query) { if (typing && list.firstVisibleItemIndex > TOOLS) list.scrollToItem(TOOLS) }
+    LaunchedEffect(typing) { if (typing) { withFrameNanos { }; if (list.firstVisibleItemIndex < TOOLS) leap { list.animateScrollToItem(TOOLS) } } }
+    LaunchedEffect(pick.query) { if (typing && list.firstVisibleItemIndex > TOOLS) leap { list.scrollToItem(TOOLS) } }
 
     Box(modifier.fillMaxSize().testTag("payments").semantics { paneTitle = "Payments" }) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 136.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
@@ -173,7 +179,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                 Column(Modifier.padding(horizontal = 16.dp).riseIn(0, arriving)) {
                     Spacer(Modifier.height(16.dp))
                     PayPeriodButton(v) { periodOpen = true }
-                    PayFigure(totals.spent, v) { s.showOnHome(numbers.step(period, it)) }
+                    PayFigure(totals.spent, v, count) { s.showOnHome(numbers.step(period, it)) }
                     Row(Modifier.padding(top = 8.dp)) {
                         val turn = payTurn()
                         Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
@@ -188,7 +194,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     if (hand) SmsLine { askSms() } else NamingCard(unnamed, busy = s.sortIds != null, stillUnnamed = { ids -> all.any { it.unnamed && it.id in ids } }, shown = !pick.unnamedOnly, onAll = { s.message = LookMessage("All payments named") }, onName = { s.namePayments(unnamed.map { it.row }) }) { PayNav.pick = pick.copy(unnamedOnly = true) }
                 }
             }
-            item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).riseIn(1, arriving)) { Strip(strip, column, from) { jump(strip[it], it) } } }
+            item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown) { jump(strip[it], it) } } }
             stickyHeader(key = "tools") {
                 Tools(inPeriod, pick, accounts, onField = { inField = it }, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
             }
@@ -208,7 +214,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                 }
             }
             else itemsIndexed(days, key = { _, d -> "d:" + d.date }) { n, d ->
-                DaySection(d, today, accounts, flash == d.date, Modifier.animateItem(fadeInSpec = tween(260, easing = Look.easeOut), placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null).riseIn(3, arriving && n < 4)) { i, at -> s.openPayment(i.row, at) }
+                DaySection(d, today, accounts, flash == d.date, (if (jumping) Modifier else Modifier.animateItem(fadeInSpec = tween(260, easing = Look.easeOut), placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null)).riseIn(3, arriving && n < 4)) { i, at -> s.openPayment(i.row, at) }
             }
             // Room for a short list to stand that high too.
             if (typing) item(key = "room") { Spacer(Modifier.fillParentMaxHeight(0.85f)) }
@@ -247,17 +253,17 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
     }
 }
 
+/** How far the count of the figure has come. Until [reached] is the total the running figure is drawn, from the very first frame, so the end never flashes up first. */
+private class PayCount { val shown = Animatable(0f); var first = true; var reached by mutableStateOf<Double?>(null) }
+
 /** What was spent, counting up to its value (900 ms the first time, 600 after), with the arrows for the period before and after. */
-@Composable private fun PayFigure(paise: Long, v: HomeView, onStep: (Int) -> Unit) {
+@Composable private fun PayFigure(paise: Long, v: HomeView, count: PayCount, onStep: (Int) -> Unit) {
     val c = Look.colors; val still = noMotion(); val turn = rememberEyeTurn(0); val hidden = turn.hidden
     val total = Math.round(paise / 100.0).toDouble()
-    val shown = remember { Animatable(if (still) total.toFloat() else 0f) }
-    val first = remember { booleanArrayOf(true) }
-    // The total the count has reached. Until then the running figure is drawn, from the very first frame, so the end never flashes up first.
-    var reached by remember { mutableStateOf(if (still) total else null) }
     LaunchedEffect(total) {
-        if (still) shown.snapTo(total.toFloat()) else shown.animateTo(total.toFloat(), tween(if (first[0]) 900 else 600, easing = Look.easeCount))
-        first[0] = false; reached = total
+        if (count.reached == total) return@LaunchedEffect
+        if (still) count.shown.snapTo(total.toFloat()) else count.shown.animateTo(total.toFloat(), tween(if (count.first) 900 else 600, easing = Look.easeCount))
+        count.first = false; count.reached = total
     }
     val screen = LocalConfiguration.current.screenWidthDp
     val final = if (hidden) HOME_MASK else money(total)
@@ -271,7 +277,7 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
             val w = measurer.measure(final, style.copy(fontSize = wish.sp), softWrap = false, maxLines = 1).size.width
             if (w <= room) wish else wish * room / w * 0.995f
         }
-        val now = if (hidden) HOME_MASK else if (still || reached == total) final else money(shown.value.toDouble())
+        val now = if (hidden) HOME_MASK else if (still || count.reached == total) final else money(count.shown.value.toDouble())
         Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
             Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
                 modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).then(turn.modifier).testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
@@ -370,7 +376,7 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
 
 // ---- the day strip ----
 
-@Composable private fun Strip(cols: List<StripColumn>, picked: Int, playKey: String, onPick: (Int) -> Unit) {
+@Composable private fun Strip(cols: List<StripColumn>, picked: Int, playKey: String, grow: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, onPick: (Int) -> Unit) {
     val c = Look.colors; val still = noMotion(); val density = LocalDensity.current
     val row = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -381,7 +387,6 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
             if (picked !in cols.indices) return@LaunchedEffect
             if (seen[0] != playKey || still) { row.scrollToItem(picked, -middle); seen[0] = playKey } else row.animateScrollToItem(picked, -middle)
         }
-        val grow = remember { Animatable(if (still) 1f else 0f) }
         LaunchedEffect(Unit) { if (grow.value < 1f) { delay(140); grow.animateTo(1f, tween(480 + 12 * cols.size, easing = androidx.compose.animation.core.LinearEasing)) } }
         val span = 480f + 12 * cols.size
         LazyRow(Modifier.fillMaxWidth().testTag("pay-strip").semantics { contentDescription = if (cols.any { it.from != it.to }) "Months" else "Days" }, row, contentPadding = PaddingValues(horizontal = 8.dp),
