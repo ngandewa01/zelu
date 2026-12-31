@@ -63,8 +63,10 @@ internal object MockLook { @Volatile var five = false
                 Text(if (on) now else "Search or filter", color = if (on) c.ink else c.ink2, style = Look.text(15f, if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (on) LineIcon(LineIcons.CLOSE, c.ink, size = 18.dp)
             }
-            3 -> { Row(Modifier.weight(1f), Arrangement.spacedBy(22.dp)) { tabs.forEachIndexed { i, (w, sel) -> Column(Modifier.height(48.dp).pressable(0.96f) { onTab(i) }, Arrangement.Center, Alignment.CenterHorizontally) {
+            3 -> { val more = on && tabs.none { it.first == now }
+                Row(Modifier.weight(1f), Arrangement.spacedBy(22.dp)) { (tabs.map { it.first to (it.second && !more) } + (if (more) listOf(now to true) else emptyList())).forEachIndexed { i, (w, sel) -> Column(Modifier.height(48.dp).pressable(0.96f) { if (i < tabs.size) onTab(i) else onClear() }, Arrangement.Center, Alignment.CenterHorizontally) {
                     Text(w, color = if (sel) c.ink else c.ink3, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1); Spacer(Modifier.height(4.dp)); Box(Modifier.size(18.dp, 2.dp).background(if (sel) c.ink else Color.Transparent)) } } }
+                if (more) touch(LineIcons.CLOSE, "Show all payments", onClear)
                 Box(Modifier.offset(x = 12.dp)) { touch(LineIcons.SEARCH, "Search or filter", onFilter) } }
             else -> { Row(Modifier.weight(1f).height(48.dp).pressable(0.985f, onClick = onFilter).semantics { contentDescription = "Filter, now $now" }, verticalAlignment = Alignment.CenterVertically) {
                     Text(now, color = c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)); Spacer(Modifier.width(6.dp)); LineIcon(LineIcons.DOWN, c.ink2, size = 16.dp) }

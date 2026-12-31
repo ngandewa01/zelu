@@ -313,7 +313,7 @@ private val HEAD = 56.dp
                 FitText(sum, if (none) soft else ink, big.sp, Modifier.alignByBaseline().weight(1f, fill = false).then(turn.modifier), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.1.em, spacing = (-0.025f).em), minScale = 0.5f)
             }
             val since = book.cameIn - book.wentOut
-            val words = book.word?.takeIf { book.state != BookNow.LOST }?.let { w -> (if (w.typed) "You typed it " else "From your bank ") + bookWhen(w.ms, today) + (if (book.state == BookNow.COUNTED) ", " + (if (since < 0) "−" else "+") + paid(kotlin.math.abs(since)) + " since" else "") } ?: bookSource(book, today) { paid(it) }
+            val words = book.word?.takeIf { book.state != BookNow.LOST }?.let { w -> (if (w.typed) "You typed it " else "Bank ") + bookWhen(w.ms, today) + (if (book.state == BookNow.COUNTED) ", " + (if (since < 0) "−" else "+") + paid(kotlin.math.abs(since)) + " since" else "") } ?: bookSource(book, today) { paid(it) }
             if (book.word == null) {
                 Text(words, color = soft, style = Look.text(14f), modifier = Modifier.padding(top = 8.dp))
                 Box(Modifier.padding(top = 12.dp, bottom = 8.dp).fillMaxWidth().heightIn(min = 44.dp).pressable(onClick = onType).clip(RoundedCornerShape(24.dp)).background(ink).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
