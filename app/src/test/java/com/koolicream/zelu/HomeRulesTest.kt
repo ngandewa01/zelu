@@ -127,8 +127,23 @@ class HomeRulesTest {
     }
 
     @Test fun aPaymentLongBeforeOrOfAnotherAmountIsNotTheTickedBills() {
-        for (r in listOf(row("a", "2026-12-10", 4000.0, "Shop"), row("b", today, 3999.0, "Shop"), row("c", "2026-12-28", 4000.0, "Shop")))
+        for (r in listOf(row("a", "2026-12-12", 4000.0, "Shop"), row("b", today, 3999.0, "Shop"), row("c", "2026-12-28", 4000.0, "Shop")))
             assertEquals(r.id, 4000.0, live(listOf(help), ticked, listOf(r), onDay, "2026-12-28").bills, 0.0)
+    }
+
+    @Test fun aBillTickedDaysAfterItWasPaidToAnotherNameIsCountedOnce() {
+        val paid = row("a", "2026-12-15", 4000.0, "Sunita K")
+        val s = live(listOf(help, gym), ticked, listOf(paid), onDay)
+        assertEquals(1500.0, s.bills, 0.0); assertEquals(0.0, s.ticked, 0.0); assertEquals(live(listOf(help, gym)).rest, s.rest, 0.0)
+        assertEquals(1500.0, live(listOf(help, gym), ticked, listOf(paid.copy(date = "2026-12-13")), onDay).bills, 0.0)       // a week before
+        assertEquals(5500.0, live(listOf(help, gym), ticked, listOf(paid.copy(date = "2026-12-12")), onDay).bills, 0.0)       // longer ago
+        // Two that fit: Zelu can't know which, so the money stays held back. One beside the tick is the likelier.
+        val other = row("b", "2026-12-16", 4000.0, "Shop")
+        assertEquals(5500.0, live(listOf(help, gym), ticked, listOf(paid, other), onDay).bills, 0.0)
+        assertEquals(1500.0, live(listOf(help, gym), ticked, listOf(paid, other, row("c", today, 4000.0, "Shop")), onDay).bills, 0.0)
+        // One of the two pays another bill by name: the other is the ticked bill's.
+        val cook = bill("cook", "2026-12-16", 4000.0, "Cook")
+        assertEquals(0.0, live(listOf(help, cook), ticked, listOf(paid, other.copy(counterparty = "Cook")), onDay).bills, 0.0)
     }
 
     @Test fun onePaymentStandsForOneTickedBill() {

@@ -38,8 +38,9 @@ internal fun safeToSpend(plan: Double, spent: Double, month: BillMonth, rows: Li
 
 /**
  * The payments behind bills you ticked, when the bill list couldn't tell: "House help" is paid to "Sunita K", or this month's
- * electricity came to a little more. Money out of exactly the bill's amount from the day before the tick, or to its name for
- * about its amount from a week before, up to five days after. It pays no other bill ([used]), and each is taken once.
+ * electricity came to a little more. Money out to its name for about its amount, or of exactly its amount, from a week before the
+ * tick to five days after. By amount alone the one nearest the tick counts, from the day before on; an earlier one only when no
+ * other fits. It pays no other bill ([used]), and each is taken once.
  */
 internal fun tickedPayments(lines: List<BillLine>, rows: List<Row>, used: Set<String>): Map<String, Row> {
     val ticked = lines.filter { it.ticked && it.paidOn != null }
@@ -50,7 +51,7 @@ internal fun tickedPayments(lines: List<BillLine>, rows: List<Row>, used: Set<St
         val paise = paiseOf(l.bill.amount); val name = (l.bill.counterparty ?: "").trim()
         val near = rows.filter { it.direction == Dir.DEBIT && it.kind == Kind.EXPENSE && it.date in week..z && it.id !in taken }
         val r = near.filter { name.length >= 3 && it.amount in l.bill.amount * 0.5..l.bill.amount * 1.5 && namesMatch(it.counterparty ?: "", name) }.minByOrNull { kotlin.math.abs(it.amount - l.bill.amount) }
-            ?: near.filter { it.paise == paise && it.date >= a }.minByOrNull { it.date } ?: continue
+            ?: near.filter { it.paise == paise }.let { l -> l.filter { it.date >= a }.minByOrNull { it.date } ?: l.singleOrNull() } ?: continue
         taken += r.id; out[l.bill.id] = r
     }
     return out
