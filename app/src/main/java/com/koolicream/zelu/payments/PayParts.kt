@@ -278,11 +278,18 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 /** The six answers offered for a payment nothing could sort, as the mock draws them: the word shown, and the category it is saved as. */
 internal val NAMING = listOf("Food" to "Food", "Groceries" to "Groceries", "Transport" to "Travel", "Shopping" to "Shopping", "Bills" to "Bills", "Health" to "Health")
 
-@Composable internal fun NamingGrid(on: String?, onPick: (label: String, category: String) -> Unit) {
+/** The six answers and, across the foot, the way to every other category. [on]: the category chosen; [onMore] opens the full list. */
+@Composable internal fun NamingGrid(on: String?, onMore: () -> Unit, onPick: (category: String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NAMING.chunked(3).forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            line.forEach { (label, cat) -> CategoryButton(label, LineIcons.ofCategory(label), on == label, 72.dp, Modifier.weight(1f)) { onPick(label, cat) } }
+            line.forEach { (label, cat) -> CategoryButton(label, LineIcons.ofCategory(label), on == cat, 72.dp, Modifier.weight(1f)) { onPick(cat) } }
         } }
+        val c = Look.colors; val other = on != null && NAMING.none { it.second == on }; val ink = if (other) c.page else c.ink
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).pressable(0.98f, onClick = onMore).semantics { selected = other }.background(if (other) c.ink else c.key, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp).testTag("naming-more"),
+            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            LineIcon(LineIcons.ofCategory(if (other) on!! else "Other"), ink, size = 20.dp)
+            Text(if (other) catName(on!!) else "Something else", color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
