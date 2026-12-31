@@ -1146,6 +1146,17 @@ object Parser {
     )
     private val M_ON = Regex("""\bon\s*\.?\s*(\d{1,2})[-/](\d{1,2})[-/](\d{2}|\d{4})\b""", RegexOption.IGNORE_CASE)
 
+    // HDFC writes the month first here: "Upcoming mandate set for 01/23/26 12:00 AM ,your account will be debited with Rs 186.00towards ...".
+    // It comes a day or so ahead, so of the two ways to read it the one nearest the message's own day is right.
+    private val M_SET_FOR = Regex("""\bmandate\s+set\s+for\s+(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b""", RegexOption.IGNORE_CASE)
+    private fun setForDay(text: String, ms: Long): String? {
+        val (a, b, y) = M_SET_FOR.find(text)?.destructured ?: return null
+        val year = y.toInt().let { if (it < 100) it + 2000 else it }
+        return listOf(a.toInt() to b.toInt(), b.toInt() to a.toInt()).mapNotNull { (mm, dd) ->
+            try { val cal = GregorianCalendar(IST); cal.isLenient = false; cal.clear(); cal.set(year, mm - 1, dd); cal.timeInMillis } catch (_: Exception) { null }
+        }.minByOrNull { kotlin.math.abs(it - ms) }?.let { fmt(it) }
+    }
+
     fun parseMandate(body: String, receivedMs: Long?, source: String): Mandate? {
         val text = WS.replace(body, " ").trim()
         if (text.isEmpty() || !M_WORD.containsMatchIn(text) || M_OTP.containsMatchIn(text)) return null
@@ -1171,7 +1182,7 @@ object Parser {
                 val cal = GregorianCalendar(IST); cal.isLenient = false; cal.clear(); cal.set(yy, mm - 1, dd)
                 fmt(cal.timeInMillis)
             } catch (_: Exception) { null }
-        } else null
+        } ?: setForDay(text, receivedMs ?: System.currentTimeMillis()) else null
         val ms = receivedMs ?: System.currentTimeMillis()
         val account = accountOf(text, source, Dir.DEBIT)
         return Mandate(merchant.lowercase().replace(Regex("[^a-z0-9]"), ""), merchant, amount, account, if (status == "scheduled" && next == null) "active" else status, next, ms, ms, text, source)

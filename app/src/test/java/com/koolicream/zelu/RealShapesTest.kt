@@ -171,4 +171,12 @@ class RealShapesTest {
         assertEquals(listOf("GREEN HILL ZILLA PARISHAD", Kind.INCOME), from("GREEN HILL ZILLA PARISHAD"))
         assertEquals("a person's money is a transfer", listOf("ASHA KULKARNI", Kind.TRANSFER), from("ASHA KULKARNI"))
     }
+
+    @Test fun hdfcsNoticeOfTomorrowsAutopayIsAnUpcomingBill() {
+        fun notice(day: String, minutes: Int = 0) = Parser.parseMandate("HDFC Bank: Upcoming mandate set for $day 12:00 AM ,your account will be debited with Rs 186.00towards Example Music for Autopay.kindly maintain sufficient Balance", at + minutes * 60_000L, "VM-HDFCBK-S")
+        assertEquals(listOf("2026-01-02", 186.0, "Example Music", "scheduled"), notice("01/02/26").let { listOf(it?.nextDate, it?.amount, it?.merchant, it?.status) })
+        assertEquals("2026-01-23", notice("01/23/26", 21 * 24 * 60)?.nextDate)
+        val sbi = Parser.parseMandate("Dear UPI User, UPI AutoPay for Example Music debit of Rs.186.00 is scheduled on .02/01/26, 60ab12cd34ef56@example. Please ensure sufficient balance in your account. -SBI", at, "VM-SBIUPI-S")
+        assertEquals(listOf("2026-01-02", 186.0, "Example Music"), listOf(sbi?.nextDate, sbi?.amount, sbi?.merchant))
+    }
 }
