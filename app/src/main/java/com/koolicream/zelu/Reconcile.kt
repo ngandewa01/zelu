@@ -167,11 +167,11 @@ object Reconcile {
         val used = HashSet<String>()
         val creditsByRef = rows.filter {
             it.direction == Dir.CREDIT && (it.kind == Kind.INCOME || (it.kind == Kind.TRANSFER && it.category == "Transfer")) && it.account.isNotBlank() &&
-                !it.ref.isNullOrBlank() && it.id !in userSet
-        }.groupBy { it.ref }
+                it.id !in userSet
+        }.flatMap { c -> moveNumbers(c).map { it to c } }.groupBy({ it.first }, { it.second })
         for (d in rows) {
-            if (d.direction != Dir.DEBIT || d.kind != Kind.EXPENSE || d.account.isBlank() || d.ref.isNullOrBlank() || d.id in userSet) continue
-            val match = creditsByRef[d.ref]?.firstOrNull { c ->
+            if (d.direction != Dir.DEBIT || d.kind != Kind.EXPENSE || d.account.isBlank() || d.id in userSet) continue
+            val match = moveNumbers(d).firstNotNullOfOrNull { creditsByRef[it] }?.firstOrNull { c ->
                 c.id !in used && kotlin.math.abs(c.amount - d.amount) < 0.5 && c.account != d.account
             } ?: continue
             used.add(match.id); move.add(d.id); move.add(match.id)
@@ -209,6 +209,10 @@ object Reconcile {
     }
     private const val TAG_FILL_MS = 15 * 60_000L
 
+    // The payment's number: its reference, or, where the bank writes no "Ref" before it, the 12 digits after UPI, IMPS or MB ("Dr Rs471.00 on
+    // 01-01-26 10:15 by MB 600112345678 Fv. ...", "credited ... from VPA asha@example (UPI 600112345678)").
+    private fun moveNumbers(r: Row): List<String> = if (!r.ref.isNullOrBlank()) listOf(r.ref) else UPI_NUMBER.findAll(r.raw).map { it.groupValues[1] }.toList()
+    private val UPI_NUMBER = Regex("""\b(?:UPI|IMPS|by\s+MB)\D{0,3}(\d{12})(?!\d)""", RegexOption.IGNORE_CASE)
     private val LONG_NUMBER = Regex("""\d{9,}""")
     // The time of day written in a message, in minutes ("10:15:44", "2026-12-28:20:40:02", "18:01"), or null.
     private val CLOCK = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)""")

@@ -111,4 +111,11 @@ class RealShapesTest {
         val b = Parser.parseReminder(t, at, "VM-ICICIT-S")
         assertEquals(listOf(4210.0, "2026-01-05", "ICICI CC 7788"), listOf(b?.amount, b?.dueDate, b?.account))
     }
+
+    @Test fun aMoveIsFoundByTheNumberBothBanksGive() {
+        val out = late("Union Bank of India A/c*9876 Dr Rs15370.00 on 01-01-26 10:15 by MB 600112345678 Fv. ASHA, Bal Rs42610.00 Not U?Call 18000000/SMS BLOCK 9876 to 9000000000", 0, "VM-UNIONB-S")
+        fun back(ref: String) = late("Credit Alert!\nRs.15370.00 credited to HDFC Bank A/c XX4321 on 01-01-26 from VPA asha-1@example (UPI $ref)", 1)
+        assertEquals(listOf(Kind.TRANSFER, Kind.TRANSFER), Reconcile.detectSelfTransfers(listOf(out, back("600112345678"))).map { it.kind })
+        assertEquals(listOf(Kind.EXPENSE, Kind.INCOME), Reconcile.detectSelfTransfers(listOf(out, back("600112345699"))).map { it.kind })
+    }
 }
