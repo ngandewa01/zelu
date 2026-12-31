@@ -22,4 +22,13 @@ class SmallFixesTest {
         assertTrue("without one: $left", left.isEmpty())
         assertTrue("too many share the plain tag", CatIcons.picker.keys.count { ownIcon(it) == LineIcons.TAG } < 12)
     }
+
+    @Test fun theWholeInboxIsReadAgainWhenItHasTo() {
+        val day = 86_400_000L; val now = 1_000 * day
+        assertTrue("never read", WholeRead.due(now, 0L, now - 90 * day))
+        assertTrue("updated since", WholeRead.due(now, now - day, now - 1000L))
+        assertTrue("a week ago", WholeRead.due(now, now - 8 * day, now - 90 * day))
+        assertTrue("the clock was set back", WholeRead.due(now, now + day, now - 90 * day))
+        assertEquals(false, WholeRead.due(now, now - 6 * day, now - 90 * day))
+    }
 }

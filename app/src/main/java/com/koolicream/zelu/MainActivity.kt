@@ -365,7 +365,7 @@ fun ZeluApp() {
             val ui = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
             if (ui.getBoolean("onboarded", false) || reminders.isNotEmpty()) {
                 smsOk = hasPerm(); stage = Stage.APP
-                if (smsOk) rescan(quick = !readAllDue())
+                if (smsOk) rescan(quick = !WholeRead.due(context))
                 return@LaunchedEffect
             }
             // The person is already answering the first-run questions (with animations off the start screen can finish
