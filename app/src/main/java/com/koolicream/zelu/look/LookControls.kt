@@ -79,9 +79,9 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null)
 }
 
 /** Asks before something is done: the safe answer is the solid button, the act is in words under it. */
-@Composable internal fun ConfirmSheet(title: String, body: String, keep: String, go: String, danger: Boolean = true, onGo: () -> Unit, onDismiss: () -> Unit) {
+@Composable internal fun ConfirmSheet(title: String, body: String, keep: String, go: String, danger: Boolean = true, over: Boolean = false, onGo: () -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors
-    LookSheet(title, closeButton = false, onDismiss = onDismiss) {
+    LookSheet(title, closeButton = false, over = over, onDismiss = onDismiss) {
         Text(body, color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(bottom = 24.dp))
         WideButton(keep, solid = true, onClick = onDismiss)
         WideButton(go, solid = false, Modifier.padding(top = 8.dp), color = if (danger) c.warn else c.ink) { onDismiss(); onGo() }
@@ -125,16 +125,17 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null)
     }
 }
 
-/** A one-line text field with its name above it. [wrong] outlines it in the warning colour. */
+/** A one-line text field with its name above it, as the mock's dates; with no name it is the mock's note field: the words lighter and
+ * further in, the line around it one thickness. [wrong] outlines it in the warning colour. */
 @Composable internal fun LookField(label: String?, value: String, modifier: Modifier = Modifier, hint: String = "", wrong: Boolean = false,
                                    keyboard: KeyboardOptions = KeyboardOptions.Default, onChange: (String) -> Unit) {
     val c = Look.colors; val src = remember { MutableInteractionSource() }; val focused by src.collectIsFocusedAsState()
     Column(modifier) {
         if (label != null) { Text(label, color = c.ink2, style = Look.text(13f, FontWeight.Medium)); Spacer(Modifier.height(4.dp)) }
-        BasicTextField(value, onChange, singleLine = true, interactionSource = src, keyboardOptions = keyboard, textStyle = Look.text(16f, FontWeight.Medium).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
+        BasicTextField(value, onChange, singleLine = true, interactionSource = src, keyboardOptions = keyboard, textStyle = Look.text(16f, if (label == null) FontWeight.Normal else FontWeight.Medium).copy(color = c.ink), cursorBrush = SolidColor(c.ink),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label ?: hint }, decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(c.key)
-                    .border(if (focused || wrong) 2.dp else 1.5.dp, if (wrong) c.warn else if (focused) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    .border(if (wrong || focused && label != null) 2.dp else 1.5.dp, if (wrong) c.warn else if (focused) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = if (label == null) 17.5.dp else 12.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) Text(hint, color = c.ink3, style = Look.text(16f), maxLines = 1)
                     field()
                 }

@@ -93,7 +93,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
         Row(Modifier.fillMaxWidth().heightIn(min = 55.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, color = if (enabled) c.ink else c.ink3, style = Look.text(16f, if (on) FontWeight.SemiBold else FontWeight.Medium), modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
-            Text(range, color = c.ink3, style = Look.text(13f))
+            Text(range, color = c.ink3, style = Look.text(13f, even = true))
             Spacer(Modifier.width(12.dp))
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (on) LineIcon(LineIcons.CHECK, c.ink, size = 20.dp, stroke = 2.4f) }
         }
@@ -108,7 +108,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
         Spacer(Modifier.height(4.dp))
         Box(Modifier.fillMaxWidth().height(48.dp).pressable(onClick = onClick).semantics { contentDescription = "$label, " + prettyDate(date) }
             .clip(RoundedCornerShape(12.dp)).background(c.key).border(1.5.dp, c.line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-            Text(dayMonth(date) + " " + date.take(4), color = c.ink, style = Look.text(16f, FontWeight.Medium), maxLines = 1)
+            Text(dayMonth(date) + " " + date.take(4), color = c.ink, style = Look.text(16f, FontWeight.Medium, even = true), maxLines = 1)
         }
     }
 }
@@ -130,7 +130,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
         else -> amount(safe.left) + " left in your plan, minus " + amount(safe.bills) + " for $bills due before $end, leaves " + amount(safe.rest) + " for $days." + cards
     }
     LookSheet(title, closeButton = false, onDismiss = onDismiss) {
-        Text(body, color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(bottom = 24.dp))
+        Text(evenAmounts(body), color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(bottom = 24.dp))
         WideButton("Got it", solid = true, onClick = onDismiss)
         WideButton("Open Bills", solid = false, Modifier.padding(top = 8.dp), onClick = onBills)
     }

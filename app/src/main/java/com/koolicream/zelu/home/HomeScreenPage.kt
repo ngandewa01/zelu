@@ -192,7 +192,7 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
     Box(Modifier.heightIn(min = 44.dp)) {
         if (words != null) Row(Modifier.offset(x = (-8).dp).heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp))
             .pressable(0.98f) { if (s.monthlyBudget <= 0) s.budgetDlg = true else onOpen() }.testTag("home-safe").padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(words, color = c.ink2, style = Look.text(15f), modifier = Modifier.weight(1f, fill = false))
+            Text(evenAmounts(words), color = c.ink2, style = Look.text(15f), modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(4.dp))
             LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
         }
@@ -204,14 +204,14 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         LineIcon(LineIcons.STEADY, c.ink2, Modifier.padding(top = 1.dp), 20.dp)
         Spacer(Modifier.width(12.dp))
-        Text(buildAnnotatedString {
+        Text(evenAmounts(buildAnnotatedString {
             when (p) {
                 is PaceNote.AgainstPlan -> { append("You averaged "); strong(amount(p.average), c.ink)
                     append(" a day, " + amount(kotlin.math.abs(p.difference)) + " a day " + (if (p.difference >= 0) "under" else "over") + " the plan’s pace.") }
                 is PaceNote.PerDay -> { append("About "); strong(amount(p.average), c.ink); append(" a day on average.") }
                 is PaceNote.PerMonth -> { append("About "); strong(amount(p.average), c.ink); append(" a month on average.") }
             }
-        }, color = c.ink2, style = Look.text(14f, line = 1.45.em))
+        }), color = c.ink2, style = Look.text(14f, line = 1.45.em))
     }
 }
 
