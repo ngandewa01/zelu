@@ -118,4 +118,10 @@ class RealShapesTest {
         assertEquals(listOf(Kind.TRANSFER, Kind.TRANSFER), Reconcile.detectSelfTransfers(listOf(out, back("600112345678"))).map { it.kind })
         assertEquals(listOf(Kind.EXPENSE, Kind.INCOME), Reconcile.detectSelfTransfers(listOf(out, back("600112345699"))).map { it.kind })
     }
+
+    @Test fun unionBanksCutNamesFindTheShop() {
+        fun paid(n: String) = late("Union Bank of India A/c*9876 Dr Rs317.65 on 01-01-26 10:15 by MB 600112345678 Fv. $n, Bal Rs42610.00 Not U?Call 18000000/SMS BLOCK 9876 to 9000000000", 0, "VM-UNIONB-S")
+        assertEquals(listOf("Zomato", "Food"), paid("Zoma").let { listOf(it.counterparty, it.category) })
+        assertEquals("a person's name stays as the bank gave it", listOf("ASHAK", "Unknown"), paid("ASHAK").let { listOf(it.counterparty, it.category) })
+    }
 }

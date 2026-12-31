@@ -237,7 +237,7 @@ object Classifier {
     // Name-pattern heuristics: generalize to merchants we'll never have in any list.
     // "Sri Balaji Medicals", "Annapurna Supermarket", "Balaji Travels" all classify from
     // a generic word in the name. Checked after the exact dictionary, before giving up.
-    private val AT_SHOP = Regex("""\bat\s+([A-Za-z]{4,8})(?=\s|[.,;*_-]|$)""", RegexOption.IGNORE_CASE)
+    private val AT_SHOP = Regex("""\b(?:at\s+|fvg?[.:]?\s*)([A-Za-z]{4,8})(?=\s|[.,;*_-]|$)""", RegexOption.IGNORE_CASE)
     private val MANDATE_NO = Regex("""\bUMRN\b""", RegexOption.IGNORE_CASE)
     private val NAME_HINTS: List<Pair<Regex, String>> = listOf(
         Regex("""\b(hotels|grand\s+hotel|boutique\s+hotel|luxury\s+hotel|residency|regency|plaza|inns?|lodging|lodges?|hostels?|homestays?|visa|forex|travels?|tours|holidays|airlines|airways|aviation|railways?|irctc|bus\s*stand|roadways|rtc|resorts?|retreats?|suites?|rest\s*house|circuit\s*house|dharamshala|sarai|sarovar|getaways?|hideaways?|tourism|innkeeping|guest\s*services|travel\s*&\s*stay|stays?|escapes?)\b""", RegexOption.IGNORE_CASE) to "Travel",

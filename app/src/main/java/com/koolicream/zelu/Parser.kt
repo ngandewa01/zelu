@@ -938,7 +938,9 @@ object Parser {
         if (fund != null) return txn.copy(counterparty = fund)
         // Union Bank: "Dr Rs1000.00 on 23-11-26 22:07 by MB 493189447977 Fv.Meta, Bal ...": the payee follows "Fv."
         // (favouring); the number before it is only the reference.
-        FAVOURING.find(normalize(body))?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { return txn.copy(counterparty = it) }
+        FAVOURING.find(normalize(body))?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { n ->
+            // It writes only the first letters of the name ("Fv. Zoma,"): enough for a shop everyone knows.
+            return txn.copy(counterparty = Brands.cutShop(n)?.first ?: n) }
         return txn
     }
 
