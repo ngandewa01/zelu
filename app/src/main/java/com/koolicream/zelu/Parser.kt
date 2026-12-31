@@ -708,7 +708,22 @@ object Parser {
     // money spent from an account of yours, even though the message also gives the date the bill is due.
     private val PAY_LATER_SPEND = Regex("""\b(?:paid|charged|spent)\b[^.]{0,40}\b(?:on|using|via|with)\s+(?:amazon\s+pay\s*later|simpl|lazypay|pay\s*later)\b""", RegexOption.IGNORE_CASE)
 
-    private fun screen(raw: String, source: String): Screen? {
+    // Two HDFC card alerts that never say "spent". A card used by UPI: "Txn Rs.320.00 On HDFC Bank Card 4821 At
+    // paytmqr12@ptys by UPI 635212345678 On 18-12"; and one charged with no code: "Rs.450.00 without OTP/PIN HDFC Bank
+    // Card x4821 At NETFLIX On 18-12-2026". The whole opening has to be there, so an offer or a rule about such payments isn't one.
+    private const val HDFC_CARD = """hdfc\s+bank\s+(?:credit\s+|debit\s+|rupay\s+){0,2}card\s+(?:ending\s+)?[xX*]*\d{4}\s+at\s+"""
+    private const val RUPEES = """(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d{1,2})?"""
+    private val CARD_BY_UPI = Regex("""^(?:alert\s*[:!]\s*)?txn\s+($RUPEES)\s+on\s+($HDFC_CARD\S(?:[^.]|\.(?=\S)){0,60}?)\s+by\s+upi\s+(?:ref\.?\s*(?:no\.?)?\s*)?(\d{6,})\b""", RegexOption.IGNORE_CASE)
+    private val CARD_NO_CODE = Regex("""^(?:alert\s*[:!]\s*)?($RUPEES)\s+without\s+(?:otp\s*/\s*pin|pin\s*/\s*otp)\s+(?:on\s+|from\s+)?($HDFC_CARD)(?=\S)""", RegexOption.IGNORE_CASE)
+    /** Those two said as a plain card spend, which the rest of the parser reads; null for any other message. */
+    private fun plainCardSpend(text: String): String? = when {
+        CARD_BY_UPI.containsMatchIn(text) -> CARD_BY_UPI.replace(text) { m -> m.groupValues[1] + " spent on " + m.groupValues[2] + " by UPI Ref " + m.groupValues[3] }
+        CARD_NO_CODE.containsMatchIn(text) -> CARD_NO_CODE.replace(text) { m -> m.groupValues[1] + " spent on " + m.groupValues[2] }
+        else -> null
+    }
+
+    private fun screen(said: String, source: String): Screen? {
+        val raw = plainCardSpend(said) ?: said
         val text = if (RETRY_WORKED.containsMatchIn(raw)) FAILED_SENTENCE.replace(raw, " ") else raw
         if (INSURER_ACK.containsMatchIn(text)) return null
         // A lender's receipt for an EMI ("Your payment of Loan EMI Rs.14849 has been received ... dashboard") names no
@@ -831,7 +846,8 @@ object Parser {
             """\breceived\s+your\s+payment\b|\bthank(?:s|\s+you)\s+for\s+(?:paying|your\s+payment)\b""", RegexOption.IGNORE_CASE)
 
     private fun parseSmsCore(body: String, receivedMs: Long?, source: String, fund: String?): Txn? {
-        val text = normalize(body).let { t -> AEPS_AMOUNT.replace(t) { m -> "Rs " + m.groupValues[1] + " debited for " + m.groupValues[2] } }
+        val said = normalize(body); val cardSpend = plainCardSpend(said)
+        val text = (cardSpend ?: said).let { t -> AEPS_AMOUNT.replace(t) { m -> "Rs " + m.groupValues[1] + " debited for " + m.groupValues[2] } }
             .let { t -> if (fund == null) t else AT_NAV.replace(FUND_BUY.replace(t) { m ->
                 // Rewritten as a plain debit so the rest of the parser reads it; "mutual fund" keeps it under Investments.
                 "Rs " + m.groupValues[2] + " debited for " + m.groupValues[1].replaceFirstChar { it.uppercase() } + " in " + fund + " (mutual fund)" }, "") }
@@ -981,7 +997,8 @@ object Parser {
         val id = if (ref != null) "ref-$ref" + (if (direction == Dir.CREDIT) CREDIT_ID_SUFFIX else "")
         else "sms-" + hash("$date|$amount|${direction.key}|$text")   // .key: the same ids as before the enum
 
-        return Txn(id, date, paiseOf(amount), direction, counterparty, ref, text, source, account, receivedMs ?: 0L)
+        // Stored in the bank's own words, so a rebuild finds the message it came from.
+        return Txn(id, date, paiseOf(amount), direction, counterparty, ref, if (cardSpend != null) said else text, source, account, receivedMs ?: 0L)
     }
 
     // For the "add by hand" screen: the first rupee amount in a message, and the account it names.
