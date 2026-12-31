@@ -113,7 +113,7 @@ object Classifier {
         // Premiums for life, health, vehicle and gadget cover: their own category, not a bill.
         "Insurance" to listOf("insurance", "insurance premium", "life insurance", "lic of india", "hdfc life", "sbi life", "max life",
             "star health", "starhealth", "care health", "niva bupa", "hdfc ergo", "icici lombard", "tata aia", "bajaj allianz",
-            "acko", "digit insurance", "policybazaar", "policy premium", "aditya birla health", "manipal cigna"),
+            "acko", "digit insurance", "go digit", "policybazaar", "policy premium", "aditya birla health", "manipal cigna"),
         "Travel" to listOf("pmpml", "best bus", "bmtc", "ksrtc", "msrtc", "apsrtc", "tsrtc", "taj hotels","itc hotels","hotels.com","hotel booking","hotel stay","hotel rooms","gmr airport", "airport", "gmr hyderabad", "gmr delhi", "delhi airport", "bial", "mumbai airport",
             "hostel", "homestay", "home stay", "visa", "forex", "passport", "vfs", "cox & kings", "cox and kings", "sotc", "kesari", "veena world", "club mahindra", "sterling holidays", "trivago", "expedia", "hotels.com", "marriott", "hyatt", "hilton", "radisson", "lemon tree", "ihg", "oberoi",
             "easemytrip", "yatra", "agoda", "booking.com", "spicejet", "akasa", "air asia", "airasia",
@@ -206,7 +206,7 @@ object Classifier {
     // Not PNB's footer "Check Cash deposit entry in Passbook", which ends every credit alert.
     private val CASH_DEPOSIT = Regex("""\bby\s+cash\s+dep(?:osit)?\b|\bcash\s+deposit\s+(?:at|by|through|via|in\s+branch)\b|\bcash\s+deposited\b|\bcdm\b|\bdeposited\s+(?:in\s+|by\s+)?cash\b|\bby\s+cash\b""", RegexOption.IGNORE_CASE)
     private val BUSINESS_WORD = Regex(
-        """\b(ltd|limited|pvt|private|llp|inc|corp|corporation|company|systems?|software|technolog\w*|""" +
+        """\b(panchayat|samith?i|payments?|parishad|zilla|municipal\w*|nagar\s?palika|treasury|society|trust|university|college|school|ltd|limited|pvt|private|llp|inc|corp|corporation|company|systems?|software|technolog\w*|""" +
             """industries|enterprises?|retail|services?|solutions?|stores?|traders?|agenc\w*|mart|""" +
             """supermarket|foods?|electricals?|electronics|hardware|textiles?|medicals?|motors?|""" +
             """infotech|labs?|hospital|clinic|pharma|bank|finance|insurance|capital|ventures?|""" +
@@ -226,7 +226,7 @@ object Classifier {
     private val INVEST = Regex(
         """\b(epf|epfo|provident fund|(?:epf|pf)\s+passbook|uan|pf contribution|nps|tier\s?1|tier\s?2|pran|""" +
             """mutual fund|zerodha|groww|upstox|kuvera|smallcase|indmoney|demat|elss|folio|sip debit|""" +
-            """icici direct|hdfc securities|paytm money|angel ?one|ppf|nippon india|sovereign gold|""" +
+            """icici direct|hdfc securities|paytm money|angel ?one|ppf|jar\s+save|jar\s+gold|myjar|nippon india|sovereign gold|""" +
             """etmoney|5paisa|motilal|fixed deposit|recurring deposit|term deposit|tdr|stdr|bse limited|nse clearing|""" +
             // Banks write FDs and RDs short: "AMT TRF TO FD A.C NO20044...", "FD No XX4321", "RD A/c".
             """(?:to|into)\s+(?:an?\s+|the\s+|your\s+)?fd|fd\s*(?:a/?c|acct|account|no\.?|number|booking)|fd\s*(?:no\.?\s*)?(?:x+|\*+)?\d{3,}|rd\s*(?:a/?c|acct|account)|""" +
@@ -240,6 +240,9 @@ object Classifier {
     private val AT_SHOP = Regex("""\b(?:at\s+|fvg?[.:]?\s*)([A-Za-z]{4,8})(?=\s|[.,;*_-]|$)""", RegexOption.IGNORE_CASE)
     private val MANDATE_NO = Regex("""\bUMRN\b""", RegexOption.IGNORE_CASE)
     private val NAME_HINTS: List<Pair<Regex, String>> = listOf(
+        // "ANNA KI BANDI": a food cart. The goddess of a community's temples, however the bank spells her.
+        Regex("""\bki\s+bandi\b""", RegexOption.IGNORE_CASE) to "Food",
+        Regex("""\bkanyaka\s?par[ae]mesh?wari\b""", RegexOption.IGNORE_CASE) to "Donation",
         Regex("""\b(hotels|grand\s+hotel|boutique\s+hotel|luxury\s+hotel|residency|regency|plaza|inns?|lodging|lodges?|hostels?|homestays?|visa|forex|travels?|tours|holidays|airlines|airways|aviation|railways?|irctc|bus\s*stand|roadways|rtc|resorts?|retreats?|suites?|rest\s*house|circuit\s*house|dharamshala|sarai|sarovar|getaways?|hideaways?|tourism|innkeeping|guest\s*services|travel\s*&\s*stay|stays?|escapes?)\b""", RegexOption.IGNORE_CASE) to "Travel",
         Regex("""\b(gyms?|fitness|yoga|crossfit|zumba|pilates|karate|taekwondo|badminton|swimming|sports\s+(?:academy|club))\b""", RegexOption.IGNORE_CASE) to "Fitness",
         Regex("""\b(neonatolog\w*|child\s+health|health\s+solutions|maternity|fertility|ivf|gyn(?:ae?|e)colog\w*|obstetric\w*|pa?ediatric\w*|neonatal|doctors?|laborator(?:y|ies)|labs?|scans?|x-?ray|mri|vet|veterinary|nursing\s+home|optician|polyclinic|physiotherapy|homeo(?:pathy)?|medical|medicals|pharmacy|pharma|chemists?|drugs?|druggists?|drugists?|hospital|hospitals|clinic|clinics|diagnostic|diagnostics|pathology|healthcare|dental|dentist)\b""", RegexOption.IGNORE_CASE) to "Health",
@@ -385,6 +388,15 @@ object Classifier {
 
     private val BILL_PAY = Regex("""\bbill ?pay\b""")
 
+    /** Whether an answer is about this one payment: one card bill paid inside PhonePe doesn't make every PhonePe payment one. */
+    fun onlyThisOne(payee: String?, category: String): Boolean = askedEachTime(payee) || (category == "Card bill" && billsInApp(payee))
+
+    /** Paid for something else each time, so an answer is about that one payment and never becomes a rule for the name. */
+    fun askedEachTime(payee: String?): Boolean = payee.orEmpty().trim().equals("Amazon Pay", ignoreCase = true)
+
+    private val BILLS_IN_APP = Regex("""^(?:phonepe|google\s+pay|airtel\s+payments?\s+bank(?:\s+(?:ltd|limited))?)$""", RegexOption.IGNORE_CASE)
+    fun billsInApp(payee: String?): Boolean = BILLS_IN_APP.matches(payee.orEmpty().trim())
+
     fun classify(t: Txn, ownAccounts: List<String>): Result {
         val cp = (t.counterparty ?: "").lowercase()
 
@@ -428,6 +440,7 @@ object Classifier {
         if (t.direction == Dir.DEBIT && onCard(t.account) && AMAZON_PAY.containsMatchIn(t.raw)) return Result(Kind.EXPENSE, "Shopping")
         // A purchase on Amazon Pay Later is shopping on Amazon, like a card swipe.
         if (t.direction == Dir.DEBIT && BNPL_SPEND.containsMatchIn(t.raw) && AMAZON_PAY.containsMatchIn(t.raw)) return Result(Kind.EXPENSE, "Shopping")
+        if (t.direction == Dir.DEBIT && askedEachTime(t.counterparty)) return Result(Kind.EXPENSE, "Unknown")
         if (WALLET.containsMatchIn(t.raw)) {
             if (t.direction == Dir.CREDIT || WALLET_SPEND.containsMatchIn(t.raw))
                 return Result(Kind.IGNORE, "Wallet")
@@ -531,6 +544,8 @@ object Classifier {
         if (t.direction == Dir.DEBIT) Brands.cutShop(t.counterparty)?.takeIf { AT_SHOP.find(t.raw)?.groupValues?.get(1).equals(t.counterparty, true) }?.let { return Result(Kind.EXPENSE, it.second) }
         // A mandate's number ("towards ASHA CAPITAL LTD UMRN: HDFC70…") stands for the same monthly debit as "ACH D-" does.
         if (t.direction == Dir.DEBIT && MANDATE_NO.containsMatchIn(t.raw) && !notALender(t.counterparty ?: "")) return Result(Kind.EXPENSE, "EMI")
+        // The app itself is named, not a shop or a person: a bill or a recharge paid inside it. A card's own "payment received" still wins (Reconcile.cardBillsByReceipt).
+        if (t.direction == Dir.DEBIT && billsInApp(t.counterparty)) return Result(Kind.EXPENSE, "Bills")
         // 3) Unguessable, including money sent to a person (rent, a maid, a shop's owner) -> counted as spend and asked
         //    once (then remembered per payee). Only your own accounts and card bills are transfers.
         return Result(Kind.EXPENSE, "Unknown")

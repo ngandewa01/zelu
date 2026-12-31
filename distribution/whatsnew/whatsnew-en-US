@@ -1,7 +1,8 @@
-Zelu 1.6.06
-- Payments whose message goes on after the reference number are no longer skipped.
-- One transfer told twice by your bank counts once.
-- A NEFT that came back is not income.
-- Tolls count again, under FASTag.
-- Money moved between your own banks is no spending.
-- Buttons and names stay whole with large letters.
+Zelu 1.6.07
+- Money to family can be a Transfer, so it is no spending.
+- A payment can be marked as a card bill.
+- Money put into Jar is savings.
+- A bank's note before an autopay shows as a coming bill.
+- Amazon Pay is asked about each time.
+- Tap a date in Insights to see that day.
+- More shop names are read right.

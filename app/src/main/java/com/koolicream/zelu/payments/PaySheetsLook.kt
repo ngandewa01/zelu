@@ -143,7 +143,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
         }
         val away = LocalSheetAway.current
         fun undo() { val l = last ?: return; if (picked != null) return; last = null; s.putBack(l.was); named.removeAll(l.ids); now = l.item; if (named.isEmpty()) before = null }
-        if (i == null) { AllNamed(list.size, { away(onDismiss) }, ::undo); return@LookSheet }
+        if (i == null) { AllNamed(list.size, { away(onDismiss) }, { undo() }); return@LookSheet }
         Box(Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("naming-card")) {
             Column(Modifier.fillMaxWidth().heightIn(min = 184.dp).graphicsLayer {
                 translationX = size.width * 1.1f * fly.value; rotationZ = 8f * fly.value; alpha = (1f - fly.value) * enter.value; translationY = (1f - enter.value) * 8.dp.toPx(); val k = 0.98f + 0.02f * enter.value; scaleX = k; scaleY = k
@@ -241,7 +241,7 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
 
 /** Every category payments can have: the app's own, then yours. Four to a row, the one in use in ink. */
 @Composable internal fun CategorySheet(i: PayItem, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val all = remember(CustomCats.map) { (spendCategories() + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
+    val all = remember(CustomCats.map) { (spendCategories() + "Transfer" + "Card bill" + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
     // Four to a row, fewer with large letters, so that no name is cut. 76 high, less when all the rows would not fit under the clock.
     val each = LocalConfiguration.current.fontScale.let { if (it > 1.6f) 2 else if (it > 1.2f) 3 else 4 }
     val rows = (all.size + each - 1) / each

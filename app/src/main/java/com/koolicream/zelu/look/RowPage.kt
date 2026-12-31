@@ -126,7 +126,7 @@ internal fun Modifier.growsFrom(scale: Float = 0.985f, label: String? = null, on
                 w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
             }
         }
-        RowPageBody(from, { open.value }, still, playKey, ::back, ::leave, { leaving = true; onClosed() }, actions, content)
+        RowPageBody(from, { open.value }, still, playKey, { back() }, { leave() }, { leaving = true; onClosed() }, actions, content)
     }
 }
 
