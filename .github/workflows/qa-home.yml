@@ -116,7 +116,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "pad320", "run": "all sms pad", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "ch36", "run": "changes", "size": "1080x2400", "den": "480", "api": 36, "old": "old"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

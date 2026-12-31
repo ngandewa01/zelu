@@ -109,8 +109,8 @@ internal class QaKit(val tag: String) {
     fun has(tag: String) = nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == tag }
     fun waitFor(ms: Long, c: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { try { if (c()) return true } catch (_: Throwable) { }; Thread.sleep(120) }; return false }
     fun settle(ms: Long = 450) { Thread.sleep(ms + 150) }
-    fun sh(c: String) { java.io.FileInputStream(inst.uiAutomation.executeShellCommand(c).fileDescriptor).use { it.readBytes() } }
-    fun sh2(c: String): String = java.io.FileInputStream(inst.uiAutomation.executeShellCommand(c).fileDescriptor).use { it.readBytes().decodeToString() }
+    fun sh(c: String) { android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).use { it.readBytes() } }
+    fun sh2(c: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
     fun press(x: Float, y: Float) { val d = android.os.SystemClock.uptimeMillis(); send(0, x, y, d); Thread.sleep(60); send(1, x, y, d) }
     /** A slow pull up or down with one finger, stopped before it lets go. */
     fun drag(x: Float, y1: Float, y2: Float) { val d = android.os.SystemClock.uptimeMillis(); send(0, x, y1, d); for (i in 1..20) { Thread.sleep(20); send(2, x, y1 + (y2 - y1) * i / 20, d) }; Thread.sleep(250); send(1, x, y2, d) }
