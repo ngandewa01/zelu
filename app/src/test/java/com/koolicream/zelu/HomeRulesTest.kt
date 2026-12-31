@@ -178,11 +178,25 @@ class HomeRulesTest {
 
     @Test fun takingATickBackLeavesTheBankMessageToDecide() {
         val m = billsThisMonth(BillFacts(listOf(DatedBill(help)), emptyList(), ticked, today, onDay), from, to).paid.single()
-        assertNull(notPaidMark(m, today))
+        assertNull(notPaidMark(m, today, emptyList()))
         val r = row("a", "2026-12-16", 4000.0, "House help"); val seen = billsThisMonth(BillFacts(listOf(DatedBill(help)), listOf(r), ticked, today, onDay), from, to).paid.single()
-        assertEquals(false, notPaidMark(seen, today))                                    // "no" against a payment Zelu saw
+        assertEquals(false, notPaidMark(seen, today, listOf(r)))                                    // "no" against a payment Zelu saw
         assertEquals(0.0, live(listOf(help), rows = listOf(r)).bills, 0.0)               // unticked, then the message came: paid, counted once
         assertEquals(BillStatus.PAID, st(help, emptyMap(), setOf("help")))
+    }
+
+    // Two Airtel bills of ₹999 from one bank, a day apart, and one payment: Zelu's rules call both paid.
+    @Test fun notPaidSticksOnABillTickedByAnotherBillsPayment() {
+        val rows = listOf(row("p", "2026-12-17", 999.0, "Airtel postpaid"))
+        val two = listOf(bill("post", "2026-12-18", 999.0, "Airtel postpaid", "HDFC 1234"), bill("fiber", "2026-12-19", 999.0, "Airtel fiber", "HDFC 1234")).map { it.copy(source = "sms") }
+        fun month(marks: Map<String, Boolean>) = billsThisMonth(BillFacts(two.map { DatedBill(it.copy(done = marks[it.id] ?: (Reconcile.paidBy(it, rows) != null))) }, rows, marks, today, emptyMap()), from, to)   // done as Storage.loadReminders sets it
+        for (before in listOf(emptyMap(), mapOf("fiber" to true))) {
+            val line = month(before).all.first { it.bill.id == "fiber" }; assertTrue(line.paid)
+            val said = notPaidMark(line, today, rows)
+            val after = month(if (said == null) before - "fiber" else before + ("fiber" to said))
+            assertFalse("$before", after.all.first { it.bill.id == "fiber" }.paid)
+            assertTrue(after.all.first { it.bill.id == "post" }.paid)
+        }
     }
 
     // ---- people ----

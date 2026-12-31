@@ -82,12 +82,12 @@ private fun AppState.tick(id: String, paid: Boolean?) {
 }
 
 /** What "Not paid" stores for a bill: "no" when a payment, your plan or its age would say otherwise, else nothing at all. */
-internal fun notPaidMark(l: BillLine, today: String): Boolean? =
+internal fun notPaidMark(l: BillLine, today: String, rows: List<Row>): Boolean? =
     if (l.pay != null || (l.bill.done && l.bill.source in setOf("plan", "loan", "repeat")) || l.bill.dueDate < Dates.shiftDays(today, -30)) false else null
 
 internal fun AppState.payBill(f: BillFace, paid: Boolean, say: Boolean = true) {
     val before = reminderState[f.id]
-    tick(f.id, if (paid) true else notPaidMark(f.line, Dates.today()))
+    tick(f.id, if (paid) true else notPaidMark(f.line, Dates.today(), rows))
     if (!say) return
     if (paid) BillsUi.say((if (f.kind == BillKind.CARD) "Card bill" else f.name) + " marked paid") { tick(f.id, before); BillsUi.goTo = f.id }
     else BillsUi.say("Marked not paid")
