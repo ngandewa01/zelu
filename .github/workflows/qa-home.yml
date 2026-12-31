@@ -424,6 +424,7 @@ jobs:
       matrix:
         include:
           - {"n": "newstrip35", "run": "strip", "size": "1080x2400", "den": "480", "api": 35, "font": ""}
+          - {"n": "newstrip34", "run": "strip", "size": "1080x2400", "den": "480", "api": 34, "font": ""}
           - {"n": "newstrip36", "run": "strip", "size": "1080x2400", "den": "480", "api": 36, "font": ""}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:

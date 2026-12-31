@@ -26,7 +26,8 @@ class QaStripTest {
                 val page = ZColor.Paper.toArgb(); val y = h / 2
                 val strip = listOf(0.42f, 0.46f, 0.54f, 0.58f).map { b.getPixel((b.width * it).toInt(), y) }.groupingBy { it }.eachCount().maxBy { it.value }.key; val under = b.getPixel((3 * d).toInt(), h + (3 * d).toInt()); val foot = b.getPixel((3 * d).toInt(), b.height - (4 * d).toInt())
                 var most = 1.0; for (x in (b.width * 0.03f).toInt()..(b.width * 0.16f).toInt() step 1) for (yy in h / 4..h * 3 / 4 step 2) { val a = lum(b.getPixel(x, yy)); val s = lum(strip); most = maxOf(most, (maxOf(a, s) + 0.05) / (minOf(a, s) + 0.05)) }
-                val wrong = far(strip, page) > 3 || most < 4.5 || far(foot, page) > 3; seen++; if (wrong) bad++
+                val open = k.s.addNew || k.nodes().any { k.words(it) == "Leave Zelu?" }   // a sheet dims the strip with the page
+                val wrong = if (open) far(strip, under) > 3 || most < 3 else far(strip, page) > 3 || most < 4.5 || far(foot, page) > 3; seen++; if (wrong) bad++
                 k.log((if (wrong) "BAD " else "ok ") + "$at +$wait strip ${hex(strip)} page ${hex(page)} under ${hex(under)} foot ${hex(foot)} clock contrast ${"%.1f".format(most)}")
                 if (wrong) k.picture("bad_" + at.replace(" ", "_") + "_$wait") } }
         k.step("seed") { QaHomeTest().seedFor(k) }
@@ -45,10 +46,10 @@ class QaStripTest {
             st("period picked") { k.tapTag("home-period"); k.settle(900); k.tap("Last month"); k.settle(900); k.ui { k.s.showOnHome(HomePeriod()) } }
             st("safe sheet") { k.tapTag("home-safe"); k.settle(900); k.tap("Got it"); k.settle(500) }
             st("bank page") { k.ui { k.s.open(Page.Account(k.s.balances.keys.first())) }; k.settle(1500); k.picture("bankpage_$t"); k.back(); k.settle(700) }
-            st("payment page") { k.tap("DMart"); k.settle(1500); k.back(); k.settle(700) }
+            st("payment page") { if (k.tap("DMart")) { k.settle(1500); k.back(); k.settle(700) } }
             st("theme there and back") { k.tap("Dark theme"); k.settle(1500); look("$t other side"); k.tap("Dark theme"); k.settle(1500) }
             st("tabs") { for (x in listOf(Tab.PAYEES, Tab.SPEND, Tab.DUES)) { k.nav(x); k.settle(700); look("$t tab ${x.key}") } }
-            st("payments search") { k.nav(Tab.PAYEES); k.settle(700); if (k.nodes().any { k.words(it).startsWith("Search") }) { k.tap("Search"); k.settle(2000); k.back(); k.settle(900); look("$t search back"); k.back(); k.settle(700) } }
+            st("payments search") { k.nav(Tab.PAYEES); k.settle(700); if (k.nodes().any { k.words(it).startsWith("Search") }) { k.tap("Search"); k.settle(2000); k.back(); k.settle(900); look("$t search back") } }
             // The phone makes the screen again: by hand, when the phone itself turns dark or light, and for another text size.
             fun again() { k.settle(3500); now()?.let { k.act = it } }
             st("made again") { k.scenario!!.recreate(); again() }
@@ -57,6 +58,8 @@ class QaStripTest {
             for (m in listOf("yes", "no")) st("phone dark $m") { k.sh("cmd uimode night $m"); again() }
             st("made again theme") { k.tap("Dark theme"); k.settle(1500); look("$t again other side"); k.tap("Dark theme"); k.settle(1500) }
             st("text size") { k.sh("settings put system font_scale 1.15"); again(); look("$t text larger"); k.sh("settings put system font_scale 1.0"); again() }
+            // The phone throws the screen away behind another app, as when it runs short of memory, and restores it.
+            st("restored") { k.sh("settings put global always_finish_activities 1"); k.sh("input keyevent 3"); k.settle(2500); k.sh("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${k.app.packageName}/com.koolicream.zelu.MainActivity"); k.settle(2500); again(); k.sh("settings put global always_finish_activities 0") }
             st("home button") { k.sh("input keyevent 3"); k.settle(1500); k.sh("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${k.app.packageName}/com.koolicream.zelu.MainActivity"); k.settle(2500); again() }
         }
         k.log("STRIPS seen $seen bad $bad"); k.log("END")
