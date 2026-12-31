@@ -33,6 +33,7 @@ class QaUpTest {
         Storage.loadReminders(c).firstOrNull { it.counterparty == "Paid one" }?.let { Storage.setReminderDone(c, it.id, true) }
         Storage.addManualTxn(c, Row("man-qa1", Dates.today(), 12345L, Dir.DEBIT, "Vegetables", null, "Added by you", "manual", "Cash", Kind.EXPENSE, "Groceries", System.currentTimeMillis()), null)
         rows.firstOrNull { it.account.contains("CC") }?.let { Storage.setCardPref(c, it.account, 5, 20000.0) }
+        rows.filter { it.account.contains("CC") }.map { it.account }.distinct().forEach { c.getSharedPreferences("zelu_card_limits", 0).edit().putString(it, "17500.0").commit() }
         Profile.save(c, "Asha"); MonthCycle.save(c, MonthCycle.Rule(payday = true, fixed = true, day = 25)); MonthCycle.save(c, MonthCycle.Rule())
         for (k in listOf("name", "month", "backup")) c.getSharedPreferences("zelu_setup", 0).edit().putBoolean(k, true).commit()
         write()

@@ -47,27 +47,6 @@ jobs:
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
-  old:
-    if: contains(github.event.head_commit.message, '[app]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: { path: new }
-      - uses: actions/checkout@v4
-        with: { ref: 72c4492e3f6882eabe425ae19edbba45ef8cc1c5, path: old }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { cache-read-only: true }
-      - name: The version on Google Play now, with the same filling and reading tests
-        run: |
-          mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
-          T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
-          cd old && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -q 2>&1 | grep -v "^w:" | tail -40
-          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/old.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../apk/old-test.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: old, retention-days: 1, path: apk }
   oldtwo:
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
@@ -76,12 +55,12 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: new }
       - uses: actions/checkout@v4
-        with: { ref: 5b97618e96fcbb628a122214b3acb3890ca121c0, path: old }
+        with: { ref: a43ce5544a2d47a7c4a9d3763d2f518801df5a47, path: old }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { cache-read-only: true }
-      - name: The prepared 1.6.02, with the same filling and reading tests
+      - name: 1.6.03 as it is on Google Play now, with the same filling and reading tests
         run: |
           mkdir -p ~/.android && cp new/qa/debug.keystore ~/.android/debug.keystore; export ANDROID_USER_HOME=$HOME/.android
           T=app/src/androidTest/java/com/koolicream/zelu; rm -f old/$T/*.kt; for f in QaKit QaData QaUpTest QaLiveTest; do cp new/$T/$f.kt old/$T/; done
@@ -108,7 +87,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: release, retention-days: 1, path: apk }
   screens:
-    needs: [build, old, oldtwo]
+    needs: [build, oldtwo]
     if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -116,24 +95,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "reread", "run": "reread", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
-          - {"n": "uplongtwo", "run": "uplong", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
-          - {"n": "cacts", "run": "cards acts", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
-          - {"n": "mix34", "run": "mixed", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
-          - {"n": "fix34", "run": "fix", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
-          - {"n": "fix320", "run": "fix", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
-          - {"n": "fix412", "run": "fix", "size": "1236x2745", "den": "480", "api": 35, "old": "old"}
-          - {"n": "sms360a", "run": "home sms flick_light", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
-          - {"n": "nosms320", "run": "home 'new hand short'", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
-          - {"n": "pf360", "run": "pay f360 sms flick look", "size": "1080x2400", "den": "480", "api": 34, "old": "old"}
-          - {"n": "pf320", "run": "pay f320 sms flick look", "size": "960x2133", "den": "480", "api": 34, "old": "old"}
+          - {"n": "upthree", "run": "up", "size": "1080x2400", "den": "480", "api": 34, "old": "oldtwo"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: apk, path: apk }
-      - uses: actions/download-artifact@v4
-        with: { name: old, path: apk }
       - uses: actions/download-artifact@v4
         with: { name: oldtwo, path: apk }
       - name: Enable KVM
