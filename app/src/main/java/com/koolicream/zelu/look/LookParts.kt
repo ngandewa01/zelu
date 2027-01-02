@@ -102,8 +102,9 @@ internal fun Modifier.pressable(scale: Float = 0.97f, enabled: Boolean = true, r
 
 @Composable internal fun RoundButton(label: String, enabled: Boolean = true, fill: Color = Look.colors.card, onClick: () -> Unit, content: @Composable () -> Unit) {
     val fade by animateFloatAsState(if (enabled) 1f else 0.35f, tween(200), label = "round")
-    Box(Modifier.size(48.dp).pressable(0.94f, enabled, onClick = onClick).semantics { contentDescription = label }
-        .alpha(fade).raised(CircleShape, if (enabled) Look.colors.low else emptyList(), fill), contentAlignment = Alignment.Center) { content() }
+    // Straight on the page, as on the Jan 1 page: 48 to press, nothing drawn behind it, and the drawn icon ends at the page's margin.
+    Box(Modifier.offset(x = if (label.startsWith("Back")) (-12).dp else 12.dp).size(48.dp).pressable(0.94f, enabled, onClick = onClick).semantics { contentDescription = label }
+        .alpha(fade), contentAlignment = Alignment.Center) { content() }
 }
 
 /** An arrow to the time before or after, straight on the page: 48 to press, no circle behind it. Disabled it fades. */
@@ -153,7 +154,7 @@ internal fun fitSize(measurer: TextMeasurer, text: String, style: TextStyle, wis
     val c = Look.colors; val ctx = LocalContext.current; val hidden = Privacy.hideBalance
     val narrow = LocalConfiguration.current.screenWidthDp <= 370
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().background(c.page).statusBarsPadding().height(TopBarHeight).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(c.page).statusBarsPadding().height(TopBarHeight).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier.weight(1f)) {
                 if (title == null) Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "Zelu"; heading() }) {
                     Text("zelu", color = c.ink, style = Look.text(if (narrow) 24f else 26f, FontWeight.SemiBold, Look.fonts.word, spacing = (-0.01f).em), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
@@ -167,9 +168,10 @@ internal fun fitSize(measurer: TextMeasurer, text: String, style: TextStyle, wis
                     Text(title, color = c.ink, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, modifier = Modifier.semantics { heading() })
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(if (hidden) "Show amounts" else "Hide amounts", onClick = { Privacy.setBalance(ctx, !hidden) }) { EyeIcon(hidden, c.ink) }
-                // The menu stands on the page with no circle behind it (approved page, 1); light and dark live inside it.
+            // The eye and the menu stand on the page side by side, with nothing drawn behind either (Jan 1 page, 1).
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).pressable(0.94f, onClick = { Privacy.setBalance(ctx, !hidden) }).semantics { contentDescription = if (hidden) "Show amounts" else "Hide amounts" }
+                    .testTag("eye"), contentAlignment = Alignment.Center) { EyeIcon(hidden, c.ink) }
                 Box(Modifier.size(48.dp).pressable(0.94f, onClick = onMenu).semantics { contentDescription = "Menu" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.MENU, c.ink) }
             }
         }
