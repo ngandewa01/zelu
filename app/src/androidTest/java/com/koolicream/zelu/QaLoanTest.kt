@@ -36,9 +36,9 @@ class QaLoanTest {
         for (dark in listOf(false, true)) { val t = if (dark) "dark" else "light"
             k.step("bills $t") { fresh(dark); k.shot("bills_$t", 4)
                 k.log("ASK $t: " + k.nodes().filter { it.config.getOrNull(SemanticsProperties.TestTag) == "emi-ask" }.map { k.words(it) }) }
-            k.step("paid $t") { fresh(dark); k.reveal("Paid"); press("bill"); k.settle(700); press("Loans"); k.settle(900); k.reveal("Paid 18 Dec"); k.shot("paid_$t")
+            k.step("paid $t") { fresh(dark); k.reveal("1 bill"); press("1 bill"); k.settle(900); press("Loans and cards"); k.settle(900); k.reveal("Paid 18 Dec"); k.shot("paid_$t")
                 k.log("PAID ROWS $t: " + k.nodes().filter { k.words(it).startsWith("Union") && k.words(it).contains("Paid") }.map { k.words(it) }.distinct()) }
-            k.step("page $t") { fresh(dark); k.reveal("Paid"); press("bill"); k.settle(700); press("Loans"); k.settle(900); press("Paid 18 Dec"); k.settle(1500); k.shot("page_$t", 3)
+            k.step("page $t") { fresh(dark); k.reveal("1 bill"); press("1 bill"); k.settle(900); press("Loans and cards"); k.settle(900); k.reveal("Paid 18 Dec"); press("Paid 18 Dec"); k.settle(1500); k.shot("page_$t", 3)
                 k.log("SMS $t: " + k.nodes().filter { it.config.getOrNull(SemanticsProperties.TestTag) == "bill-sms" }.map { k.words(it) }) }
         }
         k.step("yes") { fresh(false); k.reveal("the new EMI"); k.shot("ask_before"); k.tapTag("emi-yes"); k.settle(2500); k.shot("ask_yes", 3)

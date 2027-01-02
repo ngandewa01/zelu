@@ -159,7 +159,7 @@ internal const val LOAN_PAGE = "loan:"
     val c = Look.colors; val name = if (l.sub == "EMI") l.name else l.name + " " + l.sub.replaceFirstChar { it.lowercase() }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(20.dp).testTag("emi-ask")) {
         Text(evenAmounts("Is " + billAmount(ch.now) + " the new EMI?"), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, Look.fonts.title, line = 1.25.em), modifier = Modifier.semantics { heading() })
-        Text(evenAmounts(name + " took " + billAmount(ch.now) + " on " + dayMonth(ch.on) + ", not " + billAmount(ch.was) + "."), color = c.ink2, style = Look.text(14f, line = 1.4.em), modifier = Modifier.padding(top = 4.dp))
+        Text(evenAmounts(name + " took this on " + dayMonth(ch.on) + ", in place of " + billAmount(ch.was) + "."), color = c.ink2, style = Look.text(14f, line = 1.4.em), modifier = Modifier.padding(top = 4.dp))
         Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
             SmallButton("Yes, new EMI", Fill.INK, Modifier.testTag("emi-yes")) { onAnswer(true) }
             SmallButton("No", Fill.TINT, Modifier.testTag("emi-no")) { onAnswer(false) }
