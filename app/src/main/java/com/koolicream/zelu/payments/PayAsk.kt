@@ -24,6 +24,10 @@ internal sealed class PayAsk(val key: String) {
     class Loan(val row: Row, val loan: String) : PayAsk("loan|" + row.id + "|" + loan)
 }
 
+/** Payments told twice that no one has answered yet, newest first: what Payments asks about by itself (a split's parts aside). */
+internal fun payTwins(rows: List<Row>, dupOk: Set<String>): List<Pair<Row, Row>> =
+    Analytics.possibleDuplicates(rows, dupOk).filter { (a, b) -> !a.id.contains('#') && !b.id.contains('#') && a.kind != Kind.IGNORE && b.kind != Kind.IGNORE }
+
 /** What the payment [r] may need settled, the most useful first. */
 internal fun payAsks(r: Row, rows: List<Row>, refunds: List<Pair<Row, Row>>, dupOk: Set<String>, notSame: Set<String>): List<PayAsk> = buildList {
     if (r.kind == Kind.IGNORE || r.id.contains('#')) return@buildList

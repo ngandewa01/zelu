@@ -148,9 +148,10 @@ import androidx.compose.ui.layout.findRootCoordinates
     var all by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().testTag("bills").onPlaced { places.root = it }) {
         Spacer(Modifier.height(8.dp))
-        val step: (Int) -> Unit = { BillsUi.off = (m.off + it).coerceIn(-1, 1) }
+        val oldest = book?.oldest ?: -1
+        val step: (Int) -> Unit = { BillsUi.off = (m.off + it).coerceIn(oldest, 1) }
         // Everything paid: the amount, the bar and the tickets go, and only the month and one card stay.
-        Box(Modifier.billRiseIn(0, play)) { if (m.off == 0 && m.sums.allPaid) MonthOnly(m.month, canBack = !none, canGo = !none, onStep = step) else Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
+        Box(Modifier.billRiseIn(0, play)) { if (m.off == 0 && m.sums.allPaid) MonthOnly(m.month, canBack = !none, canGo = !none, onStep = step) else Head(m, play, still, canBack = m.off > oldest && !none, canGo = m.off < 1 && !none, onStep = step) }
         BillsNotice(s, accounts, nudge = !s.smsOk && !none, onAllow = askSms, Modifier.billRiseIn(1, play))
         val slide = remember(m.off) { Animatable(if (play || still) 0f else 1f) }
         val side = remember { intArrayOf(m.off, 0) }; if (side[0] != m.off) { side[1] = if (m.off > side[0]) 1 else -1; side[0] = m.off }
@@ -203,7 +204,7 @@ private fun openLoan(l: FoundLoan, from: Rect?) { val line = l.line
 
 // ---- the top: what is left, and the month's arrows ----
 
-@Composable private fun Head(m: BillsFace, play: Boolean, still: Boolean, canBack: Boolean, canGo: Boolean) {
+@Composable private fun Head(m: BillsFace, play: Boolean, still: Boolean, canBack: Boolean, canGo: Boolean, onStep: (Int) -> Unit) {
     val c = Look.colors; val h = m.head; val hidden = Privacy.hideBalance
     val sum = remember { Animatable(if (play) 0f else h.sum.toFloat()) }
     val last = remember { intArrayOf(m.off) }; var counted by remember { mutableIntStateOf(m.off) }
@@ -231,7 +232,7 @@ private fun openLoan(l: FoundLoan, from: Rect?) { val line = l.line
                 Text(if (hidden) HOME_MASK else if (!still && sum.value != h.sum.toFloat()) money(sum.value.toDouble()) else final, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
                     modifier = Modifier.weight(1f).padding(top = 8.dp, end = gap).lineHigh(wish).graphicsLayer { translationY = drop.value * way[0] * 8.dp.toPx(); alpha = if (unturned) 0f else 1f - drop.value }
                         .clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
-                StepArrows("Previous month", "Next month", canBack, canGo) { BillsUi.off = (m.off + it).coerceIn(-1, 1) }
+                StepArrows("Previous month", "Next month", canBack, canGo, onStep = onStep)
             }
         }
         if (h.sub.isNotEmpty()) Text(evenAmounts(h.sub), color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 8.dp))
@@ -252,13 +253,15 @@ private fun partName(p: BillPart) = when (p) {
     val left = ticketFaces(m)
     if (left.isNotEmpty()) Box(Modifier.billRiseIn(1, play)) { BillBar(m, today, play) { BillsUi.goTo = it.id } }
     val first = left.firstOrNull()
+    // In the list a ticket glides to its new place; in the sideways row the row moves it (see TicketRow), and it is only noted where it is.
+    val row = left.size >= ROW_FROM
     val ticket: @Composable (BillFace, Modifier) -> Unit = { f, mod -> key(f.id) {
         val t = tearing[f.id]; val days = Dates.daysBetween(today, f.bill.dueDate)
         BillTicket(f, chitText(f.line, today, f.title, f.from?.let(::payAccountName), f.auto, byHand = !s.smsOk, f.nudged, payable = f.payTo != null) { billAmount(it) }, first = f.id == first?.id,
-            t?.first ?: Tearing.NONE, t?.second ?: "PAID", lit == f.id, mod.glides(f.id, places).testTag("bill-ticket"), onLit, { onOpen(f, it) }, warm = days <= 0 && f.kind != BillKind.CARD) { onAct(f, it) }
+            t?.first ?: Tearing.NONE, t?.second ?: "PAID", lit == f.id, (if (row) mod.noted(f.id, places) else mod.glides(f.id, places)).testTag("bill-ticket"), onLit, { onOpen(f, it) }, warm = days <= 0 && f.kind != BillKind.CARD) { onAct(f, it) }
     } }
     when {
-        left.size >= ROW_FROM -> Column(Modifier.billRiseIn(2, play)) { TicketRow(left, { partName(it.line.part) }, onAll, ticket) }
+        row -> Column(Modifier.billRiseIn(2, play)) { TicketRow(left, lit, { partName(it.line.part) }, onAll, ticket) }
         else -> { var place = 2
             for (p in listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER)) {
                 val list = m.of(p); if (list.isEmpty()) continue

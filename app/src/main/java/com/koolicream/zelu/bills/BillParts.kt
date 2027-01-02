@@ -163,6 +163,9 @@ internal fun Modifier.glides(id: String, places: BillPlaces): Modifier = compose
     }
 }
 
+/** Only notes where this bill is, to scroll to it: for a ticket in the sideways row, which its row moves. */
+internal fun Modifier.noted(id: String, places: BillPlaces): Modifier = onPlaced { places.now[id] = it }
+
 /** Lights a bill up in the accent for a moment: after a tap on the bar, and where a new one landed. */
 internal fun Modifier.lit(on: Boolean, shape: Shape, onDone: () -> Unit): Modifier = if (!on) this else composed {
     val a = remember { Animatable(0.22f) }; val c = Look.colors.accent

@@ -15,6 +15,8 @@ internal class BillBook(val data: BillData, val now: BillMonth) {
     val bills: List<Reminder> get() = data.bills
     val auto: Set<String> by lazy { autoSettledReminders(data.bills, data.rows) }
     fun between(from: String, to: String): BillMonth = billsBetween(data, from, to)
+    /** How many months back Bills' arrows go: to the first month with a payment or a bill, two years at most, and always one. */
+    val oldest: Int by lazy { billsOldest(data.rows.asSequence().map { it.date } + data.bills.asSequence().map { it.dueDate }, Dates.todayMonth()) }
 
     // The months as Bills draws them, kept with the book: a new book is made whenever anything in them changes.
     private val faces = java.util.concurrent.ConcurrentHashMap<String, BillsFace>()

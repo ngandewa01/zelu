@@ -476,6 +476,7 @@ internal fun runCheck(s: AppState, ui: DeckUi, kind: String = "check") {
     DeckSheet(open == "sender", senderTitle(s), { ui.sheet = null }) { SenderSheet(s, ui) }
     DeckSheet(open == "unread", "Messages Zelu couldn't read", { ui.sheet = null }) { UnreadSheet(s, ui) }
     DeckSheet(open == "addcat", "Add a category", { ui.sheet = null }) { AddCategorySheet(s, ui) }
+    DeckSheet(open == "export", "Export to Excel", { ui.sheet = null }) { ExportRangeSheet(s, ui) }
     DeckSheet(open == "report", "Report a problem", { ui.sheet = null }) { ReportSheet(s, ui) }
     DeckDialog(ui.dialog == "erase", { ui.dialog = null }) { EraseConfirm(s, ui) }
 }

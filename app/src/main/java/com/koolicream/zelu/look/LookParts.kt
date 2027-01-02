@@ -156,11 +156,8 @@ internal fun fitSize(measurer: TextMeasurer, text: String, style: TextStyle, wis
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().background(c.page).statusBarsPadding().height(TopBarHeight).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier.weight(1f)) {
-                if (title == null) Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "Zelu"; heading() }) {
-                    Text("zelu", color = c.ink, style = Look.text(if (narrow) 24f else 26f, FontWeight.SemiBold, Look.fonts.word, spacing = (-0.01f).em), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
-                    Spacer(Modifier.width(2.dp))
-                    Box(Modifier.alignBy { it.measuredHeight }.size(7.dp).background(c.ink, CircleShape))
-                } else {
+                if (title == null) ZeluWord(narrow)   // with its cap at Christmas and sparks at New Year (FestiveLogo.kt)
+                else {
                     val style = Look.text(26f, FontWeight.SemiBold, Look.fonts.title, spacing = (-0.01f).em)
                     val measurer = rememberTextMeasurer(); val density = LocalDensity.current
                     val room = with(density) { (maxWidth - 4.dp).toPx() }
