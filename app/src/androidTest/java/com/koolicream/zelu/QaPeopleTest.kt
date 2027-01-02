@@ -63,6 +63,13 @@ class QaPeopleTest {
         val x = all.filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains(w, true) }.minByOrNull { it.size.width * it.size.height } ?: run { k.log("NO BUTTON ON TOP '$w'"); return false }
         k.onUi { x.config[SemanticsActions.OnClick].action?.invoke() }; k.settle(); return true
     }
+    /** Presses the smallest thing with these words inside the page tagged [page] (the pages under it are still in the tree). */
+    private fun tapIn(page: String, w: String): Boolean {
+        val root = k.nodes().lastOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == page } ?: run { k.log("NO PAGE '$page'"); return false }
+        val all = ArrayList<SemanticsNode>(); fun go(x: SemanticsNode) { all += x; x.children.forEach { go(it) } }; k.onUi { go(root) }
+        val x = all.filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).contains(w, true) }.minByOrNull { it.size.width * it.size.height } ?: run { k.log("NO BUTTON '$w' in $page"); return false }
+        k.onUi { x.config[SemanticsActions.OnClick].action?.invoke() }; k.settle(); return true
+    }
     private fun repaid(key: String) = k.s.repaid[key] ?: 0.0
     private fun book() = peopleBook(k.s.rows, k.s.repaid, k.s.repayLog, k.s.groups, k.s.groupOf, Dates.today())
     private fun fromPayments() { k.nav(Tab.PAYEES); k.settle(2000); k.tap("All payments"); k.settle(1200); k.tapTag("pay-people"); k.settle(1500) }
@@ -82,7 +89,7 @@ class QaPeopleTest {
                 k.back(); k.settle(900); check(!PeopleUi.open && k.s.view == Tab.PAYEES, "BACK from People went back to Payments (${k.s.view})")
             }
             k.step("person $t") {
-                open(dark); fromPayments(); k.tap("Meera K"); k.settle(1500)
+                open(dark); fromPayments(); tapIn("people-page", "Meera K"); k.settle(1500)
                 check(k.has("person-page"), "PERSON page opened"); k.shot("2_person_$t", 2)
                 // Settle part: ₹1,000 with a note, as the mock's third phone shows it.
                 k.tapTag("person-settle"); k.settle(1200); k.tapTag("settle-part"); k.settle(400)
@@ -106,9 +113,9 @@ class QaPeopleTest {
                 k.back(); k.settle(900); check(k.has("people-page"), "BACK from the person went to People")
             }
             k.step("group $t") {
-                open(dark); fromPayments(); k.tap("Goa trip"); k.settle(2200)
+                open(dark); fromPayments(); tapIn("people-page", "Goa trip"); k.settle(2200)
                 check(k.has("group-page"), "GROUP page opened"); k.shot("4_group_$t", 2)
-                k.tap("Rahul"); k.settle(1200); k.picture("4b_group_settle_$t"); k.tapTag("settle-save"); k.settle(2500)
+                tapIn("group-page", "Rahul"); k.settle(1200); k.picture("4b_group_settle_$t"); k.tapTag("settle-save"); k.settle(2500)
                 val g = book().group("Goa trip")!!; check(g.flows.none { it.key == "rahul" }, "GROUP Rahul settled: ${g.flows.map { it.key + " " + it.amount }}")
                 check(k.allText().contains("Rahul is square"), "RAHUL is square line"); k.picture("4c_group_square_$t")
                 press("Undo"); k.settle(2000); check(book().group("Goa trip")!!.flows.any { it.key == "rahul" }, "UNDO group settle")
