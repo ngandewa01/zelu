@@ -1,6 +1,6 @@
 package com.koolicream.zelu
 
-// The privacy policy shown in Menu, then Help. Short points, not paragraphs. Keep it in step with the published policy page.
+// The privacy policy shown in Settings, then Help. Short points, not paragraphs. Keep it in step with the published policy page.
 object PrivacyText {
     const val UPDATED = "20 October 2026"
     const val SUMMARY = "Your messages and payments stay on your phone. Zelu has no ads and no internet access, so it cannot send them anywhere."
@@ -37,10 +37,10 @@ object PrivacyText {
         )),
         Section("Notifications", listOf(
             "Payment alerts, daily and weekly summaries, bill reminders.",
-            "Made on your phone. Switch off in Menu, then Alerts.",
+            "Made on your phone. Switch off in Settings, then Alerts.",
         )),
         Section("Deleting your data", listOf(
-            "Menu, then Backup and privacy, then Erase everything clears all Zelu data.",
+            "Settings, then Backup and privacy, then Erase everything clears all Zelu data.",
             "Uninstalling the app does the same.",
             "Your original text messages are never changed or deleted.",
             "Backup and export files already in Downloads/Zelu stay until you delete them.",

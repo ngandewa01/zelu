@@ -62,8 +62,6 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var fixedPlan by mutableStateOf<List<FixedItem>>(emptyList())
     var notFixed by mutableStateOf<Set<String>>(emptySet())
     var fixedPaid by mutableStateOf<Set<String>>(emptySet())
-    var menuOpen by mutableStateOf(false)
-    var menuSection by mutableStateOf<String?>(null)   // the menu topic page open, if any
     var helpOpen by mutableStateOf(false)
     var reportOpen by mutableStateOf(false)
     var crashAsk by mutableStateOf(false)
@@ -90,7 +88,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     var addNew by mutableStateOf(false)   // the "Add a transaction" form (cash and anything Zelu never saw a message for)
     internal var addDraft: AddDraft? = null   // what the Add sheet held when the longer form was opened from it
     var addFull by mutableStateOf(false)  // the longer form: paid by a friend, split with people (opened from the Add page)
-    var settingsOpen by mutableStateOf(false)   // the design's Settings page (the old menu is under More settings)
+    var settingsOpen by mutableStateOf(false)   // Settings, the Rhythm Deck (settings/)
+    var settingsAt by mutableStateOf(0)         // the Settings page it opens on: a DeckPage ordinal, 0 for the faceplate
     var voiceOpen by mutableStateOf(false)   // Voice entry: say payments, check them, save
     var searchOpen by mutableStateOf(false)  // Payments' own Search page
     var payeesOpen by mutableStateOf(false)  // Payments' people button: who you paid
@@ -165,6 +164,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     init {
         // Home is never filtered: filters moved onto the lists, so one left on from before is cleared here.
         type = "all"; cat = "All"; query = ""; account = "All"
+        runCatching { LoanExtras.loadEmiWord(context) }
     }
     var controlsOpen by saved("controlsOpen", false)
     var customFrom by saved("customFrom", Dates.shiftMonth(Dates.todayMonth(), -2) + "-01")

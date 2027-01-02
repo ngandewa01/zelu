@@ -1252,6 +1252,9 @@ object Storage {
     fun notSame(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_SAME_FILE).keys }
     fun setNotSame(context: Context, key: String): Unit = synchronized(lock) { putKv(context, NOT_SAME_FILE, key, "no" to "") }
 
+    /** Names you gave a payee, which Zelu uses for every payment from it: the name as read (lowercase) to yours. */
+    fun aliases(context: Context): Map<String, String> = synchronized(lock) { readKv(context, ALIAS_FILE).mapValues { it.value.first }.filterValues { it.isNotBlank() } }
+
     fun setAlias(context: Context, from: String, to: String): Unit = synchronized(lock) {
         val fk = from.lowercase().trim(); val target = to.trim()
         if (fk.isEmpty()) return@synchronized
