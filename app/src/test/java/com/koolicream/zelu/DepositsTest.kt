@@ -113,4 +113,13 @@ class DepositsTest {
         assertEquals("1 fixed", v.kinds)
         assertEquals("12 Feb 2027", Deposits.longDay("2027-02-12")); assertEquals("today", Deposits.whenWords(today, today))
     }
+
+    @Test fun twoBanksEndingInTheSameDigitsAreTwoDeposits() {
+        val hdfc = row("Rs.1,00,000.00 debited from A/c XX0000 towards FD No. XXXX0000 on 12-01-2026. ROI 7.10% p.a. Maturity Date 12-01-2027", 100000.0, "2026-01-12")
+        val sbi = DepositNote("Dear Customer, your Fixed Deposit A/c XXXX0000 for Rs 50,000.00 has been booked. ROI 6.80% p.a. Maturity amount Rs 53,400.00 on 14-Feb-2027.", ms("2026-02-14"), "AX-SBIINB-S")
+        val all = Deposits.all(listOf(hdfc), listOf(sbi), emptyMap(), today)
+        assertEquals(2, all.size)
+        assertEquals("2027-01-12", all.first { it.bank == "HDFC" }.maturesOn)
+        assertEquals(5340000L, all.first { it.bank != "HDFC" }.atMaturity)
+    }
 }

@@ -55,7 +55,8 @@ import kotlinx.coroutines.delay
 
     SpLayer("collected-page", onGone) { shut ->
         BackHandler { if (menu) menu = false else shut { } }
-        if (got == null) { LaunchedEffect(Unit) { shut { } }; return@SpLayer }
+        // Just after a save the split may not be read back yet: wait for it, and close only when it really is gone.
+        if (got == null) { LaunchedEffect(Unit) { delay(2000); shut { } }; return@SpLayer }
         val clock = remember { Animatable(if (still) 1f else 0f) }
         LaunchedEffect(got.back, got.total) { delay(if (still) 0 else 300); clock.animateTo(1f, tween(if (still) 0 else 600, easing = Look.easeOut)) }
         val part = if (got.total > 0) (got.back / got.total).toFloat().coerceIn(0f, 1f) else 0f
@@ -70,7 +71,7 @@ import kotlinx.coroutines.delay
                 Text(buildAnnotatedString {
                     append(if (hidden) HOME_MASK else money(got.back))
                     withStyle(SpanStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium, color = c.ink2, letterSpacing = 0.sp)) { append("  of " + (if (hidden) HOME_MASK else money(got.total))) }
-                }, color = c.figure, style = Look.text(44f, FontWeight.Bold, Look.fonts.figure, line = 1.15.em, spacing = (-0.01f).em), maxLines = 1, modifier = Modifier.testTag("collected-figure"))
+                }, color = c.figure, style = Look.text(44f, FontWeight.Bold, Look.fonts.figure, line = 1.15.em, spacing = (-0.01f).em), maxLines = 1, modifier = Modifier.padding(top = 8.dp).testTag("collected-figure"))
                 Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.chip)) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(part * clock.value).clip(RoundedCornerShape(5.dp)).background(c.accent))
                 }
