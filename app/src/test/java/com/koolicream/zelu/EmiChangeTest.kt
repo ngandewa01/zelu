@@ -41,9 +41,9 @@ class EmiChangeTest {
             val m = listOf("2026-10", "2026-11", "2026-12").zip(days).map { (ym, d) -> "$ym-${if (ym == "2026-11" && d == "31") "30" else d}" to 73885L } + ("2027-01-02" to 72894L)
             val a = m.mapNotNull { (d, rs) -> read(credit(d, rs), d, 14) }
             val b = m.flatMap { (d, rs) -> listOfNotNull(read(credit(d, rs), d, 14), read(saving(d, rs), d, 16)) }
-            out.append(days).append(" loan only: ").append(lines(a)).append(" | both: ").append(lines(b)).append(" || ")
+            for (raw in listOf(a, b)) if (paidIn(raw).map { it.second } != listOf(72894.0)) out.append(days).append(": ").append(lines(raw)).append(" || ")
         }
-        org.junit.Assert.fail(out.toString())
+        assertEquals(out.toString(), 0, out.length)
     }
 }
 
