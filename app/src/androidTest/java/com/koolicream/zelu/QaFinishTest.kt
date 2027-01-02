@@ -111,7 +111,7 @@ class QaFinishTest {
                 k.picture("b2_loans_$t")
                 k.reveal("People"); k.settle(700)
                 val said = tagged("bills-people").firstOrNull()?.let { k.words(it) } ?: ""
-                check(said.contains("owed to you, 2 people") && said.contains("you owe"), "PEOPLE row: $said")
+                check(said.contains("owed to you, 2 people, you owe"), "PEOPLE row: $said")
                 k.picture("b3_people_$t")
                 k.tapTag("bills-people"); k.settle(1500); check(k.has("people-page"), "PEOPLE row opens People"); k.ui { PeopleUi.close() }; k.settle(600)
             }

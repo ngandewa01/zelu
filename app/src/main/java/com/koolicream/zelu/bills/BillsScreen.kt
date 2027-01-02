@@ -369,17 +369,18 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Fl
     val sum = remember(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf) { peopleSum(peopleBook(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf, today)) } ?: return
     val hide = Privacy.hideBalance; fun m(v: Double) = if (hide) HOME_MASK else money(v)
     // "₹X owed to you · N people", and under it what you owe, if anything; or only what you owe and to how many.
-    val lead = if (sum.toGet > 0.5) m(sum.toGet) + " owed to you · " + plural(sum.oweYou, "person", "people") else "You owe " + m(sum.toGive) + " · " + plural(sum.youOwe, "person", "people")
-    val rest = if (sum.toGet > 0.5 && sum.toGive > 0.5) "You owe " + m(sum.toGive) else ""
+    // Two short lines so nothing is cut on a narrow phone: the amount, then how many people (and what you owe, if anything).
+    val lead = if (sum.toGet > 0.5) m(sum.toGet) + " owed to you" else "You owe " + m(sum.toGive)
+    val rest = if (sum.toGet > 0.5) plural(sum.oweYou, "person", "people") + (if (sum.toGive > 0.5) " · you owe " + m(sum.toGive) else "") else plural(sum.youOwe, "person", "people")
     Column(modifier.fillMaxWidth()) {
         BillsTitle("People")
         Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).raised(RoundedCornerShape(24.dp), c.low, c.card).pressable(0.985f, label = "Open People") { s.openPeople() }.testTag("bills-people")
-            .semantics(mergeDescendants = true) { contentDescription = lead.replace(" · ", ", ") + if (rest.isNotEmpty()) ", " + rest.lowercase() else "" }.padding(start = 20.dp, end = 18.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            .semantics(mergeDescendants = true) { contentDescription = lead + ", " + rest.replace(" · ", ", ") }.padding(start = 20.dp, end = 18.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             LineIcon(LineIcons.PEOPLE, c.ink)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f).clearAndSetSemantics { }) {
                 Text(evenAmounts(lead), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (rest.isNotEmpty()) Text(evenAmounts(rest), color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                Text(evenAmounts(rest), color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
             Spacer(Modifier.width(8.dp))
             LineIcon(LineIcons.RIGHT, c.ink2, size = 16.dp)
