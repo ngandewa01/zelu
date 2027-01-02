@@ -103,7 +103,7 @@ class QaRoundsBTest {
                 check(got.contains("932") && got.contains("1,398") && k.allText().contains("2 of 3 paid"), "COLLECTED ₹932 of ₹1,398, 2 of 3 paid: $got")
                 check(k.allText().contains("Waiting on Priya S"), "WAITING on Priya S")
                 k.settle(900); k.picture("4_collected_$t")
-                k.tapTag("collected-remind-0"); k.settle(900)
+                k.tapTag("collected-remind-2"); k.settle(900)
                 check(k.external.any { it.contains("CHOOSER") || it.contains("SEND") }, "REMIND opened the share sheet: " + k.external.lastOrNull())
                 k.settle(300); check(k.has("collected-toast"), "TOAST says the reminder was shared"); k.picture("4b_collected_reminded_$t")
                 val book = peopleBook(k.s.rows, k.s.repaid, k.s.repayLog, k.s.groups, k.s.groupOf, Dates.today())

@@ -117,7 +117,9 @@ internal object Deposits {
         }
         for (n in notes.sortedBy { it.ms }) {
             val kind = kindOf(n.raw); val digits = numberIn(n.raw); val bank = bankOfSender(n.source)
-            val same = found.values.filter { it.kind == kind && (if (digits != null) it.digits == digits else bank == null || it.bank == null || it.bank.equals(bank, ignoreCase = true)) }
+            // The same deposit: same kind, the same bank when both are known (two banks can end in the same four digits), and the same digits when the note has them.
+            val sameBank = { a: Acc -> bank == null || a.bank == null || a.bank.equals(bank, ignoreCase = true) }
+            val same = found.values.filter { it.kind == kind && sameBank(it) && (digits == null || it.digits == digits) }
             val a = when {
                 same.size == 1 -> same.single()
                 digits != null -> acc("$kind:${bank ?: ""}:$digits", kind).also { it.bank = it.bank ?: bank; it.digits = digits }

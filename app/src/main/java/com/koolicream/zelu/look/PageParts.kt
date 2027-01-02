@@ -95,7 +95,7 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
         val measurer = rememberTextMeasurer(); val word = if (usual > 0) measurer.measure("Usual", Look.text(11f, FontWeight.Medium)) else null
         val limitText = if (limit > 0 && limitWord != null) measurer.measure(limitWord, Look.text(12f)) else null
         Box(Modifier.fillMaxWidth()) {
-            Canvas(Modifier.fillMaxWidth().height(122.dp).pointerInput(bars.size) { detectTapGestures { pick((it.x / size.width * bars.size).toInt().coerceIn(0, bars.size - 1)) } }) {
+            Canvas(Modifier.fillMaxWidth().height(122.dp).then(if (limitText != null) Modifier.semantics { contentDescription = limitWord!! } else Modifier).pointerInput(bars.size) { detectTapGestures { pick((it.x / size.width * bars.size).toInt().coerceIn(0, bars.size - 1)) } }) {
                 val px = 1.dp.toPx(); val h = 120 * px; val step = size.width / bars.size; val bw = min(28 * px, step * 0.62f)
                 fun high(v: Double) = (v / top).toFloat() * (h - air.toPx())
                 bars.forEachIndexed { i, b ->

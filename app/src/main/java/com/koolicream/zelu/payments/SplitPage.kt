@@ -275,7 +275,7 @@ private class SpCat(val cat: String, val text: String)
                 SpTabs(listOf("Equally", "Amounts", "Shares"), mode.ordinal, listOf("split-tab-eq", "split-tab-amt", "split-tab-sh")) { k ->
                     val to = SplitMode.entries[k]
                     // Amounts starts from what was shown, so a switch from Equally only needs the one change; amounts that already add up stay.
-                    if (to == SplitMode.AMOUNTS && mode != SplitMode.AMOUNTS && leftToAssign(total, amounts.map { paiseOfText(it) }) != 0L)
+                    if (to == SplitMode.AMOUNTS && mode != SplitMode.AMOUNTS && !canSaveSplit(total, amounts.map { paiseOfText(it) }))
                         peopleParts.forEachIndexed { n, p -> amounts[n] = rupeesText(p) }
                     mode = to
                 }
@@ -324,7 +324,7 @@ private class SpCat(val cat: String, val text: String)
                         val p = catAmounts[n]
                         SpRow(n == 0, {
                             Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(splitColor(n)).pressable(0.94f, label = "Change the category " + catName(x.cat)) { picking = n }, contentAlignment = Alignment.Center) {
-                                LineIcon(LineIcons.ofCategory(x.cat), splitOnColor(n), size = 20.dp) }
+                                Text(catName(x.cat).take(1).uppercase(), color = splitOnColor(n), style = Look.text(15f, FontWeight.Bold), maxLines = 1) }
                         }, catName(x.cat), (if (total > 0) Math.round(p * 100.0 / total) else 0).toString() + "%") {
                             SpAmount(x.text, catName(x.cat), "split-cat-$n") { t -> parts[n] = SpCat(x.cat, t) }
                         }
