@@ -90,7 +90,7 @@ class QaContactsTest {
                 check(tagged("contact-Meera K").isEmpty(), "MEERA K (a contact too) not listed twice")
                 k.picture("4_contacts_list_$t")
                 val W = k.app.resources.displayMetrics.widthPixels / 2f; val H = k.app.resources.displayMetrics.heightPixels.toFloat()
-                k.drag(W, H * 0.85f, H * 0.3f); k.settle(900); k.picture("4c_contacts_more_$t"); k.drag(W, H * 0.4f, H * 0.95f); k.settle(500); k.drag(W, H * 0.4f, H * 0.95f); k.settle(700)
+                k.drag(W, H * 0.85f, H * 0.3f); k.settle(900); k.picture("4c_contacts_more_$t")
                 k.type("split-name", "zoya"); k.settle(800)
                 check(k.allText().contains("Zoya Khan") && !k.allText().contains("ZOYA KHAN"), "SEARCH finds a contact saved in capitals, shown in normal case")
                 k.type("split-name", ""); k.settle(600)
