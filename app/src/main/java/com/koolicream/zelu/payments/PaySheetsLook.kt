@@ -76,7 +76,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
             chips.forEach { k -> SheetChip(if (k == MONEY_IN) k else catName(k), d.chip == k, if (k == MONEY_IN) LineIcons.MONEY_IN else LineIcons.ofCategory(k)) { d = d.copy(chip = if (d.chip == k) null else k) } }
             if (toName > 0) SheetChip("To name, $toName", false, LineIcons.PENCIL) { away { onName() } }
             // Who owes you and whom you owe: opens the People page.
-            Box(Modifier.testTag("pay-people")) { SheetChip("People", false, LineIcons.PEOPLE) { away { onPeople() } } }
+            SheetChip("People", false, LineIcons.PEOPLE, tag = "pay-people") { away { onPeople() } }
         }
         PayLabel("Order")
         PaySeg(listOf("Newest first", "Largest first"), if (d.largestFirst) 1 else 0, Modifier.padding(bottom = 16.dp)) { d = d.copy(largestFirst = it == 1) }
@@ -104,9 +104,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
     }
 }
 
-@Composable private fun SheetChip(text: String, on: Boolean, icon: String? = null, onClick: () -> Unit) {
+@Composable private fun SheetChip(text: String, on: Boolean, icon: String? = null, tag: String? = null, onClick: () -> Unit) {
     val c = Look.colors; val ink = if (on) c.page else c.ink
-    Row(Modifier.height(44.dp).pressable(0.96f, onClick = onClick).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.height(44.dp).pressable(0.96f, onClick = onClick).then(if (tag != null) Modifier.testTag(tag) else Modifier).semantics { selected = on }.background(if (on) c.ink else c.key, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { LineIcon(icon, ink, size = 16.dp); Spacer(Modifier.width(8.dp)) }
         Text(text, color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
     }
