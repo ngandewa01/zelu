@@ -66,7 +66,7 @@ private const val OLD_CARD = 60
 internal fun isOldCard(c: CreditCard, bill: CardBill?, today: String): Boolean = bill == null && c.lastUsed != null && Dates.daysBetween(c.lastUsed, today) > OLD_CARD
 
 /** "Not used since March", and with the year when it was another one. */
-internal fun oldCardWords(lastUsed: String, today: String): String = "Not used since " + Dates.monthLong(lastUsed.take(7)).let { if (lastUsed.take(4) == today.take(4)) it.substringBefore(' ') else it }
+internal fun oldCardWords(lastUsed: String, today: String): String = "Not used since " + Dates.monthLong(lastUsed.take(7)).substringBefore(' ') + if (lastUsed.take(4) == today.take(4)) "" else " " + lastUsed.take(4)
 
 /** The loans as they stand side by side: those to pay first, then the paid ones, each by its next day. */
 internal fun loansInOrder(loans: List<FoundLoan>): List<FoundLoan> = loans.sortedWith(compareBy<FoundLoan> { when (it.now) { LoanNow.LATE -> 0; LoanNow.SOON, LoanNow.DUE -> 1; LoanNow.PAID -> 2; LoanNow.UNKNOWN -> 3; LoanNow.QUIET -> 4 } }.thenBy { it.due ?: "9" })

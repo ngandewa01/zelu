@@ -51,7 +51,7 @@ class FrozenTest {
     }
 
     @Test fun aBillPaidFromAFrozenAccountIsStillPaid() {
-        val bill = Reminder("rent", "2026-12-12", 100.0, null, "Asha Rao", "", true, "", "sms"); val paid = row("2026-12-12", s, amount = 100.0, who = "Asha Rao", cat = "Rent"); val w = withoutFrozen(listOf(paid), mapOf(s to at))
+        val bill = Reminder("rent", "2026-12-12", 100.0, null, "Asha Rao", s, true, "", "sms"); val paid = row("2026-12-12", s, amount = 100.0, who = "Asha Rao", cat = "Rent"); val w = withoutFrozen(listOf(paid), mapOf(s to at))
         assertNull(Reconcile.paidBy(bill, payingRows(w.rows))); assertEquals(paid, Reconcile.paidBy(bill, payingRows(w.rows.thawed(w.was))))
     }
 
