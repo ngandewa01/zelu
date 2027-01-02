@@ -57,13 +57,14 @@ class QaSettingsTest {
         for (dark in listOf(false, true)) {
             val t = if (dark) "dark" else "light"
             for (p in DeckPage.entries) k.step("page ${p.name} $t") {
-                theme(dark); k.launch(); k.settle(1500)
-                k.ui { k.s.settingsAt = p.ordinal; k.s.settingsOpen = true }; k.settle(2200)
+                theme(dark); k.launch(); k.settle(3000)
+                k.ui { k.s.settingsAt = p.ordinal; k.s.settingsOpen = true }
+                k.log("deck shown " + k.waitFor(10000) { k.has("deck-scroll") }); k.settle(2500)
                 k.shot("${p.ordinal + 1}_${p.name.lowercase()}_$t", 3)
                 k.ui { k.s.settingsOpen = false; k.s.settingsAt = 0 }
             }
         }
-        fun open(p: DeckPage) { theme(false); k.launch(); k.settle(1200); k.ui { k.s.settingsAt = p.ordinal; k.s.settingsOpen = true }; k.settle(1800) }
+        fun open(p: DeckPage) { theme(false); k.launch(); k.settle(2500); k.ui { k.s.settingsAt = p.ordinal; k.s.settingsOpen = true }; k.waitFor(10000) { k.has("deck-scroll") }; k.settle(1800) }
         k.step("you sheet") { open(DeckPage.FACE); k.tap("You and your month"); k.settle(900); k.picture("sheet_you"); k.back(); k.settle(700); k.log("after back sheet: settings open " + k.s.settingsOpen) }
         k.step("lever") { open(DeckPage.FACE); val before = NotifyPrefs.dailyOn(k.app); k.tapTag("lever-daily"); k.settle(600); val after = NotifyPrefs.dailyOn(k.app)
             k.log((if (before != after) "" else "FAILED ") + "LEVER daily $before -> $after"); k.picture("lever_off"); k.tapTag("lever-daily"); k.settle(400) }
