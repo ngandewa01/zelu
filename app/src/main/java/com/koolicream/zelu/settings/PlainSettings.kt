@@ -161,9 +161,9 @@ internal fun alertTimeWords(k: String, a: AlertsNow): String = when (k) {
                         Column(Modifier.weight(1f)) {
                             Text(title, color = c.ink, style = pt(15f, FontWeight.Medium))
                             val words = alertTimeWords(k, alerts)
-                            if (k == "pay" || k == "monthly") Text(words, color = c.ink2, style = pt(13f))
+                            if (k == "pay") Text(words, color = c.ink2, style = pt(13f))
                             else Box(Modifier.padding(top = 4.dp).heightIn(min = 32.dp).clip(RoundedCornerShape(16.dp)).background(c.chip)
-                                .clickable(role = Role.Button) { ui.sheet = "p-time-$k" }.padding(horizontal = 10.dp).testTag("plain-time-$k").semantics { contentDescription = "$title, $words. Change" },
+                                .clickable(role = Role.Button) { if (k == "monthly") { ui.selAlert = k; ui.go(DeckPage.ALERTS) } else ui.sheet = "p-time-$k" }.padding(horizontal = 10.dp).testTag("plain-time-$k").semantics { contentDescription = "$title, $words. Change" },
                                 contentAlignment = Alignment.CenterStart) { Text(words, color = c.ink2, style = pt(13f, FontWeight.SemiBold), maxLines = 1) }
                         }
                         PlainSwitch(on, title, Modifier.testTag("plain-sw-$k")) { setAlert(s, ui, k, it); ui.say(title + if (it) " on" else " off") }
