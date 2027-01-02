@@ -233,7 +233,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
             Over.DELETE -> ConfirmSheet("Delete this payment?", paid(i.paise, into) + (if (into) " from " else " to ") + name + " leaves Zelu. You can undo it right after.", "Keep payment", "Delete", over = true, onGo = {
                 shut { s.scope.launch { delay(300); PayNav.leaving = i.baseId; delay(200); s.payDelete(i); delay(400); PayNav.leaving = null } }
             }) { over = null }
-            Over.EVENT -> EventSheet(name, listOfNotNull(event), onPick = { s.payEvent(listOf(i.row), it) }) { over = null }
+            Over.EVENT -> EventSheet(name, listOf(event), onPick = { s.payEvent(listOf(i.row), it) }) { over = null }
             null -> {}
         }
     }

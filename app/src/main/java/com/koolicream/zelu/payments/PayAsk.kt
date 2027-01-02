@@ -51,7 +51,7 @@ internal fun payAsks(r: Row, rows: List<Row>, refunds: List<Pair<Row, Row>>, dup
             else "Another " + paid(ask.other.paise) + (TxnTime.label(ask.other).takeIf { it.isNotEmpty() }?.let { " at $it" } ?: " the same day"), "Two payments", "Count once")
         is PayAsk.Refund -> Words(LineIcons.UNDO, "Refund for " + niceName(ask.purchase.counterparty ?: catName(ask.purchase.category)) + "?",
             paid(ask.purchase.paise) + " paid " + payDayName(ask.purchase.date, today).let { if (it == "Today" || it == "Yesterday") it.lowercase() else "on $it" }, "No", "Yes, link it")
-        is PayAsk.SameName -> Words(LineIcons.STORE, "Same as " + niceName(ask.to) + "?", "Then they show as one place", "Different", "Same place")
+        is PayAsk.SameName -> Words(LineIcons.STORE, "Same as " + niceName(ask.to) + "?", null, "Different", "Same place")
         is PayAsk.Loan -> Words(LineIcons.BANK, "Is this " + niceName(ask.loan) + "’s EMI?", null, "No", "Yes")
     }
     key(ask.key) {
