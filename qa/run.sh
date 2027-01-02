@@ -186,7 +186,7 @@ case $what in
    tapt "Restart"; sleep 3; adb logcat -d -v time -s ZPERF:I | grep -E "updateNotice.state" | tail -3 | sed 's/^/after Restart: /' | tee -a $S
    adb logcat -d -v time -s ZPERF:I > out/perf/fakeupdate.txt; grep -cE "billsNotice.composed" out/perf/fakeupdate.txt | sed 's/^/billsNotice compositions: /' | tee -a $S; grep -cE "billsScreen.composed" out/perf/fakeupdate.txt | sed 's/^/billsScreen compositions: /' | tee -a $S
    say "pictures of the update line on every tab, light and dark, downloading and ready"; mkdir -p out/perf/pics
-   for th in false true; do for md in dl ready; do
+   for th in false true; do for md in dl ready; do echo "theme dark=$th"
      adb shell am force-stop $O; adb shell "echo $md > /data/data/$O/files/qa_fake_update"; adb shell sh /data/local/tmp/qapref.sh $O zelu_theme boolean dark $th | tail -c 300 | tee -a $S
      adb shell am start -W -n $A >/dev/null; sleep 7; n=$([ $th = true ] && echo dark || echo light)
      for t in Home Payments Insights "Bills.*"; do tapt "$t"; sleep 1.5; f=$(echo $t | tr -d '.*' | tr A-Z a-z); adb exec-out screencap -p > out/perf/pics/${n}_${md}_$f.png; dump; echo "pic ${n}_${md}_$f $(grep -oE 'text="[^"]*(Downloading|Update ready|Restart)[^"]*"' /tmp/u.xml | tr '\n' '|')" | tee -a $S; done
