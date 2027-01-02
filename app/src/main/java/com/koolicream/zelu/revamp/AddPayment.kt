@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -82,18 +83,16 @@ private fun dayLabel(d: String): String = when (d) { Dates.today() -> "Today"; D
         if (text.isBlank()) return
         heard = text.trim(); items = items + VoiceParse.parse(text, Dates.today()); review = true
     }
-    val listen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { take(it) }
-    }
+    val voice = remember { VoiceListen(ctx.applicationContext) { take(it) } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { voice.close() } }
+    noVoice = remember { !voice.available }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) voice.start() }
     fun speak() {
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say the amount and what it was for")
-        try { listen.launch(i) } catch (e: Exception) { noVoice = true; CrashLog.warn("VoicePage.speak", e) }
+        if (voice.listening) { voice.stop(); return }
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voice.start()
+        else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
     }
-    fun close() { s.voiceOpen = false }
+    fun close() { voice.close(); s.voiceOpen = false }
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
@@ -154,13 +153,19 @@ private fun dayLabel(d: String): String = when (d) { Dates.today() -> "Today"; D
                         Text(ex, color = ZColor.Ink, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp))
                             .background(ZColor.Card).clickable(role = Role.Button) { take(ex) }.padding(16.dp))
                     }
-                    if (noVoice) Text("This phone has no voice typing. Type it below instead.", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                    if (noVoice) Text("This phone has no voice service. Type it below instead.", color = ZColor.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
                 }
-                Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(80.dp).clip(CircleShape).background(ZColor.Ink).clickable(role = Role.Button) { speak() }
-                        .semantics { contentDescription = "Start speaking" }, contentAlignment = Alignment.Center) { DuoIcon(Mic, 32.dp, ZColor.Paper) }
-                    Text("Tap to speak", color = ZColor.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                    Text("Zelu keeps only the words, on this phone.", color = ZColor.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                if (!noVoice) Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Zelu's own listening: a ring that grows with your voice, and the words as they are heard.
+                    val ring by androidx.compose.animation.core.animateFloatAsState(if (voice.listening) 1f + voice.level * 0.35f else 1f, androidx.compose.animation.core.tween(120), label = "ring")
+                    Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+                        if (voice.listening) Box(Modifier.size(80.dp).graphicsLayer { scaleX = ring; scaleY = ring }.clip(CircleShape).background(Look.colors.accent.copy(alpha = 0.35f)))
+                        Box(Modifier.size(80.dp).clip(CircleShape).background(if (voice.listening) Look.colors.accent else ZColor.Ink).clickable(role = Role.Button) { speak() }
+                            .semantics { contentDescription = if (voice.listening) "Stop listening" else "Start speaking" }, contentAlignment = Alignment.Center) {
+                            DuoIcon(Mic, 32.dp, if (voice.listening) Look.colors.onAccent else ZColor.Paper) }
+                    }
+                    val line = when { voice.listening && voice.words.isNotBlank() -> "\u201C" + voice.words + "\u201D"; voice.listening -> "Listening\u2026 tap to stop"; voice.trouble != null -> voice.trouble!!; else -> "Tap to speak" }
+                    Text(line, color = if (voice.trouble != null && !voice.listening) ZColor.Ink else ZColor.Muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp))
                 }
                 Row(Modifier.fillMaxWidth().padding(bottom = 16.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(ZColor.Card).padding(start = 16.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
