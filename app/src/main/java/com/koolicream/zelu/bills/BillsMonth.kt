@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,9 +72,11 @@ private val ROW_GAP = 12.dp
  * [ticket] draws one ticket, the same one as in the list.
  */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable internal fun TicketRow(left: List<BillFace>, partOf: (BillFace) -> String, onAll: () -> Unit, ticket: @Composable (BillFace, Modifier) -> Unit) {
-    val c = Look.colors; val list = rememberLazyListState(); val screen = LocalConfiguration.current.screenWidthDp.dp
-    val at by remember(left.size) { derivedStateOf {
+@Composable internal fun TicketRow(left: List<BillFace>, lit: String?, partOf: (BillFace) -> String, onAll: () -> Unit, ticket: @Composable (BillFace, Modifier) -> Unit) {
+    val c = Look.colors; val list = rememberLazyListState(); val screen = LocalConfiguration.current.screenWidthDp.dp; val still = noMotion()
+    // A bill asked for (a tap on the bar, a new one, an Undo) comes to the front of the row too, not only into sight on the page.
+    LaunchedEffect(lit) { val i = left.indexOfFirst { it.id == lit }; if (i >= 0) { if (still) list.scrollToItem(i) else list.animateScrollToItem(i) } }
+    val at by remember(left) { derivedStateOf {
         if (!list.canScrollForward && list.canScrollBackward) left.lastIndex
         else list.layoutInfo.visibleItemsInfo.minByOrNull { abs(it.offset) }?.index ?: 0 } }
     val front = left.getOrNull(at) ?: left.first()
@@ -89,7 +92,10 @@ private val ROW_GAP = 12.dp
     LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
         modifier = Modifier.layout { m, k -> val out = minOf(screen.roundToPx(), k.maxWidth + 32.dp.roundToPx()); val p = m.measure(k.copy(minWidth = out, maxWidth = out)); layout(k.maxWidth, p.height) { p.place((k.maxWidth - out) / 2, 0) } }
             .semantics { contentDescription = "Bills to pay, swipe sideways"; stateDescription = "${at + 1} of ${left.size}" }.testTag("bill-row")) {
-        itemsIndexed(left, key = { _, f -> f.id }) { _, f -> ticket(f, Modifier.width(ROW_TICKET)) }
+        // Moved by the row itself: a ticket that leaves lets the others slide up (animateItem), and nothing else moves them, so they stay
+        // under the finger and stop where the snap puts them.
+        itemsIndexed(left, key = { _, f -> f.id }) { _, f ->
+            ticket(f, Modifier.width(ROW_TICKET).animateItem(fadeInSpec = null, placementSpec = if (still) null else tween(380, easing = Look.easeOut), fadeOutSpec = null)) }
     }
     Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) { Dots(left.size, at, most = ROW_DOTS) }
 }

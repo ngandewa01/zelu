@@ -252,13 +252,15 @@ private fun partName(p: BillPart) = when (p) {
     val left = ticketFaces(m)
     if (left.isNotEmpty()) Box(Modifier.billRiseIn(1, play)) { BillBar(m, today, play) { BillsUi.goTo = it.id } }
     val first = left.firstOrNull()
+    // In the list a ticket glides to its new place; in the sideways row the row moves it (see TicketRow), and it is only noted where it is.
+    val row = left.size >= ROW_FROM
     val ticket: @Composable (BillFace, Modifier) -> Unit = { f, mod -> key(f.id) {
         val t = tearing[f.id]; val days = Dates.daysBetween(today, f.bill.dueDate)
         BillTicket(f, chitText(f.line, today, f.title, f.from?.let(::payAccountName), f.auto, byHand = !s.smsOk, f.nudged, payable = f.payTo != null) { billAmount(it) }, first = f.id == first?.id,
-            t?.first ?: Tearing.NONE, t?.second ?: "PAID", lit == f.id, mod.glides(f.id, places).testTag("bill-ticket"), onLit, { onOpen(f, it) }, warm = days <= 0 && f.kind != BillKind.CARD) { onAct(f, it) }
+            t?.first ?: Tearing.NONE, t?.second ?: "PAID", lit == f.id, (if (row) mod.noted(f.id, places) else mod.glides(f.id, places)).testTag("bill-ticket"), onLit, { onOpen(f, it) }, warm = days <= 0 && f.kind != BillKind.CARD) { onAct(f, it) }
     } }
     when {
-        left.size >= ROW_FROM -> Column(Modifier.billRiseIn(2, play)) { TicketRow(left, { partName(it.line.part) }, onAll, ticket) }
+        row -> Column(Modifier.billRiseIn(2, play)) { TicketRow(left, lit, { partName(it.line.part) }, onAll, ticket) }
         else -> { var place = 2
             for (p in listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER)) {
                 val list = m.of(p); if (list.isEmpty()) continue
