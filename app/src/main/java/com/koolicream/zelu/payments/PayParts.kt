@@ -173,10 +173,14 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
     }
 }
 
+/** Which money from a person still waits for "What was this?": the payments tab gives it, everywhere else none asks. */
+internal val LocalPayAsk = androidx.compose.runtime.staticCompositionLocalOf<(PayItem) -> Boolean> { { false } }
+
 /** One payment on the time line. [date] is the short day over the time when the list is by size. */
 @Composable internal fun PayLine(i: PayItem, accounts: PayAccounts, up: Boolean, down: Boolean, date: String? = null, onClick: (Rect?) -> Unit) {
     val c = Look.colors; val r = i.row
-    val time = TxnTime.label(r); val name = payName(i, accounts); val meta = payMeta(i, accounts); val tag = payTagWords(i)
+    val asks = LocalPayAsk.current(i)
+    val time = TxnTime.label(r); val name = payName(i, accounts); val meta = if (asks) null else payMeta(i, accounts); val tag = payTagWords(i)
     val into = i.type == PayType.IN; val turn = payTurn(); val sum = paid(i.paise, into, turn.hidden)
     val quiet = i.type == PayType.MOVE || i.tag == PayTag.DUPLICATE || i.tag == PayTag.NOT_COUNTED || i.tag == PayTag.OUT_OF_BUDGET
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -224,7 +228,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
                     if (meta == null) { val ask = Look.text(14f, FontWeight.SemiBold)
                         // Beside an amount with paise it gets a little smaller, so its question mark is never cut.
                         val fit = if (narrow) 14f else fitSize(measurer, "What was this?", ask, 14f, beside).coerceAtLeast(12f)
-                        Text("What was this?", color = c.ink, style = ask.copy(fontSize = fit.sp), maxLines = if (narrow) lines else 2) }
+                        Text("What was this?", color = c.ask, style = ask.copy(fontSize = fit.sp), maxLines = if (narrow) lines else 2) }
                     else if (meta.isNotEmpty()) Text(meta, color = c.ink2, style = if (i.type == PayType.MOVE) Look.text(14f) else whole(meta, Look.text(14f)), maxLines = if (i.type == PayType.MOVE) 1 else lines, overflow = TextOverflow.Ellipsis)
                     if (tag != null) PayTagPill(tag, Modifier.wrapContentWidth(Alignment.Start, unbounded = true))    // under the category it may reach below the amount
                 }

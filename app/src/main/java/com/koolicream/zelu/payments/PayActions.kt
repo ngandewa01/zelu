@@ -63,6 +63,15 @@ internal fun AppState.payCount(i: PayItem, on: Boolean) {
     }
 }
 
+/** Says what money from a person was (approved page, Payments): income counts as money in; paid back and something else stay listed and count as neither. */
+internal fun AppState.payPersonIn(i: PayItem, what: String) {
+    val r = i.row; val counts = what == "inc"
+    val words = when (what) { "inc" -> "Counted as income."; "back" -> "Not counted as income."; else -> "Counted as neither." }
+    payEdit(words, now = { if (!counts) { Analytics.notCounted = Analytics.notCounted + r.id; rows = nowKind(rows, r.id, Kind.IGNORE) } }) { c ->
+        Storage.setPersonIn(c, r.id, what); if (!counts) Storage.setNotCounted(c, r.id, true)
+    }
+}
+
 internal fun AppState.payDuplicate(i: PayItem) = payEdit("Marked as duplicate. It isn’t counted", now = { rows = nowKind(rows, i.id, Kind.IGNORE, DUPLICATE) }) { c -> Storage.setOverride(c, i.id, Kind.IGNORE, "Duplicate") }
 internal fun AppState.payNotDuplicate(i: PayItem) = payEdit("Counted again", now = { rows = nowKind(rows, i.id, Kind.EXPENSE, i.category.ifEmpty { "Unknown" }) }) { c -> Storage.clearOverride(c, i.id) }
 

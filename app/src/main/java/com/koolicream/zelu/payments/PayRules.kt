@@ -149,6 +149,22 @@ internal fun isWithPerson(i: PayItem, people: Set<String>): Boolean =
 /** The name on it is a person's, not a shop's: one makes payments to a person and visits to a shop. */
 internal fun isPerson(i: PayItem, people: Set<String>): Boolean = i.row.counterparty?.trim()?.lowercase() in people
 
+private val NOT_A_PERSON = Regex("(?i)\\b(salary|payroll|refund|reversal|reversed|cashback|interest|dividend|ltd|limited|pvt|private|bank|insurance|technologies|solutions|services|corp|inc|llp|nach|ach|ecs|pay ?out|settlement|rewards?)\\b")
+
+/**
+ * Money that came in from a person, not a company: Zelu can't tell if it is income or your own money coming back,
+ * so it asks each time (approved page, Payments). A name of one to four plain words on a UPI credit, or one you lent to or split with.
+ */
+internal fun fromPerson(r: Row, people: Set<String>): Boolean {
+    if (r.direction != Dir.CREDIT || r.kind != Kind.INCOME) return false
+    val n = r.counterparty?.trim().orEmpty()
+    if (n.isEmpty()) return false
+    if (n.lowercase() in people) return true
+    if (NOT_A_PERSON.containsMatchIn(n) || NOT_A_PERSON.containsMatchIn(r.category)) return false
+    val words = n.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return words.size in 1..4 && words.all { w -> w.all { it.isLetter() || it == '.' } } && Regex("(?i)\\bupi\\b").containsMatchIn(r.raw)
+}
+
 /** People Zelu knows by name, in small letters: everyone you lent to, borrowed from or split with, and your groups. */
 internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>> = emptyList()): Set<String> =
     (rows.asSequence().filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty } + groups.asSequence().flatten())

@@ -340,3 +340,18 @@ private class Share(val name: String, val text: String)
             }
         })
 }
+
+/** "What was this?" for money from a person (approved page, Payments): income, your own money paid back, or neither. */
+@Composable internal fun PersonInSheet(i: PayItem, name: String, day: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val c = Look.colors; val go = sheetGo(onDismiss)
+    LookSheet(paidTotal(i.paise) + " from " + name, day + ", " + TxnTime.label(i.row), onDismiss = onDismiss) {
+        listOf(Triple("inc", "Income", "Counts as money in."), Triple("back", "Paid back to you", "Your own money coming back, so it isn\u2019t income."),
+            Triple("oth", "Something else", "Stays in the list, and counts as neither.")).forEachIndexed { n, (key, title, sub) ->
+            Column(Modifier.fillMaxWidth().padding(top = if (n == 0) 0.dp else 8.dp).raised(RoundedCornerShape(20.dp), c.low, c.card)
+                .pressable(0.985f, label = title) { go { onPick(key) } }.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text(title, color = c.ink, style = Look.text(16f, FontWeight.SemiBold))
+                Text(sub, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+    }
+}
