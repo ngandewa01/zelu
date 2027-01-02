@@ -87,6 +87,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -324,13 +325,15 @@ fun ZeluApp() {
         val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         DisposableEffect(lifecycleOwner) {
             val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
-                if (e == androidx.lifecycle.Lifecycle.Event.ON_START) inForeground = true
-                if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) inForeground = false
+                if (e == androidx.lifecycle.Lifecycle.Event.ON_START) { inForeground = true; AppUpdates.onForeground() }
+                if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) { inForeground = false; AppUpdates.onBackground() }
                 if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                     checkNotif()
                     smsOk = hasPerm()
                     // Allowed in Android settings: carry on instead of leaving them on "Open settings".
                     if (stage == Stage.PERM && smsOk) { onbSms = true; stage = if (Notifier.enabled(context)) Stage.SCAN else Stage.NOTIF }
+                    // Back from Play's update sheet (or anywhere): where the update stands now.
+                    AppUpdates.check()
                     // Catch up on anything the phone held back while Zelu was closed.
                     if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) { if (PerfProbe.now() > 13_000L) PerfProbe.burst("resume"); rescan(quick = !WholeRead.due(context)) }
                 }
@@ -355,8 +358,8 @@ fun ZeluApp() {
 
         LaunchedEffect(Unit) {
             // Everything saved, balances and card limits included, shows at once; the inbox check below only adds
-            // what is new.
-            PerfProbe.mark("loadAllStart"); loadAll(); PerfProbe.mark("loadAllEnd stage=$stage")
+            // what is new. The read began when the AppState was made, beside the first frame: this waits for it.
+            PerfProbe.mark("loadAllStart"); startLoad(); PerfProbe.mark("loadAllEnd stage=$stage")
             // Coming back after Android closed the app in the background (or the theme changed): stay on the screen you were on.
             if (stage == Stage.APP || stage == Stage.ACCOUNTS) {
                 smsOk = hasPerm()
@@ -424,10 +427,14 @@ fun ZeluApp() {
             if (stage == Stage.SCAN && !hasPerm()) stage = Stage.APP
             else if (stage == Stage.SCAN && !loading) rescan()
         }
-        // Working out the accounts reads every payment, so it is done off the main thread.
+        // Working out the accounts reads every payment, so it is done off the main thread. After a load it was begun by the load,
+        // from what that load read; anything changed since (a payment moved, an account joined) works it out again here.
         val accountBook by androidx.compose.runtime.produceState<List<AccountBook.Acct>?>(null, rows, balances, limits, registry) {
-            value = withContext(Dispatchers.IO) { PerfProbe.sec("Storage.accountBook") { Storage.accountBook(context) } }
+            val begun = bookLoad?.takeIf { it.isFor(rows, balances, limits, registry) }?.book
+            value = begun?.await()?.also { PerfProbe.mark("accountBook.fromLoad") } ?: withContext(Dispatchers.IO) { PerfProbe.sec("Storage.accountBook") { Storage.accountBook(context) } }
         }
+        // The update's keeper starts once Home is up, so asking Play never holds back the start.
+        LaunchedEffect(Opening.done) { if (Opening.done) AppUpdates.attach(context) }
         androidx.compose.runtime.CompositionLocalProvider(LocalAccountInfo provides
             AccountInfo(cardNetworks, links, manualLimits, { limitAskFor = it }, { refreshCardNetworks() })) {
         when {
@@ -556,8 +563,14 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         val book = rememberBillBook(s)
         if (book != null) androidx.compose.runtime.SideEffect { PerfProbe.mark("billBookReady") }
         InsightsAhead(s, book); PaymentsAhead(s)
-        // The start waits for the safe amount and the count on Bills, so Home comes whole; if they are slow, it comes without them.
-        LaunchedEffect(book != null) { if (book == null) delay(1500); androidx.compose.runtime.withFrameNanos { }; if (!Opening.done) { PerfProbe.mark(if (book == null) "openingDone(timeout)" else "openingDone"); PerfProbe.mark("openingDone"); (context as? android.app.Activity ?: (screen as? android.app.Activity))?.reportFullyDrawn() }; Opening.done = true }
+        // The logo lifts once Home's own figures are in (the saved data is read and drawn). The safe amount and the count on Bills fill in
+        // a moment later: waiting for them held the logo, and every touch, for up to 1.5 s more.
+        LaunchedEffect(Unit) {
+            val ok = kotlinx.coroutines.withTimeoutOrNull(1500) { androidx.compose.runtime.snapshotFlow { loaded }.first { it } } != null
+            androidx.compose.runtime.withFrameNanos { }
+            if (!Opening.done) { PerfProbe.mark(if (!ok) "openingDone(timeout)" else "openingDone"); PerfProbe.mark("openingDone"); (context as? android.app.Activity ?: (screen as? android.app.Activity))?.reportFullyDrawn() }
+            Opening.done = true
+        }
         val due = book?.now?.needYou ?: 0
         var menuSheet by remember { mutableStateOf(false) }
         val side = sideways(); val beside = if (side) SideBarRoom else 0.dp
@@ -715,6 +728,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                     }
                 }
 
+                // A download of a new Zelu, then Restart: the same quiet line at the top of every tab.
+                UpdateLine(Modifier.padding(horizontal = if (view == Tab.LEDGER || view == Tab.PAYEES) 16.dp else 0.dp))
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
                 Column(Modifier.fillMaxWidth().then(if (view == Tab.PAYEES) Modifier.weight(1f) else Modifier).graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx() + pageShift.value * 6.dp.toPx() }) {
                 val pageView = view

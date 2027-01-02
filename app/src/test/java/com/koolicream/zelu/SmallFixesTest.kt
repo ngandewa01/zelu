@@ -25,10 +25,10 @@ class SmallFixesTest {
 
     @Test fun theWholeInboxIsReadAgainWhenItHasTo() {
         val day = 86_400_000L; val now = 1_000 * day
-        assertTrue("never read", WholeRead.due(now, 0L, 7L, 7L))
-        assertTrue("updated since", WholeRead.due(now, now - day, 7L, 8L))
-        assertTrue("a week ago", WholeRead.due(now, now - 8 * day, 7L, 7L))
-        assertTrue("the clock was set back", WholeRead.due(now, now + day, 7L, 7L))
-        assertEquals(false, WholeRead.due(now, now - 6 * day, 7L, 7L))
+        assertTrue("never read", WholeRead.due(now, 0L, 7, 7))
+        assertTrue("the reader changed since", WholeRead.due(now, now - day, 7, 8))
+        assertTrue("a week ago", WholeRead.due(now, now - 8 * day, 7, 7))
+        assertTrue("the clock was set back", WholeRead.due(now, now + day, 7, 7))
+        assertEquals(false, WholeRead.due(now, now - 6 * day, 7, 7))
     }
 }
