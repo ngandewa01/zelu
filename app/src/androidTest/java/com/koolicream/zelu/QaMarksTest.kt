@@ -45,11 +45,11 @@ class QaMarksTest {
 
     @Composable private fun Cell(n: String) {
         val c = Look.colors; val k = kinds[n] ?: "ok"; val b = remember(n) { after(n) }
-        Column(Modifier.width(128.dp).padding(bottom = 10.dp)) {
+        Column(Modifier.width(92.dp).padding(bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(n.removePrefix("pay_").removePrefix("bank_").removePrefix("net_"), color = c.ink2, style = Look.text(10f), maxLines = 1, modifier = Modifier.weight(1f))
                 val (t, col) = when (k) { "shape" -> "FAIL shape" to Color(0xFFD23C2E); "small" -> "FAIL small" to Color(0xFFD9822B); else -> "" to Color.Transparent }
-                if (t.isNotEmpty()) Text(t, color = col, style = Look.text(9f, FontWeight.Bold))
+                
             }
             Spacer(Modifier.height(3.dp))
             if (n.startsWith("net_")) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -58,12 +58,12 @@ class QaMarksTest {
                 LogoTile(res(n), 44.dp, 14.dp)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                    LogoTile(res(n), 56.dp, 18.dp); if (b != null) After(b, 56.dp, 18.dp)
+                    LogoTile(res(n), 56.dp, 18.dp)
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LogoTile(res(n), 44.dp, 14.dp); if (b != null) After(b, 44.dp, 14.dp)
-                    if (n.startsWith("bank_")) { LogoTile(res(n), 24.dp, 7.dp); if (b != null) After(b, 24.dp, 7.dp) }
+                    LogoTile(res(n), 44.dp, 14.dp)
+                    LogoTile(res(n), 24.dp, 7.dp)
                 }
             }
         }
@@ -72,13 +72,13 @@ class QaMarksTest {
     private fun run(dark: Boolean) {
         val dir = File(inst.targetContext.getExternalFilesDir(null), "qa/marks").apply { mkdirs() }
         ZTheme.dark = dark
-        val per = 18; var page by mutableStateOf(0); val pages = (names.size + per - 1) / per
+        val per = 24; var page by mutableStateOf(0); val pages = (names.size + per - 1) / per
         compose.setContent {
             val c = Look.colors
             Column(Modifier.fillMaxSize().background(c.page).padding(12.dp)) {
-                Text("${if (dark) "Dark" else "Light"} · page ${page + 1} of $pages · left is today, right is proposed", color = c.ink, style = Look.text(12f, FontWeight.Medium))
+                Text("${if (dark) "Dark" else "Light"} · page ${page + 1} of $pages · new logos in Zelu's tiles", color = c.ink, style = Look.text(12f, FontWeight.Medium))
                 Spacer(Modifier.height(8.dp))
-                names.drop(page * per).take(per).chunked(3).forEach { r ->
+                names.drop(page * per).take(per).chunked(4).forEach { r ->
                     Row(Modifier.background(c.card, RoundedCornerShape(14.dp)).padding(8.dp)) { r.forEach { Cell(it) } }
                     Spacer(Modifier.height(6.dp))
                 }
