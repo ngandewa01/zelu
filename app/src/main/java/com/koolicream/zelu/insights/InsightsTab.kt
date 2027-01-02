@@ -165,7 +165,7 @@ private fun AppState.openBill(b: Reminder?, monthsBack: Int) {
 
     val open = zoom.open
     val trend = remember(sh, open) { open?.let { InsightsData.trend(sh.spend, it, n.sixMonths, today) } }
-    InsightsBody(n, sh.map, shops?.takeIf { it.first == open }?.second, trend, zoom, sh.arrival, picked, trendPick, { i -> trendPick = if (trendPick == i) null else i }, actions, Modifier.bringIntoViewRequester(top), headStood = head != null)
+    InsightsBody(n, sh.map, shops?.takeIf { it.first == open }?.second, trend, zoom, sh.arrival, picked, trendPick, { i -> trendPick = if (trendPick == i) null else i }, actions, Modifier.bringIntoViewRequester(top), headStood = head != null, limits = s.budgets)
 
     // Back undoes the tapped day, then leaves the open category. Added a moment later than the tab's own Back, so it is asked first.
     var ready by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { ready = true }

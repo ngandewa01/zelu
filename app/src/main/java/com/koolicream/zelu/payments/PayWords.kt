@@ -35,6 +35,7 @@ internal fun sortWord(i: PayItem, accounts: PayAccounts): String = if (i.type ==
 internal fun payTagWords(i: PayItem): String? = when (i.tag) {
     PayTag.DUPLICATE -> "Duplicate"
     PayTag.SPLIT -> "Split " + i.ways + " ways"
+    PayTag.PART -> "Part of " + payMoney(i.partOf)
     PayTag.REFUNDED -> "Refunded " + payMoney(i.refunded)
     PayTag.REFUND_LINKED -> "Refund linked"
     PayTag.OUT_OF_BUDGET -> "Out of budget"

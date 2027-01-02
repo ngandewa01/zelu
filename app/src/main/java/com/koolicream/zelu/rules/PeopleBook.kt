@@ -43,7 +43,9 @@ internal class GroupBook(val name: String, /** Keys, you left out. */ val member
     val lastDate: String? get() = lines.firstNotNullOfOrNull { it.date }
 }
 
-internal class PeopleBook(val people: List<PersonBook>, val groups: List<GroupBook>, /** The one person to nudge and the days since. */ val nudge: Pair<String, Int>?) {
+internal class PeopleBook(val people: List<PersonBook>, val groups: List<GroupBook>, /** The one person to nudge and the days since. */ val nudge: Pair<String, Int>?,
+                          /** What is still open of each lent row, by row id. */ val open: Map<String, Double> = emptyMap(),
+                          /** The repayment that settled a lent row, by row id; null for one settled before the days were kept. */ val paidBy: Map<String, Storage.RepayEntry?> = emptyMap()) {
     val owe get() = people.filter { it.owesYou }.sortedByDescending { it.net }
     val owed get() = people.filter { it.youOwe }.sortedBy { it.net }
     val settled get() = people.filter { it.settled }.sortedByDescending { it.lastDate ?: "" }
@@ -98,6 +100,7 @@ internal fun peopleBook(rows: List<Row>, repaid: Map<String, Double>, log: List<
     val left = HashMap<String, Double>()
     class Paid(val entry: Storage.RepayEntry?, val row: Row, val amount: Double)
     val paidOut = ArrayList<Paid>()
+    val paidBy = HashMap<String, Storage.RepayEntry?>()
     val people = (lentAll.keys + borrowedAll.keys).map { key ->
         val lent = lentAll[key].orEmpty().sortedWith(lentOrder()); val borrowed = borrowedAll[key].orEmpty().sortedWith(lentOrder())
         val all = lent + borrowed
@@ -108,9 +111,12 @@ internal fun peopleBook(rows: List<Row>, repaid: Map<String, Double>, log: List<
         lent.forEach { left[it.id] = it.amount }
         fun settle(e: Storage.RepayEntry?, amount: Double) {
             var pool = amount
-            val order = if (e?.group != null) lent.filter { groupOf[base(it)] == e.group } + lent.filter { groupOf[base(it)] != e.group } else lent
+            // A repayment made for one payment settles that payment's share first, one made in a group that group's shares.
+            val byGroup = if (e?.group != null) lent.filter { groupOf[base(it)] == e.group } + lent.filter { groupOf[base(it)] != e.group } else lent
+            val order = if (e?.split != null) byGroup.filter { base(it) == e.split } + byGroup.filter { base(it) != e.split } else byGroup
             for (r in order) { if (pool <= 0.004) break; val take = minOf(pool, left.getValue(r.id)); if (take <= 0.004) continue
-                left[r.id] = left.getValue(r.id) - take; pool -= take; paidOut += Paid(e, r, take) }
+                left[r.id] = left.getValue(r.id) - take; pool -= take; paidOut += Paid(e, r, take)
+                if (left.getValue(r.id) <= 0.004) paidBy[r.id] = e }
         }
         val before = (back - ins.sumOf { it.amount }).coerceAtLeast(0.0)
         if (before > 0.004) settle(null, before)
@@ -172,7 +178,7 @@ internal fun peopleBook(rows: List<Row>, repaid: Map<String, Double>, log: List<
     // Nudge one person: they owe you, have paid nothing back, and their first share is over three weeks old. The longest wait wins.
     val nudge = people.filter { it.owesYou && !it.anyBack && it.firstLent != null }.map { it.key to Dates.daysBetween(it.firstLent!!, today) }
         .filter { it.second > 21 }.maxByOrNull { it.second }
-    return PeopleBook(people, groupBooks, nudge)
+    return PeopleBook(people, groupBooks, nudge, HashMap(left), paidBy)
 }
 
 /** The one line on Bills: the person with the most open, or null when everyone is square. [more]: how many others are open too. */

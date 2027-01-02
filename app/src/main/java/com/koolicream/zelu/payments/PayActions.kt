@@ -26,6 +26,9 @@ private fun AppState.payEdit(words: String?, now: () -> Unit, change: (Context) 
     }
 }
 
+/** The same one edit, for the payment actions kept in other files. */
+internal fun AppState.payEditing(words: String?, now: () -> Unit, change: (Context) -> Unit) = payEdit(words, now, change)
+
 /** Puts everything a change touched back to how it stood: [was] is Storage.snapshot() from before it. */
 internal fun AppState.putBack(was: Map<String, String?>) { scope.launch { withContext(Dispatchers.IO) { Storage.restoreSnapshot(context, was) }; PayEdits.since.clear(); refreshRows() } }
 
