@@ -171,6 +171,25 @@ internal fun fromPerson(r: Row, people: Set<String>): Boolean {
     return words.size in 1..4 && words.all { w -> w.all { it.isLetter() || it == '.' } } && Regex("(?i)\\bupi\\b").containsMatchIn(r.raw)
 }
 
+/** A name that reads as a person's: one to four plain words, none of them a company's or a bank's word. */
+internal fun personLikeName(n: String?): Boolean {
+    val t = n?.trim().orEmpty(); if (t.isEmpty() || NOT_A_PERSON.containsMatchIn(t)) return false
+    val words = t.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return words.size in 1..4 && words.all { w -> w.all { it.isLetter() || it == '.' } }
+}
+
+/** People you paid by UPI (a person's name on a UPI payment, not a shop's), most paid first, each written as first seen. */
+internal fun upiPeople(rows: List<Row>, isBrand: (String) -> Boolean = { false }): List<String> {
+    val count = HashMap<String, Int>(); val shown = HashMap<String, String>()
+    for (r in rows) {
+        val n = r.counterparty?.trim() ?: continue
+        if (r.direction != Dir.DEBIT || r.kind == Kind.LENT || !personLikeName(n) || !UPI_WORD.containsMatchIn(r.raw) || isBrand(n)) continue
+        val k = n.lowercase(); count[k] = (count[k] ?: 0) + 1; shown.putIfAbsent(k, n)
+    }
+    return count.entries.sortedByDescending { it.value }.map { shown.getValue(it.key) }
+}
+private val UPI_WORD = Regex("(?i)\\bupi\\b")
+
 /** People Zelu knows by name, in small letters: everyone you lent to, borrowed from or split with, and your groups. */
 internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>> = emptyList()): Set<String> =
     (rows.asSequence().filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty } + groups.asSequence().flatten())

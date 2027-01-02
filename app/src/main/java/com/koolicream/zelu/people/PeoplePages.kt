@@ -138,7 +138,7 @@ import kotlinx.coroutines.launch
         }
         @Composable fun person(p: PersonBook, i: Int) {
             val nudge = book.nudge?.takeIf { it.first == p.key }
-            PRow({ LetterTile(p.name) }, niceName(p.name), if (nudge != null) "Nothing back in " + nudge.second + " days" else sub(p),
+            PRow({ AnimalFace(p.name, 44.dp) }, niceName(p.name), if (nudge != null) "Nothing back in " + nudge.second + " days" else sub(p),
                 if (p.settled) null else pMoney(kotlin.math.abs(p.net)), if (p.owesYou) c.moneyIn else c.ink, divider = i > 0, quietName = p.settled, nudge = nudge != null,
                 tag = "person-row") { open(PeopleRoute.Person(p.key)) }
         }
@@ -213,7 +213,7 @@ import kotlinx.coroutines.launch
     val seen = remember { Seen() }
     PPage("person-page", top = { PTop(null, "Back to People", onBack) { PIconButton(LineIcons.DOTS, "More for $name", { menu = true }, tag = "person-more") } }) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            LetterTile(p.name, 64.dp)
+            AnimalFace(p.name, 64.dp)
             Text(name, color = c.ink, style = Look.text(24f, FontWeight.SemiBold, Look.fonts.title, spacing = (-0.01f).em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
             Text(if (p.owesYou) "Owes you" else if (p.youOwe) "You owe" else "Settled " + pMid(p.lastDate, today), color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 4.dp))
             Box(Modifier.padding(top = 8.dp), contentAlignment = Alignment.Center) {
@@ -245,7 +245,7 @@ import kotlinx.coroutines.launch
     if (merging) PSheet("Merge with another name", onDismiss = { merging = false }) { away ->
         Text("Pick the name to keep.", color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         book.people.filter { it.key != p.key }.sortedBy { niceName(it.name) }.forEachIndexed { i, o ->
-            PRow({ LetterTile(o.name) }, niceName(o.name), if (o.settled) "Settled" else (if (o.owesYou) "Owes you " else "You owe ") + pMoney(kotlin.math.abs(o.net)), null, c.ink, divider = i > 0) {
+            PRow({ AnimalFace(o.name, 44.dp) }, niceName(o.name), if (o.settled) "Settled" else (if (o.owesYou) "Owes you " else "You owe ") + pMoney(kotlin.math.abs(o.net)), null, c.ink, divider = i > 0) {
                 away { s.renamePerson(p, o.name, merge = true); renamed(o.key) }
             }
         }
@@ -286,7 +286,7 @@ import kotlinx.coroutines.launch
         if (g.flows.isNotEmpty()) {
             PHeading("Who owes whom")
             PCard { g.flows.forEachIndexed { i, f -> key(f.key) {
-                PRow({ LetterTile(f.name) }, niceName(f.name), "Pays you", pMoney(f.amount), c.moneyIn, divider = i > 0, tag = "group-flow") { settle = f }
+                PRow({ AnimalFace(f.name, 44.dp) }, niceName(f.name), "Pays you", pMoney(f.amount), c.moneyIn, divider = i > 0, tag = "group-flow") { settle = f }
             } } }
             val square = g.square.map { niceName(it) }
             if (square.isNotEmpty()) Text(square.joinToString(" and ") + if (square.size == 1) " is square" else " are square", color = c.ink2, style = Look.text(14f),
