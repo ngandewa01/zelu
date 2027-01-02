@@ -60,13 +60,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 // The sheets of Payments and the payment page: filter, naming, rename, category and split.
 
 /** Order, account and people. Nothing changes until "Show N payments". */
-@Composable internal fun PayFilters(items: List<PayItem>, start: PayPick, accounts: PayAccounts, people: Set<String>, onApply: (PayPick) -> Unit, onDismiss: () -> Unit) {
+/** Everything Payments can be filtered by, opened from its one line (approved page, 9 and 10). [onName]: "To name" opens the naming sheet. */
+@Composable internal fun PayFilters(items: List<PayItem>, start: PayPick, accounts: PayAccounts, people: Set<String>, onName: () -> Unit, onApply: (PayPick) -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors
     var d by remember { mutableStateOf(start) }
     val n = remember(items, d) { payTotals(payPicked(items, d, people) { id -> Notes.byId[id] }).count }
     val used = remember(items, start) { (items.flatMap { listOfNotNull(it.row.account, it.otherSide?.account) } + start.accounts).filter { it.isNotBlank() }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
+    val chips = remember(items) { payChips(items) }.let { l -> if (start.chip != null && start.chip !in l) listOf(start.chip) + l else l }
+    val toName = remember(items) { items.count { it.unnamed } }
     LookSheet("Filter", onDismiss = onDismiss) {
         val away = LocalSheetAway.current
+        PayLabel("Show")
+        FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SheetChip("All payments", d.chip == null) { d = d.copy(chip = null) }
+            chips.forEach { k -> SheetChip(if (k == MONEY_IN) k else catName(k), d.chip == k, if (k == MONEY_IN) LineIcons.MONEY_IN else LineIcons.ofCategory(k)) { d = d.copy(chip = if (d.chip == k) null else k) } }
+            if (toName > 0) SheetChip("To name, $toName", false, LineIcons.PENCIL) { away { onName() } }
+        }
         PayLabel("Order")
         PaySeg(listOf("Newest first", "Largest first"), if (d.largestFirst) 1 else 0, Modifier.padding(bottom = 16.dp)) { d = d.copy(largestFirst = it == 1) }
         if (used.isNotEmpty()) {
@@ -85,9 +94,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
             Spacer(Modifier.width(12.dp))
             LookSwitch(d.peopleOnly)
         }
-        val any = d.largestFirst || d.peopleOnly || d.accounts.isNotEmpty()
+        val any = d.chip != null || d.largestFirst || d.peopleOnly || d.accounts.isNotEmpty()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PayButton("Clear all", PayButtonLook.TEXT, enabled = any) { d = d.copy(largestFirst = false, peopleOnly = false, accounts = emptySet()) }
+            PayButton("Clear all", PayButtonLook.TEXT, enabled = any) { d = d.copy(chip = null, unnamedOnly = false, largestFirst = false, peopleOnly = false, accounts = emptySet()) }
             PayButton("Show " + plural(n, "payment", "payments"), PayButtonLook.INK, Modifier.weight(1f).height(48.dp).testTag("pay-show")) { away { onApply(d) } }
         }
     }
@@ -330,4 +339,19 @@ private class Share(val name: String, val text: String)
                 Text("₹", color = c.ink, style = Look.text(15f, FontWeight.SemiBold)); Spacer(Modifier.width(2.dp)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { field() }
             }
         })
+}
+
+/** "What was this?" for money from a person (approved page, Payments): income, your own money paid back, or neither. */
+@Composable internal fun PersonInSheet(i: PayItem, name: String, day: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val c = Look.colors; val go = sheetGo(onDismiss)
+    LookSheet(paidTotal(i.paise) + " from " + name, day + ", " + TxnTime.label(i.row), onDismiss = onDismiss) {
+        listOf(Triple("inc", "Income", "Counts as money in."), Triple("back", "Paid back to you", "Your own money coming back, so it isn\u2019t income."),
+            Triple("oth", "Something else", "Stays in the list, and counts as neither.")).forEachIndexed { n, (key, title, sub) ->
+            Column(Modifier.fillMaxWidth().padding(top = if (n == 0) 0.dp else 8.dp).raised(RoundedCornerShape(20.dp), c.low, c.card)
+                .pressable(0.985f, label = title) { go { onPick(key) } }.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text(title, color = c.ink, style = Look.text(16f, FontWeight.SemiBold))
+                Text(sub, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+    }
 }

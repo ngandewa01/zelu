@@ -391,6 +391,13 @@ object Storage {
     private const val NOT_COUNTED_FILE = "not_counted.json"
     private const val TYPED_BAL_FILE = "balances_typed.json"
     fun notCounted(context: Context): Set<String> = synchronized(lock) { readKv(context, NOT_COUNTED_FILE).keys }
+
+    // What money from a person was, once you said: "inc" income, "back" paid back to you, "oth" something else.
+    private const val PERSON_IN_FILE = "person_in.json"
+    fun personIn(context: Context): Map<String, String> = synchronized(lock) { readKv(context, PERSON_IN_FILE).mapValues { it.value.first } }
+    fun setPersonIn(context: Context, id: String, what: String?): Unit = synchronized(lock) { putKv(context, PERSON_IN_FILE, id, what?.let { it to "" }); personInSeen.intValue++ }
+    /** Goes up whenever an answer is saved or put back by Undo, so the Payments tab reads them again. */
+    val personInSeen = androidx.compose.runtime.mutableIntStateOf(0)
     fun setNotCounted(context: Context, id: String, off: Boolean): Unit = synchronized(lock) {
         val kv = readKv(context, NOT_COUNTED_FILE).toMutableMap()
         if (off) kv[id] = "1" to "" else kv.remove(id)
@@ -1261,7 +1268,7 @@ object Storage {
     }
 
     // Undo support: a copy of everything a category / refund / rename decision can change.
-    private val UNDO_FILES = listOf(NOTE_FILE, EVENT_FILE, REFUND_FOR_FILE, EVENT_BUDGET_FILE, "fixed_plan.json", NOT_FIXED_FILE, FIXED_PAID_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE)
+    private val UNDO_FILES = listOf(NOTE_FILE, EVENT_FILE, REFUND_FOR_FILE, EVENT_BUDGET_FILE, "fixed_plan.json", NOT_FIXED_FILE, FIXED_PAID_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, PERSON_IN_FILE)
 
     fun snapshot(context: Context): Map<String, String?> = synchronized(lock) {
         UNDO_FILES.associateWith { n -> exportText(context, n) }
@@ -1269,6 +1276,7 @@ object Storage {
 
     fun restoreSnapshot(context: Context, snap: Map<String, String?>): Unit = synchronized(lock) {
         for ((n, t) in snap) importText(context, n, t)
+        personInSeen.intValue++
     }
 
     fun setTitle(context: Context, id: String, title: String): Unit = synchronized(lock) {

@@ -56,7 +56,7 @@ class CardStackTest {
 
     @Before fun show() {
         clean(); lateinit var s: AppState; compose.runOnUiThread { s = AppState(app as Application, SavedStateHandle()) }
-        compose.setContent { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { CardStack(s, CardsFace(cards), play = false) { paid += it.face.id } } }
+        compose.setContent { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { CardStack(CardsFace(cards), play = false) } }
         compose.waitForIdle()
     }
     @After fun leave() { clean() }
@@ -72,8 +72,6 @@ class CardStackTest {
         deck().performTouchInput { swipeRight(right * 0.2f, right * 0.9f, durationMillis = 120) }; compose.waitForIdle()
         deck().performTouchInput { click(center) }; assertEquals("one back", page(cards.lastIndex), opened())
     }
-
-    @Test fun detailsOpensTheCardInFront() { for (i in cards.indices) { press("Details"); assertEquals("card ${i + 1}, Details", page(i), opened()); next() } }
 
     /** The edges that show above the front card belong to the cards behind it. */
     @Test fun aCardBehindOpensItselfFromItsEdge() {
@@ -100,25 +98,5 @@ class CardStackTest {
         assertEquals(page(1), opened())
     }
 
-    @Test fun paidIsForTheCardInFront() {
-        for (i in 0 until cards.lastIndex) { press("Paid"); assertEquals(listOf(page(i)), paid.toList()); paid.clear(); next() }
-    }
-
-    @Test fun aReminderIsForTheCardInFront() {
-        for (i in 0 until cards.lastIndex) {
-            val before = cards.mapNotNull { it.second }.associate { it.face.key to BillNotes.load(app).remind[it.face.key] }
-            try {
-                press("Remind me"); val now = BillNotes.load(app).remind
-                cards.mapNotNull { it.second }.forEachIndexed { j, b -> assertEquals("card ${j + 1} after card ${i + 1}", if (j == i) true else before[b.face.key], now[b.face.key]) }
-            } finally { BillNotes.setRemind(app, cards[i].second!!.face.key, false) }
-            next()
-        }
-    }
-
-    @Test fun aLimitIsForTheCardInFront() {
-        for (i in cards.indices) {
-            assertNull(limits()[i]); press("Set limit"); press("Save limit")
-            assertEquals("after card ${i + 1}", (0..i).toList(), limits().indices.filter { limits()[it] != null }); next()
-        }
-    }
+    // Mark paid, Reminder and Set limit moved to the card's own page (approved page, 20): the stack only shows and opens cards.
 }
