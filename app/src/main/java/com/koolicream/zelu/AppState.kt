@@ -245,7 +245,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     private fun frozenOut(r: List<Row>): List<Row> { val w = withoutFrozen(r, FrozenAccounts.all(context), RefundFor.byId); FrozenRows.was = w.was; return w.rows }
 
     /** Freezes [label] now, or with [at] null thaws it, and counts again. Gives back what stood there before, for Undo. */
-    fun setFrozen(label: String, at: FrozenAt?): FrozenAt? { val before = FrozenAccounts.set(context, label, at); scope.launch { refreshRows() }; return before }
+    internal fun setFrozen(label: String, at: FrozenAt?): FrozenAt? { val before = FrozenAccounts.set(context, label, at); scope.launch { refreshRows() }; return before }
 
     suspend fun refreshRows() {
         val (r, refunds) = withContext(Dispatchers.IO) { Storage.loadRowsAndRefunds(context) }

@@ -36,6 +36,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -124,18 +128,35 @@ import kotlinx.coroutines.withContext
     }
 }
 
-/** The page's frame: a handle, a round Back that stays while the rest scrolls, then the parts. */
+/** What a page's three dots offer; the page fills it in as it is drawn (approved page: Edit and Remove live there, not on the page). */
+internal class PageMenu { val items = androidx.compose.runtime.mutableStateListOf<Triple<String, String, () -> Unit>>() }
+internal val LocalPageMenu = androidx.compose.runtime.staticCompositionLocalOf { PageMenu() }
+/** Puts [label] in the page's three dots while the page shows. [icon] is a LineIcons path. */
+@Composable internal fun PageMenuItem(icon: String, label: String, run: () -> Unit) {
+    val menu = LocalPageMenu.current; val item = remember(label) { Triple(icon, label, run) }
+    DisposableEffect(menu, label) { menu.items += item; onDispose { menu.items -= item } }
+}
+
+/** The page's frame: a handle, a plain Back arrow and the three dots that stay while the rest scrolls, then the parts. */
 @Composable private fun PageFrame(close: () -> Unit, content: @Composable () -> Unit) {
-    val c = Look.colors
+    val c = Look.colors; val menu = remember { PageMenu() }; var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
-        Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", fill = c.key, onClick = close) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).pressable(0.94f, onClick = close).semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.LEFT, c.ink) }
+            Spacer(Modifier.weight(1f))
+            if (menu.items.isNotEmpty()) Box(Modifier.size(48.dp).pressable(0.94f) { open = true }.semantics { contentDescription = "More" }.testTag("page-more"), contentAlignment = Alignment.Center) {
+                LineIcon(LineIcons.DOTS, c.ink, stroke = 3f) }
+        }
         val scroll = rememberScrollState()
         Box(Modifier.weight(1f)) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) { content() }
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalPageMenu provides menu) { content() } }
             PageFade { scroll.value }
         }
     }
+    if (open) LookSheet("More", onDismiss = { open = false }) { val go = sheetGo { open = false }
+        menu.items.toList().forEach { (icon, label, run) -> SheetRow(icon, label, warn = label.startsWith("Remove")) { go(run) } } }
 }
 
 @Composable private fun PageOf(s: AppState, book: BillBook?, o: OpenBill, close: () -> Unit) {
@@ -193,10 +214,10 @@ internal class PageAct(val icon: String, val label: String, val on: Boolean? = n
 
 private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val now = BillsUi.off == 0; val paid = f.line.paid
-    if (!paid && now && f.how != "Cash") add(PageAct(LineIcons.PAY, "Pay") { BillsUi.pay = f })
+    // Mark paid first, Pay only where Zelu knows the UPI ID it went to (approved page, 18); Edit and Remove are in the three dots.
     if (now) add(if (paid) PageAct(LineIcons.UNDO, "Not paid") { s.payBill(f, false) } else PageAct(LineIcons.CHECK, "Mark paid") { s.payBill(f, true) })
-    add(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) })
-    if (f.kind != BillKind.CARD) add(PageAct(LineIcons.PENCIL, "Edit") { BillsUi.add = BillDraft.edit(f, s) })
+    if (!paid && now && f.payTo != null) add(PageAct(LineIcons.PAY, "Pay") { BillsUi.pay = f })
+    add(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Reminder", f.remind) { s.toggleReminder(f) })
 }
 
 @Composable private fun BillPage(s: AppState, f: BillFace, d: BillData, today: String) {
@@ -206,29 +227,63 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, paymentsNamed(b, d), d.marks) }
     val seen = history.count { it > 0 }
     if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
-    PageFacts(listOfNotNull("Repeats" to repeatWords(b, seen), f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it },
-        b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual" && !s.smsOk) "Added" to "By you" else null))
-    EmiRow(s, f)
-    val c = Look.colors
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(5, !noMotion()))) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).pressable(0.985f) { BillsUi.remove = f }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(c.warn.copy(alpha = 0.12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.BIN, c.warn, size = 20.dp) }
-            Text("Remove this bill", color = c.warn, style = Look.text(15f, FontWeight.SemiBold), modifier = Modifier.padding(start = 12.dp))
-        }
-    }
+    // Paid from, How, UPI ID, Repeats (approved page, 18). The UPI ID is what Pay goes to, so it shows where you can check it.
+    PageFacts(listOfNotNull(f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it }, f.payTo?.let { "UPI ID" to it.id },
+        "Repeats" to repeatWords(b, seen), b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual" && !s.smsOk) "Added" to "By you" else null))
+    PageMenuItem(LineIcons.PENCIL, "Edit bill") { BillsUi.add = BillDraft.edit(f, s) }
+    if ((b.counterparty ?: "").trim().length >= 3) { val emi = dueType(b) == DueType.EMI
+        PageMenuItem(LineIcons.BUILDING, if (emi) "Not a loan\u2019s EMI" else "This is a loan\u2019s EMI") { s.sayEmi(f, !emi) } }
+    PageMenuItem(LineIcons.BIN, "Remove this bill") { BillsUi.remove = f }
 }
 
 @Composable private fun CardPage(s: AppState, f: BillFace, today: String) {
-    val ctx = LocalContext.current; val c = Look.colors; val b = f.bill
-    Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, if (f.line.paid) null else if (f.line.estimate) "Estimate" else b.minAmount?.let { "Minimum " + billAmount(it) }, ink = true)
-    PageActs(billActs(s, f))
+    val ctx = LocalContext.current; val b = f.bill
+    val pair = CardsFace.last?.cards?.firstOrNull { it.first.owns(b.account) }
     val card by produceState<WalletCard?>(null, b.account, s.rows, s.limits) { value = withContext(Dispatchers.IO) { walletCards(ctx, s, listOf(b), today).firstOrNull { it.account.takeLast(4) == b.account.takeLast(4) } } }
+    if (pair != null) CardTop(s, pair.first, pair.second, f, today)
+    else { Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, null, ink = true); PageActs(billActs(s, f)) }
     val w = card ?: return
     CardMeter(w.limit, w.used)
-    f.from?.let { PageFacts(listOf("Paid from" to payAccountFull(it))) }
-    CardsFace.last?.cards?.firstOrNull { it.first.owns(b.account) }?.let { FacePicker(it.first, Modifier.padding(top = 24.dp).then(rise(5, !noMotion()))) }
+    // Bill, Minimum due, Paid from (approved page, 20).
+    PageFacts(listOfNotNull("Bill" to (if (f.line.paid) pageWhen(f.line, today) else billAmount(b.amount) + ", due " + homeDay(b.dueDate)),
+        b.minAmount?.let { "Minimum due" to billAmount(it) }, f.from?.let { "Paid from" to payAccountFull(it) }))
     CardSpends(s, w.recent)
+}
+
+/**
+ * The card's own top (approved page, 20): its face, then round buttons Mark paid, Reminder, Set limit and Freeze, and what was spent on it
+ * this month against your limit. A frozen card shows only Unfreeze and what freezing means. The face is chosen from the three dots.
+ */
+@Composable private fun CardTop(s: AppState, card: CreditCard, bill: CardBill?, f: BillFace?, today: String) {
+    val ctx = LocalContext.current; val c = Look.colors; val still = noMotion()
+    val looks = remember(card, CardFacesKept.version) { CardFacesKept.of(ctx, CardsFace.last?.cards?.map { it.first } ?: listOf(card)) }
+    val face = looks[card.key] ?: looks.values.firstOrNull()
+    var limitFor by remember { mutableStateOf(false) }; var faces by remember { mutableStateOf(false) }
+    val own = remember(card, CardLimits.version) { CardLimits.of(ctx, card) }
+    val frozen = remember(FrozenAccounts.version, card) { val all = FrozenAccounts.all(ctx); all[card.key] ?: card.keys.firstNotNullOfOrNull { frozenSince(it, all) } }
+    if (face != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp).then(rise(0, !still)).aspectRatio(328f / 191f).testTag("card-face")) {
+        val room = with(LocalDensity.current) { androidx.compose.ui.unit.IntSize(maxWidth.roundToPx(), maxHeight.roundToPx()) }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (frozen != null) 0.55f else 1f }) { CardFront(card, bill, face, room, today) }
+    }
+    val freeze: (Boolean) -> Unit = { on -> val label = card.key; val before = s.setFrozen(label, if (on) FrozenAt(today, System.currentTimeMillis()) else null)
+        BillsUi.say(if (on) card.name + " is frozen in Zelu" else card.name + " is back") { s.setFrozen(label, before) } }
+    if (frozen != null) {
+        PageActs(listOf(PageAct(LineIcons.SUN, "Unfreeze") { freeze(false) }))
+        Text("Frozen in Zelu. Past payments stay, and new ones don\u2019t count. Your bank card still works.", color = c.ink2, style = Look.text(14f),
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
+    } else {
+        PageActs(buildList {
+            if (f != null && BillsUi.off == 0) add(if (f.line.paid) PageAct(LineIcons.UNDO, "Paid") { s.payBill(f, false) } else PageAct(LineIcons.CHECK, "Mark paid") { s.payBill(f, true) })
+            if (f != null) add(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Reminder", f.remind) { s.toggleReminder(f) })
+            add(PageAct(LineIcons.FILTER, if (own == null) "Set limit" else "Limit", own != null) { limitFor = true })
+            add(PageAct(LineIcons.SNOW, "Freeze") { freeze(true) })
+        })
+        SpentPanel(card, own, still, Modifier.padding(top = 24.dp).then(rise(3, !still))) { limitFor = true }
+    }
+    PageMenuItem(LineIcons.CARD, "Card face") { faces = true }
+    if (limitFor) LimitSheet(card, own, onSave = { v -> val before = CardLimits.of(ctx, card); CardLimits.set(ctx, card, v)
+        BillsUi.say(if (v == null) "Limit removed" else "Your limit is " + money(v)) { CardLimits.set(ctx, card, before) } }) { limitFor = false }
+    if (faces) LookSheet("Card face", onDismiss = { faces = false }) { FacePicker(card) }
 }
 
 /** How much of the bank's limit is used. Only when the bank has said both: it is never guessed. */
@@ -254,9 +309,10 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val c = Look.colors
     // On a narrow phone or with large letters the name takes the room at the end, so it isn't broken.
     val tight = LocalConfiguration.current.let { it.screenWidthDp < 350 || it.fontScale > 1.1f }
-    val spent = recent.filter { it.direction == Dir.DEBIT }
+    val all = recent.filter { it.direction == Dir.DEBIT }; var more by remember { mutableStateOf(false) }
+    val spent = if (more) all else all.take(3)      // three, and See all for the rest (approved page, 20)
     if (spent.isNotEmpty()) Column(rise(5, !noMotion())) {
-        SectionHeading("On this card", null) {}
+        SectionHeading("On this card", if (all.size > 3 && !more) "See all" else null) { more = true }
         Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp), c.low, c.card).padding(horizontal = 12.dp, vertical = 4.dp)) {
             spent.forEachIndexed { i, r ->
                 val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
@@ -276,18 +332,11 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 
 /** A card no bill message has come for: what it was used for this month, the bank's limit and its last payments. */
 @Composable private fun PlainCardPage(s: AppState, card: CreditCard) {
-    val c = Look.colors; val screen = LocalConfiguration.current.screenWidthDp; val big = (screen * 0.15f).coerceIn(48f, 60f)
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).then(rise(0, !noMotion())), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(64.dp).background(c.hero, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.CARD, c.onHero) }
-        Text(card.fullName, color = c.ink, style = Look.text(21f, FontWeight.SemiBold, Look.fonts.title, line = 1.2.em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-        Text("Spent in " + Dates.monthLong(Dates.todayMonth()).substringBefore(' '), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
-        FitText(billAmount(card.spent), c.ink, big.sp, Modifier.padding(top = 16.dp).lineHigh(big), style = Look.text(big, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em))
-        Text(if (card.payments == 0) "No payments yet" else plural(card.payments, "payment", "payments"), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 8.dp))
-    }
+    val today = Dates.today()
+    CardTop(s, card, null, null, today)
     CardMeter(card.limitTotal, card.limitLeft?.let { l -> card.limitTotal?.let { (it - l).coerceAtLeast(0.0) } })
-    val (limit, note) = bankLimitWords(card, ::billAmount)
-    PageFacts(listOf("Bill" to "No message from the bank yet", "Bank’s credit limit" to limit) + if (card.limitTotal == null && card.limitLeft != null) listOf("Whole limit" to "Not in its messages") else emptyList())
-    FacePicker(card, Modifier.padding(top = 24.dp).then(rise(5, !noMotion())))
+    val (limit, _) = bankLimitWords(card, ::billAmount)
+    PageFacts(listOf("Bill" to "No message from the bank yet", "Bank\u2019s credit limit" to limit))
     CardSpends(s, remember(card, s.rows) { s.rows.filter { card.owns(it.account) }.newestFirst().take(12) })
 }
 
@@ -297,15 +346,20 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     val b = f.bill; val out = s.excludeEmi; val found = LoansFace.last?.ofBill(b.id); val loan = found?.rows?.takeIf { it.isNotEmpty() } ?: d.loans[b.counterparty] ?: emiPayments(b, d.rows)
     val last = loan.filter { it.direction == Dir.DEBIT }.maxOfOrNull { it.date }
     val next = if (!f.line.paid) b.dueDate else last?.let { monthlyDateIn(it, Dates.shiftDays(it, 1), Dates.shiftDays(it, 62)) } ?: b.dueDate
-    Hero(b, f.name, "Next EMI " + homeDay(next), false, false, if (out) OUT_OF_BUDGET else "Counted in budget")
-    PageActs(listOf(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind me", f.remind) { s.toggleReminder(f) },
-        PageAct(LineIcons.EYE_OFF, if (out) "Count EMIs" else "Leave EMIs out", out) { s.excludeEmi = !out; BillsUi.say(if (!out) "All EMIs left out of budget" else "All EMIs counted in budget") { s.excludeEmi = out } }))
-    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, paymentsNamed(b, d), d.marks, loan) }; val seen = history.count { it > 0 }
-    if (seen > 1 && last != null) History(listOf("$seen" to "EMIs in 6 months", dayMonth(last) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "paid in 6 months"), months, history, b.amount)
+    // One screen (approved page, 19): next EMI and its amount, Mark paid and Reminder, the EMIs paid as ticks, then whether they count.
+    Hero(b, f.name, "Next EMI " + homeDay(next), false, false, null)
+    PageActs(buildList {
+        if (BillsUi.off == 0) add(if (f.line.paid) PageAct(LineIcons.UNDO, "Paid") { s.payBill(f, false) } else PageAct(LineIcons.CHECK, "Mark paid") { s.payBill(f, true) })
+        add(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Reminder", f.remind) { s.toggleReminder(f) }) })
+    val months = lastSix(f.line); val history = remember(b, d) { billHistory(b, months, paymentsNamed(b, d), d.marks, loan) }
+    EmiTicks(months, history)
+    Box(Modifier.fillMaxWidth().padding(top = 16.dp).then(rise(4, !noMotion())).testTag("loan-count")) {
+        SwitchRow(null, "Count in my budget", if (out) "EMIs are left out for now" else "EMIs count in your budget", !out) { on -> s.excludeEmi = !on
+            BillsUi.say(if (on) "EMIs count in your budget" else "EMIs left out of your budget") { s.excludeEmi = on } } }
     // The lender you typed in the loan's details, else the one its name tells: "HDFC Loan 7781" does, "Home loan" doesn't.
     val ctx = LocalContext.current
     val lender = remember(b) { b.counterparty?.let { LoanBook.get(ctx, it) }?.lender?.takeIf { it.isNotBlank() } ?: LENDER_IN_NAME.find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) } }
-    PageFacts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Auto-debit", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
+    PageFacts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Goes by itself", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
     // A loan's own number leaves no doubt; a lender known by its name alone may be something else.
     if (!NUMBERED_LOAN.containsMatchIn(b.counterparty ?: "")) EmiRow(s, f)
     if (found != null && found.now == LoanNow.LATE) PaidOff(s, found)
@@ -325,6 +379,25 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     PageFacts(listOfNotNull("Lender" to l.name, ("Loan" to l.sub).takeIf { l.sub != "EMI" }, l.from?.let { "Paid from" to payAccountFull(it) }, "EMIs seen" to l.seen.toString()))
     if (l.now == LoanNow.QUIET || l.now == LoanNow.LATE) PaidOff(s, l)
     if (!l.numbered) FullButton("This is not a loan", Fill.NONE, Modifier.padding(top = 8.dp)) { s.notALoan(l) }
+}
+
+/** "4 EMIs paid since July, ₹1,12,000" over six months, each a tick when its EMI was paid (approved page, 19). */
+@Composable private fun EmiTicks(months: List<String>, paid: List<Double>) {
+    val c = Look.colors; val n = paid.count { it > 0 }; if (n == 0) return
+    val first = months[paid.indexOfFirst { it > 0 }]
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(3, !noMotion())).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(16.dp).testTag("loan-ticks")) {
+        Text(evenAmounts(plural(n, "EMI", "EMIs") + " paid since " + Dates.monthLong(first).substringBefore(' ') + ", " + (if (Privacy.hideBalance) HOME_MASK else billAmount(paid.sum()))),
+            color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
+            months.forEachIndexed { i, m -> val on = paid[i] > 0
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(32.dp).background(if (on) c.ink else Color.Transparent, CircleShape).then(if (on) Modifier else Modifier.border(1.5.dp, c.line, CircleShape)), contentAlignment = Alignment.Center) {
+                        if (on) LineIcon(LineIcons.CHECK, c.page, size = 16.dp) }
+                    Text(Dates.monthLong(m).take(3), color = c.ink2, style = Look.text(12f), modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
 }
 
 private val NUMBERED_LOAN = Regex("(?i)\\bloan\\s+\\d{3,}$")
