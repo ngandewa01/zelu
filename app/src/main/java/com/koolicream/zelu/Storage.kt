@@ -389,7 +389,7 @@ object Storage {
 
     // ---- bank notes about a deposit (booked, maturing, renewed, closed): what the deposits card knows besides the payments ----
     private const val DEPOSIT_NOTES_FILE = "deposit_notes.json"
-    fun depositNotes(context: Context): List<DepositNote> = synchronized(lock) {
+    internal fun depositNotes(context: Context): List<DepositNote> = synchronized(lock) {
         val f = doc(context, DEPOSIT_NOTES_FILE)
         if (!f.exists()) emptyList() else try {
             val arr = f.readWithBackup { org.json.JSONArray(it) }
@@ -397,7 +397,7 @@ object Storage {
         } catch (e: Exception) { CrashLog.warn("Storage.depositNotes", e); emptyList() }
     }
     /** Adds what was just read to what is kept: the same words once, and a message gone from the inbox is not forgotten. The newest 120. */
-    fun saveDepositNotes(context: Context, found: List<DepositNote>): Unit = synchronized(lock) {
+    internal fun saveDepositNotes(context: Context, found: List<DepositNote>): Unit = synchronized(lock) {
         if (found.isEmpty()) return
         val all = (depositNotes(context) + found).distinctBy { it.raw.trim() }.sortedByDescending { it.ms }.take(120)
         val arr = org.json.JSONArray(); all.forEach { arr.put(JSONObject().put("t", it.raw).put("ms", it.ms).put("s", it.source)) }

@@ -77,12 +77,15 @@ internal object Deposits {
         return MONEY.findAll(text).firstOrNull { skip == null || it.range.first !in skip }?.groupValues?.get(1)?.let(::paiseIn)
     }
 
-    /** "AD-HDFCBK" is HDFC, "JM-SBIINB" SBI, "VM-ICICIB" ICICI. */
+    /** "AD-HDFCBK" is HDFC, "JM-SBIINB-S" SBI, "VM-ICICIB" ICICI: the longest part of the sender, the bank's own code at its start. */
     fun bankOfSender(source: String): String? {
-        var s = source.substringAfterLast('-').uppercase().filter { it.isLetter() }
+        val part = source.uppercase().split('-').map { p -> p.filter { it.isLetter() } }.maxByOrNull { it.length } ?: return null
+        SENDER_BANKS.firstOrNull { part.startsWith(it) }?.let { return it }
+        var s = part
         for (end in listOf("BANK", "BNK", "BK", "INB", "B")) if (s.endsWith(end) && s.length - end.length >= 3) { s = s.dropLast(end.length); break }
         return s.takeIf { it.length >= 3 }
     }
+    private val SENDER_BANKS = listOf("HDFC", "ICICI", "SBI", "AXIS", "KOTAK", "YES", "IDFC", "INDUS", "PNB", "BOB", "BOI", "CANARA", "UNION", "FEDERAL", "IDBI", "RBL", "UCO")
 
     /** Whether a payment is money into (or out of) a deposit. [types]: account to the type you set for it on Linked accounts. */
     fun isDepositRow(r: Row, types: Map<String, String>): Boolean =
