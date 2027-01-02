@@ -1,1 +1,1 @@
-Speed: speed-fixes (1.7.06 + first-start and update fixes) with timing marks, full perf run
+Finish: speed-fixes 1.7.07 (Payments strip, plain Settings, Bills parts, split ways) with the finish screens

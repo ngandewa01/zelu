@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: cd qa/mock && npm init -y >/dev/null && npm i -s playwright@1.49.1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node shoot.js
+      - run: cd qa/mock && npm init -y >/dev/null && npm i -s playwright@1.49.1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node shoot.js && node shoot-plain.js
       - name: Results
         if: always()
         run: bash qa/emit.sh qa/mock/out
@@ -92,6 +92,7 @@ jobs:
           - {"n": "roundsb", "run": "roundsb", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
           - {"n": "people", "run": "people", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
           - {"n": "contacts", "run": "contacts", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
+          - {"n": "finish", "run": "finish", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4

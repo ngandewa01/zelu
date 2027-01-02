@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<!--
+  ZELU PLAIN SETTINGS. One simple page: you and your month start, the budget figure (tap to change), five alerts with
+  switches and times, then plain rows. Phones stacked one under another.
+  60-30-10: 60% page #edede7 / #121311; 30% ink #1b1c19 / #e9e9e1 with cards #ffffff / #1c1d1a;
+  10% amber #ffb01f / #f2b544 only for the one thing that needs you (No backup password) and Save in the sheet.
+-->
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zelu plain Settings mock</title>
+<meta name="claude:search" content="A design mock of a simple Settings page for an Indian money-tracker app: your name and month start, a monthly budget you tap to change, five alert switches with their times, and plain rows for bank messages, categories, look, backup and help. Phone frames stacked one under another with a light and dark switch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
+<style>
+:root{--stage:#e5e5de;--bg:#edede7;--surf:#fff;--chip:#e5e5de;--ink:#1b1c19;--ink2:#585b54;--line:rgba(27,28,25,.11);--acc:#ffb01f;--am:#8a5d00;--warn:#a8400d;--fig:#1b1c19;--onink:#edede7;--scrim:rgba(27,28,25,.36);--e1:0 1px 2px rgba(27,28,25,.05),0 3px 8px rgba(27,28,25,.06)}
+html.dark{--stage:#0b0c0a;--bg:#121311;--surf:#1c1d1a;--chip:#2a2b27;--ink:#e9e9e1;--ink2:#a6a99f;--line:rgba(233,233,225,.11);--acc:#f2b544;--am:#f2b544;--warn:#ee9a6c;--fig:#f2b544;--onink:#121311;--scrim:rgba(0,0,0,.55);--e1:0 1px 2px rgba(0,0,0,.3)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Archivo,system-ui,sans-serif;background:var(--stage);color:var(--ink);font-size:14px;line-height:1.35;transition:background .25s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap}
+header.top{max-width:420px;margin:0 auto;padding:24px 16px 8px;display:flex;align-items:center;gap:12px}
+header.top h1{flex:1;font-size:22px;font-weight:700}
+.seg{display:flex;background:var(--chip);border-radius:22px;padding:4px}
+.seg button{min-height:36px;padding:0 14px;border-radius:18px;font-weight:600;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--onink)}
+.stack{display:flex;flex-direction:column;align-items:center;gap:32px;padding:16px 16px 64px}
+.cap{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:8px;width:360px}
+.ph{width:360px;height:760px;background:var(--bg);border-radius:32px;overflow:hidden;position:relative;box-shadow:0 12px 32px rgba(0,0,0,.14);display:flex;flex-direction:column}
+.sb{height:28px;flex:none}
+.hd{height:64px;display:flex;align-items:center;padding:0 16px 0 4px;flex:none;gap:4px}
+.hd .b{width:48px;height:48px;display:grid;place-items:center}
+.hd h2{font-size:24px;font-weight:700}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.body{flex:1;overflow:auto;padding:0 16px 32px;scrollbar-width:none}
+.lbl{font-size:13px;font-weight:600;color:var(--ink2);margin:24px 4px 8px}
+.card{background:var(--surf);border-radius:20px;box-shadow:var(--e1);overflow:hidden}
+.me{display:flex;align-items:center;gap:12px;padding:16px;width:100%}
+.me .av{width:48px;height:48px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-weight:700;font-size:18px}
+.me b{display:block;font-size:17px;font-weight:650}.me small{color:var(--ink2);font-size:13px}
+.bud{display:block;width:100%;padding:16px}
+.bud small{color:var(--ink2);font-size:13px}
+.bud .big{font-size:40px;font-weight:700;letter-spacing:-.5px;color:var(--fig);display:flex;align-items:center;gap:8px}
+.bud .big svg{width:20px;height:20px;color:var(--ink2)}
+.bud .sub{font-size:14px;color:var(--ink2);margin-top:2px}
+.row{display:flex;align-items:center;gap:16px;min-height:60px;padding:8px 16px;width:100%;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:56px;right:16px;height:1px;background:var(--line)}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:15px;font-weight:550}.row .t small{font-size:13px;color:var(--ink2)}
+.row .v{font-size:14px;color:var(--ink2);white-space:nowrap}
+.row .v.need{color:var(--am);font-weight:650}
+.row .time{font-size:13px;color:var(--ink2);min-height:32px;padding:0 10px;border-radius:16px;background:var(--chip);display:inline-flex;align-items:center;margin-top:4px;font-weight:600}
+.chev{width:16px;height:16px;color:var(--ink2)}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--chip);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--surf);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.23,1,.32,1)}
+.sw.on{background:var(--ink)}.sw.on::after{transform:translateX(20px);background:var(--bg)}
+.foot{text-align:center;color:var(--ink2);font-size:13px;margin-top:24px}
+.danger{color:var(--warn);font-weight:650;justify-content:center}
+.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;padding:12px 16px 24px;transform:translateY(105%);transition:transform .35s cubic-bezier(.32,.72,0,1)}
+.ph.open .scrim{opacity:1;pointer-events:auto}.ph.open .sheet{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--ink2);opacity:.4;margin:0 auto 16px}
+.sheet h3{font-size:18px;font-weight:650;margin-bottom:4px}
+.sheet .big{font-size:44px;font-weight:700;margin:8px 0 12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{min-height:40px;padding:0 14px;border-radius:20px;background:var(--chip);font-weight:600}
+.chips button.on{background:var(--ink);color:var(--onink)}
+input[type=range]{width:100%;accent-color:var(--ink);height:44px}
+.pill{width:100%;min-height:52px;border-radius:26px;background:var(--acc);color:#1b1c19;font-weight:700;font-size:16px;text-align:center;margin-top:8px}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.times button{min-height:44px;border-radius:14px;background:var(--chip);font-weight:600;text-align:center}
+.times button.on{background:var(--ink);color:var(--onink)}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;background:var(--ink);color:var(--onink);border-radius:16px;padding:14px 16px;font-weight:600;transform:translateY(160%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.toast.on{transform:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Plain Settings</h1><div class="seg" role="group" aria-label="Theme"><button id="lt">Light</button><button id="dk">Dark</button></div></header>
+<main class="stack" id="stack"></main>
+<script>
+{
+const ic={back:'<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',chev:'<svg class="chev ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+edit:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+sms:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',tag:'<svg class="ic" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="8" cy="8" r="1.5"/></svg>',
+card:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>',
+look:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+lock:'<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+help:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>',
+save:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 20h14"/></svg>',
+bell:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'};
+let budget=60000;const spent=41250;
+const f=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const ALERTS=[{n:'Every payment',t:'As it happens',on:true},{n:'Bill reminders',t:'2 days before, 9 AM',on:true},{n:'Daily summary',t:'9 PM',on:true},{n:'Weekly summary',t:'Sunday, 7 PM',on:true},{n:'Monthly recap',t:'First day of the month',on:true}];
+const ROWS=[{i:'card',n:'Accounts and cards',v:'4'},{i:'sms',n:'Bank messages',v:'Up to date'},{i:'tag',n:'Categories',v:'14'},{i:'look',n:'Look',v:'Flickbook'},{i:'lock',n:'Backup and privacy',v:'No password',need:true},{i:'help',n:'Help',v:''}];
+function main(cap,full){return `<section><p class="cap">${cap}</p><div class="ph" ${full?'style="height:auto;min-height:760px"':''} data-ph>
+<div class="sb"></div><div class="hd"><button class="b" aria-label="Back">${ic.back}</button><h2>Settings</h2></div>
+<div class="body" ${full?'style="overflow:visible"':''}>
+ <div class="card"><button class="me" data-sheet="me"><div class="av">A</div><div style="flex:1"><b>Asha</b><small data-ms>Month starts on the 2nd last working day</small></div>${ic.chev}</button></div>
+ <p class="lbl">Budget</p>
+ <div class="card"><button class="bud" data-sheet="bud"><small>Each month</small><div class="big amt"><span data-bud>${f(budget)}</span>${ic.edit}</div><div class="sub amt" data-left>${f(budget-spent)} left this month</div></button></div>
+ <p class="lbl">Alerts</p>
+ <div class="card">${ALERTS.map((a,j)=>`<div class="row">${ic.bell}<div class="t"><b>${a.n}</b>${j===0?`<small>${a.t}</small>`:`<button class="time" data-time="${j}">${a.t}</button>`}</div><button class="sw ${a.on?'on':''}" role="switch" aria-checked="${a.on}" aria-label="${a.n}" data-sw="${j}"></button></div>`).join('')}</div>
+ <p class="lbl">More</p>
+ <div class="card">${ROWS.map(r=>`<button class="row">${ic[r.i]}<div class="t"><b>${r.n}</b></div><span class="v ${r.need?'need':''}">${r.v}</span>${ic.chev}</button>`).join('')}</div>
+ <div class="card" style="margin-top:16px"><button class="row danger">Erase everything</button></div>
+ <p class="foot">Zelu 1.7.06</p>
+</div>
+<div class="scrim" data-close></div>
+<div class="sheet" role="dialog" aria-label="Edit"><div class="grab"></div><div data-sheetbody></div></div>
+<div class="toast" role="status" data-toast></div>
+</div></section>`}
+document.getElementById('stack').innerHTML=main('1. Settings, top of the page',false)+main('2. The whole page, scrolled',true);
+const MS=['Calendar month (1st)','Last working day','2nd last working day','A date I pick'];
+document.querySelectorAll('[data-ph]').forEach(ph=>{
+ const body=ph.querySelector('[data-sheetbody]'),toast=ph.querySelector('[data-toast]');let tm;
+ const say=t=>{toast.textContent=t;toast.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>toast.classList.remove('on'),2200)};
+ const close=()=>ph.classList.remove('open');
+ ph.querySelector('[data-close]').onclick=close;
+ ph.addEventListener('click',e=>{
+  const s=e.target.closest('[data-sheet]'),sw=e.target.closest('[data-sw]'),tb=e.target.closest('[data-time]');
+  if(sw){const a=ALERTS[+sw.dataset.sw];a.on=!a.on;document.querySelectorAll(`[data-sw="${sw.dataset.sw}"]`).forEach(x=>{x.classList.toggle('on',a.on);x.setAttribute('aria-checked',a.on)});say(`${a.n} ${a.on?'on':'off'}`);return}
+  if(tb){const j=+tb.dataset.time;const opts=j===1?['1 day before','2 days before','3 days before']:['7 PM','8 PM','9 PM','10 PM'];
+   body.innerHTML=`<h3>${ALERTS[j].n}</h3><div class="times">${opts.map(o=>`<button ${ALERTS[j].t.includes(o)?'class="on"':''}>${o}</button>`).join('')}</div>`;
+   body.querySelectorAll('.times button').forEach(b=>b.onclick=()=>{const t=j===1?b.textContent+', 9 AM':j===3?'Sunday, '+b.textContent:b.textContent;ALERTS[j].t=t;document.querySelectorAll(`[data-time="${j}"]`).forEach(x=>x.textContent=t);close();say(`${ALERTS[j].n} at ${t}`)});
+   ph.classList.add('open');return}
+  if(s&&s.dataset.sheet==='bud'){let v=budget;
+   body.innerHTML=`<h3>Monthly budget</h3><div class="big amt" data-bv>${f(v)}</div><input type="range" min="10000" max="150000" step="1000" value="${v}" aria-label="Monthly budget"><div class="chips">${[40000,50000,60000,75000].map(c=>`<button data-c="${c}" ${c===v?'class="on"':''}>${f(c)}</button>`).join('')}</div><button class="pill" data-save>Save</button>`;
+   const r=body.querySelector('input'),bv=body.querySelector('[data-bv]');const set=n=>{v=n;r.value=n;bv.textContent=f(n);body.querySelectorAll('[data-c]').forEach(c=>c.classList.toggle('on',+c.dataset.c===n))};
+   r.oninput=()=>set(+r.value);body.querySelectorAll('[data-c]').forEach(c=>c.onclick=()=>set(+c.dataset.c));
+   body.querySelector('[data-save]').onclick=()=>{budget=v;document.querySelectorAll('[data-bud]').forEach(x=>x.textContent=f(v));document.querySelectorAll('[data-left]').forEach(x=>x.textContent=v-spent>=0?`${f(v-spent)} left this month`:`${f(spent-v)} over this month`);close();say('Budget saved')};
+   ph.classList.add('open');return}
+  if(s&&s.dataset.sheet==='me'){body.innerHTML=`<h3>Month starts on</h3><div class="chips" style="flex-direction:column;align-items:stretch;margin-top:12px">${MS.map(m=>`<button ${m==='2nd last working day'?'class="on"':''}>${m}</button>`).join('')}</div>`;
+   body.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-ms]').forEach(x=>x.textContent='Month starts on the '+b.textContent.replace(/^Calendar month \(1st\)$/,'1st'));close();say('Month start saved')});
+   ph.classList.add('open')}
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+});
+const root=document.documentElement;
+function theme(d){root.classList.toggle('dark',d);document.getElementById('dk').setAttribute('aria-pressed',d);document.getElementById('lt').setAttribute('aria-pressed',!d)}
+document.getElementById('lt').onclick=()=>theme(false);document.getElementById('dk').onclick=()=>theme(true);
+theme(location.hash==='#dark');
+}
+</script>
+</body>
+</html>

@@ -1,8 +1,7 @@
 package com.koolicream.zelu
 
-// Settings as the approved "Rhythm Deck" mock draws it: one small device whose display window is the 24-hour clock Zelu
-// keeps, with the amber needle at now. Below it the knob, levers, lamps and keys change most things in one tap; each
-// printed label opens that module's own page. Back closes the top layer first (dialog, sheet), then the page.
+// Settings: the plain page (PlainSettings.kt) with its rows to the deeper pages, which keep the deck's look (knobs, levers,
+// the clock). Back closes the top layer first (dialog, sheet), then the page.
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -69,16 +68,18 @@ import kotlinx.coroutines.launch
         PageWindow(whole = true)
         val still = rememberReduceMotion()
         val scrolls = remember { DeckPage.entries.associateWith { ScrollState(0) } }
-        Box(Modifier.fillMaxSize().background(deck.page)) {
+        Box(Modifier.fillMaxSize().background(if (ui.page == DeckPage.FACE) plain.page else deck.page)) {
             AnimatedContent(ui.page, transitionSpec = {
                 val fwd = targetState.ordinal > initialState.ordinal
                 if (still) fadeIn(tween(1)) togetherWith fadeOut(tween(1))
                 else (slideInHorizontally(tween(320, easing = Look.easeOut)) { w -> if (fwd) w / 4 else -w / 4 } + fadeIn(tween(220)))
                     .togetherWith(slideOutHorizontally(tween(200, easing = Look.easeOut)) { w -> if (fwd) -w / 6 else w / 6 } + fadeOut(tween(160)))
             }, label = "deckPage") { p ->
-                DeckFrame(p, scrolls.getValue(p), onBack = { if (p == DeckPage.FACE) close() else ui.go(DeckPage.FACE) }, eye = p == DeckPage.FACE || p == DeckPage.BUDGET) {
+                // Settings itself is the plain page (approved Jan 2); its rows open the deeper pages, drawn as before.
+                if (p == DeckPage.FACE) PlainFace(s, v, ui, scrolls.getValue(p), onClose = { close() })
+                else DeckFrame(p, scrolls.getValue(p), onBack = { ui.go(DeckPage.FACE) }, eye = p == DeckPage.BUDGET) {
                     when (p) {
-                        DeckPage.FACE -> Faceplate(s, v, ui, onClose = { close() })
+                        DeckPage.FACE -> {}
                         DeckPage.ALERTS -> AlertsPage(s, ui)
                         DeckPage.LOOK -> LookPage(s, ui)
                         DeckPage.BACKUP -> BackupPage(s, ui)
@@ -90,6 +91,7 @@ import kotlinx.coroutines.launch
                 }
             }
             DeckSheets(s, ui)
+            PlainSheets(s, ui)
             DeckToastHost(ui)
         }
     }
@@ -118,119 +120,7 @@ import kotlinx.coroutines.launch
     }
 }
 
-// ============================ 1. the faceplate ============================
-
-@Composable private fun Faceplate(s: AppState, v: Filtered, ui: DeckUi, onClose: () -> Unit) {
-    val c = deck
-    val ctx = LocalContext.current
-    val tick = ui.tick
-    val still = rememberReduceMotion()
-    val alerts = remember(tick) { AlertsNow.read(s.context) }
-    val money = remember(tick, s.rows, s.monthlyBudget, s.excludeEmi) { MonthMoney.of(s) }
-    val now by produceState(DayClock.now()) { while (true) { delay(30_000); value = DayClock.now() } }
-
-    // Power-on, once: sections rise, the needle swings from midnight to now, marks pop in, the arc sweeps and the lamps light.
-    val boot = remember { Animatable(if (ui.powered || still) 1f else 0f) }
-    val needle = remember { Animatable(if (ui.powered || still) DayClock.angle(now) else -180f) }
-    val arc = remember { Animatable(if (ui.powered || still) 1f else 0f) }
-    val marks = remember { Animatable(if (ui.powered || still) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (ui.powered || still) { ui.powered = true; return@LaunchedEffect }
-        ui.powered = true
-        launch { boot.animateTo(1f, tween(520, easing = Look.easeOut)) }
-        launch { delay(120); needle.animateTo(DayClock.angle(now), tween(400, easing = Look.easeOut)) }
-        launch { delay(160); arc.animateTo(1f, tween(600, easing = Look.easeOut)) }
-        launch { delay(380); marks.animateTo(1f, tween(540, easing = Look.easeOut)) }
-    }
-    LaunchedEffect(now) { if (ui.powered && !needle.isRunning) needle.snapTo(DayClock.angle(now)) }
-    fun rise(i: Int): Modifier = Modifier.graphicsLayer {
-        val t = ((boot.value * 520f - listOf(0, 60, 100, 140, 175, 205)[i.coerceAtMost(5)]) / 320f).coerceIn(0f, 1f)
-        alpha = t; translationY = (1f - t) * 8.dp.toPx()
-    }
-
-    DeckBody(Modifier.padding(top = 0.dp).testTag("deck-face")) {
-        Display(s, ui, alerts, now, needle.value, marks.value, rise(0))
-        // Budget
-        DeckSec(modifier = rise(1)) {
-            LegendRow("Budget", { ui.go(DeckPage.BUDGET) })
-            BudgetKnobRow(s, ui, money, 112.dp, arc.value)
-        }
-        // Alerts
-        DeckSec(modifier = rise(2)) {
-            LegendRow("Alerts", { ui.go(DeckPage.ALERTS) })
-            AlertLevers(s, ui, alerts, lampsLit = marks.value > 0.2f || still)
-        }
-        // Bank messages | Backup and privacy
-        DeckSec(modifier = rise(3)) {
-            Duo(left = {
-                Legend("Bank messages", { ui.go(DeckPage.BANK) })
-                val st = bankState(s, ui)
-                LampLine(st.first, st.second)
-                T(plural(paymentCount(s), "payment", "payments"), dt(13f), c.ink2, Modifier.padding(start = 25.dp, top = 4.dp, bottom = 12.dp))
-                Spacer(Modifier.weight(1f))
-                PushKey({ runCheck(s, ui) }, enabled = ui.reading == null) { KeyText("Check") }
-            }, right = {
-                Legend("Backup and privacy", { ui.go(DeckPage.BACKUP) })
-                val pw = Backup.hasPassword(s.context)
-                MiniLock(pw, Modifier.padding(top = 8.dp, bottom = 12.dp).press(0.97f, label = "Open Backup and privacy") { ui.go(DeckPage.BACKUP) })
-                Spacer(Modifier.weight(1f))
-                val b = backupState(s)
-                LampLine(b.first, b.second)
-            })
-        }
-        // Look | Categories
-        DeckSec(modifier = rise(4)) {
-            Duo(left = {
-                Legend("Look", { ui.go(DeckPage.LOOK) })
-                MiniHome(s, money, big = false, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                SelectorDial(listOf("Flickbook" to null, "Chit Board" to null), if (Look.skin == Skin.CHIT_BOARD) 1 else 0, 40.dp, "Home chart", small = true,
-                    onSelect = { chooseSkin(ctx, it) })
-            }, right = {
-                Legend("Categories", { ui.go(DeckPage.CATS) })
-                val cats = remember(tick, s.rows, s.catOff) { spendCategories(s) }
-                val inc = remember(tick, s.rows) { incomeCategories(s) }
-                Row(Modifier.fillMaxWidth().well(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { ui.go(DeckPage.CATS) }
-                    .semantics { contentDescription = "${cats.size + inc.size} categories. Open Categories" }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Bottom) {
-                    T("${cats.size + inc.size}", figStyle(44f), lines = 1)
-                }
-                T("${cats.count { it.first !in s.catOff }} count as spending", dt(13f), c.ink2, Modifier.padding(top = 12.dp))
-            })
-        }
-        // keys
-        DeckSec(top = 16.dp, modifier = rise(5)) {
-            Tray {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SquareKey(v.accounts.size.toString(), null, "Accounts and cards", Modifier.weight(1f)) { onClose(); s.stage = Stage.ACCOUNTS }
-                    SquareKey(deckMoney(savingsPlan(s.context)), null, "Savings and investments", Modifier.weight(1f)) { ui.toSavings = true; ui.go(DeckPage.BUDGET) }
-                    SquareKey(null, HELP_ICON, "Help", Modifier.weight(1f)) { ui.go(DeckPage.HELP) }
-                }
-            }
-        }
-    }
-}
-
 internal const val HELP_ICON = "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zM9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 17h.01"
-
-/** The budget knob with its figure, as on the faceplate. */
-@Composable private fun BudgetKnobRow(s: AppState, ui: DeckUi, m: MonthMoney, size: Dp, arc: Float) {
-    val c = deck
-    val ctx = LocalContext.current
-    val scale = budgetScale(m.budget)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Knob(m.budget, m.spent, size, scale, 0.0, scale, 1000.0, arc, "Monthly budget", if (m.budget > 0) money(m.budget) + " a month" else "Not set",
-            onChange = { setBudget(s, ctx, it) }, modifier = Modifier.testTag("deck-knob"))
-        Column(Modifier.weight(1f)) {
-            val fig = if (m.budget > 0) deckMoney(m.budget) else "Not set"
-            T(fig, figStyle(if (!Privacy.hideBalance && fig.length > 7) 25f else 30f), lines = 1)
-            T(if (m.budget > 0) "a month, turn to change" else "turn to set one", dt(13f), c.ink2, Modifier.padding(top = 4.dp))
-            if (m.budget > 0) Row(Modifier.padding(top = 12.dp)) {
-                T(deckMoney(Math.abs(m.left) * arc), dt(14f, FontWeight.SemiBold, tnum = true), lines = 1)
-                T(if (m.left >= 0) " left" else " over", dt(14f), c.ink2, lines = 1)
-            }
-        }
-    }
-}
 
 internal fun budgetScale(b: Double): Double = maxOf(100_000.0, Math.ceil(b * 1.25 / 50_000.0) * 50_000.0)
 
@@ -278,75 +168,7 @@ internal fun chooseSkin(ctx: android.content.Context, i: Int) {
     }
 }
 
-/** The display window: who and when the month starts, the clock with what comes next, and two keys under it. */
-@Composable private fun Display(s: AppState, ui: DeckUi, a: AlertsNow, now: Float, needle: Float, shown: Float, rise: Modifier) {
-    val c = deck
-    val ctx = LocalContext.current
-    val today = Dates.today()
-    val sun = remember(today) { DayClock.sun(today) }
-    val lastRead = Storage.lastRead(s.context)
-    val readToday = lastRead > 0 && Dates.fmtMs(lastRead) == today
-    val readH = if (readToday) DayClock.hourOf(lastRead) else -1f
-    val ticks = if (a.pay) s.rows.filter { it.date == today && it.kind != Kind.IGNORE && it.ms > 0 }.map { DayClock.hourOf(it.ms) } else emptyList()
-    val dayNo = java.util.Calendar.getInstance(Dates.IST).get(java.util.Calendar.DAY_OF_WEEK)
-    val next = nextAlert(a, now, dayNo)
-    val notifOff = s.notifBlocked
-    Column(rise.fillMaxWidth().padding(vertical = 16.dp).well(RoundedCornerShape(16.dp)).padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
-        val name = Profile.name(ctx).ifBlank { "You" }
-        Column(Modifier.bleed(8.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).press(0.985f, label = "You and your month. $name, month starts ${dayLong(nextMonthStart())}. Change") { ui.sheet = "you" }
-            .padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
-            T(name, dt(20f, FontWeight.SemiBold, 108, line = 1.2f), lines = 1)
-            Row(Modifier.padding(top = 2.dp)) { T("Month starts ", dt(13f), c.ink2, lines = 1); T(dayLong(nextMonthStart()), dt(13f, FontWeight.SemiBold), lines = 1) }
-        }
-        Box(Modifier.align(Alignment.CenterHorizontally).size(272.dp, 196.dp)) {
-            val marks = buildList {
-                if (a.bill) add(ClockMark(a.billH, 64f, Glyph.DOT, 12f, shown))
-                if (readH >= 0) add(ClockMark(readH, 64f - 6f - 11f, Glyph.READ, 12f, shown))
-                if (a.daily) add(ClockMark(a.dailyH, 64f, Glyph.RING, 14f, shown))
-            }
-            ClockDrawing(272.dp, 196.dp, 136f, 98f, 64f, 12f, sun.first, sun.second, needle, false, ticks, shown, marks)
-            Column(Modifier.padding(top = 66.dp).align(Alignment.TopCenter).size(104.dp, 64.dp)
-                .press(0.96f, label = (if (notifOff) "Alerts are paused, phone notifications are off" else next?.let { (if (it.tomorrow) "Tomorrow, " else "Next, ") + it.name + " at " + DayClock.fmt(it.h) } ?: "No alerts on") + ". Open Alerts") {
-                    ui.selAlert = next?.key ?: ui.selAlert; ui.go(DeckPage.ALERTS) }.testTag("deck-next"),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                val (k, t, n) = when {
-                    notifOff -> Triple("Alerts", "Paused", "Off on phone")
-                    next == null -> Triple("Alerts", "None", "All off")
-                    else -> Triple(if (next.tomorrow) "Tomorrow" else "Next", DayClock.fmt(next.h), next.name)
-                }
-                T(k, dt(12f, FontWeight.Medium, 90, line = 16f / 12f, print = true), c.ink2, lines = 1)
-                T(t, dt(24f, FontWeight.SemiBold, 104, line = 32f / 24f, spacing = -0.02f, tnum = true), lines = 1)
-                T(n, dt(12f, line = 16f / 12f), c.ink2, lines = 1)
-            }
-        }
-        Row(Modifier.bleed(12.dp).drawTopLine(c.line).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LegendKey(Glyph.READ, if (readToday) DayClock.clock(readH) else if (lastRead > 0) dayMonth(Dates.fmtMs(lastRead)) else "Not yet", "Messages read", Modifier.weight(1f)) { ui.go(DeckPage.BANK) }
-            LegendKey(Glyph.DOT, if (a.bill) DayClock.clock(a.billH) else "Off", "Bill reminder", Modifier.weight(1f)) { ui.selAlert = "bill"; ui.go(DeckPage.ALERTS) }
-        }
-    }
-}
-
 internal fun Modifier.drawTopLine(color: Color): Modifier = this.drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx())) }
-
-@Composable private fun LegendKey(g: Glyph, value: String, words: String, modifier: Modifier, onClick: () -> Unit) {
-    val c = deck
-    Row(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).press(0.96f) { onClick() }.padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlyphMark(g, c.ink, 12.dp)
-        Row { T(value, dt(13f, FontWeight.SemiBold, 90, print = true, tnum = true), lines = 1); T(" $words", dt(13f, FontWeight.Medium, 90, print = true), c.ink2, lines = 1) }
-    }
-}
-
-/** The five alert levers, as on the faceplate. */
-@Composable private fun AlertLevers(s: AppState, ui: DeckUi, a: AlertsNow, lampsLit: Boolean) {
-    val items = listOf(Triple("pay", "Every payment", "Payments") to a.pay, Triple("bill", "Bill reminders", "Bills") to a.bill, Triple("daily", "Daily summary", "Daily") to a.daily,
-        Triple("weekly", "Weekly summary", "Weekly") to a.weekly, Triple("monthly", "Monthly recap", "Monthly") to a.recap)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        items.forEach { (t, on) ->
-            Lever(on, t.second, t.third, lit = lampsLit, onChange = { setAlert(s, ui, t.first, it) }, modifier = Modifier.weight(1f).testTag("lever-${t.first}"))
-        }
-    }
-}
 
 internal fun setAlert(s: AppState, ui: DeckUi, k: String, on: Boolean) {
     val c = s.context
@@ -359,38 +181,6 @@ internal fun setAlert(s: AppState, ui: DeckUi, k: String, on: Boolean) {
     }
     if (on && k in listOf("bill", "daily", "weekly")) ui.selAlert = k
     ui.refresh()
-}
-
-/** The small key lock on the faceplate: turned once a backup password is set. */
-@Composable private fun MiniLock(set: Boolean, modifier: Modifier) {
-    val c = deck
-    val turn by androidx.compose.animation.core.animateFloatAsState(if (set) 90f else 0f, tween(280, 300, Look.easeOut), label = "lock")
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-        Canvas(Modifier.size(56.dp)) {
-            val u = size.minDimension / 56f; val o = Offset(28f * u, 28f * u)
-            drawCircle(c.well, 27f * u, o)
-            capCircle(o, 18f * u, c.key, c.cap)
-            rotate(turn, o) { drawPath(keyhole(u, 28f, 19f, 4.5f, 36.5f, 8.4f), c.ink) }
-        }
-    }
-}
-
-/** A keyhole: a round head at ([cx], [top]+r) and a tapered foot down to [bottom]. */
-internal fun keyhole(u: Float, cx: Float, top: Float, r: Float, bottom: Float, footW: Float): Path = Path().apply {
-    val cy = top + r
-    addOval(androidx.compose.ui.geometry.Rect(Offset(cx * u, cy * u), r * u))
-    moveTo((cx - r * 0.45f) * u, (cy + r * 0.6f) * u); lineTo((cx - footW / 2) * u, bottom * u); lineTo((cx + footW / 2) * u, bottom * u); lineTo((cx + r * 0.45f) * u, (cy + r * 0.6f) * u); close()
-}
-
-/** A square key on the faceplate's tray: a figure or an icon on top, the printed name under it. */
-@Composable private fun SquareKey(value: String?, icon: String?, name: String, modifier: Modifier, onClick: () -> Unit) {
-    val c = deck
-    PushKey(onClick, modifier, KeyKind.SQUARE, label = name) {
-        Column(Modifier.fillMaxWidth().height(68.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            if (value != null) T(value, dt(15f, FontWeight.SemiBold, 108, tnum = true), lines = 1) else if (icon != null) LineIcon(icon, c.ink, size = 22.dp)
-            T(name, dt(13f, FontWeight.SemiBold, 86, line = 1.15f, print = true))
-        }
-    }
 }
 
 /** A small Home screen: the chart Home draws in the chosen theme, light or dark as the mode says, from this month's spending. */
@@ -471,7 +261,6 @@ internal fun runCheck(s: AppState, ui: DeckUi, kind: String = "check") {
 
 @Composable private fun DeckSheets(s: AppState, ui: DeckUi) {
     val open = ui.sheet
-    DeckSheet(open == "you", "You and your month", { ui.sheet = null }) { YouSheet(s, ui) }
     DeckSheet(open == "pw", if (Backup.hasPassword(s.context)) "Change the backup password" else "Set a backup password", { ui.sheet = null }) { PasswordSheet(s, ui) }
     DeckSheet(open == "sender", senderTitle(s), { ui.sheet = null }) { SenderSheet(s, ui) }
     DeckSheet(open == "unread", "Messages Zelu couldn't read", { ui.sheet = null }) { UnreadSheet(s, ui) }
@@ -564,24 +353,3 @@ internal fun runCheck(s: AppState, ui: DeckUi, kind: String = "check") {
     }
 }
 
-// ---- the You sheet: name, and when the month starts ----
-
-@Composable private fun YouSheet(s: AppState, ui: DeckUi) {
-    val ctx = LocalContext.current
-    var name by remember(ui.sheet) { mutableStateOf(Profile.name(ctx)) }
-    val rules = remember(ui.sheet) { monthRules(MonthCycle.rule) }
-    var pick by remember(ui.sheet) { mutableStateOf(rules.indexOfFirst { same(it, MonthCycle.rule) }.coerceAtLeast(0)) }
-    DeckField("Name", name, { name = it.take(40) }, words = true, tag = "you-name")
-    Column {
-        T("Month starts on", dt(13f, FontWeight.SemiBold), deck.ink2, Modifier.padding(bottom = 8.dp))
-        SelectorDial(rules.map { ruleName(it) to ("Next: " + dayLong(nextStartFor(it))) }, pick, 64.dp, "Month starts on", onSelect = { pick = it })
-    }
-    InkPill("Save", {
-        val nm = name.trim()
-        Profile.save(ctx, nm)
-        val r = rules[pick]
-        if (!same(r, MonthCycle.rule)) { MonthCycle.save(ctx, r); s.month = Dates.todayMonth(); s.daySel = 0; s.reload() }
-        ui.sheet = null; ui.refresh()
-        ui.say("Saved. Month starts " + dayLong(nextMonthStart()))
-    })
-}
