@@ -196,6 +196,7 @@ private fun openLoan(l: FoundLoan, from: Rect?) { val line = l.line
         FrozenCards(ice.map { it.first }, today, { since(it) }) { k -> val label = frozen.keys.firstOrNull { it == k.key } ?: frozen.keys.firstOrNull { k.owns(it) } ?: k.key
             val before = s.setFrozen(label, null); BillsUi.say(k.name + " is back") { s.setFrozen(label, before) } }
         LoanCards(ls, s.excludeEmi, today) { l, from -> openLoan(l, from) }
+        EmiAsks(s, ls, today)
     }
 }
 

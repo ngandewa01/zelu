@@ -24,7 +24,7 @@ internal object LoanAccounts {
         if (AccountBook.guessType(key) != "savings") return null
         val bank = AccountBook.bankOf(key) ?: return null
         val number = AccountBook.numberOf(key)?.takeIf { it.length >= 3 } ?: return null
-        return loans.firstOrNull { l -> AccountBook.bankOf(l) == bank && AccountBook.numberOf(l)!!.let { number.endsWith(it) || it.endsWith(number) } }
+        return loans.firstOrNull { l -> AccountBook.bankOf(l).equals(bank, ignoreCase = true) && AccountBook.numberOf(l)!!.let { number.endsWith(it) || it.endsWith(number) } }
     }
 
     /**

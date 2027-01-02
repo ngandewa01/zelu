@@ -240,6 +240,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     // Paid from, How, UPI ID, Repeats (approved page, 18). The UPI ID is what Pay goes to, so it shows where you can check it.
     PageFacts(from = f.from, rows = listOfNotNull(f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it }, f.payTo?.let { "UPI ID" to it.id },
         "Repeats" to repeatWords(b, seen), b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual" && !s.smsOk) "Added" to "By you" else null))
+    BankSms(billSms(f.line))
     PageMenuItem(LineIcons.PENCIL, "Edit bill") { BillsUi.add = BillDraft.edit(f, s) }
     if ((b.counterparty ?: "").trim().length >= 3) { val emi = dueType(b) == DueType.EMI
         PageMenuItem(LineIcons.BUILDING, if (emi) "Not a loan\u2019s EMI" else "This is a loan\u2019s EMI") { s.sayEmi(f, !emi) } }
@@ -366,6 +367,7 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     val lender = remember(b) { b.counterparty?.let { LoanBook.get(ctx, it) }?.lender?.takeIf { it.isNotBlank() } ?: LENDER_IN_NAME.find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) } }
     PageFacts(from = f.from, rows = listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Goes by itself", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
     // A loan's own number leaves no doubt; a lender known by its name alone may be something else.
+    BankSms(billSms(f.line))
     if (!NUMBERED_LOAN.containsMatchIn(b.counterparty ?: "")) EmiRow(s, f)
     if (found != null && found.now == LoanNow.LATE) PaidOff(s, found)
 }
@@ -382,6 +384,7 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     val history = remember(l) { billHistory(b, months, emptyList(), emptyMap(), l.rows) }; val seen = history.count { it > 0 }
     if (seen > 1 && l.paidOn != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(l.paidOn) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, 0.0)
     PageFacts(from = l.from, rows = listOfNotNull("Lender" to l.name, ("Loan" to l.sub).takeIf { l.sub != "EMI" }, l.from?.let { "Paid from" to payAccountFull(it) }, "EMIs seen" to l.seen.toString()))
+    BankSms(l.rows.filter { it.direction == Dir.DEBIT && it.source != "manual" }.maxByOrNull { it.date }?.raw)
     if (l.now == LoanNow.QUIET || l.now == LoanNow.LATE) PaidOff(s, l)
     if (!l.numbered) FullButton("This is not a loan", Fill.NONE, Modifier.padding(top = 8.dp)) { s.notALoan(l) }
 }
@@ -474,6 +477,15 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         }
+    }
+}
+
+/** The bank's own message, as the payment page shows it: nothing when there is none. */
+@Composable private fun BankSms(raw: String?) {
+    val c = Look.colors; val text = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp).then(rise(4, !noMotion())).testTag("bill-sms")) {
+        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.SMS, c.ink3, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Bank SMS", color = c.ink3, style = Look.text(13f, FontWeight.Medium)) }
+        Text(if (Privacy.hideBalance) withoutAmounts(text) else text, color = c.ink2, style = smsStyle(12.5f, 1.55f))
     }
 }
 

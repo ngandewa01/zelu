@@ -116,7 +116,7 @@ internal fun impliedDues(reminders: List<Reminder>, mandates: List<Mandate>, loa
         val next0 = Dates.shiftMonth(last.take(7), 1) + "-" + minOf(last.substring(8, 10).toInt(), Dates.daysInMonth(Dates.shiftMonth(last.take(7), 1))).toString().padStart(2, '0')
         // A loan that stopped more than two months ago is likely closed; don't invent an EMI for it.
         if (Dates.daysBetween(next0, today) > 40) return@forEach
-        val emi = debits.take(3).map { it.amount }.sorted().let { it[it.size / 2] }
+        val emi = usualEmiOf(rs)
         if (!known(name, next0)) out += Reminder("loan-$name-$next0", next0, emi, null, name, debits.first().account, true, "EMI loan", "loan")
     }
     return out
@@ -127,8 +127,8 @@ internal fun impliedDues(reminders: List<Reminder>, mandates: List<Mandate>, loa
 internal fun usualEmi(name: String, rows: List<Row>): Double? {
     val key = name.lowercase().take(8)
     if (key.isBlank()) return null
-    val emis = rows.filter { it.direction == Dir.DEBIT && it.category == "EMI" && (it.counterparty ?: "").lowercase().startsWith(key) }
-        .sortedByDescending { it.date }.take(3).map { it.amount }.sorted()
+    val emis = sinceNewEmi(rows.filter { it.direction == Dir.DEBIT && it.category == "EMI" && (it.counterparty ?: "").lowercase().startsWith(key) }
+        .sortedByDescending { it.date }).take(3).map { it.amount }.sorted()
     return emis.getOrNull(emis.size / 2)
 }
 
