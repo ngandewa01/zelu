@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Names for splitting a payment come from the phone's contacts, asked for when you first use it. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- The Say it page listens by itself, with the phone's own voice service. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Android 7-9 only: saving backups and CSV exports to Downloads/Zelu. Android 10+ needs no permission for it. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
@@ -29,6 +31,9 @@
         <package android:name="com.axis.mobile" />
         <package android:name="com.msf.kbank.mobile" />
         <package android:name="com.unionbank.ecommerce.mobile.android" />
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <application
