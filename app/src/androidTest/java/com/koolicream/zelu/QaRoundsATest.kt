@@ -131,7 +131,7 @@ class QaRoundsATest {
                     check(k.has("bill-row"), "ROW of tickets shown ($t)"); k.picture("s1_row_$t")
                     follow(t); k.picture("s2_row_pulled_$t")
                     frames(t, "bill-row"); snapped(t); k.picture("s3_row_snapped_$t")
-                    if (k.reveal("Cards and loans")) { k.settle(600); frames(t, "card-deck", 0.5f); k.ui { BillsUi.open = null }; k.settle(800); if (k.has("loan-row")) frames(t, "loan-row", 0.5f) }
+                    if (k.reveal("Cards")) { k.settle(600); frames(t, "card-deck", 0.5f); k.ui { BillsUi.open = null }; k.settle(800); if (k.has("loan-row")) frames(t, "loan-row", 0.5f) }
                 }
             }
         }

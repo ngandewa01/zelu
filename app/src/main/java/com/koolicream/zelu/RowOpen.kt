@@ -93,7 +93,7 @@ internal object RowOpen {
             Box(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (s != null && t.kind == Kind.EXPENSE && !t.id.contains('#'))
-                        Pill(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.CallSplit, stringResource(R.string.split), Modifier.weight(1f)) { s.splitChoice = t }
+                        Pill(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.CallSplit, stringResource(R.string.split), Modifier.weight(1f)) { s.openSplit(t) }
                     if (s != null && t.id.contains('#') && t.id.substringBefore('#') in SplitMarks.people)
                         Pill(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.CallSplit, stringResource(R.string.pb_title), Modifier.weight(1f)) { s.paidBackFor = t }
                     Pill(androidx.compose.material.icons.Icons.Rounded.Celebration, Events.of(t) ?: stringResource(R.string.event_word), Modifier.weight(1f)) { eventPicking = true }

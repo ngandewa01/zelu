@@ -181,16 +181,19 @@ private fun ticketFaces(m: BillsFace): List<BillFace> = listOf(BillPart.LATE, Bi
 private fun openLoan(l: FoundLoan, from: Rect?) { val line = l.line
     BillsUi.open = if (line != null) OpenBill(line.bill.id, BillKind.LOAN, 0, from) else OpenBill(LOAN_PAGE + l.key, BillKind.LOAN, 0, from) }
 
-/** The cards in their stack, the frozen ones under it, and the loans side by side, under one heading. */
+/** A section title on Bills, the same for every part of the page. */
+@Composable private fun BillsTitle(t: String) =
+    Text(t, color = Look.colors.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title, line = (28f / 22f).em), modifier = Modifier.padding(top = 52.dp, bottom = 14.dp).semantics { heading() })
+
+/** The cards in their stack with the frozen ones under it, then the loans side by side: two parts, each under its own title. */
 @Composable private fun CardsAndLoans(s: AppState, cards: CardsFace, loans: LoansFace?, today: String, play: Boolean) {
     val ctx = LocalContext.current; val frozen = remember(FrozenAccounts.version) { FrozenAccounts.all(ctx) }
     fun since(k: CreditCard) = frozen[k.key] ?: k.keys.firstNotNullOfOrNull { frozenSince(it, frozen) }
     val (ice, warm) = cards.cards.partition { since(it.first) != null }
     val shown = remember(cards, ice.size) { CardsFace(warm) }
     val ls = loans?.loans.orEmpty()
-    if (cards.cards.isEmpty() && ls.isEmpty()) return
-    Column(Modifier.fillMaxWidth().billRiseIn(5, play)) {
-        Text("Cards and loans", color = Look.colors.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title, line = (28f / 22f).em), modifier = Modifier.padding(top = 52.dp, bottom = 14.dp).semantics { heading() })
+    if (cards.cards.isNotEmpty()) Column(Modifier.fillMaxWidth().billRiseIn(5, play).testTag("bills-cards")) {
+        BillsTitle("Cards")
         val edge = Look.colors.line
         if (warm.isEmpty() && ice.isNotEmpty()) Box(Modifier.fillMaxWidth().height(84.dp).drawBehind {
             val px = 1.dp.toPx(); drawRoundRect(edge, Offset(px, px), Size(size.width - 2 * px, size.height - 2 * px), CornerRadius(26 * px), Stroke(1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5 * px, 4 * px))))
@@ -198,7 +201,10 @@ private fun openLoan(l: FoundLoan, from: Rect?) { val line = l.line
         CardStack(shown, play)
         FrozenCards(ice.map { it.first }, today, { since(it) }) { k -> val label = frozen.keys.firstOrNull { it == k.key } ?: frozen.keys.firstOrNull { k.owns(it) } ?: k.key
             val before = s.setFrozen(label, null); BillsUi.say(k.name + " is back") { s.setFrozen(label, before) } }
-        LoanCards(ls, s.excludeEmi, today) { l, from -> openLoan(l, from) }
+    }
+    if (ls.isNotEmpty()) Column(Modifier.fillMaxWidth().billRiseIn(5, play).testTag("bills-loans")) {
+        BillsTitle("Loans")
+        LoanCards(ls, s.excludeEmi, today, top = 0.dp) { l, from -> openLoan(l, from) }
         EmiAsks(s, ls, today)
     }
 }
@@ -357,21 +363,25 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Fl
     }
 }
 
-/** One line for money with people, only while someone owes you or you owe: it opens People. */
+/** Money with people, only while someone owes you or you owe: a "People" title and one short row that opens People. */
 @Composable private fun PeopleOnBills(s: AppState, modifier: Modifier) {
     val c = Look.colors; val today = Dates.today()
-    val line = remember(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf) { peopleOnBills(peopleBook(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf, today)) } ?: return
-    val name = niceName(line.name); val sum = if (Privacy.hideBalance) HOME_MASK else money(line.amount)
-    val words = if (line.owesYou) "$name owes you $sum" else "You owe $name $sum"
-    Row(modifier.padding(top = 32.dp).fillMaxWidth().heightIn(min = 56.dp).pressable(0.985f) { s.openPeople() }.testTag("bills-people")
-        .semantics(mergeDescendants = true) { contentDescription = words + if (line.more > 0) ", and ${line.more} more" else "" }, verticalAlignment = Alignment.CenterVertically) {
-        LineIcon(LineIcons.PEOPLE, c.ink)
-        Spacer(Modifier.width(12.dp))
-        Row(Modifier.weight(1f)) {
-            Text(evenAmounts(words), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (line.more > 0) Text(", and ${line.more} more", color = c.ink2, style = Look.text(15f), maxLines = 1, softWrap = false)
+    val sum = remember(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf) { peopleSum(peopleBook(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf, today)) } ?: return
+    val hide = Privacy.hideBalance; fun m(v: Double) = if (hide) HOME_MASK else money(v)
+    val lead = if (sum.toGet > 0.5) m(sum.toGet) + " owed to you" else "You owe " + m(sum.toGive)
+    val rest = plural(sum.people, "person", "people") + if (sum.toGet > 0.5 && sum.toGive > 0.5) ", you owe " + m(sum.toGive) else ""
+    Column(modifier.fillMaxWidth()) {
+        BillsTitle("People")
+        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).raised(RoundedCornerShape(24.dp), c.low, c.card).pressable(0.985f, label = "Open People") { s.openPeople() }.testTag("bills-people")
+            .semantics(mergeDescendants = true) { contentDescription = "$lead, $rest" }.padding(start = 20.dp, end = 18.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            LineIcon(LineIcons.PEOPLE, c.ink)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f).clearAndSetSemantics { }) {
+                Text(evenAmounts(lead), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(evenAmounts(rest), color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            LineIcon(LineIcons.RIGHT, c.ink2, size = 16.dp)
         }
-        Spacer(Modifier.width(8.dp))
-        LineIcon(LineIcons.RIGHT, c.ink2, size = 16.dp)
     }
 }

@@ -30,8 +30,10 @@ internal object PeopleUi {
     var fold by mutableStateOf(false)
     /** While a page slides, a second tap waits. */
     var busy = false
+    /** The New split sheet: pick a payment to split with people. */
+    var picking by mutableStateOf(false)
     val open get() = stack.isNotEmpty()
-    fun close() { stack.clear(); message = null; fold = false; busy = false }
+    fun close() { stack.clear(); message = null; fold = false; busy = false; picking = false }
 }
 
 /** Opens the People page over the tab (Payments' filter, the line on Bills). */

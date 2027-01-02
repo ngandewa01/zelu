@@ -370,7 +370,7 @@ internal fun OldPaymentPage(s: AppState) {
                 onRenameAll = r.counterparty?.let { cp -> { to: String -> renamePayee(cp, to) } },
                 onSplit = if (r.kind == Kind.EXPENSE || r.id.contains('#')) ({
                     // The payment page stays open: it shows the split (or the whole payment again) once saved.
-                    if (r.id.contains('#')) removeSplit(r) else peopleSplitFor = r
+                    if (r.id.contains('#')) removeSplit(r) else openSplit(r, people = true)
                 }) else null,
                 onDelete = { detailRow = null; deletePayment(r) },
                 onLink = { what -> detailRow = null; linkFor = r to what },
