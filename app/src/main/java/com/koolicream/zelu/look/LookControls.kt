@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.Constraints
 internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { var offer: Pair<String, () -> Unit>? = null }
 
 /** The bar above the bottom bar that says what just happened. It leaves by itself after 3.6 seconds, or 8 with an offer to read. */
-@Composable internal fun LookToast(message: LookMessage?, modifier: Modifier = Modifier, onGone: () -> Unit) {
+@Composable internal fun LookToast(message: LookMessage?, modifier: Modifier = Modifier, bottom: androidx.compose.ui.unit.Dp = 104.dp, onGone: () -> Unit) {
     val c = Look.colors
     var last by remember { mutableStateOf(message) }
     if (message != null) last = message
@@ -74,7 +74,7 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { v
     LaunchedEffect(message) { if (message != null) { val ms = if (message.offer != null) 8000L else 3600L
         delay(patience?.calculateRecommendedTimeoutMillis(ms, containsIcons = false, containsText = true, containsControls = message.undo != null || message.offer != null) ?: ms); onGone() } }
     val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
-    AnimatedVisibility(message != null, modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = if (sideways()) SideBarRoom + 12.dp else 16.dp, bottom = if (sideways()) 12.dp else 104.dp),
+    AnimatedVisibility(message != null, modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = if (sideways()) SideBarRoom + 12.dp else 16.dp, bottom = if (sideways()) 12.dp else bottom),
         enter = slideInVertically(tween(280, easing = Look.easeOut)) { rise } + fadeIn(tween(220, easing = Look.easeOut)), exit = slideOutVertically(tween(180)) { rise } + fadeOut(tween(180))) {
         val m = last ?: return@AnimatedVisibility
         Column(Modifier.fillMaxWidth().raised(RoundedCornerShape(16.dp), c.high, c.toast).semantics { liveRegion = LiveRegionMode.Polite }) {

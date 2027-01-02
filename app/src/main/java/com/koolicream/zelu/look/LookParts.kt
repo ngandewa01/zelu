@@ -250,7 +250,7 @@ internal val SideBarRoom = 84.dp
 
 /** Keeps the phone's own clock and signs readable over an open sheet: light in dark, dark in light; [over] another sheet or an open
  * page the strip is dimmed twice, so light there too. */
-@Composable private fun ClockInk(over: Boolean) {
+@Composable internal fun ClockInk(over: Boolean) {
     val view = LocalView.current; val dark = ZTheme.dark || over
     SideEffect {
         generateSequence(view.parent) { it.parent }.filterIsInstance<DialogWindowProvider>().firstOrNull()?.window?.let { w ->

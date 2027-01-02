@@ -189,30 +189,13 @@ private fun dayLabel(d: String): String = when (d) { Dates.today() -> "Today"; D
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         PageWindow()
         Column(Modifier.fillMaxSize().background(ZColor.Paper).statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
-            var tab by remember { mutableIntStateOf(0) }   // 0 who you paid, 1 money lent and borrowed
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(LineIcons.LEFT, "Back") { close() }
             }
-            // Money you lent or borrowed has its page again: what each person owes you, and what you owe.
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ZColor.Card).padding(4.dp)) {
-                listOf("Who you paid", "Lent and borrowed").forEachIndexed { i, k ->
-                    Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).background(if (tab == i) ZColor.Ink else Color.Transparent)
-                        .clickable(role = Role.Tab) { tab = i }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-                        FitText(k, if (tab == i) ZColor.Paper else ZColor.Muted, 14.sp, fontWeight = FontWeight.SemiBold, minScale = 0.6f)
-                    }
-                }
-            }
             Spacer(Modifier.height(12.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-                if (tab == 0) PayeesView(v.list, onDrill = { t, r -> s.drill = t to r }, fixedSet = fixedSet, allRows = s.rows,
+                PayeesView(v.list, onDrill = { t, r -> s.drill = t to r }, fixedSet = fixedSet, allRows = s.rows,
                     onOpenPayee = { close(); s.open(Page.Payee(it)) }, onMerge = { a, b -> s.renamePayee(a, b) })
-                else {
-                    fun rowsOf(name: String, kind: Kind) = s.rows.filter { it.kind == kind && (it.counterparty ?: "Someone").trim().equals(name.trim(), ignoreCase = true) }
-                    PeopleTab(s.rows, s.repaid, s.groups, s.groupOf,
-                        onOpenLend = { n -> s.drill = niceName(n) to rowsOf(n, Kind.LENT) },
-                        onOpenBorrow = { n -> s.drill = niceName(n) to rowsOf(n, Kind.BORROWED) },
-                        onDrill = { t, r -> s.drill = t to r })
-                }
             }
         }
     }

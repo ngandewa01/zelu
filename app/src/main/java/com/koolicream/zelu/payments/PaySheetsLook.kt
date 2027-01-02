@@ -61,7 +61,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 
 /** Order, account and people. Nothing changes until "Show N payments". */
 /** Everything Payments can be filtered by, opened from its one line (approved page, 9 and 10). [onName]: "To name" opens the naming sheet. */
-@Composable internal fun PayFilters(items: List<PayItem>, start: PayPick, accounts: PayAccounts, people: Set<String>, onName: () -> Unit, onApply: (PayPick) -> Unit, onDismiss: () -> Unit) {
+@Composable internal fun PayFilters(items: List<PayItem>, start: PayPick, accounts: PayAccounts, people: Set<String>, onName: () -> Unit, onApply: (PayPick) -> Unit, onPeople: () -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors
     var d by remember { mutableStateOf(start) }
     val n = remember(items, d) { payTotals(payPicked(items, d, people) { id -> Notes.byId[id] }).count }
@@ -75,6 +75,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
             SheetChip("All payments", d.chip == null) { d = d.copy(chip = null) }
             chips.forEach { k -> SheetChip(if (k == MONEY_IN) k else catName(k), d.chip == k, if (k == MONEY_IN) LineIcons.MONEY_IN else LineIcons.ofCategory(k)) { d = d.copy(chip = if (d.chip == k) null else k) } }
             if (toName > 0) SheetChip("To name, $toName", false, LineIcons.PENCIL) { away { onName() } }
+            // Who owes you and whom you owe: opens the People page.
+            Box(Modifier.testTag("pay-people")) { SheetChip("People", false, LineIcons.PEOPLE) { away { onPeople() } } }
         }
         PayLabel("Order")
         PaySeg(listOf("Newest first", "Largest first"), if (d.largestFirst) 1 else 0, Modifier.padding(bottom = 16.dp)) { d = d.copy(largestFirst = it == 1) }
