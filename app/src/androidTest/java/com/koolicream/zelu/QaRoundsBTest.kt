@@ -9,7 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// Round 3 (engineer B): a payment split into categories (Split sheet, second tab), the deposits card at the end of Home's accounts
+// Round 3 (engineer B): the approved split screen (faces, Equally / Amounts / Shares, By category) and the collected view, the deposits card at the end of Home's accounts
 // row and the page it opens, and the limit line on a category's month bars in Insights. Light and dark.
 // Made-up names, payments and bank messages only; every account and deposit number is zeros. The phone's date is Sat 2 Jan 2027.
 @RunWith(AndroidJUnit4::class)
@@ -36,6 +36,10 @@ class QaRoundsBTest {
         out += row("sh1", "2026-12-14", "Myntra", 1800.0, "Shopping"); out += row("sh2", "2026-11-22", "Decathlon", 2400.0, "Shopping")
         out += row("hl1", "2026-12-09", "Apollo Pharmacy", 420.0, "Health")
         out += row("dm", "2026-12-30", "DMart", 2000.0, "Groceries")
+        // Dinner today, to split four ways; an older split with the same three friends, so they are offered when adding people.
+        out += row("bbq", "2027-01-02", "Barbeque Nation", 1864.0).copy(ms = ms("2027-01-02", 9, 10))
+        out += row("cafe#1", "2026-12-12", "Third Wave Coffee", 150.0)
+        for ((i, p) in listOf("Meera K", "Rahul", "Priya S").withIndex()) out += row("cafe#${i + 2}", "2026-12-12", p, 150.0, "Lent", Kind.LENT)
         out += row("sal", "2026-12-01", "Acme Technologies", 98000.0, "Salary", Kind.INCOME, Dir.CREDIT)
         // A fixed deposit paid from the bank, and a recurring one: kept by Zelu as investments.
         out += row("fd1", "2026-07-12", null, 100000.0, "Investment", Kind.INVEST, raw = "Rs.1,00,000.00 debited from A/c XX0000 towards FD No. XXXX0000 on 12-07-2026. ROI 7.10% p.a. Maturity Date 12-07-2027, Maturity Amount Rs.1,07,290.00")
@@ -74,29 +78,52 @@ class QaRoundsBTest {
             k.step("split $t") {
                 open(dark)
                 check(Storage.depositNotes(k.app).size == 1, "NOTE kept from the inbox: ${Storage.depositNotes(k.app).size}")
-                page("dm"); k.picture("1_payment_$t")
-                press("Split"); k.settle(900); k.tapTagAny("split-tab-cats"); k.settle(700)
-                check(k.has("split-cats"), "CATEGORIES tab shown"); k.picture("2_split_cats_$t")
-                if (!k.tapTag("split-add-Shopping")) k.tapTag("split-add-Food")
-                k.settle(900); k.type("split-part-0", "800"); k.settle(600)
-                check(k.allText().contains("1,200"), "FIRST PART takes the rest (₹1,200)"); k.picture("3_split_typed_$t")
+                page("bbq"); press("Split"); k.settle(1200)
+                check(k.has("split-page") && k.has("split-with"), "SPLIT page opens"); k.picture("0_split_new_$t")
+                k.tapTag("split-add"); k.settle(1200); k.picture("0b_add_person_$t")
+                for (p in listOf("Meera K", "Rahul", "Priya S")) { k.tapTag("split-offer-$p"); k.settle(300) }
+                k.tapTag("split-name-add"); k.settle(1200)
+                check(k.allText().contains("4 people"), "FOUR people in the split")
+                check(k.nodes().any { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "split-fig" && k.words(it).contains("466") }, "EQUALLY each pays ₹466")
+                k.picture("1_split_equally_$t")
+                k.tapTag("split-tab-amt"); k.settle(700); k.type("split-amt-1", "500"); k.type("split-amt-3", "300"); k.settle(700)
+                val fig = k.nodes().firstOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "split-fig" }?.let { k.words(it) } ?: ""
+                check(fig.contains("132") && k.allText().contains("Left to assign"), "AMOUNTS count down: left $fig")
+                check(k.nodes().firstOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "split-save" }?.config?.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled) == true, "SAVE off until nothing is left")
+                k.picture("2_split_amounts_$t")
+                k.tapTag("split-tab-sh"); k.settle(700); k.tapTag("split-sh-1-more"); k.settle(700)
+                check(k.allText().contains("5 shares") && k.allText().contains("2 shares"), "SHARES: five in all, two for Meera K"); k.picture("1b_split_shares_$t")
+                k.tapTag("split-tab-eq"); k.settle(700); k.tapTag("split-save"); k.settle(2500)
+                val lent = k.s.rows.filter { it.id.startsWith("bbq#") && it.kind == Kind.LENT }.map { it.counterparty to it.paise }
+                check(lent == listOf("Meera K" to 46600L, "Rahul" to 46600L, "Priya S" to 46600L), "SAVED shares $lent")
+                check(k.has("collected-page"), "COLLECTED view after saving")
+                // Meera and Rahul paid back: pressed on their rows, Full, Save.
+                for (n in 0..1) { k.tapTag("collected-row-$n"); k.settle(1200); k.tapTag("settle-save"); k.settle(2500) }
+                val got = k.nodes().firstOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "collected-figure" }?.let { k.words(it) } ?: ""
+                check(got.contains("932") && got.contains("1,398") && k.allText().contains("2 of 3 paid"), "COLLECTED ₹932 of ₹1,398, 2 of 3 paid: $got")
+                check(k.allText().contains("Waiting on Priya S"), "WAITING on Priya S")
+                k.settle(900); k.picture("4_collected_$t")
+                k.tapTag("collected-remind-0"); k.settle(900)
+                check(k.external.any { it.contains("CHOOSER") || it.contains("SEND") }, "REMIND opened the share sheet: " + k.external.lastOrNull())
+                k.settle(300); check(k.has("collected-toast"), "TOAST says the reminder was shared"); k.picture("4b_collected_reminded_$t")
+                val book = peopleBook(k.s.rows, k.s.repaid, k.s.repayLog, k.s.groups, k.s.groupOf, Dates.today())
+                check(book.person("meera k")?.let { it.lent == 616.0 && it.back == 466.0 } == true && book.open["cafe#2"] == 150.0, "PEOPLE book: Meera K's dinner share paid, the older coffee still open")
+                k.back(); k.settle(1200); check(k.has("pay-split"), "PAYMENT page has the split line"); k.picture("5_payment_split_$t")
+                // By category, from the three dots of the collected view, then the split page.
+                k.tapTag("pay-split"); k.settle(1200); k.tapTag("split-more"); k.settle(600); press("Edit split"); k.settle(1400)
+                k.tapTag("split-more"); k.settle(600); press("Split by category"); k.settle(900)
+                check(k.has("split-cats"), "BY CATEGORY shown")
+                k.tapTag("split-add-cat"); k.settle(1200); press("Groceries"); k.settle(1200)
+                k.type("split-cat-0", "1264"); k.type("split-cat-1", "300"); k.settle(700)
+                check(k.allText().contains("Left to assign") && k.allText().contains("₹300"), "CATEGORIES count down: ₹300 left"); k.picture("3_split_category_$t")
+                k.type("split-cat-1", "600"); k.settle(600); check(k.allText().contains("All assigned"), "ALL assigned")
                 k.tapTag("split-cats-save"); k.settle(2500)
-                val p = parts(); check(p == listOf("Groceries" to 120000L, "Shopping" to 80000L), "SAVED parts $p")
-                val month = MonthCycle.monthOf("2026-12-30"); val by = Analytics.categoryTotals(k.s.rows, month, "All")
-                check(Math.round(by["Shopping"] ?: 0.0) == 1800L + 800L, "TOTALS count the part in Shopping: ${by["Shopping"]}")
-                check(k.has("pay-parts"), "PARTS card on the payment page"); k.settle(600); k.picture("4_parts_card_$t")
-                // Too much: the first part's amount turns red and Save stays off.
-                press("Edit"); k.settle(900); check(k.has("split-cats"), "EDIT opens the categories tab")
-                k.type("split-part-0", "2500"); k.settle(600); check(k.allText().contains("more than"), "TOO MUCH warned"); k.picture("3c_too_much_$t")
-                k.back(); k.settle(900); if (k.has("split-cats")) { k.back(); k.settle(900) }
+                val p = k.s.rows.filter { it.id.startsWith("bbq#") }.sortedBy { it.id }.map { it.category to it.paise }
+                check(p == listOf("Food" to 126400L, "Groceries" to 60000L), "SAVED category parts $p")
+                val by = Analytics.categoryTotals(k.s.rows, MonthCycle.monthOf("2027-01-02"), "All")
+                check(Math.round(by["Groceries"] ?: 0.0) == 600L, "TOTALS count the part in Groceries: ${by["Groceries"]}")
+                check(k.has("pay-parts"), "PARTS card on the payment page"); k.picture("6_parts_card_$t")
                 shut()
-                k.nav(Tab.PAYEES); k.settle(2000); k.reveal("DMart"); k.settle(600)
-                check(k.allText().contains("Part of ₹2,000"), "PAYMENTS rows say Part of ₹2,000"); k.picture("5_payments_parts_$t")
-                if (!dark) {
-                    page("dm"); press("Edit"); k.settle(900); press("Remove split"); k.settle(2500)
-                    check(parts().isEmpty() && k.s.rows.any { it.id == "dm" && it.paise == 200000L }, "REMOVE split makes it whole: " + k.s.rows.filter { it.id.startsWith("dm") }.map { it.id })
-                    press("Undo"); k.settle(2000); check(parts().size == 2, "UNDO brings the parts back"); shut()
-                }
             }
             k.step("deposits $t") {
                 open(dark); k.nav(Tab.LEDGER); k.settle(1500); k.reveal("Deposits"); k.settle(500); k.toEnd("home-banks"); k.settle(900)
