@@ -96,6 +96,25 @@ class EmiFromAnotherBankTest {
             " || left " + now.left.map { "${it.bill.id}/${it.bill.amount}" } + " || found " + found.map { "${it.name} ${it.emi}" } + " || ask " + found.map { emiChange(it.rows, today) }
     }
 
+    private val notice = "Dear Customer, EMI of Rs.72,894.00 for your Loan A/c XXXX0455 is due on 11/01/2027. Ensure sufficient funds in your linked SB account. -Union Bank of India"
+    private fun withNotice(raw: List<Row>, edits: Map<String, BillEdit> = emptyMap()): String {
+        val r = Parser.parseReminder(notice, Dates.parse("2026-12-28").timeInMillis, "VA-UNIONB-S") ?: return "NOTICE NOT READ"
+        val joined = LoanAccounts.joinHalves(raw, emptySet()); val rows = payingRows(joined); val loans = loansIn(rows, emptyMap())
+        val bills = scheduledDues(listOf(r), rows, today, emptyList(), emptySet(), impliedDues(emptyList(), emptyList(), loans, today)).map { b -> shownAmount(b, rows).let { if (it != b.amount) b.copy(amount = it) else b } }
+        val d = BillData(bills, rows, emptyMap(), today, loans = loans, extras = BillExtras(edits = edits))
+        val now = billsBetween(d, "2027-01-01", "2027-01-31"); val feb = billsBetween(d, "2027-02-01", "2027-02-28")
+        return "notice ${r.id}/${r.counterparty}/${r.amount}/${r.dueDate}/key ${billKey(r)} || paid " + now.paid.map { "${it.bill.id}/${it.bill.source}/${it.bill.counterparty}/${it.bill.amount}/${it.bill.dueDate} pay ${it.pay?.amount}" } +
+            " || left " + now.left.map { "${it.bill.id}/${it.bill.amount}" } + " || feb " + feb.all.map { "${it.bill.id}/${it.bill.source}/${it.bill.amount}/${it.bill.dueDate}" }
+    }
+
+    @Test fun withTheBanksNotice() {
+        EmiWord.yes = emptySet(); EmiWord.no = emptySet()
+        val b = months.flatMap { (d, rs) -> listOfNotNull(read(ach(d, rs), d, 10, "AX-HDFCBK-S"), read(credit(d, rs), d, 14, "VA-UNIONB-S")) }
+        val r = Parser.parseReminder(notice, Dates.parse("2026-12-28").timeInMillis, "VA-UNIONB-S")
+        val edited = r?.let { withNotice(b, mapOf(it.id.substringBefore('@') to BillEdit(73885.0, 11, null))) }
+        org.junit.Assert.fail("NOTICE: " + withNotice(b) + " ##### EDITED: " + edited)
+    }
+
     @Test fun whatItShows() {
         EmiWord.yes = emptySet(); EmiWord.no = emptySet()
         val a = months.mapNotNull { (d, rs) -> read(ach(d, rs), d, 10, "AX-HDFCBK-S") }
