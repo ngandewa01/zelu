@@ -69,7 +69,8 @@ internal enum class Arrival { DROP, FADE, STAY }
 
 private const val ARRIVED = 700f
 
-@Composable internal fun InsightsBody(n: InsightsNumbers, map: TileMap, shops: TileMap?, trend: InsightsData.Trend?, zoom: MapZoom, arrival: Arrival, pickedDay: String?, trendPick: Int?, onTrend: (Int) -> Unit, a: InsightsActions, modifier: Modifier = Modifier, /** The period stood there already, while the rest was worked out. */ headStood: Boolean = false) {
+@Composable internal fun InsightsBody(n: InsightsNumbers, map: TileMap, shops: TileMap?, trend: InsightsData.Trend?, zoom: MapZoom, arrival: Arrival, pickedDay: String?, trendPick: Int?, onTrend: (Int) -> Unit, a: InsightsActions, modifier: Modifier = Modifier, /** The period stood there already, while the rest was worked out. */ headStood: Boolean = false,
+                                 /** Each category's monthly limit, from Settings > Budget: drawn on its month bars. */ limits: Map<String, Double> = emptyMap()) {
     val still = rememberReduceMotion()
     val clock = remember { Animatable(if (still || arrival == Arrival.STAY) ARRIVED else 0f) }
     val key = n.period to arrival
@@ -108,7 +109,7 @@ private const val ARRIVED = 700f
         val below = remember(open?.name) { Animatable(if (fresh[0] || still) 1f else 0f).also { fresh[0] = false } }
         LaunchedEffect(below) { if (below.value < 1f) below.animateTo(1f, tween(300, easing = Look.easeOut)) }
         Column(Modifier.arrives(3).graphicsLayer { alpha = below.value; translationY = 8.dp.toPx() * (1f - below.value) }) {
-            if (open != null && shops != null) OpenCategory(open, n, trend, trendPick, onTrend, a)
+            if (open != null && shops != null) OpenCategory(open, n, trend, trendPick, onTrend, a, limits[open.name] ?: 0.0)
             else if (under) {
                 if (n.spending.unnamed > 0.5) NotNamedLine(n.spending, a.nameThem)
                 CalendarPart(n, arrival == Arrival.DROP, pickedDay, a)
@@ -212,7 +213,7 @@ private const val ARRIVED = 700f
     }
 }
 
-@Composable private fun ColumnScope.OpenCategory(o: InsightsData.Cat, n: InsightsNumbers, trend: InsightsData.Trend?, picked: Int?, onTrend: (Int) -> Unit, a: InsightsActions) {
+@Composable private fun ColumnScope.OpenCategory(o: InsightsData.Cat, n: InsightsNumbers, trend: InsightsData.Trend?, picked: Int?, onTrend: (Int) -> Unit, a: InsightsActions, limit: Double = 0.0) {
     val c = Look.colors
     ThreeFigures(listOf("Spent" to amount(o.spent), "Share" to InsightsData.percent(o.share), if (o.usual != null && n.against != null) n.against.long to amount(Math.round(o.usual / 10) * 10.0) else "Payments" to "${o.payments}"), Modifier.padding(top = 24.dp))
     if (trend != null) {
@@ -226,7 +227,8 @@ private const val ARRIVED = 700f
             else { append("Most in " + full(trend.peak) + ", "); strong(amount(trend.peak.spent)) }
         }
         MonthBars(trend.bars.map { MonthBar(MONTH_ABBR[it.month.month!!.substring(5, 7).toInt() - 1], it.spent, it.current, it.heading, full(it) + ", " + if (Privacy.hideBalance) "amount hidden" else money(it.spent)) },
-            trend.top, caption, picked, listOf(o.name, n.period), Modifier.padding(top = 24.dp), trend.usual, onPick = onTrend)
+            maxOf(trend.top, limit * 1.06), caption, picked, listOf(o.name, n.period), Modifier.padding(top = 24.dp), trend.usual,
+            limit = limit, limitWord = if (limit > 0) (if (Privacy.hideBalance) "₹••" else chartMoney(limit)) + " limit" else null, onPick = onTrend)
     }
     Box(Modifier.padding(top = 32.dp).fillMaxWidth().height(48.dp).pressable { a.payments(o.name) }.clip(RoundedCornerShape(24.dp)).background(c.chip), contentAlignment = Alignment.Center) {
         Text("See " + catName(o.name) + " payments", color = c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp))

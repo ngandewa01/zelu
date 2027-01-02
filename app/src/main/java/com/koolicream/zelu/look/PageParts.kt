@@ -83,7 +83,8 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
  * A bar for each month, on the bare page: 120 high, this month in the accent. [top] is the value at the top of the chart and [air]
  * the space kept above it. Tapping a month calls [onPick]; with one [picked] the others step back. [usual] draws a dashed line.
  */
-@Composable internal fun MonthBars(bars: List<MonthBar>, top: Double, caption: AnnotatedString, picked: Int?, playKey: Any, modifier: Modifier = Modifier, usual: Double = 0.0, air: Dp = 16.dp, onPick: (Int) -> Unit) {
+@Composable internal fun MonthBars(bars: List<MonthBar>, top: Double, caption: AnnotatedString, picked: Int?, playKey: Any, modifier: Modifier = Modifier, usual: Double = 0.0, air: Dp = 16.dp,
+                                   /** A monthly limit, drawn dotted like Home's plan line and named on it ([limitWord], "₹8K limit"). */ limit: Double = 0.0, limitWord: String? = null, onPick: (Int) -> Unit) {
     val c = Look.colors; val still = rememberReduceMotion()
     val clock = remember(playKey) { Animatable(if (still) GROWN else 0f) }
     LaunchedEffect(clock) { if (!still) clock.animateTo(GROWN, tween(GROWN.toInt(), easing = LinearEasing)) }
@@ -92,8 +93,9 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
     Column(modifier.fillMaxWidth()) {
         Text(evenAmounts(caption), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).heightIn(min = 20.dp))
         val measurer = rememberTextMeasurer(); val word = if (usual > 0) measurer.measure("Usual", Look.text(11f, FontWeight.Medium)) else null
+        val limitText = if (limit > 0 && limitWord != null) measurer.measure(limitWord, Look.text(12f)) else null
         Box(Modifier.fillMaxWidth()) {
-            Canvas(Modifier.fillMaxWidth().height(122.dp).pointerInput(bars.size) { detectTapGestures { pick((it.x / size.width * bars.size).toInt().coerceIn(0, bars.size - 1)) } }) {
+            Canvas(Modifier.fillMaxWidth().height(122.dp).then(if (limitText != null) Modifier.semantics { contentDescription = limitWord!! } else Modifier).pointerInput(bars.size) { detectTapGestures { pick((it.x / size.width * bars.size).toInt().coerceIn(0, bars.size - 1)) } }) {
                 val px = 1.dp.toPx(); val h = 120 * px; val step = size.width / bars.size; val bw = min(28 * px, step * 0.62f)
                 fun high(v: Double) = (v / top).toFloat() * (h - air.toPx())
                 bars.forEachIndexed { i, b ->
@@ -116,6 +118,12 @@ internal class MonthBar(val label: String, val value: Double, val current: Boole
                     val gap = foot - 9 * px; val low = min(gap + 11 * px, bar - px)
                     if (low > gap) drawRect(c.page, Offset(at.x - 3 * px, gap), Size(word.size.width + 3 * px, low - gap))
                     drawText(word, c.ink2, at) }
+                // The limit, as Home draws its plan: a fine dotted line, its amount just over it at the left, on the page's colour so a bar under it can't hide it.
+                if (limitText != null) { val y = h - high(limit)
+                    drawLine(c.ink3, Offset(0f, y), Offset(size.width, y), px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * px, 4 * px)))
+                    val at = Offset(0f, (y - 6 * px - limitText.size.height).coerceAtLeast(0f))
+                    drawRoundRect(c.page, Offset(at.x - 2 * px, at.y - px), Size(limitText.size.width + 8 * px, limitText.size.height + 2 * px), CornerRadius(4 * px))
+                    drawText(limitText, c.ink2, Offset(at.x + 2 * px, at.y)) }
             }
             // The same months for a screen reader, one touch area each.
             Row(Modifier.matchParentSize()) { bars.forEachIndexed { i, b -> Box(Modifier.weight(1f).height(122.dp).semantics { contentDescription = b.spoken; role = Role.Button; selected = picked == i; onClick { pick(i); true } }) } }

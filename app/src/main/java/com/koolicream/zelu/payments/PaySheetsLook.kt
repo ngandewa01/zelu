@@ -23,6 +23,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -269,81 +272,6 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
             } }
         }
     }
-}
-
-// ---- split ----
-
-private class Share(val name: String, val text: String)
-
-/** Shares a payment with people: equally in whole rupees, or by the amounts typed. Yours is what is left. */
-@Composable internal fun SplitSheet(i: PayItem, now: List<Pair<String, Long>>, people: List<String>, onSave: (List<Pair<String, Long>>) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
-    val c = Look.colors
-    fun words(p: Long) = if (p % 100 == 0L) (p / 100).toString() else String.format(java.util.Locale.US, "%.2f", p / 100.0)
-    val list = remember { mutableStateListOf<Share>().apply { now.forEach { add(Share(it.first, words(it.second))) } } }
-    var byAmount by remember { mutableStateOf(now.isNotEmpty() && equalShares(i.paise, now.size).second != now.map { it.second }) }
-    var typing by remember { mutableStateOf(false) }; var other by remember { mutableStateOf(TextFieldValue()) }
-    val equal = equalShares(i.paise, list.size)
-    val shares = if (byAmount) list.map { paiseOf(it.text.toDoubleOrNull() ?: 0.0) } else equal.second
-    val mine = yourShare(i.paise, shares); val bad = mine == null
-    fun add(n: String) { if (n.isNotBlank() && list.none { it.name.equals(n.trim(), ignoreCase = true) }) list += Share(n.trim(), "") }
-    LookSheet("Split " + paid(i.paise), payName(i), onDismiss = onDismiss) {
-        PaySeg(listOf("Equally", "By amount"), if (byAmount) 1 else 0, Modifier.padding(bottom = 16.dp)) { k ->
-            if (k == 1 && !byAmount) list.forEachIndexed { n, x -> list[n] = Share(x.name, words(equal.second[n])) }
-            byAmount = k == 1
-        }
-        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (ZTheme.dark) c.key else c.card, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp)) {
-            ShareRow("You", true, { Text(paid(mine ?: 0), color = if (bad) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false) }, null)
-            list.forEachIndexed { n, x -> key(x.name) {
-                ShareRow(x.name, false, {
-                    if (byAmount) AmountBox(x.text, x.name) { t -> list[n] = Share(x.name, t) }
-                    else Text(paid(shares[n]), color = c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
-                }) { list.removeAt(n) }
-            } }
-        }
-        val rest = people.filter { p -> list.none { it.name.equals(p, ignoreCase = true) } }.take(12)
-        // While a new name is typed only its field stands here, so the sheet stays clear of the clock with the keyboard up.
-        val alone = typing && keyboardOpen()
-        PayLabel("Add people")
-        if (!alone) FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rest.forEach { p -> SheetChip(p, false, LineIcons.PLUS) { add(p) } }
-            SheetChip("New name", typing, LineIcons.PLUS) { typing = !typing }
-        }
-        if (typing) {
-            val here = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
-            InkField(other, { if (it.text.length <= 40) other = it }, "New name", c.key, Modifier.padding(bottom = 16.dp).focusRequester(here).testTag("split-name")) { add(other.text); other = TextFieldValue(); typing = false }
-        }
-        if (alone) return@LookSheet
-        Text(when { bad -> "The shares add up to more than " + paid(i.paise) + "."; list.isEmpty() -> "Add the people you shared this with."
-            else -> "Your " + paid(mine!!) + " counts in totals. The other " + paid(shares.sum()) + " is owed to you." }, color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onRemove != null) PayButton("Remove split", PayButtonLook.TEXT, color = c.warn) { onRemove(); onDismiss() }
-            PayButton("Save split", PayButtonLook.INK, Modifier.weight(1f).height(48.dp), enabled = !bad && list.isNotEmpty() && shares.any { it > 0 }) { onSave(list.mapIndexed { n, x -> x.name to shares[n] }.filter { it.second > 0 }); onDismiss() }
-        }
-    }
-}
-
-@Composable private fun ShareRow(name: String, you: Boolean, amount: @Composable () -> Unit, onRemove: (() -> Unit)?) {
-    val c = Look.colors
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).then(if (you) Modifier else Modifier.lineTop(c.line)), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).background(if (you) c.ink else c.chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            Text(if (you) "You" else tileLetters(name), color = if (you) c.page else c.ink, style = Look.text(if (you) 12f else 13f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false) }
-        Spacer(Modifier.width(12.dp))
-        Text(name, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        amount()
-        Spacer(Modifier.width(12.dp))
-        if (onRemove == null) Spacer(Modifier.width(40.dp)) else Box(Modifier.size(40.dp).pressable(onClick = onRemove).semantics { contentDescription = "Remove $name" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.CLOSE, c.ink3, size = 16.dp) }
-    }
-}
-
-@Composable private fun AmountBox(v: String, who: String, onChange: (String) -> Unit) {
-    val c = Look.colors; val src = remember { MutableInteractionSource() }; val on by src.collectIsFocusedAsState()
-    BasicTextField(v, { t -> if (t.isEmpty() || Regex("""\d{0,8}(\.\d{0,2})?""").matches(t)) onChange(t) }, Modifier.width(96.dp).semantics { contentDescription = "$who’s share" }, singleLine = true, interactionSource = src,
-        textStyle = Look.text(16f, FontWeight.SemiBold).copy(color = c.ink, textAlign = TextAlign.End), cursorBrush = SolidColor(c.ink), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), decorationBox = { field ->
-            Row(Modifier.height(44.dp).background(c.page, RoundedCornerShape(12.dp)).border(if (on) 2.dp else fineLine(), if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("₹", color = c.ink, style = Look.text(15f, FontWeight.SemiBold)); Spacer(Modifier.width(2.dp)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { field() }
-            }
-        })
 }
 
 /** "What was this?" for money from a person (approved page, Payments): income, your own money paid back, or neither. */

@@ -59,10 +59,10 @@ private suspend fun AppState.peopleReload() {
 private fun said(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
 
 /** [amount] came back: from them to you when [toYou], else from you to them. [group]: settled on that group's page. */
-internal fun AppState.settlePerson(p: PersonBook, amount: Double, toYou: Boolean, note: String, group: String? = null) {
+internal fun AppState.settlePerson(p: PersonBook, amount: Double, toYou: Boolean, note: String, group: String? = null, split: String? = null) {
     val key = if (toYou) p.key else "b:" + p.key
     peopleChange(said(amount) + (if (toYou) " from " else " to ") + niceName(p.name) + " saved") { c ->
-        Storage.setRepaid(c, key, (Storage.loadRepaid(c)[key] ?: 0.0) + amount, note.ifBlank { null }, group)
+        Storage.setRepaid(c, key, (Storage.loadRepaid(c)[key] ?: 0.0) + amount, note.ifBlank { null }, group, split)
     }
 }
 

@@ -77,6 +77,11 @@ import kotlinx.coroutines.withContext
             bankCards(s.balances, Storage.typedBalanceTimes(ctx), s.registry.mapValues { it.value.second }, Storage.hiddenAccounts(ctx) + Storage.declinedKeys(ctx), s.rows, cash, today)
         }
     }
+    // Fixed and recurring deposits: the last card of the row, when there are any.
+    val deposits by produceState<DepositsView?>(null, s.rows, s.registry, today) {
+        value = withContext(Dispatchers.Default) { DepositsView(Deposits.all(s.rows, Storage.depositNotes(ctx), s.registry.mapValues { it.value.second }, today), today).takeIf { it.list.isNotEmpty() } }
+    }
+    var depositsAt by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val known = cards ?: return
     var typing by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<BankCard?>(null) }; var removeFor by remember { mutableStateOf<BankCard?>(null) }; var hiddenOpen by remember { mutableStateOf(false) }
@@ -89,26 +94,29 @@ import kotlinx.coroutines.withContext
         val wide = (maxWidth - 32.dp).coerceAtMost(280.dp)     // the page's 280 wide cards, narrower on a small phone
         // Every card is as high as the one whose last line needs two lines, so the dots stay put while swiping.
         val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val footStyle = Look.text(13f)
-        val footLines = remember(all, wide, footStyle, density) {
+        val footLines = remember(all, deposits, wide, footStyle, density) {
             val room = androidx.compose.ui.unit.Constraints(maxWidth = with(density) { (wide - 48.dp).roundToPx() }.coerceAtLeast(1))
-            all.maxOfOrNull { measurer.measure(evenAmounts(it?.foot ?: ADD_BANK_FOOT), footStyle, constraints = room).lineCount }?.coerceIn(1, 2) ?: 1
+            (all.map { it?.foot ?: ADD_BANK_FOOT } + listOfNotNull(deposits?.let { v -> depositsFoot(v, today) { money(it / 100.0) } }))
+                .maxOfOrNull { measurer.measure(evenAmounts(it), footStyle, constraints = room).lineCount }?.coerceIn(1, 2) ?: 1
         }
         LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().testTag("home-banks")) {
             itemsIndexed(all, key = { _, b -> b?.key ?: "add-a-bank" }) { i, b ->
                 BankLeaf(b, first = i == 0, footLines, Modifier.width(wide), b?.let { frozenSince(it.key, frozen) }, today, onMore = b?.let { { menuFor = it } }) { at -> if (b == null) typing = "" else { AccountNav.from = at; s.open(Page.Account(b.key)) } }
             }
+            deposits?.let { v -> item("deposits") { DepositLeaf(v, today, footLines, Modifier.width(wide)) { depositsAt = it } } }
         }
     }
-    if (all.size > 1) {
-        val at by remember(all.size) { derivedStateOf {
+    val count = all.size + (if (deposits != null) 1 else 0)
+    if (count > 1) {
+        val at by remember(count) { derivedStateOf {
             val info = list.layoutInfo
-            if (!list.canScrollForward && list.canScrollBackward) all.size - 1
+            if (!list.canScrollForward && list.canScrollBackward) count - 1
             else info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset) }?.index ?: 0
         } }
         val c = Look.colors
         Row(Modifier.fillMaxWidth().height(24.dp).clearAndSetSemantics { }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            all.indices.forEach { i ->
+            (0 until count).forEach { i ->
                 val k by animateFloatAsState(if (i == at) 1.34f else 1f, tween(260, easing = Look.easeOut), label = "dot")
                 Box(Modifier.size(6.dp).graphicsLayer { scaleX = k; scaleY = k }.background(if (i == at) c.dotOn else c.dot, CircleShape))
             }
@@ -119,6 +127,7 @@ import kotlinx.coroutines.withContext
         Text(plural(hiddenKeys.size, "account", "accounts") + " not shown", color = c.ink2, style = Look.text(14f, FontWeight.Medium),
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 44.dp).wrapContentHeight().pressable(0.98f) { hiddenOpen = true }.testTag("home-not-shown"), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
+    depositsAt?.let { from -> deposits?.let { v -> RowPage(from, onClosed = { depositsAt = null }) { DepositsContent(s, v, today) } } }
     typing?.let { start -> TypedBalanceSheet(s, start, known.map { it.key }) { typing = null; changed++ } }
     menuFor?.let { b -> AccountMenu(b, frozenSince(b.key, frozen), onDismiss = { menuFor = null },
         onHide = { Storage.setAccountHidden(ctx, b.key, true); changed++; s.message = LookMessage(b.name + " isn\u2019t shown on Home") { Storage.setAccountHidden(ctx, b.key, false); changed++ } },
