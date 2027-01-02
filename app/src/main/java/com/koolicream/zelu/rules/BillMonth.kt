@@ -14,6 +14,12 @@ internal data class BillLine(val bill: Reminder, val part: BillPart, val paidOn:
     val paid: Boolean get() = part == BillPart.PAID
 }
 
+/** The bank message behind a bill: the payment that paid it, else the message it came from. Null for one Zelu worked out itself or you typed in. */
+internal fun billSms(l: BillLine): String? =
+    l.pay?.takeIf { it.source != "manual" }?.raw?.takeIf { it.isNotBlank() }
+        ?: l.bill.takeIf { it.source !in MADE_BILLS && !it.id.startsWith("est-") }?.raw?.takeIf { it.isNotBlank() }
+private val MADE_BILLS = setOf("loan", "plan", "repeat", "manual", "mandate", "fixed")
+
 /** The month's bills by due date (the bigger first on the same day), with the sums above them. */
 internal class BillMonth(lines: List<BillLine>) {
     val all: List<BillLine> = lines.sortedWith(compareBy<BillLine> { it.bill.dueDate }.thenByDescending { it.bill.amount })

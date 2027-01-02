@@ -16,12 +16,13 @@ class EmiChangeTest {
     }
     private val months = listOf("2026-10-02" to 73885L, "2026-11-02" to 73885L, "2026-12-02" to 73885L, "2027-01-02" to 72894L)
 
-    private fun paidIn(raw: List<Row>): List<Pair<String, Double>> {
-        val joined = LoanAccounts.joinHalves(raw, raw.map { it.id }.toSet())
+    private fun paidIn(raw: List<Row>): List<Pair<String, Double>> = lines(raw).map { it.first to it.second }
+    private fun lines(raw: List<Row>): List<Triple<String, Double, String>> {
+        val joined = LoanAccounts.joinHalves(raw, emptySet())
         val rows = payingRows(joined); val loans = loansIn(rows, emptyMap())
         val bills = scheduledDues(emptyList(), rows, today, emptyList(), emptySet(), impliedDues(emptyList(), emptyList(), loans, today)).map { r -> shownAmount(r, rows).let { if (it != r.amount) r.copy(amount = it) else r } }
         val d = BillData(bills, rows, emptyMap(), today, loans = loans)
-        return billsBetween(d, "2027-01-01", "2027-01-31").paid.map { (it.bill.counterparty ?: "") to it.bill.amount }
+        return billsBetween(d, "2027-01-01", "2027-01-31").paid.map { Triple(it.bill.counterparty ?: "", it.bill.amount, it.bill.id + " due " + it.bill.dueDate + " paid " + it.paidOn + " pay " + it.pay?.amount) }
     }
 
     @Test fun theLoansOwnMessagesAlone() {
@@ -32,5 +33,16 @@ class EmiChangeTest {
     @Test fun theLoanAndTheSavingsAccountBothTellIt() {
         val raw = months.flatMap { (d, rs) -> listOfNotNull(read(credit(d, rs), d, 14), read(saving(d, rs), d, 16)) }
         assertEquals("rows " + raw.map { it.counterparty + " " + it.amount + " " + it.category + " " + it.kind }, listOf(72894.0), paidIn(raw).map { it.second })
+    }
+
+    @Test fun otherDays() {
+        val out = StringBuilder()
+        for (days in listOf(listOf("02", "02", "02"), listOf("05", "05", "05"), listOf("28", "28", "28"), listOf("20", "22", "24"), listOf("01", "31", "30"))) {
+            val m = listOf("2026-10", "2026-11", "2026-12").zip(days).map { (ym, d) -> "$ym-${if (ym == "2026-11" && d == "31") "30" else d}" to 73885L } + ("2027-01-02" to 72894L)
+            val a = m.mapNotNull { (d, rs) -> read(credit(d, rs), d, 14) }
+            val b = m.flatMap { (d, rs) -> listOfNotNull(read(credit(d, rs), d, 14), read(saving(d, rs), d, 16)) }
+            out.append(days).append(" loan only: ").append(lines(a)).append(" | both: ").append(lines(b)).append("\n")
+        }
+        assertEquals(out.toString(), "", "x")
     }
 }
