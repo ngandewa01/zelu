@@ -6,8 +6,8 @@ import org.junit.Test
 class RedactTest {
     @Test
     fun hidesLongNumbersAndUpiNames() {
-        assertEquals("Rs.450.00 debited from a/c **5997 to s***@icici Ref XXXXXXXXX678",
-            Redact.message("Rs.450.00 debited from a/c **5997 to swiggy@icici Ref 607412345678"))
+        assertEquals("Rs.450.00 debited from a/c **8352 to s***@icici Ref XXXXXXXXX678",
+            Redact.message("Rs.450.00 debited from a/c **8352 to swiggy@icici Ref 607412345678"))
     }
 
     @Test

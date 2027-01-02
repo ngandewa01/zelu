@@ -90,6 +90,8 @@ internal object LineIcons {
     const val PERSON = "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"
     const val SCHOOL = "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"
     const val WATER = "M7 3h10l-1 18H8zM7.5 9h9"
+    const val SNOW = "M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"
+    const val SUN = "M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"
     const val CLOUD = "M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"
     const val NEWS = "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"
     const val TV = "M3 6h18v12H3zM8 21h8M9 2l3 3 3-3"
@@ -105,14 +107,14 @@ internal object LineIcons {
         "Subscriptions" -> PLAY; "Gym", "Fitness" -> GYM; "Internet" -> WIFI; "Mobile" -> PHONE; "Laundry" -> WATER; "Maid", "Domestic help" -> PERSON
         "Donation" -> PEOPLE; "Investment" -> TREND; "Education" -> SCHOOL; "ATM / Cash" -> CASH; "Wallet" -> CARD
         "Income", "Salary", "Refund", "Received" -> MONEY_IN; "Transfer" -> SWAP
-        else -> CAT_OTHER
+        // One you made shows the icon you picked for it.
+        else -> CustomCats.map[c]?.first?.takeIf { it.startsWith("i:") }?.let { ownIcon(it.removePrefix("i:")) } ?: CAT_OTHER
     }
 
     internal const val LID = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"
     internal const val PUPIL = "M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"
     internal const val SLASH = "M4 4l16 16"
     internal const val CRESCENT = "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"
-    internal const val RAYS = "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
 
     private val made = HashMap<String, Path>()
     fun path(d: String): Path = made.getOrPut(d) { PathParser().parsePathString(d).toPath() }
@@ -137,23 +139,6 @@ private fun DrawScope.on24(block: DrawScope.() -> Unit) = scale(size.minDimensio
             scale(1f, 1f - 0.5f * k, c) { drawPath(LineIcons.path(LineIcons.LID), tint, style = line(1.75f)) }
             if (k < 1f) scale(1f - 0.6f * k, c) { drawPath(LineIcons.path(LineIcons.PUPIL), tint, alpha = 1f - k, style = line(1.75f)) }
             if (k > 0f) drawPath(Path().also { slash.getSegment(0f, slash.length * k, it, true) }, tint, style = line(1.75f))
-        }
-    }
-}
-
-@Composable internal fun MoonIcon(on: Boolean, tint: Color) {
-    val k by animateFloatAsState(if (on) 1f else 0f, tween(360, easing = Look.easeOut), label = "moon")
-    Canvas(Modifier.size(20.dp)) {
-        on24 { rotate(-35f * (1 - k), Offset(12f, 12f)) { scale(0.86f + 0.14f * k, Offset(12f, 12f)) { drawPath(LineIcons.path(LineIcons.CRESCENT), tint, style = line(1.9f)) } } }
-    }
-}
-
-@Composable internal fun SunIcon(on: Boolean, tint: Color) {
-    val k by animateFloatAsState(if (on) 1f else 0f, tween(360, easing = Look.easeOut), label = "sun")
-    Canvas(Modifier.size(20.dp)) {
-        on24 {
-            drawCircle(tint, 4f, Offset(12f, 12f), style = line(1.9f))
-            rotate(-45f * (1 - k), Offset(12f, 12f)) { scale(0.6f + 0.4f * k, Offset(12f, 12f)) { drawPath(LineIcons.path(LineIcons.RAYS), tint, alpha = 0.4f + 0.6f * k, style = line(1.9f)) } }
         }
     }
 }

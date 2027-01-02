@@ -3,6 +3,7 @@ package com.koolicream.zelu
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -85,59 +88,60 @@ internal const val LOAN_PAGE = "loan:"
     return face
 }
 
-/** [leftOut]: EMIs are left out of your budget. Nothing is drawn without a loan. */
+/**
+ * The loans side by side under the cards, as on the approved page (4): those to pay first. Under them how many there are and what they
+ * take in a month together. [leftOut]: EMIs are left out of your budget. Nothing is drawn without a loan.
+ */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable internal fun LoanCards(loans: List<FoundLoan>, leftOut: Boolean, today: String, modifier: Modifier = Modifier, onOpen: (FoundLoan, Rect?) -> Unit) {
-    if (loans.isEmpty()) return
-    val c = Look.colors
-    Column(modifier.fillMaxWidth().padding(bottom = 32.dp).testTag("loans")) {
-        Text(if (loans.size == 1) "Loan" else "Loans", color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.padding(bottom = 12.dp).semantics { heading() })
-        if (loans.size == 1) { LoanCard(loans[0], leftOut, today, 1, Modifier.fillMaxWidth()) { onOpen(loans[0], it) }; return@Column }
-        val list = rememberLazyListState(); val screen = LocalConfiguration.current.screenWidthDp.dp
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val wide = (maxWidth * 0.86f).coerceAtMost(330.dp)
-            // Every card is as high as the one whose last line needs two lines, so what is under them stays put while swiping.
-            val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val small = Look.text(13f)
-            val lines = remember(loans, leftOut, wide, small, density) {
-                val room = Constraints(maxWidth = with(density) { (wide - 48.dp).roundToPx() }.coerceAtLeast(1)); loans.maxOf { measurer.measure(loanFoot(it, leftOut), small, constraints = room).lineCount }.coerceIn(1, 2) }
-            // The cards run to the edges of the screen, past the page's own sides.
-            LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.layout { m, k -> val out = minOf(screen.roundToPx(), k.maxWidth + 32.dp.roundToPx()); val p = m.measure(k.copy(minWidth = out, maxWidth = out)); layout(k.maxWidth, p.height) { p.place((k.maxWidth - out) / 2, 0) } }.testTag("loan-row")) {
-                itemsIndexed(loans, key = { _, l -> l.key }) { _, l -> LoanCard(l, leftOut, today, lines, Modifier.width(wide)) { onOpen(l, it) } }
-            }
+@Composable internal fun LoanCards(loans0: List<FoundLoan>, leftOut: Boolean, today: String, modifier: Modifier = Modifier, onOpen: (FoundLoan, Rect?) -> Unit) {
+    if (loans0.isEmpty()) return
+    val c = Look.colors; val loans = remember(loans0) { loansInOrder(loans0) }
+    val list = rememberLazyListState(); val screen = LocalConfiguration.current.screenWidthDp.dp
+    Column(modifier.fillMaxWidth().padding(top = 28.dp).testTag("loans")) {
+        // The cards run to the edges of the screen, past the page's own sides.
+        LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.layout { m, k -> val out = minOf(screen.roundToPx(), k.maxWidth + 32.dp.roundToPx()); val p = m.measure(k.copy(minWidth = out, maxWidth = out)); layout(k.maxWidth, p.height) { p.place((k.maxWidth - out) / 2, 0) } }.testTag("loan-row")) {
+            itemsIndexed(loans, key = { _, l -> l.key }) { _, l -> LoanCard(l, leftOut, today, Modifier.width(288.dp)) { onOpen(l, it) } }
         }
         val at by remember(loans.size) { derivedStateOf { val info = list.layoutInfo
             if (!list.canScrollForward && list.canScrollBackward) loans.lastIndex else info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset) }?.index ?: 0 } }
-        Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) { Dots(loans.size, at) }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(plural(loans.size, "loan", "loans"), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
+                Text(evenAmounts(loansTogether(loans) { billAmount(it) }), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
+            }
+            if (loans.size > 1) { Spacer(Modifier.width(12.dp)); Dots(loans.size, at) }
+        }
     }
 }
 
-/** One loan: a passbook's perforated edge and print, as on Home's bank cards, and no chip, since it is an account and no card. */
-@Composable private fun LoanCard(l: FoundLoan, leftOut: Boolean, today: String, footLines: Int, modifier: Modifier, onOpen: (Rect?) -> Unit) {
-    val c = Look.colors; val trace = c.ink.copy(alpha = 0.10f); val word = loanWord(l, today); val foot = loanFoot(l, leftOut)
-    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val sum = l.emi?.let(::billAmount); val strong = l.now == LoanNow.SOON || l.now == LoanNow.LATE; val large = LocalDensity.current.fontScale > 1.2f || LocalConfiguration.current.screenWidthDp < 350
-    val when_: @Composable (Modifier) -> Unit = { m -> if (word.isNotEmpty()) Text(word, color = if (l.now == LoanNow.LATE) c.warn else if (strong) c.ink else c.ink2, style = Look.text(14f, if (strong) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, softWrap = false, modifier = m) }
-    Box(modifier.onPlaced { place[0] = it }.pressable(0.985f, label = "Open loan") { onOpen(place[0]?.takeIf { it.isAttached }?.boundsInRoot()) }.testTag("loan-card")
-        .semantics(mergeDescendants = true) { contentDescription = listOf(l.name, l.sub, if (l.emi == null) "" else (if (Privacy.hideBalance) "EMI hidden" else "EMI $sum a month"), word, foot).filter { it.isNotEmpty() }.joinToString(", ") }
-        .raised(RoundedCornerShape(24.dp), c.mid, c.card).drawBehind {
+/** One loan: the credit card's layout, on paper. A passbook's perforated edge and faint rings, and no chip, since it is an account. */
+@Composable private fun LoanCard(l: FoundLoan, leftOut: Boolean, today: String, modifier: Modifier, onOpen: (Rect?) -> Unit) {
+    val c = Look.colors; val trace = c.ink.copy(alpha = if (ZTheme.dark) 0.14f else 0.12f); val ring = c.ink.copy(alpha = 0.3f)
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }; val due = loanDue(l, today); val seen = loanSeen(l)
+    val sum = l.emi?.let(::billAmount); val foot = loanFoot(l, leftOut)
+    Box(modifier.height(152.dp).onPlaced { place[0] = it }.pressable(0.985f, label = "Open loan") { onOpen(place[0]?.takeIf { it.isAttached }?.boundsInRoot()) }.testTag("loan-card")
+        .semantics(mergeDescendants = true) { contentDescription = listOf(l.name, seen, if (l.emi == null) "" else (if (Privacy.hideBalance) "EMI hidden" else "EMI $sum a month"), due.words, foot).filter { it.isNotEmpty() }.joinToString(", ") }
+        .raised(RoundedCornerShape(20.dp), c.mid, c.card).drawBehind {
             val px = 1.dp.toPx()
             drawLine(trace, Offset(15 * px, 16 * px), Offset(15 * px, size.height - 16 * px), 2 * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 5 * px)))
             val centre = Offset(size.width - 60 * px, 60 * px)
-            for (k in 0..11) { val r = 7.5f + 8 * k; val fade = (1f - (r - 42.4f) / 56.6f).coerceIn(0f, 1f); if (fade > 0f && centre.y + r * px < size.height) drawCircle(trace, r * px, centre, 0.4f * fade, Stroke(px)) }
-        }.padding(start = 32.dp, top = 14.dp, end = 16.dp, bottom = 14.dp)) {
+            for (k in 0..11) { val r = 7.5f + 8 * k; val fade = (1f - (r - 42.4f) / 56.6f).coerceIn(0f, 1f); if (fade > 0f) drawCircle(ring, r * px, centre, 0.4f * fade, Stroke(px)) }
+        }.padding(start = 32.dp, top = 18.dp, end = 20.dp, bottom = 18.dp)) {
         Column(Modifier.clearAndSetSemantics { }) {
-            Row(Modifier.fillMaxWidth()) {
-                Text(l.name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
-                if (!large) { Spacer(Modifier.width(12.dp)); when_(Modifier.alignByBaseline()) }
+            Text(l.name, color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title, line = 1.25.em), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(seen, color = c.ink2, style = Look.text(13f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+        }
+        Column(Modifier.align(Alignment.BottomStart).clearAndSetSemantics { }) {
+            if (due.words.isNotEmpty()) {
+                if (due.open) Box(Modifier.height(24.dp).background(if (due.late) c.warn.copy(alpha = 0.16f) else c.chip, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(due.words, color = if (due.late) c.warn else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                } else Text(due.words, color = c.ink2, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.height(24.dp).wrapContentHeight())
             }
-            Text(l.sub, color = c.ink2, style = Look.text(13f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-            if (large) when_(Modifier.padding(top = 2.dp))
-            Row(Modifier.padding(top = 10.dp)) {
-                FitText(sum ?: "₹ —", if (sum == null) c.ink3 else c.ink, 26.sp, Modifier.weight(1f, fill = false).alignByBaseline(), style = Look.text(26f, FontWeight.SemiBold, Look.fonts.figure, spacing = (-0.01f).em), minScale = 0.5f)
+            Row(Modifier.padding(top = 6.dp)) {
+                FitText(sum ?: "₹ —", if (sum == null) c.ink3 else c.ink, 28.sp, Modifier.weight(1f, fill = false).alignByBaseline(), style = Look.text(28f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.02f).em), minScale = 0.5f)
                 if (sum != null) Text("a month", color = c.ink2, style = Look.text(13f), maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp).alignByBaseline())
             }
-            Text(foot, color = c.ink2, style = Look.text(13f), minLines = footLines, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

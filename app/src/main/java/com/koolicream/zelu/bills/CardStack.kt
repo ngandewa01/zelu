@@ -159,41 +159,28 @@ internal const val CARD_PAGE = "card:"
 private fun openCard(card: CreditCard, bill: CardBill?, from: Rect?) { BillsUi.card = card.key
     BillsUi.open = if (bill != null) OpenBill(bill.face.id, BillKind.CARD, bill.off, from) else OpenBill(CARD_PAGE + card.key, BillKind.CARD, 0, from) }
 
-@Composable internal fun CardStack(s: AppState, face: CardsFace, play: Boolean, onPaid: (CardBill) -> Unit) {
+/**
+ * The credit cards on top of each other, as on the approved page (4): the card in front opens its own page, where its bill, limit and
+ * Freeze are. Under the stack only its name and what is due, with dots when there are more. Frozen cards are left out by the caller.
+ */
+@Composable internal fun CardStack(face: CardsFace, play: Boolean) {
     val list = face.cards; if (list.isEmpty()) return
     val ctx = LocalContext.current; val c = Look.colors; val today = Dates.today(); val still = noMotion()
     // The card in front stays there while the others change places around it, and when you come back to Bills.
     val at = list.indexOfFirst { it.first.key == BillsUi.card }.coerceAtLeast(0)
     val (card, bill) = list[at]
-    var limitFor by remember { mutableStateOf<CreditCard?>(null) }
-    val own = remember(card, CardLimits.version) { CardLimits.of(ctx, card) }
     // Each card keeps its face, whatever its place in the stack.
     val looks = remember(face, CardFacesKept.version) { CardFacesKept.of(ctx, list.map { it.first }) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 32.dp).testTag("cards")) {
-        Text(if (list.size == 1) "Credit card" else "Credit cards", color = c.ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title), modifier = Modifier.padding(bottom = 12.dp).semantics { heading() })
+    Column(Modifier.fillMaxWidth().testTag("cards")) {
         Box(Modifier.billRiseIn(0, play)) { Deck(list, at, looks, today, still, onFront = { BillsUi.card = list[it].first.key }, onOpen = { i, from -> openCard(list[i].first, list[i].second, from) }) }
         Row(Modifier.fillMaxWidth().padding(top = 16.dp).billRiseIn(1, play), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(card.fullName.replace("•• ", "••\u00A0"), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
-                Text(evenAmounts(cardBillWords(bill, today, ::billAmount)), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
+                Text(evenAmounts(stackWords(card, bill, today, ::billAmount)), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
             }
             if (list.size > 1) { Spacer(Modifier.width(12.dp)); Dots(list.size, at) }
         }
-        val acts = buildList {
-            if (bill != null && !bill.paid) add(PageAct(LineIcons.CHECK, "Paid") { BillsUi.card = card.key; BillsUi.fromCards = bill.face.id; onPaid(bill) })
-            if (bill != null && !bill.paid) add(PageAct(LineIcons.BELL, if (bill.face.remind) "Reminder" else "Remind me", bill.face.remind) { s.toggleReminder(bill.face) })
-            add(PageAct(LineIcons.FILTER, if (own == null) "Set limit" else "Limit") { limitFor = card })
-            add(PageAct(LineIcons.CARD, "Details") { openCard(card, bill, null) })
-        }
-        // Four words side by side: past this size they would break in the middle.
-        val d = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.1f))) { Box(Modifier.billRiseIn(2, play)) { PageActs(acts, rises = false) } }
-        SpentPanel(card, own, still, Modifier.padding(top = 20.dp).billRiseIn(3, play)) { limitFor = card }
     }
-    limitFor?.let { l -> LimitSheet(l, CardLimits.of(ctx, l), onSave = { v ->
-        val before = CardLimits.of(ctx, l); CardLimits.set(ctx, l, v)
-        BillsUi.say(if (v == null) "Limit removed" else "Your limit is " + money(v)) { CardLimits.set(ctx, l, before) }
-    }) { limitFor = null } }
 }
 
 // ---- the stack ----
@@ -356,8 +343,8 @@ private val LATE_RED = Color(0xFFA8200D)
 }
 
 /** Which card is in front; the one in view is longer. Too many for dots, and it is said in figures. */
-@Composable internal fun Dots(n: Int, at: Int) { val c = Look.colors
-    if (n > 7) { Text("${at + 1} of $n", color = c.ink2, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false); return }
+@Composable internal fun Dots(n: Int, at: Int, most: Int = 7) { val c = Look.colors
+    if (n > most) { Text("${at + 1} of $n", color = c.ink2, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false); return }
     Row(Modifier.clearAndSetSemantics { }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         repeat(n) { i -> val w by animateDpAsState(if (i == at) 20.dp else 6.dp, tween(260, easing = Look.easeOut), label = "dot")
             Box(Modifier.size(w, 6.dp).background(if (i == at) c.ink else c.ink.copy(alpha = 0.22f), CircleShape)) }
@@ -369,7 +356,7 @@ private val LATE_RED = Color(0xFFA8200D)
 private val SHADES = listOf(1f, 0.66f, 0.44f, 0.28f, 0.16f)
 private const val SHOWN = 4
 
-@Composable private fun SpentPanel(card: CreditCard, own: Double?, still: Boolean, modifier: Modifier, onLimit: () -> Unit) {
+@Composable internal fun SpentPanel(card: CreditCard, own: Double?, still: Boolean, modifier: Modifier, onLimit: () -> Unit) {
     val c = Look.colors; val month = Dates.monthLong(Dates.todayMonth()).substringBefore(' ')
     val ends = MonthCycle.range(Dates.todayMonth()).second; val again = homeDay(Dates.shiftDays(ends, 1))
     var all by remember(card.key) { mutableStateOf(false) }
@@ -441,7 +428,7 @@ private const val SHOWN = 4
 // ---- your own limit ----
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable private fun LimitSheet(card: CreditCard, set: Double?, onSave: (Double?) -> Unit, onDismiss: () -> Unit) =
+@Composable internal fun LimitSheet(card: CreditCard, set: Double?, onSave: (Double?) -> Unit, onDismiss: () -> Unit) =
     LookSheet("Your monthly limit", card.fullName, onDismiss = onDismiss) { LimitBody(card, set, onSave, onDismiss) }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

@@ -113,21 +113,17 @@ internal val InGreen: Color get() = if (ZTheme.dark) Color(0xFF5BC48A) else Colo
 internal val AskGold: Color get() = ZColor.AmberInk
 
 /**
- * A payment's picture, the same in the list and on its page: the shop's own logo when Zelu has one, otherwise the
+ * A payment's picture, the same in the list and on its page: the shop's letters on a quiet square, or without a name the
  * category's two-tone icon (black outline, colour fill) on a wash of its colour. [circle] for the payment page.
  */
 @Composable internal fun PayMark(brand: String, icon: PhIcon, tint: Color, size: androidx.compose.ui.unit.Dp, iconSize: androidx.compose.ui.unit.Dp,
                                  circle: Boolean = false, play: Any? = null, delayMs: Int = 0) {
-    val shape = if (circle) CircleShape else RoundedCornerShape(12.dp)
     if (brand.isNotBlank()) {
-        payLogoFor(brand)?.let { logo ->
-            Box(Modifier.size(size).clip(shape).background(Color.White).border(1.dp, ZColor.Line.copy(alpha = 0.6f), shape)) {
-                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(logo), null, Modifier.fillMaxSize(),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            }
-            return
+        // The shop's letters, as on Home and Payments.
+        Box(Modifier.size(size).background(Look.colors.chip, if (circle) CircleShape else RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Text(tileLetters(niceName(brand)), color = Look.colors.ink, style = Look.text(size.value * 0.34f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
         }
-        BrandLogos.forName(brand)?.let { BrandTile(it, size, shape); return }
+        return
     }
     PhTile(icon, tint, PhMove.RISE, play = play, delayMs = delayMs, tileSize = size, iconSize = iconSize, corner = if (circle) size / 2 else 12.dp, once = true)
 }

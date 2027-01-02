@@ -7,8 +7,8 @@ import org.junit.Test
 // "metro", "kitchen", "zoom", "seva", "pg", "lab") must not win over what the shop plainly is.
 class ShopNamesTest {
     private fun cat(name: String): String {
-        val raw = "Rs.500.00 debited from A/c XX5997 on 28-12-26 to $name. Ref 636200009999"
-        return Classifier.classify(Txn("t", "2026-12-28", 50000, Dir.DEBIT, name, null, raw, "AX-HDFCBK-S", "HDFC 5997", 0L), emptyList()).category
+        val raw = "Rs.500.00 debited from A/c XX8352 on 28-12-26 to $name. Ref 636200009999"
+        return Classifier.classify(Txn("t", "2026-12-28", 50000, Dir.DEBIT, name, null, raw, "AX-HDFCBK-S", "HDFC 8352", 0L), emptyList()).category
     }
 
     @Test fun typeWordsWin() {

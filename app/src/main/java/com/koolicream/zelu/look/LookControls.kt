@@ -119,7 +119,7 @@ internal class LookMessage(val text: String, val undo: (() -> Unit)? = null) { v
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { LineIcon(icon, c.ink); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(title, color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
+            Text(title, color = c.ink, style = Look.text(15f, FontWeight.Medium))
             if (detail != null) Text(detail, color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
         }
         Spacer(Modifier.width(12.dp))

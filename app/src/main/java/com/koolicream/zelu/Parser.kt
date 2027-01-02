@@ -251,7 +251,7 @@ object Parser {
         RegexOption.IGNORE_CASE,
     )
     // A payment that has happened, from one of your own accounts or cards: a past-tense verb and a masked number
-    // ("A/c XX5997", "*5997", "Card x7781", "ending 7788"). "to be debited" is not past tense.
+    // ("A/c XX8352", "*8352", "Card x7781", "ending 7788"). "to be debited" is not past tense.
     private val DONE_VERB = Regex("""(?<!\bbe\s)(?<!\bbeen\s)\b(?:debited|spent|withdrawn|deducted|credited|sent|paid)\b""", RegexOption.IGNORE_CASE)
     private val YOUR_MASKED = Regex("""(?:a/?c|acct|account|card)[^.]{0,30}?(?:[xX*#]+\s*\d{3,4}\b|\bending\s+(?:with\s+|in\s+)?\d{4}\b)|(?<![A-Za-z0-9])[xX*#]{2,}\d{3,4}\b|""" +
         // "debited from your Airtel Payments Bank a/c": money left your account, even with no number shown.
@@ -557,20 +557,20 @@ object Parser {
     private val WEB_ADDRESS = Regex("""(?:https?://|www\.)\S+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|in|co|io|info|xyz|app|online|site|link|top|me|live|club|cc)(?:/\S*)?(?![\w.])""", RegexOption.IGNORE_CASE)
     private val LURE = Regex("""\b(?:update|verify|confirm|redeem|log ?in|claim|reverse|unblock|reactivate|kyc|pan|apk|expire[sd]?|pay at|click|blocked|penalty)\b""", RegexOption.IGNORE_CASE)
 
-    // A real account/card tail: exactly 4 digits anchored to a mask (XX5997, ****9065)
+    // A real account/card tail: exactly 4 digits anchored to a mask (XX8352, ****9065)
     // or an explicit a/c|account|card keyword. Avoids grabbing stray 3-digit numbers.
-    // A masked account tail: one or more mask chars then 4 digits (*5997, **2931, XX5997).
+    // A masked account tail: one or more mask chars then 4 digits (*8352, **2931, XX8352).
     private val LAST4_MASK = Regex("""(?<![A-Za-z0-9])[xX*#]+\s*([\dxX*#]*\d)(?!\d)""")
     private val LAST4_KW = Regex("""(?:a/?c|acct|account|card)\s*(?:no\.?|number|ending(?:\s*(?:with|in))?|is)?\s*[xX*#]*\s*([\dxX*#]*\d)(?!\d)""", RegexOption.IGNORE_CASE)
     // Your account is the one money leaves FROM (debit) or lands in / TO (credit) — never the
-    // other party's account. "debited from a/c *5997 ... to a/c **2931" -> your a/c is 5997.
-    // Matches "from a/c *5997", "from HDFC Bank XX5997", etc. (a/c word optional if masked).
+    // other party's account. "debited from a/c *8352 ... to a/c **2931" -> your a/c is 8352.
+    // Matches "from a/c *8352", "from HDFC Bank XX8352", etc. (a/c word optional if masked).
     private val FROM_AC = Regex("""\b(?:from|frm)\b[A-Za-z:. ]{0,22}?(?:(?:a/?c|acct|account)\s*(?:no\.?|number)?\s*[xX*#]*|[xX*#]+)\s*([\dxX*#]*\d)(?!\d)""", RegexOption.IGNORE_CASE)
     private val TO_AC = Regex("""\b(?:to|into|in)\b[A-Za-z:. ]{0,22}?(?:(?:a/?c|acct|account)\s*(?:no\.?|number)?\s*[xX*#]*|[xX*#]+)\s*([\dxX*#]*\d)(?!\d)""", RegexOption.IGNORE_CASE)
     // A credit card is marked by an explicit "credit card" or by a spending LIMIT (debit
     // cards / bank accounts show a balance, never a limit).
     private val IS_CARD = Regex("""\b(credit card|\bcc\b|card ending|on card|your card|bank card|avl lmt|avl limit|available limit|credit limit)\b""", RegexOption.IGNORE_CASE)
-    // "debited from A/c XX5997 towards your ICICI Bank Credit Card XX9012": the card is being paid, the account is savings.
+    // "debited from A/c XX8352 towards your ICICI Bank Credit Card XX9012": the card is being paid, the account is savings.
     private val CARD_AS_TARGET = Regex("""\b(?:towards|to|for)\s+(?:your\s+)?[^.]{0,25}?\bcredit\s*card\b""", RegexOption.IGNORE_CASE)
     // A debit card is linked to a bank account, not a separate credit-card bill.
     private val DEBIT_CARD = Regex("""\b(debit card|\bdc\b)\b""", RegexOption.IGNORE_CASE)
@@ -619,7 +619,7 @@ object Parser {
     private val DATE_LIKE = Regex("""^(?:on\s+)?\d{1,2}[-/ ][A-Za-z0-9]{2,9}[-/ ]\d{2,4}$""", RegexOption.IGNORE_CASE)
 
     // ACH / NACH mandate debits name the biller after "ACH D-" or "ACH/".
-    // An auto-debit names who it went to after "towards", then its mandate number: "deducted from HDFC Bank A/C No 5997
+    // An auto-debit names who it went to after "towards", then its mandate number: "deducted from HDFC Bank A/C No 8352
     // towards HDFC LTD UMRN: HDFC7000…".
     private val CODE_SLASH_NAME = Regex("""\b(?:[Rr][Ee][Ff]\s*:?|[Ff][Rr][Oo][Mm])\s*[A-Z]{3,}[A-Z0-9]{6,}/([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\.\s|\.$|\.[A-Z]|\s+(?:avl|aval|charges)\b|$)""")
     private val DEPOSIT_FROM = Regex("""\b(?:deposit|credit)\s+by\s+transfer\s+from\s+([A-Za-z][A-Za-z0-9 .&'\-]{1,40}?)(?=\.\s|\.$|\s+avl\b|$)""", RegexOption.IGNORE_CASE)
@@ -1324,7 +1324,7 @@ object Parser {
         return null
     }
 
-    // Balance-only alerts ("Available Bal in HDFC Bank A/c XX5997 ... is INR 77,617.50").
+    // Balance-only alerts ("Available Bal in HDFC Bank A/c XX8352 ... is INR 77,617.50").
     // Returns (account label, balance, received ms) or null if this isn't a balance message.
     private val BAL_WORD = Regex("""\b(avail(?:able)?\.?\s*bal(?:ance)?|a/?c\s*bal(?:ance)?|current\s*balance|bal(?:ance)?\s*(?:is|:))""", RegexOption.IGNORE_CASE)
     private val BAL_AMT = Regex("""bal(?:ance)?.{0,90}?(?:Rs\.?|INR|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
@@ -1388,7 +1388,7 @@ object Parser {
         RegexOption.IGNORE_CASE,
     )
 
-    // Best-effort account label, e.g. "HDFC 5997" or "HDFC CC 1291".
+    // Best-effort account label, e.g. "HDFC 8352" or "HDFC CC 1291".
     private fun accountOf(rawText: String, source: String, direction: Dir?): String {
         // "Do not share your card details" is the bank's warning: it says nothing about which account paid.
         val text = REF_NOISE.replace(PHONE_NOISE.replace(SAFETY_LINE.replace(rawText, " "), " "), " ")

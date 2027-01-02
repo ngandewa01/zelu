@@ -94,7 +94,7 @@ internal fun payAccountName(key: String): String = when {
     else -> AccountBook.bankOf(key)?.let(::bankSaid) ?: AccountBook.displayName(key)
 }
 
-/** "HDFC, Savings •• 5997", "Cash in hand": the same on the bill's own page. */
+/** "HDFC, Savings •• 8352", "Cash in hand": the same on the bill's own page. */
 internal fun payAccountFull(key: String): String = when {
     key == CASH -> "Cash in hand"
     key == SOME_BANK -> SOME_BANK

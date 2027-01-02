@@ -34,7 +34,7 @@ class SmsReceiver : BroadcastReceiver() {
             if (res.added > 0) res.rows.firstOrNull { it.kind != Kind.IGNORE && it.account !in declined && (it.counterparty ?: "") !in declined }?.let {
                 Notifier.notifyTxn(app, it)
             }
-            // A balance-only alert ("Available Bal in HDFC Bank A/c XX5997 ... INR 79,377.50").
+            // A balance-only alert ("Available Bal in HDFC Bank A/c XX8352 ... INR 79,377.50").
             res.balanceHits.forEach { (acct, bal) -> if (acct !in declined) Notifier.notifyBalance(app, acct, bal) }
             ZeluWidget.refresh(app)
         }

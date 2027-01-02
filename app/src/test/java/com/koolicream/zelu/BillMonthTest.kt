@@ -10,7 +10,7 @@ class BillMonthTest {
     private val today = "2026-12-20"; private val from = "2026-11-27"; private val to = "2026-12-29"
     private fun b(id: String, due: String, amount: Double, name: String? = id, source: String = "manual", account: String = "", min: Double? = null, recurring: Boolean = false, done: Boolean = false) =
         Reminder(id, due, amount, min, name, account, recurring, "", source, done)
-    private fun row(id: String, date: String, amount: Double, who: String?, cat: String = "Bills", kind: Kind = Kind.EXPENSE, account: String = "HDFC 5997") =
+    private fun row(id: String, date: String, amount: Double, who: String?, cat: String = "Bills", kind: Kind = Kind.EXPENSE, account: String = "HDFC 8352") =
         Row(id, date, paiseOf(amount), Dir.DEBIT, who, null, "", "HDFCBK", account, kind, cat)
     private fun facts(bills: List<Reminder>, marks: Map<String, Boolean> = emptyMap(), rows: List<Row> = emptyList(), markedOn: Map<String, String> = emptyMap(), asked: Map<String, String> = emptyMap()) =
         BillFacts(bills.map { DatedBill(it) }, rows, marks, today, markedOn, asked)
@@ -89,7 +89,7 @@ class BillMonthTest {
     }
 
     @Test fun theNextMonthRepeatsPlanLoanAutopayAndRecurringBillsOnce() {
-        val md = Mandate("k", "Netflix", 649.0, "HDFC 5997", "active", "2026-12-05", 0L, 0L, "", "")
+        val md = Mandate("k", "Netflix", 649.0, "HDFC 8352", "active", "2026-12-05", 0L, 0L, "", "")
         val sms = listOf(b("jio", "2026-12-26", 1178.0, "Jio Fiber", "S", recurring = true), b("man-1-2027-01", "2027-01-15", 4000.0, "House help"), b("nf", "2026-12-05", 649.0, "Netflix", "S", recurring = true))
         val next = src(sms, emis, listOf(item("r", "Rent", 15000.0, 1), item("p", "Prime Video", 1499.0, 2, every = 12, months = setOf(1)), item("s", "School", 5.0, 3, every = 3, months = setOf(2, 5, 8, 11))), mandates = listOf(md)).next("2026-12-30", "2027-01-28")
         assertEquals(listOf("Rent" to "2027-01-01", "Prime Video" to "2027-01-02", "Netflix" to "2027-01-05", "HDFC Loan 7781" to "2027-01-11", "House help" to "2027-01-15", "Jio Fiber" to "2027-01-26"),
@@ -225,7 +225,7 @@ class BillMonthTest {
 
     @Test fun aRemovedBillDoesNotComeBackByItself() {
         val gym = b("man-17-2026-12", today, 1500.0, "Gym membership", recurring = true); val jan = "2026-12-30" to "2027-01-28"
-        val auto = Mandate("m", "Gym membership", 1500.0, "HDFC 5997", "active", "2027-01-20", 0L, 0L, "", "")
+        val auto = Mandate("m", "Gym membership", 1500.0, "HDFC 8352", "active", "2027-01-20", 0L, 0L, "", "")
         val d = BillData(listOf(gym), emptyList(), emptyMap(), today, spotted = listOf(item("s", "Gym membership", 1500.0, 20, "Gym membership"), item("t", "Tuition", 900.0, 22, "Tuition")), mandates = listOf(auto))
         assertEquals(listOf("Gym membership", "Tuition"), billsBetween(d, from, to).left.map { it.bill.counterparty })
         val r = d.copy(extras = BillExtras(gone = setOf("man-17")))

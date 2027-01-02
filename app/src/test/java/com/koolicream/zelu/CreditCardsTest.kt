@@ -27,13 +27,13 @@ class CreditCardsTest {
     }
 
     @Test fun whatIsNoCreditCardStaysOut() {
-        val rows = listOf("HDFC 5997", "HDFC DC 4421", "UNION Loan 0455", "HDFC FASTag", "Cash", "").map { row("2026-12-05", 10.0, it) }
+        val rows = listOf("HDFC 8352", "HDFC DC 4421", "UNION Loan 0455", "HDFC FASTag", "Cash", "").map { row("2026-12-05", 10.0, it) }
         assertTrue(cards(rows).isEmpty())
         assertTrue(cards(listOf(row("2026-12-05", 10.0, h)), out = setOf(h)).isEmpty())                       // hidden, removed or joined
         assertTrue(cards(listOf(row("2026-12-05", 10.0, h)), types = mapOf(h to "savings")).isEmpty())       // you said it isn't one
         assertEquals("HDFC 1208", cards(listOf(row("2026-12-05", 10.0, "HDFC 1208")), types = mapOf("HDFC 1208" to "card")).single().key)
         // A bill for the savings account that pays is no card.
-        assertTrue(cards(listOf(row("2026-12-05", 10.0, "HDFC 5997")), listOf(bill("HDFC 5997", "2026-12-23", 900.0))).isEmpty())
+        assertTrue(cards(listOf(row("2026-12-05", 10.0, "HDFC 8352")), listOf(bill("HDFC 8352", "2026-12-23", 900.0))).isEmpty())
         assertEquals("Amex card •• 1005", cards(listOf(row("2026-12-05", 10.0, "AMEX 41005"))).single().fullName)
     }
 
@@ -58,7 +58,7 @@ class CreditCardsTest {
     }
 
     @Test fun allCardsTogetherAreNeverMoreThanTheMonth() {
-        val rows = listOf(row("2026-12-05", 100.0, h), row("2026-12-05", 40.0, "CC 1291"), row("2026-12-05", 60.0, i), row("2026-12-05", 30.0, "HDFC 5997"), row("2026-12-05", 5.0, "ICICI CC"))
+        val rows = listOf(row("2026-12-05", 100.0, h), row("2026-12-05", 40.0, "CC 1291"), row("2026-12-05", 60.0, i), row("2026-12-05", 30.0, "HDFC 8352"), row("2026-12-05", 5.0, "ICICI CC"))
         assertEquals(205.0, cards(rows).sumOf { it.spent }, 0.0)
     }
 

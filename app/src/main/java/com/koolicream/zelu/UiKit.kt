@@ -430,24 +430,10 @@ internal fun Modifier.choice(selected: Boolean, pick: () -> Unit): Modifier =
     }
 }
 
-// Small round tile with the category's icon in its colour ("All" gets a generic grid icon).
+// A category's tile: its thin line icon on a quiet square, the same as on every page of the new design ("All" gets the three dots).
 @Composable internal fun CatDot(cat: String, size: androidx.compose.ui.unit.Dp) {
-    val all = cat == "All" || cat.isBlank()
-    val tint = if (all) ZColor.Ink else catColor(cat)
-    val icon = if (all) Icons.Rounded.Category else CatIcons.forCategory(cat)
-    // The same drawn icon as Home and the category picker: a wash of the category's colour with an ink outline.
-    val ph = if (all) null else PhMore.forCategory(cat)
-    if (ph != null) {
-        Box(Modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.32f))
-            .background(androidx.compose.ui.graphics.lerp(ZColor.Card, tint, if (ZTheme.dark) 0.22f else 0.14f)), contentAlignment = Alignment.Center) {
-            InkDuo(ph, size * 0.55f, tint)
-        }
-        return
-    }
-    Box(Modifier.size(size).clip(zIconShape()).background(ZColor.Tile),
-        contentAlignment = Alignment.Center) {
-        if (icon != null) androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.6f))
-        else Text(cat.take(1).uppercase(), color = tint, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.42f).sp)
+    Box(Modifier.size(size).background(Look.colors.chip, androidx.compose.foundation.shape.RoundedCornerShape(size * 0.32f)), contentAlignment = Alignment.Center) {
+        LineIcon(if (cat == "All" || cat.isBlank()) LineIcons.CAT_OTHER else LineIcons.ofCategory(cat), Look.colors.ink, size = size * 0.55f)
     }
 }
 

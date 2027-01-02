@@ -23,23 +23,23 @@ class Batch6Test {
     }
 
     @Test fun autoPayInLakh() {
-        val m = Parser.parseMandate("UPI AutoPay mandate for Rs.1.5 lakh towards ZERODHA COIN is scheduled on 05/01/27 from HDFC Bank A/c XX5997.", dec28, "AX-HDFCBK-S")
+        val m = Parser.parseMandate("UPI AutoPay mandate for Rs.1.5 lakh towards ZERODHA COIN is scheduled on 05/01/27 from HDFC Bank A/c XX8352.", dec28, "AX-HDFCBK-S")
         assertEquals(150000.0, m?.amount ?: 0.0, 0.01)
     }
 
     @Test fun longShopNameKept() {
-        val t = Parser.parseSms("Sent Rs.1,200.00\nFrom HDFC Bank A/C *5997\nTo SHREE VENKATESHWARA PROVISION STORES AND GENERAL MERCHANTS PVT LTD\nOn 28/12/26\nRef 636211119999", dec28, "AX-HDFCBK-S")
+        val t = Parser.parseSms("Sent Rs.1,200.00\nFrom HDFC Bank A/C *8352\nTo SHREE VENKATESHWARA PROVISION STORES AND GENERAL MERCHANTS PVT LTD\nOn 28/12/26\nRef 636211119999", dec28, "AX-HDFCBK-S")
         assertTrue("name ${t?.counterparty}", t?.counterparty?.uppercase()?.startsWith("SHREE VENKATESHWARA") == true)
     }
 
     @Test fun incomeFromAFirmNamedReminder() {
-        val t = Parser.parseSms("Rs.12,000.00 credited to HDFC Bank A/c XX5997 on 28-12-26 by NEFT from REMINDER MEDIA PVT LTD", dec28, "AX-HDFCBK-S")
+        val t = Parser.parseSms("Rs.12,000.00 credited to HDFC Bank A/c XX8352 on 28-12-26 by NEFT from REMINDER MEDIA PVT LTD", dec28, "AX-HDFCBK-S")
         assertEquals(12000.0, t?.amount ?: 0.0, 0.01)
     }
 
     @Test fun ipoHoldIsNotASpend() {
-        assertNull(Parser.parseSms("Rs.14,850.00 is blocked in A/c XX5997 for IPO application of SAMPLE TECH. Amount is debited only on allotment.", dec28, "AX-HDFCBK-S"))
-        assertNull(Parser.parseSms("Rs.14,850.00 blocked for IPO SAMPLE TECH is released in your A/c XX5997. No amount was debited.", dec28, "AX-HDFCBK-S"))
+        assertNull(Parser.parseSms("Rs.14,850.00 is blocked in A/c XX8352 for IPO application of SAMPLE TECH. Amount is debited only on allotment.", dec28, "AX-HDFCBK-S"))
+        assertNull(Parser.parseSms("Rs.14,850.00 blocked for IPO SAMPLE TECH is released in your A/c XX8352. No amount was debited.", dec28, "AX-HDFCBK-S"))
     }
 
     @Test fun oldStatementWithNoYearKeepsItsYear() {
