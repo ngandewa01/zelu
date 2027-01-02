@@ -178,7 +178,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 internal val LocalPayAsk = androidx.compose.runtime.staticCompositionLocalOf<(PayItem) -> Boolean> { { false } }
 
 /** One payment on the time line. [date] is the short day over the time when the list is by size. */
-@Composable internal fun PayLine(i: PayItem, accounts: PayAccounts, up: Boolean, down: Boolean, date: String? = null, onClick: (Rect?) -> Unit) {
+@Composable internal fun PayLine(i: PayItem, accounts: PayAccounts, up: Boolean, down: Boolean, date: String? = null, picked: Boolean? = null, onLong: (() -> Unit)? = null, onClick: (Rect?) -> Unit) {
     val c = Look.colors; val r = i.row
     val asks = LocalPayAsk.current(i)
     val time = TxnTime.label(r); val name = payName(i, accounts); val meta = if (asks) null else payMeta(i, accounts); val tag = payTagWords(i)
@@ -204,8 +204,9 @@ internal val LocalPayAsk = androidx.compose.runtime.staticCompositionLocalOf<(Pa
             style = sumStyle.copy(textDecoration = if (i.tag == PayTag.DUPLICATE) TextDecoration.LineThrough else null), maxLines = 1, softWrap = false, modifier = turn.modifier.clearAndSetSemantics { })
     }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).onGloballyPositioned { place[0] = it }
-        .pressable(0.985f) { onClick(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }
-        .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, if (into) "money in" else meta ?: "not named yet", listOfNotNull(date, time).joinToString(" "), if (hidden) "amount hidden" else sum, tag).filter { it.isNotEmpty() }.joinToString(", ") },
+        .then(if (onLong != null) Modifier.holdable(longLabel = if (picked == null) "Pick several" else "Pick", onLong = onLong) { onClick(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) }
+            else Modifier.pressable(0.985f) { onClick(place[0]?.takeIf { it.isAttached }?.boundsInWindow()) })
+        .semantics(mergeDescendants = true) { if (picked != null) selected = picked; contentDescription = listOfNotNull(name, if (into) "money in" else meta ?: "not named yet", listOfNotNull(date, time).joinToString(" "), if (hidden) "amount hidden" else sum, tag).filter { it.isNotEmpty() }.joinToString(", ") },
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(64.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.End) {
             if (date != null) Text(date, color = c.ink, style = Look.text(sideSize(), FontWeight.SemiBold, line = 1.25.em, even = true), maxLines = 1, softWrap = false)
@@ -219,7 +220,8 @@ internal val LocalPayAsk = androidx.compose.runtime.staticCompositionLocalOf<(Pa
             drawCircle(c.accent, 5.dp.toPx(), at)
         }, up = up, down = down, dot = !i.unnamed)
         Spacer(Modifier.width(8.dp))
-        PayTile(i, name, 44.dp, 14.dp, 15f, 16.dp)
+        // Picked (long press in Payments): the tile turns to ink with a tick.
+        if (picked == true) PickMark(44.dp, 14.dp) else PayTile(i, name, 44.dp, 14.dp, 15f, 16.dp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
             Text(name, color = c.ink, style = whole(name, nameStyle), maxLines = if (down2) 2 else lines, overflow = TextOverflow.Ellipsis)

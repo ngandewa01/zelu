@@ -113,3 +113,47 @@ internal fun AppState.payUnsplit(i: PayItem) { payEdit("Split removed", now = { 
 internal fun AppState.payDelete(i: PayItem) = payEdit("Deleted " + payName(i), now = { rows = rows.filter { it.id.substringBefore('#') != i.baseId } }) { c ->
     Storage.setSplit(c, i.baseId, null); Storage.setGroupOfSplit(c, i.baseId, null); Storage.setOverride(c, i.baseId, Kind.IGNORE, Storage.DELETED)
 }
+
+// ---- several payments picked at once (long press in Payments), and the payment page's questions ----
+
+/** Picked payments to one category. Only these change: their shops keep what they had for other payments. */
+internal fun AppState.pickCategory(list: List<Row>, category: String) {
+    val kind = kindOfCategory(category)
+    payEdit("Moved " + plural(list.size, "payment", "payments") + " to " + catName(category), now = { val ids = list.mapTo(HashSet()) { it.id }; rows = rows.map { if (it.id in ids) it.copy(category = category, kind = if (it.kind == Kind.IGNORE) it.kind else kind) else it } }) { c ->
+        list.forEach { Storage.setOverride(c, it.id, kind, category) }
+    }
+}
+/** One name for every picked payment, replacing what each was called. */
+internal fun AppState.pickRename(list: List<Row>, to: String) =
+    payEdit(plural(list.size, "payment", "payments") + " renamed to $to", now = { rows = list.fold(rows) { l, r -> nowNamed(l, r, to, all = false) } }) { c -> list.forEach { Storage.setTitle(c, it.id.substringBefore('#'), to) } }
+/** One note for every picked payment; blank takes their notes away. */
+internal fun AppState.pickNote(list: List<Row>, note: String) {
+    val ids = list.map { it.id.substringBefore('#') }.distinct()
+    payEdit(if (note.isBlank()) "Notes removed" else "Note saved on " + plural(ids.size, "payment", "payments"), now = { Notes.byId = if (note.isBlank()) Notes.byId - ids.toSet() else Notes.byId + ids.map { it to note } }) { c -> ids.forEach { Storage.setNote(c, it, note) } }
+}
+/** Puts payments in an event; a blank name takes them out. Insights > Events follows. */
+internal fun AppState.payEvent(list: List<Row>, event: String) {
+    val ids = list.map { it.id.substringBefore('#') }.distinct(); val was = list.mapNotNull { Events.of(it) }.distinct()
+    val words = if (event.isBlank()) "Taken out of " + (was.singleOrNull() ?: "their events") else "Added to $event"
+    payEdit(words, now = { Events.byId = if (event.isBlank()) Events.byId - ids.toSet() else Events.byId + ids.map { it to event } }) { c -> ids.forEach { Storage.setEvent(c, it, event) } }
+}
+
+/** "Same payment twice?" Yes: [drop], the message that says less (or the later one), is left out. */
+internal fun AppState.payTwinSame(drop: Row) {
+    payEdit("Counted once. The copy is left out", now = { rows = nowKind(rows, drop.id, Kind.IGNORE, DUPLICATE) }) { c -> Storage.setOverride(c, drop.id, Kind.IGNORE, "Duplicate") }
+}
+/** No: they are two payments, and Zelu won't ask again. */
+internal fun AppState.payTwinBoth(a: Row, b: Row) { val k = a.id + "|" + b.id; payEdit("Kept as two payments", now = { dupOk = dupOk + k }) { c -> Storage.markDupOk(c, k) } }
+/** "Refund for X?" Yes ties it to that payment; no keeps it as money in and asks no more. */
+internal fun AppState.payRefundAnswer(refund: Row, purchase: Row, yes: Boolean) = payEdit(if (yes) "Linked to " + niceName(purchase.counterparty ?: catName(purchase.category)) else "Kept as money in", now = {
+    refundSuggestions = refundSuggestions.filter { it.first.id != refund.id }; if (yes) RefundFor.byId = RefundFor.byId + (refund.id to purchase.id)
+}) { c -> Storage.setRefundLink(c, refund.id, yes); Storage.setRefundFor(c, refund.id, if (yes) purchase.id else null) }
+/** "Same as X?" Yes: every payment to [from] takes the name [to]. */
+internal fun AppState.paySameName(from: String, to: String) = payEdit("Joined with " + niceName(to), now = {}) { c -> Storage.setAlias(c, from, to) }
+/** Two names, or a payee and a loan, that are not the same: not asked again. */
+internal fun AppState.payNotSame(a: String, b: String, words: String) { val k = PayeeMatch.pairKey(a, b); payEdit(words, now = { notSamePairs = notSamePairs + k }) { c -> Storage.setNotSame(c, k) } }
+/** "Is this the loan's EMI?" Yes: this EMI and its repeats (same name, same amount) take the loan's name. */
+internal fun AppState.payLoanEmi(r: Row, loan: String) {
+    val ids = rows.filter { it.counterparty == r.counterparty && it.category == "EMI" && it.paise == r.paise }.map { it.id.substringBefore('#') }.distinct().ifEmpty { listOf(r.id.substringBefore('#')) }
+    payEdit("Tied to " + niceName(loan), now = {}) { c -> ids.forEach { Storage.setTitle(c, it, loan) } }
+}

@@ -1271,7 +1271,7 @@ object Storage {
     }
 
     // Undo support: a copy of everything a category / refund / rename decision can change.
-    private val UNDO_FILES = listOf(NOTE_FILE, EVENT_FILE, REFUND_FOR_FILE, EVENT_BUDGET_FILE, "fixed_plan.json", NOT_FIXED_FILE, FIXED_PAID_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, PERSON_IN_FILE)
+    private val UNDO_FILES = listOf(NOTE_FILE, EVENT_FILE, REFUND_FOR_FILE, EVENT_BUDGET_FILE, "fixed_plan.json", NOT_FIXED_FILE, FIXED_PAID_FILE, OVERRIDE_FILE, RULE_FILE, ALIAS_FILE, TITLE_FILE, "refund_links.json", ACCOUNTS_FILE, APART_FILE, SPLIT_FILE, GROUP_OF_FILE, NOT_COUNTED_FILE, PERSON_IN_FILE, "dup_ok.json", NOT_SAME_FILE)
 
     fun snapshot(context: Context): Map<String, String?> = synchronized(lock) {
         UNDO_FILES.associateWith { n -> exportText(context, n) }

@@ -251,6 +251,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         refundSuggestions = refunds
         Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }
         notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
+        dupOk = withContext(Dispatchers.IO) { Storage.dupOk(context) }
         Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
         Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
         RefundFor.byId = withContext(Dispatchers.IO) { Storage.refundFor(context) }
