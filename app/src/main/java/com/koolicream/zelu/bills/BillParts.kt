@@ -198,7 +198,8 @@ private val WHOLE = TicketShape(-1); private val MAIN = TicketShape(0); private 
 
 internal enum class Tearing { NONE, STAMPED, TORN }
 
-@Composable internal fun BillTicket(f: BillFace, text: ChitText, first: Boolean, tearing: Tearing, stamp: String, lit: Boolean, modifier: Modifier, onLit: () -> Unit, onOpen: (Rect?) -> Unit, onAct: (ChitAct) -> Unit) {
+/** [warm]: late or due today without being the first, so its stub stands out in the softer colour. */
+@Composable internal fun BillTicket(f: BillFace, text: ChitText, first: Boolean, tearing: Tearing, stamp: String, lit: Boolean, modifier: Modifier, onLit: () -> Unit, onOpen: (Rect?) -> Unit, warm: Boolean = false, onAct: (ChitAct) -> Unit) {
     val c = Look.colors
     val torn = tearing == Tearing.TORN
     var bounds by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -225,7 +226,7 @@ internal enum class Tearing { NONE, STAMPED, TORN }
                 Box(Modifier.padding(end = 4.dp)) { TicketActs(text.acts, first, onAct) }
             }
             Stub(text, hot, Modifier.width(BILL_STUB).fillMaxHeight().graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); translationX = 8.dp.toPx() * fall.value; translationY = 48.dp.toPx() * fall.value; rotationZ = 22f * fall.value; alpha = stubGone.value }
-                .perforated(if (hot) c.onAccent.copy(alpha = 0.28f) else c.line).clip(STUB_SHAPE).background(if (hot) c.accent else c.card))
+                .perforated(if (hot) c.onAccent.copy(alpha = 0.28f) else if (warm) c.ink.copy(alpha = 0.22f) else c.line).clip(STUB_SHAPE).background(if (hot) c.accent else if (warm) c.warm else c.card))
         }
         if (tearing != Tearing.NONE) BillStamp(stamp, Modifier.matchParentSize().graphicsLayer { alpha = mainGone.value })
     }

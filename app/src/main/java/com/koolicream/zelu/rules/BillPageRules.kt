@@ -91,3 +91,10 @@ internal fun loansTogether(loans: List<FoundLoan>, amount: (Double) -> String): 
     if (known.isEmpty()) return if (unknown > 0) "EMIs not in your SMS yet" else "No EMI lately"
     return amount(known.sumOf { it.emi!! }) + " a month" + (if (known.size > 1) " together" else "") + if (unknown > 0) ", $unknown not known yet" else ""
 }
+
+/** Under the card stack, as on the approved page: "Minimum ₹500", "Paid today", "Paid 7 Dec", "Not used since March" or "No bill yet". */
+internal fun stackWords(c: CreditCard, b: CardBill?, today: String, amount: (Double) -> String): String = when {
+    b == null -> if (c.lastUsed != null && isOldCard(c, null, today)) oldCardWords(c.lastUsed, today) else "No bill yet"
+    b.paid -> b.face.line.paidOn?.let { if (it == today) "Paid today" else "Paid " + dayMonth(it) } ?: "Bill paid"
+    else -> cardBillWords(b, today, amount)
+}

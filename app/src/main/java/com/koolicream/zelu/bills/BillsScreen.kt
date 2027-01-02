@@ -144,10 +144,13 @@ import androidx.compose.ui.layout.findRootCoordinates
 
     val askSms = rememberSmsAsk(s)
     val none = m.all.isEmpty() && m.off == 0 && (book?.data?.bills?.isEmpty() ?: true)
+    val loans = rememberLoans(s, book)
+    var all by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().testTag("bills").onPlaced { places.root = it }) {
         Spacer(Modifier.height(8.dp))
-        CardStack(s, cards, play) { b -> m.find(b.face.id)?.takeIf { b.off == 0 && m.off == 0 }?.let { act(it, ChitAct.CARD_PAID) } ?: s.payBill(b.face, true) }
-        Box(Modifier.billRiseIn(0, play)) { Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
+        val step: (Int) -> Unit = { BillsUi.off = (m.off + it).coerceIn(-1, 1) }
+        // Everything paid: the amount, the bar and the tickets go, and only the month and one card stay.
+        Box(Modifier.billRiseIn(0, play)) { if (m.off == 0 && m.sums.allPaid) MonthOnly(m.month, canBack = !none, canGo = !none, onStep = step) else Head(m, play, still, canBack = m.off > -1 && !none, canGo = m.off < 1 && !none) }
         BillsNotice(s, accounts, nudge = !s.smsOk && !none, onAllow = askSms, Modifier.billRiseIn(1, play))
         val slide = remember(m.off) { Animatable(if (play || still) 0f else 1f) }
         val side = remember { intArrayOf(m.off, 0) }; if (side[0] != m.off) { side[1] = if (m.off > side[0]) 1 else -1; side[0] = m.off }
@@ -156,9 +159,43 @@ import androidx.compose.ui.layout.findRootCoordinates
             when {
                 none -> NoBills(s, play, askSms)
                 m.off != 0 -> OtherMonth(m, today, { f, from -> open(f, from) })
-                else -> ThisMonth(s, m, today, play, places, lit, tearing, onLit = { lit = null }, { f, from -> open(f, from) }, { f, a -> act(f, a) })
+                else -> ThisMonth(s, m, today, play, places, lit, tearing, onLit = { lit = null }, onAll = { all = true }, { f, from -> open(f, from) }, { f, a -> act(f, a) })
             }
         }
+        CardsAndLoans(s, cards, loans, today, play)
+        if (m.off == 0 && m.paid.isNotEmpty()) Column(Modifier.billRiseIn(6, play)) {
+            Text(partName(BillPart.PAID), color = Look.colors.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title, line = (28f / 22f).em), modifier = Modifier.padding(top = 52.dp, bottom = 14.dp).semantics { heading() })
+            PaidBox(m.paid, m.month, lit, onLit = { lit = null }) { f, from -> open(f, from) }
+        }
+    }
+    if (all && m.off == 0) AllBillsSheet(ticketFaces(m), m.month, today, { partName(it.line.part) }, onOpen = { f -> open(f, null) }) { all = false }
+}
+
+/** The bills still to pay, most urgent first, as their tickets stand. */
+private fun ticketFaces(m: BillsFace): List<BillFace> = listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER).flatMap { m.of(it) }
+
+/** Opens a loan's page: its bill's, or its own when it has none. */
+private fun openLoan(l: FoundLoan, from: Rect?) { val line = l.line
+    BillsUi.open = if (line != null) OpenBill(line.bill.id, BillKind.LOAN, 0, from) else OpenBill(LOAN_PAGE + l.key, BillKind.LOAN, 0, from) }
+
+/** The cards in their stack, the frozen ones under it, and the loans side by side, under one heading. */
+@Composable private fun CardsAndLoans(s: AppState, cards: CardsFace, loans: LoansFace?, today: String, play: Boolean) {
+    val ctx = LocalContext.current; val frozen = remember(FrozenAccounts.version) { FrozenAccounts.all(ctx) }
+    fun since(k: CreditCard) = frozen[k.key] ?: k.keys.firstNotNullOfOrNull { frozenSince(it, frozen) }
+    val (ice, warm) = cards.cards.partition { since(it.first) != null }
+    val shown = remember(cards, ice.size) { CardsFace(warm) }
+    val ls = loans?.loans.orEmpty()
+    if (cards.cards.isEmpty() && ls.isEmpty()) return
+    Column(Modifier.fillMaxWidth().billRiseIn(5, play)) {
+        Text("Cards and loans", color = Look.colors.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title, line = (28f / 22f).em), modifier = Modifier.padding(top = 52.dp, bottom = 14.dp).semantics { heading() })
+        val edge = Look.colors.line
+        if (warm.isEmpty() && ice.isNotEmpty()) Box(Modifier.fillMaxWidth().height(84.dp).drawBehind {
+            val px = 1.dp.toPx(); drawRoundRect(edge, Offset(px, px), Size(size.width - 2 * px, size.height - 2 * px), CornerRadius(26 * px), Stroke(1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5 * px, 4 * px))))
+        }, contentAlignment = Alignment.Center) { Text("All your cards are frozen", color = Look.colors.ink2, style = Look.text(14f)) }
+        CardStack(shown, play)
+        FrozenCards(ice.map { it.first }, today, { since(it) }) { k -> val label = frozen.keys.firstOrNull { it == k.key } ?: frozen.keys.firstOrNull { k.owns(it) } ?: k.key
+            val before = FrozenAccounts.set(ctx, label, null); BillsUi.say(k.name + " is back") { FrozenAccounts.set(ctx, label, before) } }
+        LoanCards(ls, s.excludeEmi, today) { l, from -> openLoan(l, from) }
     }
 }
 
@@ -209,42 +246,35 @@ private fun partName(p: BillPart) = when (p) {
 }
 
 @Composable private fun ThisMonth(s: AppState, m: BillsFace, today: String, play: Boolean, places: BillPlaces, lit: String?, tearing: Map<String, Pair<Tearing, String>>,
-                                  onLit: () -> Unit, onOpen: (BillFace, Rect?) -> Unit, onAct: (BillFace, ChitAct) -> Unit) {
-    if (m.all.isNotEmpty()) Box(Modifier.billRiseIn(1, play)) { BillBar(m, today, play) { BillsUi.goTo = it.id } }
-    var place = 2
-    val first = listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER).firstNotNullOfOrNull { m.of(it).firstOrNull() }
-    for (p in listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER)) {
-        val list = m.of(p); if (list.isEmpty()) continue
-        Column(Modifier.billRiseIn(place++, play)) {
-            SectionHeading(partName(p), null) {}
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                list.forEach { f -> key(f.id) {
-                    val t = tearing[f.id]
-                    BillTicket(f, chitText(f.line, today, f.name, f.from?.let(::payAccountName), f.auto, byHand = !s.smsOk, f.nudged) { billAmount(it) }, first = f.id == first?.id,
-                        t?.first ?: Tearing.NONE, t?.second ?: "PAID", lit == f.id, Modifier.glides(f.id, places).testTag("bill-ticket"), onLit, { onOpen(f, it) }) { onAct(f, it) }
-                } }
-            }
-        }
-    }
-    if (m.left.isEmpty() && m.all.isNotEmpty()) AllPaid(m, Modifier.billRiseIn(place, play))
-    Box(Modifier.billRiseIn(place++, play)) { AddRow() }
-    if (m.paid.isNotEmpty()) Column(Modifier.billRiseIn(place, play)) {
-        SectionHeading(partName(BillPart.PAID), null) {}
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            m.paid.chunked(2).forEach { two ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-                    two.forEach { f -> key(f.id) { PaidCard(f, Modifier.weight(1f).fillMaxHeight().glides(f.id, places).lit(lit == f.id, RoundedCornerShape(20.dp), onLit)) { onOpen(f, it) } } }
-                    if (two.size == 1) Spacer(Modifier.weight(1f))
+                                  onLit: () -> Unit, onAll: () -> Unit, onOpen: (BillFace, Rect?) -> Unit, onAct: (BillFace, ChitAct) -> Unit) {
+    val left = ticketFaces(m)
+    if (left.isNotEmpty()) Box(Modifier.billRiseIn(1, play)) { BillBar(m, today, play) { BillsUi.goTo = it.id } }
+    val first = left.firstOrNull()
+    val ticket: @Composable (BillFace, Modifier) -> Unit = { f, mod -> key(f.id) {
+        val t = tearing[f.id]; val days = Dates.daysBetween(today, f.bill.dueDate)
+        BillTicket(f, chitText(f.line, today, f.title, f.from?.let(::payAccountName), f.auto, byHand = !s.smsOk, f.nudged, payable = f.payTo != null) { billAmount(it) }, first = f.id == first?.id,
+            t?.first ?: Tearing.NONE, t?.second ?: "PAID", lit == f.id, mod.glides(f.id, places).testTag("bill-ticket"), onLit, { onOpen(f, it) }, warm = days <= 0 && f.kind != BillKind.CARD) { onAct(f, it) }
+    } }
+    when {
+        left.size >= ROW_FROM -> Column(Modifier.billRiseIn(2, play)) { TicketRow(left, { partName(it.line.part) }, onAll, ticket) }
+        else -> { var place = 2
+            for (p in listOf(BillPart.LATE, BillPart.TODAY, BillPart.WEEK, BillPart.LATER)) {
+                val list = m.of(p); if (list.isEmpty()) continue
+                Column(Modifier.billRiseIn(place++, play)) {
+                    SectionHeading(partName(p), null) {}
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { list.forEach { f -> ticket(f, Modifier) } }
                 }
             }
         }
     }
+    if (left.isEmpty() && m.all.isNotEmpty()) AllPaid(m, Modifier.padding(top = 16.dp).billRiseIn(2, play))
+    Box(Modifier.billRiseIn(3, play)) { AddRow(if (left.size >= ROW_FROM) 20 else 16) }
 }
 
 /** The dashed row that adds a bill. */
-@Composable private fun AddRow() {
+@Composable private fun AddRow(top: Int) {
     val c = Look.colors
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp).pressable(0.98f) { BillsUi.add = BillDraft() }.testTag("bill-add").drawBehind {
+    Row(Modifier.fillMaxWidth().padding(top = top.dp).height(56.dp).pressable(0.98f) { BillsUi.add = BillDraft() }.testTag("bill-add").drawBehind {
         val px = 1.dp.toPx()
         drawRoundRect(c.ink.copy(alpha = 0.22f), Offset(px / 2, px / 2), Size(size.width - px, size.height - px), CornerRadius(19.5f * px),
             Stroke(px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * px, 3f * px))))
@@ -257,7 +287,7 @@ private fun partName(p: BillPart) = when (p) {
 @Composable private fun AllPaid(m: BillsFace, modifier: Modifier) {
     val c = Look.colors; val still = noMotion(); val drawn = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { drawn.animateTo(1f, tween(420, 160, Look.easeOut)) }
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.card).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().raised(RoundedCornerShape(24.dp), c.low, c.card).padding(horizontal = 20.dp, vertical = 22.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.dp).background(c.accent, CircleShape).drawBehind {
             // The tick draws itself: only the first part of its line, then all of it.
             val whole = LineIcons.path(LineIcons.CHECK); val part = androidx.compose.ui.graphics.Path(); val pm = PathMeasure().apply { setPath(whole, false) }
@@ -265,8 +295,8 @@ private fun partName(p: BillPart) = when (p) {
             val k = 1.dp.toPx(); translateAll(12 * k, k) { drawPath(part, c.onAccent, style = Stroke(1.75f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
         })
         Column(Modifier.padding(start = 16.dp)) {
-            Text("All paid this month", color = c.ink, style = Look.text(16f, FontWeight.SemiBold))
-            Text("Next: " + (m.next?.let { billName(it.bill) + ", " + dayMonth(it.bill.dueDate) } ?: "nothing due"), color = c.ink2, style = Look.text(13f))
+            Text("All paid this month", color = c.ink, style = Look.text(19f, FontWeight.SemiBold, Look.fonts.title, line = 1.3.em))
+            Text("Next: " + (m.next?.let { billName(it.bill) + ", " + dayMonth(it.bill.dueDate) } ?: "nothing due"), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 3.dp))
         }
     }
 }
