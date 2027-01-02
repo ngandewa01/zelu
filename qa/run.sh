@@ -171,8 +171,8 @@ case $what in
    dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > /tmp/u.xml; }
    shot() { adb exec-out screencap -p > out/perf/up_$1.png; dump; cp /tmp/u.xml out/perf/up_$1.xml; echo "$1 $(grep -oE '(text|content-desc)="[^"]*(update|Update|Downloading|restart|Restart|version)[^"]*"' /tmp/u.xml | tr '\n' '|')" | tee -a $S; }
    tapt() { dump; xy=$(python3 qa/at.py "$1" < /tmp/u.xml); echo "TAP $1 at $xy" | tee -a $S; [ -n "$xy" ] && adb shell input tap $xy; }
-   shot home0; tapt "Bills"; sleep 3; shot bills0; tapt "Update"; sleep 2; shot bills_dl1; sleep 1.5; tapt "Home"; sleep 2; shot home_dl
-   adb shell dumpsys gfxinfo $O reset >/dev/null; tapt "Bills"; sleep 0.4; shot bills_back; sleep 2; shot bills_back2; adb shell dumpsys gfxinfo $O | grep -E "Total frames|Janky|90th" | tee -a $S
+   shot home0; tapt "Bills.*"; sleep 3; shot bills0; adb shell dumpsys gfxinfo $O reset >/dev/null; tapt "Update"; sleep 2; shot bills_dl1; W=${SIZE%x*}; H=${SIZE#*x}; for q in 1 2 3; do adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 200; sleep 0.4; adb shell input swipe $((W/2)) $((H*3/10)) $((W/2)) $((H*7/10)) 200; sleep 0.4; done; echo "bills scroll while downloading:" | tee -a $S; adb shell dumpsys gfxinfo $O | grep -E "Total frames|Janky|90th|99th" | tee -a $S; sleep 1.5; tapt "Home"; sleep 2; shot home_dl
+   adb shell dumpsys gfxinfo $O reset >/dev/null; tapt "Bills.*"; sleep 0.4; shot bills_back; sleep 2; shot bills_back2; adb shell dumpsys gfxinfo $O | grep -E "Total frames|Janky|90th" | tee -a $S
    sleep 8; shot bills_end; tapt "Home"; sleep 2; shot home_end
    adb logcat -d -v time -s ZPERF:I > out/perf/fakeupdate.txt; grep -cE "billsNotice.composed" out/perf/fakeupdate.txt | sed 's/^/billsNotice compositions: /' | tee -a $S; grep -cE "billsScreen.composed" out/perf/fakeupdate.txt | sed 's/^/billsScreen compositions: /' | tee -a $S
    grep -E "updateNotice\.(listen|disposed|updateTapped|startFailed)|fake.fail" out/perf/fakeupdate.txt | tee -a $S ;;
