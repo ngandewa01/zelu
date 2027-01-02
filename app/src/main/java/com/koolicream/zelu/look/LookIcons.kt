@@ -46,6 +46,7 @@ internal object LineIcons {
     const val LEFT = "M15 5l-7 7 7 7"
     const val RIGHT = "M9 5l7 7-7 7"
     const val DOWN = "M6 9l6 6 6-6"
+    const val DOWNLOAD = "M12 4v11M7 10l5 5 5-5M5 20h14"
     const val PLUS = "M12 5v14M5 12h14"
     const val CLOSE = "M6 6l12 12M18 6L6 18"
     const val CHECK = "M5 12.5l4.5 4.5L19 7"
