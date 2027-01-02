@@ -77,6 +77,9 @@ class QaHomeTest {
             k.step("period sheet $t") { fresh(); k.tapTag("home-period"); k.settle(700); k.shot("per_$t"); k.tap("Custom dates"); k.settle(900); k.shot("per_custom_$t"); k.back() }
             k.step("safe sheet $t") { fresh(); k.tapTag("home-safe"); k.settle(700); k.shot("safe_$t"); k.back() }
             k.step("menu sheet $t") { fresh(); k.tap("Menu"); k.settle(700); k.shot("menu_$t"); k.back() }
+            k.step("settings $t") { fresh(); k.ui { k.s.settingsOpen = true }; k.settle(1300); k.shot("settings_$t"); k.ui { k.s.settingsOpen = false } }
+            k.step("more $t") { fresh(); k.ui { k.s.menuSection = null; k.s.menuOpen = true }; k.settle(1300); k.shot("more_$t", 2); k.ui { k.s.menuOpen = false } }
+            k.step("accounts $t") { fresh(); k.ui { k.s.stage = Stage.ACCOUNTS }; k.settle(1800); k.shot("accounts_$t", 2); k.ui { k.s.stage = Stage.APP } }
             k.step("slide $t") { fresh(); k.slideChart("slide_$t") }
             k.step("add $t") { fresh(); k.tapTag("add-transaction"); k.settle(900); k.shot("add_$t"); for (x in listOf("1", "2", "0", "Plus", "8", "0")) k.key(x); k.amountIs("₹200", "120 + 80"); k.shot("add_sum_$t", 2)
                 k.tap("Close"); k.settle(700); k.shot("add_discard_$t"); k.tap("Keep editing"); k.settle(600); k.tap("Received"); k.settle(500); k.amountIs("₹200", "received"); k.picture("add_in_$t"); k.tap("Transfer"); k.settle(500); k.amountIs("₹200", "transfer"); k.picture("add_move_$t"); k.tap("Spent"); k.settle(400)

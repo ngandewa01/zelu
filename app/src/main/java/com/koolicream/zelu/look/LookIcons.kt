@@ -1,6 +1,18 @@
 package com.koolicream.zelu
 
 import androidx.compose.animation.core.Animatable
+import kotlin.math.sin
+import kotlin.math.min
+import kotlin.math.max
+import kotlin.math.PI
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -129,16 +141,51 @@ private fun DrawScope.on24(block: DrawScope.() -> Unit) = scale(size.minDimensio
     Canvas(modifier.size(size)) { on24 { drawPath(LineIcons.path(icon), tint, style = line(stroke)) } }
 }
 
-/** The eye: hiding amounts narrows the lid, shrinks the pupil away and draws a slash across. */
-@Composable internal fun EyeIcon(hidden: Boolean, tint: Color) {
-    val k by animateFloatAsState(if (hidden) 1f else 0f, tween(300, easing = Look.easeOut), label = "eye")
-    val slash = remember { PathMeasure().apply { setPath(LineIcons.path(LineIcons.SLASH), false) } }
-    Canvas(Modifier.size(24.dp)) {
+/** The lid of the Jan 1 page's eye: [q] 0 is open, 1 is shut, with the upper lid come down onto the lower one. */
+private fun eyeLid(q: Float) = Path().apply {
+    fun f(a: Float, b: Float) = a + (b - a) * q
+    val a = f(7.4f, 15.3f); val b = f(5.2f, 16.8f); val c = f(16.8f, 15.3f); val e = f(18.8f, 16.8f)
+    moveTo(2.4f, 12.1f); cubicTo(5.4f, a, 8.4f, b, 12f, b); cubicTo(15.6f, b, 18.6f, a, 21.6f, 12.1f)
+    cubicTo(18.6f, c, 15.6f, e, 12f, e); cubicTo(8.4f, e, 5.4f, c, 2.4f, 12.1f); close()
+}
+private val LASHES = listOf(floatArrayOf(4.9f, 14.5f, -1.5f, 1.8f), floatArrayOf(8.2f, 16.2f, -.8f, 2.3f), floatArrayOf(12f, 16.8f, 0f, 2.5f), floatArrayOf(15.8f, 16.2f, .8f, 2.3f), floatArrayOf(19.1f, 14.5f, 1.5f, 1.8f))
+private val IRIS = Path().apply { fillType = PathFillType.EvenOdd; addOval(Rect(Offset(12f, 12f), 3.4f)); addOval(Rect(Offset(13.3f, 10.8f), 1f)) }
+private val EYE_EASE = CubicBezierEasing(.65f, 0f, .35f, 1f)
+/** The eye blinks once after the app opens, not on every screen. */
+private var eyeBlinked = false
+
+/**
+ * The eye, drawn and moved as on the Jan 1 page. Hiding amounts brings the upper lid down onto the lower one and five lashes
+ * fan out under it. Showing them springs the lid back open, and the eye looks round once. It blinks once after the app opens.
+ */
+@Composable internal fun EyeIcon(hidden: Boolean, tint: Color, size: Dp = 30.dp) {
+    var k by remember { mutableFloatStateOf(if (hidden) 1f else 0f) }
+    var g by remember { mutableFloatStateOf(0f) }
+    var lash by remember { mutableFloatStateOf(1f) }
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(hidden) {
+        val t = Animatable(0f)
+        if (!started) { started = true
+            if (!hidden && !eyeBlinked) { eyeBlinked = true; delay(500); lash = 0f; t.animateTo(1f, tween(340, easing = LinearEasing)) { k = sin(value * PI.toFloat()) }; k = 0f; lash = 1f }
+            return@LaunchedEffect }
+        lash = 1f; val a = k
+        if (hidden) { g = 0f; t.animateTo(1f, tween(300, easing = LinearEasing)) { k = a + (1f - a) * EYE_EASE.transform(value) } }
+        else {
+            t.animateTo(1f, tween(900, easing = LinearEasing)) {
+                val p = value; val o = min(1f, p / .4f) - 1f
+                k = a * (1f - (1f + 2.2f * o * o * o + 1.2f * o * o))
+                g = if (p < .35f) 0f else sin((p - .35f) / .65f * 2f * PI.toFloat()) * -1.9f
+            }
+            k = 0f; g = 0f
+        }
+    }
+    Canvas(Modifier.size(size)) {
         on24 {
-            val c = Offset(12f, 12f)
-            scale(1f, 1f - 0.5f * k, c) { drawPath(LineIcons.path(LineIcons.LID), tint, style = line(1.75f)) }
-            if (k < 1f) scale(1f - 0.6f * k, c) { drawPath(LineIcons.path(LineIcons.PUPIL), tint, alpha = 1f - k, style = line(1.75f)) }
-            if (k > 0f) drawPath(Path().also { slash.getSegment(0f, slash.length * k, it, true) }, tint, style = line(1.75f))
+            val lid = eyeLid(k); val w = line(1.65f)
+            if (k < 1f) clipPath(lid) { translate(g) { drawPath(IRIS, tint) } }
+            drawPath(lid, tint, style = w)
+            val l = lash * max(0f, (k - .6f) / .4f)
+            if (l > .02f) LASHES.forEach { (x, y, dx, dy) -> drawLine(tint, Offset(x, y), Offset(x + dx * l, y + dy * l), 1.65f, StrokeCap.Round) }
         }
     }
 }
