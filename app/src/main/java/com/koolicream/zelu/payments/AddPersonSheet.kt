@@ -66,7 +66,8 @@ internal fun peopleOffer(q: String, known: List<String>, contacts: List<String>)
     val c = Look.colors; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var granted by remember { mutableStateOf(PhoneContacts.granted(ctx)) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    // What Android holds now, not only what the question returned (it may come back empty, as when the question could not show).
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it || PhoneContacts.granted(ctx) }
     // Back from Android's settings, where the contacts may have been allowed.
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(owner) {
