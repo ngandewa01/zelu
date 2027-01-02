@@ -5,7 +5,8 @@ package com.koolicream.zelu
 private fun monthWord(month: String): String = Dates.monthLong(month).substringBefore(' ') + (if (monthsApart(month, Dates.todayMonth()) >= 12) " " + month.take(4) else "")
 
 /** Whole months from [a] to [b] ("2026-03" to "2027-01" is 10). */
-internal fun monthsApart(a: String, b: String): Int { fun n(m: String) = m.take(4).toInt() * 12 + m.substring(5, 7).toInt(); return n(b) - n(a) }
+internal fun monthsApart(a: String, b: String): Int = monthIndex(b) - monthIndex(a)
+private fun monthIndex(m: String): Int = m.take(4).toInt() * 12 + m.substring(5, 7).toInt()
 
 /** The furthest month back (as a negative count from [now]) that any of these days ("2026-03-14") falls in: at least one back, at most 24. */
 internal fun billsOldest(days: Sequence<String>, now: String): Int {
