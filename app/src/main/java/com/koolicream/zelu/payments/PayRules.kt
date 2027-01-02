@@ -220,7 +220,8 @@ internal fun payQuery(query: String): PayQuery {
     if (lo == null) OVER.find(rest)?.let { m -> paiseOfSaid(m.groupValues[1], m.groupValues[2])?.let { lo = it + 1; rest = rest.removeRange(m.range) } }
     if (hi == null) UNDER.find(rest)?.let { m -> paiseOfSaid(m.groupValues[1], m.groupValues[2])?.let { hi = (it - 1).coerceAtLeast(0); rest = rest.removeRange(m.range) } }
     val amount = lo != null || hi != null
-    val words = rest.split(Regex("[\\s,]+")).map { it.trim() }.filter { it.isNotEmpty() && !(amount && it in JOINS) }
+    // "1,59" stays one word (the start of ₹1,590); a comma only ends a word.
+    val words = rest.split(Regex("\\s+")).map { it.trim(',', ' ') }.filter { it.isNotEmpty() && !(amount && it in JOINS) }
     return PayQuery(words, lo, hi)
 }
 
