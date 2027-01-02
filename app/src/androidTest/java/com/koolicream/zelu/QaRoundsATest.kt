@@ -147,7 +147,7 @@ class QaRoundsATest {
                     val all = k.allText()
                     check(k.has("menu-settings") && !all.contains("All settings") && !all.contains("Categories and names") && !all.contains("Save a backup file"), "MENU has only themes, Dark theme and Settings ($t)")
                     k.picture("m1_menu_$t")
-                    if (!dark) { k.tapTag("menu-settings"); k.settle(1500); check(k.s.settingsOpen, "MENU Settings row opens Settings"); k.back(); k.settle(900) } else { k.back(); k.settle(700) }
+                    if (!dark) { k.tap("Settings"); k.settle(1500); check(k.s.settingsOpen, "MENU Settings row opens Settings"); k.back(); k.settle(900) } else { k.back(); k.settle(700) }
                 }
                 k.step("twins $t") {
                     open(dark); k.nav(Tab.PAYEES); k.settle(2500)
