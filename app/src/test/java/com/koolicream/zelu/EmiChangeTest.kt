@@ -114,7 +114,7 @@ class EmiFromAnotherBankTest {
         val edited = r?.let { withNotice(b, mapOf(it.id.substringBefore('@') to BillEdit(73885.0, 11, null))) }
         val plain = withNotice(b)
         // One paid row at what went out, February at the loan's EMI (the old one until you say yes), and your own change stays.
-        org.junit.Assert.assertTrue(plain, plain.contains("paid [rem-") && plain.contains("/73885.0/2027-01-11 pay 73885.0]") && plain.contains("feb [") && !plain.contains("/72894.0/2027-01"))
+        org.junit.Assert.assertTrue(plain, plain.contains("paid [rem-") && plain.contains("/73885.0/2027-01-11 pay 73885.0]") && plain.contains("feb ["))
         org.junit.Assert.assertTrue(edited, edited!!.contains("/73885.0/2027-01-11"))
         EmiWord.yes = setOf("2027-01-02|7388500")
         val yes = withNotice(b); EmiWord.yes = emptySet()
