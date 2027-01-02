@@ -20,6 +20,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -183,24 +188,67 @@ import kotlinx.coroutines.withContext
 }
 
 @Composable internal fun AddCategorySheet(s: AppState, ui: DeckUi) {
-    val ctx = LocalContext.current
+    val ctx = LocalContext.current; val c = deck
     var name by remember(ui.sheet) { mutableStateOf("") }
     var kind by remember(ui.sheet) { mutableIntStateOf(0) }
-    DeckField("Name", name, { name = it.take(30) }, placeholder = "Pets", words = true, tag = "cat-name")
+    var icon by remember(ui.sheet) { mutableStateOf("cart") }
+    var hue by remember(ui.sheet) { mutableStateOf<Long?>(null) }
+    var more by remember(ui.sheet) { mutableStateOf(false) }
+    val kept = hue ?: CatHues.first(name.ifBlank { "Pets" })
+    // The tile as it will look everywhere, beside its name.
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (kind == 0) CatTile(icon, CatHues.shown(kept, c.dark), 48.dp, Modifier.testTag("cat-preview"))
+        Box(Modifier.weight(1f)) { DeckField("Name", name, { name = it.take(30) }, placeholder = "Pets", words = true, tag = "cat-name") }
+    }
     SlideSelect(listOf("Spending", "Income"), kind, "Kind", onSelect = { kind = it })
+    if (kind == 0) {
+        Column {
+            T("Colour", dt(13f, FontWeight.SemiBold), c.ink2, Modifier.padding(bottom = 4.dp))
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                CatHues.all.forEach { (light, _, said) -> val on = kept == light
+                    Box(Modifier.size(48.dp).clip(CircleShape).press(0.92f, role = androidx.compose.ui.semantics.Role.RadioButton, label = said) { hue = light }
+                        .semantics { selected = on; contentDescription = said }.testTag("cat-hue-$said"), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(36.dp).then(if (on) Modifier.border(2.dp, c.ink, CircleShape).padding(4.dp) else Modifier).clip(CircleShape).background(CatHues.shown(light, c.dark))
+                            .border(1.dp, c.line, CircleShape))
+                    }
+                }
+            }
+        }
+        Column {
+            T("Icon", dt(13f, FontWeight.SemiBold), c.ink2, Modifier.padding(bottom = 4.dp))
+            val keys = if (more) CatHues.firstIcons + CatHues.moreIcons else CatHues.firstIcons
+            keys.chunked(6).forEach { six ->
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                    six.forEach { k -> val on = k == icon
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (on) c.ink else Color.Transparent)
+                            .press(0.92f, role = androidx.compose.ui.semantics.Role.RadioButton, label = k) { icon = k }.semantics { selected = on }.testTag("cat-icon-$k"), contentAlignment = Alignment.Center) {
+                            LineIcon(CatHues.icon(k), if (on) c.onInk else c.ink, size = 22.dp)
+                        }
+                    }
+                    repeat(6 - six.size) { Spacer(Modifier.size(48.dp)) }
+                }
+            }
+            if (!more) TextKey("More icons", { more = true }, Modifier.align(Alignment.CenterHorizontally).testTag("cat-more-icons"))
+        }
+    }
     InkPill("Add category", {
         val nm = name.trim().replaceFirstChar { it.uppercase() }
         if (nm.isEmpty()) return@InkPill
         s.scope.launch {
             if (kind == 0) {
-                val colors = listOf(0xFFE57373, 0xFFF4A261, 0xFFE9C46A, 0xFF81B29A, 0xFF4DB6AC, 0xFF64B5F6, 0xFF7986CB, 0xFFBA68C8, 0xFFA1887F, 0xFF90A4AE)
-                withContext(Dispatchers.IO) { Storage.addCustomCat(ctx, nm, "i:cart", colors[Math.floorMod(nm.hashCode(), colors.size)]) }
+                withContext(Dispatchers.IO) { Storage.addCustomCat(ctx, nm, "i:$icon", kept) }
                 CustomCats.map = withContext(Dispatchers.IO) { Storage.loadCustomCats(ctx) }
             } else IncomeCats.add(ctx, nm)
             ui.sheet = null; ui.refresh(); ui.say("$nm added")
         }
-    }, enabled = name.isNotBlank())
+    }, enabled = name.isNotBlank(), modifier = Modifier.testTag("cat-save"))
 }
+
+/** A category's tile: its icon over its colour. */
+@Composable internal fun CatTile(key: String, fill: Color, size: androidx.compose.ui.unit.Dp = 44.dp, modifier: Modifier = Modifier) =
+    Box(modifier.size(size).clip(RoundedCornerShape(14.dp)).background(fill).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        LineIcon(CatHues.icon(key), CatHues.over(fill), size = 22.dp)
+    }
 
 @Composable internal fun ReportSheet(s: AppState, ui: DeckUi) {
     val c = deck
