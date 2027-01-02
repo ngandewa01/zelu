@@ -128,6 +128,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     val strip = remember(v.chart, shownHere, moneyIn, today) { stripColumns(v.chart, shownHere, moneyIn, today) }
     val unnamed = remember(inPeriod) { inPeriod.filter { it.unnamed } }
     val nothingYet = all.isEmpty()
+    val twins = remember(s.rows, s.dupOk) { payTwins(s.rows, s.dupOk) }
 
     var periodOpen by remember { mutableStateOf(false) }; var filterOpen by remember { mutableStateOf(false) }
     val askSms = rememberSmsAsk(s)
@@ -221,6 +222,9 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     // The "What were these for?" card is gone (approved page, 2): payments without a name say "What was this?" on their rows,
                     // and "To name" in the filter opens them one by one.
                     if (hand) SmsLine { askSms() }
+                    // Old Zelu asked by itself when one payment came in two messages: the newest such pair, one quiet line, opens the
+                    // payment with its "Same payment twice?" card. Answered there, the line goes (or shows the next pair).
+                    else if (twins.isNotEmpty() && !pick.narrows && !Picking.active) TwinLine(twins.first(), twins.size - 1, today) { s.openPayment(it) }
                 }
             }
             item(key = "strip") { Box(Modifier.padding(top = 14.dp, bottom = 0.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown) { jump(strip[it], it) } } }
@@ -228,8 +232,10 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                 Tools(inPeriod, pick, accounts, onField = { inField = it }, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
             }
             if (pick.query.isNotBlank()) item(key = "found") {
-                val t = remember(shown) { payTotals(shown) }
+                val t = remember(shown) { payTotals(shown) }; val said = remember(pick.query) { payQuery(pick.query).said }
                 Text(evenAmounts(buildAnnotatedString {
+                    // How an amount in the search was read ("Over ₹500"), so a person can see it was understood.
+                    if (said != null) { withStyle(SpanStyle(color = c.ink, fontWeight = FontWeight.SemiBold)) { append(said) }; append(": ") }
                     append(plural(t.count, "payment", "payments") + " in all months"); if (t.spent > 0) append(", " + paidTotal(t.spent) + " spent")
                     if (t.into > 0) { append(", "); withStyle(SpanStyle(color = c.moneyIn, fontWeight = FontWeight.SemiBold)) { append(paidTotal(t.into, plus = true)) }; append(" in") }
                 }), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -322,6 +328,24 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
 
 
 /** Without bank SMS: one line in the naming card's place. */
+/** "Same payment twice?" over the list: the payee, amount and day of the newest pair, and how many more wait. */
+@Composable private fun TwinLine(pair: Pair<Row, Row>, more: Int, today: String, onOpen: (Row) -> Unit) {
+    val c = Look.colors; val r = pair.second
+    val what = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category)) + ", " + paid(r.paise) + " " + payDayName(r.date, today).let { if (it == "Today" || it == "Yesterday") it.lowercase() else "on $it" } +
+        (if (more > 0) ", and $more more" else "")
+    Row(Modifier.padding(top = 24.dp).fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).pressable(0.985f, label = "Open the payment") { onOpen(r) }
+        .semantics(mergeDescendants = true) { }.heightIn(min = 64.dp).padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 10.dp).testTag("pay-twins"), verticalAlignment = Alignment.CenterVertically) {
+        LineIcon(LineIcons.COPY, c.ink, size = 20.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Same payment twice?", color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
+            Text(evenAmounts(what), color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        LineIcon(LineIcons.RIGHT, c.ink2, size = 16.dp)
+    }
+}
+
 @Composable private fun SmsLine(onAllow: () -> Unit) {
     val c = Look.colors
     Row(Modifier.padding(top = 24.dp).fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -428,7 +452,7 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
             Spacer(Modifier.width(8.dp))
             Marked { BasicTextField(pick.query, { PayNav.pick = PayNav.pick.copy(query = it) }, Modifier.weight(1f).focusRequester(here).onFocusChanged { onField(it.isFocused) }.testTag("pay-search").semantics { contentDescription = "Search payments" }, singleLine = true,
                 textStyle = Look.text(16f).copy(color = c.ink), cursorBrush = SolidColor(c.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (pick.query.isEmpty()) Text("Shop, category or amount", color = c.ink3, style = Look.text(16f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); field() } }) }
+                decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (pick.query.isEmpty()) Text("Shop, note or over 500", color = c.ink3, style = Look.text(16f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); field() } }) }
             Box(Modifier.height(48.dp).pressable { focus.clearFocus(); closeSearch() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Cancel", color = c.ink, style = Look.text(14f, FontWeight.SemiBold)) }
         }
     }
@@ -460,7 +484,7 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
     Column(Modifier.fillMaxWidth().riseIn(0).padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (q.isNotEmpty()) "Nothing matches “$q”" else "No payments here", color = c.ink, style = Look.text(19f, FontWeight.SemiBold, Look.fonts.title), textAlign = TextAlign.Center)
         if (!pick.narrows) return@Column
-        Text("Try a shop name, a category like Food, or an amount.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 230.dp))
+        Text("Try a shop, a category like Food, a note, or an amount like under 200.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 230.dp))
         PayButton("Clear search and filters", PayButtonLook.TINT, Modifier.padding(top = 20.dp)) { PayNav.clear() }
     }
 }

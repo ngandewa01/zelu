@@ -4,7 +4,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
@@ -68,14 +68,11 @@ internal fun evenAmounts(text: CharSequence): AnnotatedString = AnnotatedString.
 
 /** A raised surface: the mock's soft shadows, then the shape filled with [fill]. */
 internal fun Modifier.raised(shape: Shape, shades: List<Shade>, fill: Color): Modifier =
-    (if (shades.isEmpty()) this else drawBehind {
-        val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
-        drawIntoCanvas { c ->
-            shades.forEach { s ->
-                val p = Paint().apply { color = fill }
-                // A CSS blur of b spreads as far as an Android shadow of 0.87 b.
-                p.asFrameworkPaint().setShadowLayer((s.blur * 0.866f).dp.toPx(), 0f, s.y.dp.toPx(), s.color.toArgb())
-                c.drawPath(path, p)
-            }
-        }
+    (if (shades.isEmpty()) this else drawWithCache {
+        // Outline and paints are made once for a size, not on every frame drawn (a ticket's outline is a round card less two bites).
+        val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+        val paints = shades.map { s -> Paint().apply { color = fill
+            // A CSS blur of b spreads as far as an Android shadow of 0.87 b.
+            asFrameworkPaint().setShadowLayer((s.blur * 0.866f).dp.toPx(), 0f, s.y.dp.toPx(), s.color.toArgb()) } }
+        onDrawBehind { drawIntoCanvas { c -> paints.forEach { c.drawPath(path, it) } } }
     }).clip(shape).background(fill)

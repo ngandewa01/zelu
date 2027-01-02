@@ -138,8 +138,8 @@ private val START_KEYS = listOf("ledger" to "Home", "payees" to "Payments", "spe
                     }
                 }
             }
-            PushKey({ exportAll(s, ui) }, Modifier.padding(top = 8.dp), KeyKind.TALL) {
-                TallKeyBody("Export spending to Excel", "A CSV file of every payment", icon = "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6")
+            PushKey({ ui.sheet = "export" }, Modifier.padding(top = 8.dp).testTag("export-key"), KeyKind.TALL) {
+                TallKeyBody("Export to Excel", "A CSV file of the days you pick", icon = "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6")
             }
         }
         DeckSec {
@@ -166,16 +166,6 @@ private fun nextBackupDay(s: AppState): String {
             if (sub != null) T(sub, dt(13f), c.ink2, Modifier.padding(top = 2.dp))
         }
         end()
-    }
-}
-
-/** Every payment to a CSV file in Downloads/Zelu. */
-private fun exportAll(s: AppState, ui: DeckUi) = s.withStorage {
-    s.scope.launch {
-        val rows = s.rows.filter { it.kind != Kind.IGNORE }
-        val name = "zelu-spending-${Dates.today()}.csv"
-        val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Exporter.saveCsv(s.context, rows, name) } != null
-        ui.say(if (ok) "Saved $name to Downloads" else "Couldn't save the file to Downloads")
     }
 }
 
