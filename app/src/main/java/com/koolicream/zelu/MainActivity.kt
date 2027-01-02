@@ -719,7 +719,7 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
 
                 // A download of a new Zelu, then Restart: the same quiet line at the top of every tab.
-                UpdateLine(Modifier.padding(horizontal = if (view == Tab.LEDGER || view == Tab.PAYEES) 16.dp else 0.dp))
+                UpdateLine(if (view == Tab.LEDGER || view == Tab.PAYEES) Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp) else Modifier)
                 // Only the new page is drawn, fading in. A Column (not a Box) so the page's parts stack top to bottom.
                 Column(Modifier.fillMaxWidth().then(if (view == Tab.PAYEES) Modifier.weight(1f) else Modifier).graphicsLayer { alpha = pageAlpha.value * intro.value; translationY = (1f - intro.value) * 48.dp.toPx() + pageShift.value * 6.dp.toPx() }) {
                 val pageView = view
