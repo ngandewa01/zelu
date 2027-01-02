@@ -71,3 +71,35 @@ class EmiChangeAskTest {
         assertEquals(null, emiChange(listOf(emi("2026-12-02", 73885.0), emi("2027-01-02", 72894.0)), "2027-01-02"))
     }
 }
+
+/** The EMI paid from another bank by ACH, told by that bank and by the loan; older EMIs on the 11th, the new one on the 2nd. */
+class EmiFromAnotherBankTest {
+    private var n = 0
+    private val today = "2027-01-02"
+    private val mon = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+    private fun ach(d: String, rs: String) = "UPDATE: INR $rs debited from HDFC Bank XX0001 on ${d.substring(8)}-${mon[d.substring(5, 7).toInt() - 1]}-${d.substring(2, 4)}. Info: ACH D- UNION BANK OF INDIA-21R0000000455. Avl bal:INR 2,71,354.24"
+    private fun credit(d: String, rs: String) = "Your Loan A/c *0455 Credited for Rs:${rs.replace(",", "")} on ${d.substring(8)}-${d.substring(5, 7)}-${d.take(4)} 14:42:30 by BRANCH Avl Bal Rs:12855.00. -Union Bank of India"
+    private fun read(raw: String, date: String, h: Int, from: String): Row? {
+        val t = Parser.parseSms(raw, Dates.parse(date).timeInMillis + h * 3_600_000L, from) ?: return null; val c = Classifier.classify(t, emptyList())
+        return Row(t.id + n++, t.date, t.paise, t.direction, t.counterparty, t.ref, t.raw, t.source, t.account, c.kind, c.category, t.ms)
+    }
+    private val months = listOf("2026-08-11", "2026-09-11", "2026-10-11", "2026-11-11", "2026-12-11").map { it to "72,894.00" } + ("2027-01-02" to "73,885.00")
+
+    private fun report(raw: List<Row>): String {
+        val joined = LoanAccounts.joinHalves(raw, emptySet()); val rows = payingRows(joined); val loans = loansIn(rows, emptyMap())
+        val bills = scheduledDues(emptyList(), rows, today, emptyList(), emptySet(), impliedDues(emptyList(), emptyList(), loans, today)).map { r -> shownAmount(r, rows).let { if (it != r.amount) r.copy(amount = it) else r } }
+        val d = BillData(bills, rows, emptyMap(), today, loans = loans)
+        val now = billsBetween(d, "2027-01-01", "2027-01-31"); val next = billsBetween(d, "2027-02-01", "2027-02-28")
+        val found = foundLoans(d, now, next, joined, emptyList())
+        return "rows " + joined.map { "${it.date} ${it.counterparty} ${it.amount} ${it.category} ${it.kind}" } + " || loans " + loans.mapValues { it.value.size } +
+            " || bills " + bills.map { "${it.id}/${it.source}/${it.amount}/${it.dueDate}" } + " || paid " + now.paid.map { "${it.bill.id}/${it.bill.source}/${it.bill.amount} pay ${it.pay?.amount}" } +
+            " || left " + now.left.map { "${it.bill.id}/${it.bill.amount}" } + " || found " + found.map { "${it.name} ${it.emi}" } + " || ask " + found.map { emiChange(it.rows, today) }
+    }
+
+    @Test fun whatItShows() {
+        EmiWord.yes = emptySet(); EmiWord.no = emptySet()
+        val a = months.mapNotNull { (d, rs) -> read(ach(d, rs), d, 10, "AX-HDFCBK-S") }
+        val b = months.flatMap { (d, rs) -> listOfNotNull(read(ach(d, rs), d, 10, "AX-HDFCBK-S"), read(credit(d, rs), d, 14, "VA-UNIONB-S")) }
+        org.junit.Assert.fail("ACH ONLY: " + report(a) + " ##### BOTH: " + report(b))
+    }
+}
