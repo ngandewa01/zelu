@@ -228,7 +228,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val seen = history.count { it > 0 }
     if (seen > 1) History(listOf("$seen of 6" to "months paid", billAmount(history.sum() / seen) to "usual", billAmount(history.sum()) to "in all"), months, history, b.amount)
     // Paid from, How, UPI ID, Repeats (approved page, 18). The UPI ID is what Pay goes to, so it shows where you can check it.
-    PageFacts(listOfNotNull(f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it }, f.payTo?.let { "UPI ID" to it.id },
+    PageFacts(from = f.from, rows = listOfNotNull(f.from?.let { "Paid from" to payAccountFull(it) }, f.how?.let { "How" to it }, f.payTo?.let { "UPI ID" to it.id },
         "Repeats" to repeatWords(b, seen), b.minAmount?.let { "Minimum due" to billAmount(it) }, if (b.source == "manual" && !s.smsOk) "Added" to "By you" else null))
     PageMenuItem(LineIcons.PENCIL, "Edit bill") { BillsUi.add = BillDraft.edit(f, s) }
     if ((b.counterparty ?: "").trim().length >= 3) { val emi = dueType(b) == DueType.EMI
@@ -245,7 +245,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val w = card ?: return
     CardMeter(w.limit, w.used)
     // Bill, Minimum due, Paid from (approved page, 20).
-    PageFacts(listOfNotNull("Bill" to (if (f.line.paid) pageWhen(f.line, today) else billAmount(b.amount) + ", due " + homeDay(b.dueDate)),
+    PageFacts(from = f.from, rows = listOfNotNull("Bill" to (if (f.line.paid) pageWhen(f.line, today) else billAmount(b.amount) + ", due " + homeDay(b.dueDate)),
         b.minAmount?.let { "Minimum due" to billAmount(it) }, f.from?.let { "Paid from" to payAccountFull(it) }))
     CardSpends(s, w.recent)
 }
@@ -318,7 +318,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
                 val name = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category))
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
                 Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).growsFrom { s.openPayment(r, it) }.padding(top = 8.dp, bottom = 8.dp, end = if (tight) 8.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).background(c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
+                    ShopMark(name, 44.dp, 14.dp, 15f)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(dayMonth(r.date), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
@@ -359,7 +359,7 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     // The lender you typed in the loan's details, else the one its name tells: "HDFC Loan 7781" does, "Home loan" doesn't.
     val ctx = LocalContext.current
     val lender = remember(b) { b.counterparty?.let { LoanBook.get(ctx, it) }?.lender?.takeIf { it.isNotBlank() } ?: LENDER_IN_NAME.find(b.counterparty ?: "")?.let { fullBankName(niceName(it.groupValues[1])) } }
-    PageFacts(listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Goes by itself", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
+    PageFacts(from = f.from, rows = listOfNotNull(lender?.let { "Lender" to it }, f.from?.let { "Paid from" to payAccountFull(it) }, "How" to "Goes by itself", "Repeats" to repeatWords(b.copy(dueDate = last ?: b.dueDate))))
     // A loan's own number leaves no doubt; a lender known by its name alone may be something else.
     if (!NUMBERED_LOAN.containsMatchIn(b.counterparty ?: "")) EmiRow(s, f)
     if (found != null && found.now == LoanNow.LATE) PaidOff(s, found)
@@ -376,7 +376,7 @@ private val LENDER_IN_NAME = Regex("(?i)^(.+?)\\s+loan\\s+\\d+$")
     val months = MonthCycle.monthOf(today).let { m -> (5 downTo 0).map { Dates.shiftMonth(m, -it) } }
     val history = remember(l) { billHistory(b, months, emptyList(), emptyMap(), l.rows) }; val seen = history.count { it > 0 }
     if (seen > 1 && l.paidOn != null) History(listOf("$seen of 6" to "EMIs paid", dayMonth(l.paidOn) to "last paid", (if (Privacy.hideBalance) HOME_MASK else chartMoney(history.sum())) to "in 6 months"), months, history, 0.0)
-    PageFacts(listOfNotNull("Lender" to l.name, ("Loan" to l.sub).takeIf { l.sub != "EMI" }, l.from?.let { "Paid from" to payAccountFull(it) }, "EMIs seen" to l.seen.toString()))
+    PageFacts(from = l.from, rows = listOfNotNull("Lender" to l.name, ("Loan" to l.sub).takeIf { l.sub != "EMI" }, l.from?.let { "Paid from" to payAccountFull(it) }, "EMIs seen" to l.seen.toString()))
     if (l.now == LoanNow.QUIET || l.now == LoanNow.LATE) PaidOff(s, l)
     if (!l.numbered) FullButton("This is not a loan", Fill.NONE, Modifier.padding(top = 8.dp)) { s.notALoan(l) }
 }
@@ -454,14 +454,18 @@ private fun lastSix(l: BillLine): List<String> = MonthCycle.monthOf(if (l.paid &
 }
 
 /** Name on the left, answer on the right, a hairline under each. */
-@Composable private fun PageFacts(rows: List<Pair<String, String>>) {
+@Composable private fun PageFacts(rows: List<Pair<String, String>>, from: String? = null) {
     val c = Look.colors
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).then(rise(4, !noMotion()))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         rows.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 Text(k, color = c.ink2, style = Look.text(14f))
-                Text(evenAmounts(v.replace("•• ", "••\u00A0")), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
+                // The bank's own mark in front of the account it is paid from, as on the payment slip (approved page, 14).
+                Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
+                    if (k == "Paid from" && from != null) { BankDot(from, 24.dp); Spacer(Modifier.width(9.dp)) }
+                    Text(evenAmounts(v.replace("•• ", "••\u00A0")), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false).padding(vertical = 4.dp))
+                }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         }

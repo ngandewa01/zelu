@@ -112,16 +112,22 @@ internal object LineIcons {
     const val HOUSE = "M4 11l8-7 8 7v9H4zM10 20v-5h4v5"
 
     /** The icon of a category, the app's own ones included. The mock draws eight; the others take the nearest of its icons. */
+    /**
+     * A category's icon. The categories the Jan 1 page draws keep its thin line icons; every other one shows the icon it had in old
+     * Zelu, outlined, written "old:" and its name or picker key (LineIcon draws those).
+     */
     fun ofCategory(c: String): String = when (c) {
-        "Food" -> CAT_FOOD; "Groceries", "Milk & Dairy" -> CAT_GROCERIES; "Travel", "Transport", "FASTag" -> CAT_TRANSPORT
-        "Shopping", "Personal care" -> CAT_SHOPPING; "Bills" -> CAT_BILLS; "Health" -> CAT_HEALTH; "Family" -> CAT_FAMILY
-        "Entertainment" -> TV; "Insurance" -> SHIELD; "Fuel" -> FLAME; "Home services" -> BUILDING; "Rent" -> HOUSE; "EMI", "Bank charges" -> BANK
-        "Subscriptions" -> PLAY; "Gym", "Fitness" -> GYM; "Internet" -> WIFI; "Mobile" -> PHONE; "Laundry" -> WATER; "Maid", "Domestic help" -> PERSON
-        "Donation" -> PEOPLE; "Investment" -> TREND; "Education" -> SCHOOL; "ATM / Cash" -> CASH; "Wallet" -> CARD
-        "Income", "Salary", "Refund", "Received" -> MONEY_IN; "Transfer" -> SWAP
-        // One you made shows the icon you picked for it.
-        else -> CustomCats.map[c]?.first?.takeIf { it.startsWith("i:") }?.let { ownIcon(it.removePrefix("i:")) } ?: CAT_OTHER
+        "Food" -> CAT_FOOD; "Groceries" -> CAT_GROCERIES; "Transport" -> CAT_TRANSPORT
+        "Shopping" -> CAT_SHOPPING; "Bills" -> CAT_BILLS; "Health" -> CAT_HEALTH; "Family" -> CAT_FAMILY
+        "Income", "Salary", "Received" -> MONEY_IN; "Transfer" -> SWAP
+        else -> when {
+            c in OldIcons.byCategory -> OLD + c
+            // One you made shows the icon you picked for it in old Zelu.
+            else -> CustomCats.map[c]?.first?.takeIf { it.startsWith("i:") }?.removePrefix("i:")?.takeIf { it in OldIcons.byKey }?.let { OLD + "i:" + it } ?: CAT_OTHER
+        }
     }
+    /** What ofCategory puts in front of an old Zelu icon's name. */
+    internal const val OLD = "old:"
 
     internal const val LID = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"
     internal const val PUPIL = "M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"
@@ -138,6 +144,12 @@ private fun line(w: Float) = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.
 private fun DrawScope.on24(block: DrawScope.() -> Unit) = scale(size.minDimension / 24f, Offset.Zero) { block() }
 
 @Composable internal fun LineIcon(icon: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, stroke: Float = 1.75f) {
+    if (icon.startsWith(LineIcons.OLD)) {
+        val k = icon.removePrefix(LineIcons.OLD)
+        val v = if (k.startsWith("i:")) OldIcons.byKey[k.removePrefix("i:")] else OldIcons.byCategory[k]
+        androidx.compose.material3.Icon(v ?: OldIcons.fallback, null, modifier.size(size), tint = tint)
+        return
+    }
     Canvas(modifier.size(size)) { on24 { drawPath(LineIcons.path(icon), tint, style = line(stroke)) } }
 }
 

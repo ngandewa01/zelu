@@ -156,6 +156,7 @@ internal enum class PayButtonLook { INK, TINT, TEXT }
 /** What stands for a payment: its letters, an arrow for money in, two arrows for a move, "?" for one to name. */
 @Composable internal fun PayTile(i: PayItem, name: String, size: Dp, corner: Dp, letters: Float, icon: Dp) {
     val c = Look.colors
+    if (!i.unnamed && i.type == PayType.OUT) { ShopMark(name, size, corner, letters); return }
     val fill = when { i.unnamed -> c.accent; i.type == PayType.IN -> c.ink; else -> c.chip }
     Box(Modifier.size(size).background(fill, RoundedCornerShape(corner)).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         when {

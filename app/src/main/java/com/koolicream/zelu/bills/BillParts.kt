@@ -474,7 +474,12 @@ private const val READABLE = 4   // "Subs…", as the mock cuts Prime Video's
     }
 }
 
-@Composable internal fun BillTile(b: Reminder, done: Boolean = false, size: Dp = 44.dp) = IconTile(if (done) LineIcons.CHECK else billLine(billIcon(b)), done, size)
+@Composable internal fun BillTile(b: Reminder, done: Boolean = false, size: Dp = 44.dp) {
+    // Who the bill is to, with old Zelu's mark where it has one (Airtel, Jio, a lending bank), else the bill's own icon.
+    val who = b.counterparty?.takeIf { it.isNotBlank() }
+    val mark = remember(who, b.account, b.emi) { if (done) null else who?.let { payLogoFor(it) } ?: if (b.emi == true) who?.let { bankLogoRes(it) } ?: bankLogoRes(b.account) else null }
+    if (mark != null) LogoTile(mark, size, if (size > 60.dp) 20.dp else 14.dp) else IconTile(if (done) LineIcons.CHECK else billLine(billIcon(b)), done, size)
+}
 
 @Composable internal fun IconTile(icon: String, solid: Boolean = false, size: Dp = 44.dp, fill: Color = Look.colors.chip, shades: List<Shade> = emptyList()) {
     val c = Look.colors; val shape = RoundedCornerShape(if (size > 60.dp) 20.dp else 14.dp)

@@ -191,7 +191,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                     InkField(note, { note = it }, "Add a note", c.card, Modifier.padding(bottom = 16.dp).focusRequester(noteField).testTag("pay-note")) { focus.clearFocus(); if (note.text.trim() != saved) s.payNote(i, note.text.trim()) }
                 }
                 // The shop's months and visits are behind Visits, so they aren't told twice here (approved page, 14).
-                Column(Modifier.rise(4).fillMaxWidth().padding(top = 24.dp).lineTop(c.line)) { payDetails(i, accounts, name).forEach { (k, v) -> DetailLine(k, v) } }
+                Column(Modifier.rise(4).fillMaxWidth().padding(top = 24.dp).lineTop(c.line)) { payDetails(i, accounts, name).forEach { (k, v) -> DetailLine(k, v, when (k) { "Paid from", "Into" -> i.row.account; "From" -> i.from.takeIf { i.type == PayType.MOVE }; "To" -> i.to; else -> null }) } }
                 if (i.row.source == "manual" || i.row.raw.isBlank()) Row(Modifier.rise(4).padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.FILE, c.ink2, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Added by you", color = c.ink2, style = Look.text(14f)) }
                 else Column(Modifier.rise(4).padding(top = 16.dp)) {
                     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.SMS, c.ink3, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Bank SMS", color = c.ink3, style = Look.text(13f, FontWeight.Medium)) }
@@ -334,11 +334,15 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     }
 }
 
-@Composable private fun DetailLine(what: String, value: String) {
+@Composable private fun DetailLine(what: String, value: String, bank: String? = null) {
     val c = Look.colors
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).lineBottom(c.line), verticalAlignment = Alignment.CenterVertically) {
         Text(what, color = c.ink2, style = Look.text(14f)); Spacer(Modifier.width(16.dp))
-        Text(value, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        // The bank's own mark in front of the account, as the slip on the Jan 1 page has it.
+        Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
+            if (!bank.isNullOrBlank()) { BankDot(bank, 24.dp); Spacer(Modifier.width(9.dp)) }
+            Text(value, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+        }
     }
 }
 
