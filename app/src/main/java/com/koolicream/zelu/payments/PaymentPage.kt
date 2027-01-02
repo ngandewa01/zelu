@@ -127,7 +127,7 @@ internal val PageTop = 72.dp
 }
 
 // What the payment page has open over it.
-private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
+private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
 
 @Composable private fun PaymentPage(s: AppState, opened: Row, onGone: () -> Unit) {
     val c = Look.colors; val today = Dates.today()
@@ -146,6 +146,8 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
     val refunds = remember(s.rows, RefundFor.byId, i) { s.rows.filter { RefundFor.byId[it.id] == i.id || RefundFor.byId[it.id] == i.baseId } }
     val out = i.type == PayType.OUT; val into = i.type == PayType.IN; val off = out && i.out - i.refunded <= 0
     val scroll = rememberScrollState(); val scope = rememberCoroutineScope()
+    val fx = remember(i.row.raw) { if (i.type == PayType.OUT && i.row.source != "manual") Parser.foreign(i.row.raw) else null }
+    val event = Events.of(i.row)
 
     GrowPage(remember { PayNav.from }, "Payment", onGone = { PayNav.from = null; onGone() }) { shut ->
         // A note is kept however the page is closed.
@@ -167,7 +169,8 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                     NameButton(name, centered = true) { over = Over.RENAME }
                     Text(listOf(payDayName(i.date, today), TxnTime.label(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.height(16.dp))
-                    BigAmount(paid(i.paise, into), off, into)
+                    // Spent abroad: the rupees are Zelu's estimate until the statement, so the figure says "about".
+                    BigAmount((if (fx?.estimated == true) "≈ " else "") + paid(i.paise, into), off, into)
                     if (canSort(i)) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + sortWord(i, accounts) + ". Change" }
                         .raised(RoundedCornerShape(20.dp), c.low, c.card).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         LineIcon(LineIcons.ofCategory(i.category), c.ink, size = 16.dp); Spacer(Modifier.width(8.dp))
@@ -179,23 +182,26 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                 payTagLine(i, twin)?.let { Text(it, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().rise(1).padding(top = 8.dp)) }
                 if (i.ways > 1) SplitCard(s, i, Modifier.rise(1)) { over = Over.SPLIT }
                 if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on, onMore = { over = Over.CATEGORY }) { on = it; s.payCategory(i, it) } }
-                val early = remember(all, i) { likelyTwin(i.row, s.rows) }
-                if (early != null && early.second > 0) Row(Modifier.rise(2).padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(LineIcons.COPY, c.ink, size = 20.dp); Spacer(Modifier.width(12.dp))
-                    Text("Same amount " + plural(early.second, "minute", "minutes") + " earlier", color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f)); Spacer(Modifier.width(12.dp))
-                    PayButton("Mark duplicate", PayButtonLook.TINT) { s.payDuplicate(i) }
-                }
+                // Old Zelu's questions, one card at a time (the same payment twice, a refund's payment, a payee written two ways, a loan's EMI).
+                AskCard(s, i.row, today, Modifier.rise(2).padding(top = 16.dp))
                 Acts(i, Modifier.rise(2), visits = real.size, onVisits = i.row.counterparty?.takeIf { i.type != PayType.MOVE && it.isNotBlank() }?.let { n -> { s.openShop(n, into, null) } }, onSplit = { over = Over.SPLIT }, onNote = { noteOpen = true; scope.launch { delay(60); runCatching { noteField.requestFocus() }; delay(250); noteSpot.bringIntoView() } }) { s.payCount(i, !i.counts) }
                 if (noteOpen || saved.isNotEmpty()) Column(Modifier.rise(4).padding(top = 24.dp).bringIntoViewRequester(noteSpot)) {
                     Text("Note", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 12.dp))
                     InkField(note, { note = it }, "Add a note", c.card, Modifier.padding(bottom = 16.dp).focusRequester(noteField).testTag("pay-note")) { focus.clearFocus(); if (note.text.trim() != saved) s.payNote(i, note.text.trim()) }
                 }
                 // The shop's months and visits are behind Visits, so they aren't told twice here (approved page, 14).
-                Column(Modifier.rise(4).fillMaxWidth().padding(top = 24.dp).lineTop(c.line)) { payDetails(i, accounts, name).forEach { (k, v) -> DetailLine(k, v, when (k) { "Paid from", "Into" -> i.row.account; "From" -> i.from.takeIf { i.type == PayType.MOVE }; "To" -> i.to; else -> null }) } }
+                Column(Modifier.rise(4).fillMaxWidth().padding(top = 24.dp).lineTop(c.line)) {
+                    payDetails(i, accounts, name).forEach { (k, v) -> DetailLine(k, v, when (k) { "Paid from", "Into" -> i.row.account; "From" -> i.from.takeIf { i.type == PayType.MOVE }; "To" -> i.to; else -> null }) }
+                    if (fx != null) DetailLine("Charged abroad", Fx.label(fx))
+                    // In an event: its line opens the choice again. Not in one: "Add to an event" waits in the three dots.
+                    if (event != null) DetailLine("Event", event, onClick = { over = Over.EVENT })
+                }
                 if (i.row.source == "manual" || i.row.raw.isBlank()) Row(Modifier.rise(4).padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.FILE, c.ink2, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Added by you", color = c.ink2, style = Look.text(14f)) }
                 else Column(Modifier.rise(4).padding(top = 16.dp)) {
                     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.SMS, c.ink3, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Bank SMS", color = c.ink3, style = Look.text(13f, FontWeight.Medium)) }
                     Text(if (Privacy.hideBalance) withoutAmounts(i.row.raw.trim()) else i.row.raw.trim(), color = c.ink2, style = smsStyle(12.5f, 1.55f))
+                    // Read wrong? An email with the message's personal parts hidden, as old Zelu sent it.
+                    PayButton("Report this message", PayButtonLook.TEXT, Modifier.padding(top = 8.dp).offset(x = (-12).dp).testTag("pay-report")) { s.reportMessage(i.row) }
                 }
             } }
             PageBack({ scroll.value }, onMore = { pickList = "menu" }) { close() }
@@ -212,6 +218,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                 }
                 if (into) { val linked = i.tag == PayTag.REFUND_LINKED
                     SheetRow(LineIcons.LINK, if (linked) "Unlink from the payment" else "This was a refund") { if (linked) go { s.payUnlink(listOf(i.row), fromRefund = true) } else flip("purchase") } }
+                if (event == null && i.type != PayType.MOVE) SheetRow(LineIcons.CALENDAR, "Add to an event") { go { over = Over.EVENT } }
                 SheetRow(LineIcons.BIN, "Delete", warn = true) { go { over = Over.DELETE } }
             }
             if (pickList == "refund") Choices(remember(all, i) { refundChoices(i.row.copy(paise = i.paise), s.rows, RefundFor.byId.keys) }, today, "No refunds in the 30 days after this payment.") { r -> go { s.payLink(i, r, fromRefund = false) } }
@@ -226,6 +233,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
             Over.DELETE -> ConfirmSheet("Delete this payment?", paid(i.paise, into) + (if (into) " from " else " to ") + name + " leaves Zelu. You can undo it right after.", "Keep payment", "Delete", over = true, onGo = {
                 shut { s.scope.launch { delay(300); PayNav.leaving = i.baseId; delay(200); s.payDelete(i); delay(400); PayNav.leaving = null } }
             }) { over = null }
+            Over.EVENT -> EventSheet(name, listOfNotNull(event), onPick = { s.payEvent(listOf(i.row), it) }) { over = null }
             null -> {}
         }
     }
@@ -334,14 +342,15 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     }
 }
 
-@Composable private fun DetailLine(what: String, value: String, bank: String? = null) {
+@Composable private fun DetailLine(what: String, value: String, bank: String? = null, onClick: (() -> Unit)? = null) {
     val c = Look.colors
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).lineBottom(c.line), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).lineBottom(c.line).then(if (onClick != null) Modifier.pressable(0.985f, label = "Change $what", onClick = onClick).testTag("pay-event") else Modifier), verticalAlignment = Alignment.CenterVertically) {
         Text(what, color = c.ink2, style = Look.text(14f)); Spacer(Modifier.width(16.dp))
         // The bank's own mark in front of the account, as the slip on the Jan 1 page has it.
         Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
             if (!bank.isNullOrBlank()) { BankDot(bank, 24.dp); Spacer(Modifier.width(9.dp)) }
             Text(value, color = c.ink, style = Look.text(15f, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+            if (onClick != null) { Spacer(Modifier.width(8.dp)); LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp) }
         }
     }
 }

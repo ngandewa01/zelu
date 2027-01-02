@@ -193,7 +193,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     val answered by produceState<Map<String, String>>(emptyMap(), s.rows, Storage.personInSeen.intValue) { value = withContext(Dispatchers.IO) { Storage.personIn(s.context) } }
     val asks: (PayItem) -> Boolean = remember(answered, people) { { i -> i.type == PayType.IN && i.id !in answered && fromPerson(i.row, people) } }
     var asking by remember { mutableStateOf<PayItem?>(null) }
-    val open: (PayItem, androidx.compose.ui.geometry.Rect?) -> Unit = { i, at -> if (asks(i)) asking = i else s.openPayment(i.row, at) }
+    // While payments are picked a tap adds or takes away; a long press starts picking (old Zelu's Picking, in the new look).
+    val open: (PayItem, androidx.compose.ui.geometry.Rect?) -> Unit = { i, at -> if (Picking.active) Picking.toggle(i.row) else if (asks(i)) asking = i else s.openPayment(i.row, at) }
+    val hold: (PayItem) -> Unit = { i -> Picking.toggle(i.row) }
+    // Leaving Payments ends picking; the tray is only for these rows.
+    DisposableEffect(Unit) { onDispose { Picking.clear() } }
     Box(modifier.fillMaxSize().testTag("payments").semantics { paneTitle = "Payments" }) {
         CompositionLocalProvider(LocalPayAsk provides asks) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = (if (sideways()) 24.dp else 136.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
@@ -235,11 +239,11 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                 val shape = RoundedCornerShape(topStart = if (n == 0) 28.dp else 0.dp, topEnd = if (n == 0) 28.dp else 0.dp, bottomStart = if (n == shown.lastIndex) 28.dp else 0.dp, bottomEnd = if (n == shown.lastIndex) 28.dp else 0.dp)
                 Box(Modifier.padding(start = 16.dp, end = 16.dp, top = if (n == 0) 24.dp else 0.dp).fillMaxWidth().background(c.card, shape)
                     .padding(start = 12.dp, end = 12.dp, top = if (n == 0) 8.dp else 0.dp, bottom = if (n == shown.lastIndex) 8.dp else 0.dp)) {
-                    Leaving(i) { PayLine(i, accounts, up = n > 0, down = n < shown.lastIndex, date = payDayShort(i.date, today)) { open(i, it) } }
+                    Leaving(i) { PayLine(i, accounts, up = n > 0, down = n < shown.lastIndex, date = payDayShort(i.date, today), picked = if (Picking.active) Picking.has(i.row) else null, onLong = { hold(i) }) { open(i, it) } }
                 }
             }
             else itemsIndexed(days, key = { _, d -> "d:" + d.date }) { n, d ->
-                DaySection(d, today, accounts, flash == d.date, Modifier.animateItem(fadeInSpec = null, placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null).riseIn(if (arriving) 3 else 0, (arriving && n < 4) || d.date in fresh)) { i, at -> open(i, at) }
+                DaySection(d, today, accounts, flash == d.date, Modifier.animateItem(fadeInSpec = null, placementSpec = tween(340, easing = Look.easeOut), fadeOutSpec = null).riseIn(if (arriving) 3 else 0, (arriving && n < 4) || d.date in fresh), hold) { i, at -> open(i, at) }
             }
             // Room for a short list to stand that high too.
             if (typing) item(key = "room") { Spacer(Modifier.fillParentMaxHeight(0.85f)) }
@@ -432,7 +436,7 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
 
 // ---- days ----
 
-@Composable private fun DaySection(d: PayDay, today: String, accounts: PayAccounts, flash: Boolean, modifier: Modifier, onOpen: (PayItem, Rect?) -> Unit) {
+@Composable private fun DaySection(d: PayDay, today: String, accounts: PayAccounts, flash: Boolean, modifier: Modifier, onHold: (PayItem) -> Unit, onOpen: (PayItem, Rect?) -> Unit) {
     val c = Look.colors
     val ring = remember { Animatable(0f) }
     LaunchedEffect(flash) { if (flash) { ring.snapTo(1f); ring.animateTo(0f, tween(630, 270, Look.easeOut)) } }
@@ -440,7 +444,7 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
         PayHeading(payDayName(d.date, today), d.spent, d.into)
         Column(Modifier.fillMaxWidth().drawBehind { if (ring.value > 0f) { val o = 2.dp.toPx(); drawRoundRect(c.ink.copy(alpha = ring.value), Offset(-o, -o), Size(size.width + 2 * o, size.height + 2 * o), CornerRadius(30.dp.toPx())) } }
             .raised(RoundedCornerShape(28.dp), c.low, c.card).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            d.items.forEachIndexed { n, i -> key(i.id) { Leaving(i) { PayLine(i, accounts, up = n > 0, down = n < d.items.lastIndex) { at -> onOpen(i, at) } } } }
+            d.items.forEachIndexed { n, i -> key(i.id) { Leaving(i) { PayLine(i, accounts, up = n > 0, down = n < d.items.lastIndex, picked = if (Picking.active) Picking.has(i.row) else null, onLong = { onHold(i) }) { at -> onOpen(i, at) } } } }
         }
     }
 }

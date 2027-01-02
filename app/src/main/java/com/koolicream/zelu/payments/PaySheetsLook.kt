@@ -206,14 +206,14 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
 
 // ---- rename ----
 
-@Composable internal fun RenameSheet(shown: String, same: Int, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
+@Composable internal fun RenameSheet(shown: String, same: Int, sub: String? = null, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors; val name = shown
     var v by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
     var everywhere by remember { mutableStateOf(same > 1) }; var wrong by remember { mutableStateOf(false) }
     val here = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(160); runCatching { here.requestFocus() } }
     fun save() { val t = v.text.trim().replace(Regex("\\s+"), " "); if (t.isEmpty()) wrong = true else { onSave(t, everywhere && same > 1); onDismiss() } }
-    LookSheet("Rename", onDismiss = onDismiss) {
+    LookSheet("Rename", sub, onDismiss = onDismiss) {
         InkField(v, { if (it.text.length <= 40) { v = it; wrong = false } }, "", c.key, Modifier.focusRequester(here).testTag("rename"), size = 17f, onDone = { save() })
         Spacer(Modifier.height(16.dp))
         if (same > 1) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).lineTop(c.line)) {
@@ -249,17 +249,20 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
 // ---- category ----
 
 /** Every category payments can have: the app's own, then yours. Four to a row, the one in use in ink. */
-@Composable internal fun CategorySheet(i: PayItem, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val all = remember(CustomCats.map) { (spendCategories() + "Transfer" + "Card bill" + CustomCats.names + i.category).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
+@Composable internal fun CategorySheet(i: PayItem, onPick: (String) -> Unit, onDismiss: () -> Unit) = CategorySheet(i.category, payName(i), onPick, onDismiss)
+
+/** The same grid for one payment or for several picked at once: [now] is the category they share, if any; [sub] says what they are. */
+@Composable internal fun CategorySheet(now: String?, sub: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val all = remember(CustomCats.map) { (spendCategories() + "Transfer" + "Card bill" + CustomCats.names + (now ?: "")).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
     // Four to a row, fewer with large letters, so that no name is cut. 76 high, less when all the rows would not fit under the clock.
     val each = LocalConfiguration.current.fontScale.let { if (it > 1.6f) 2 else if (it > 1.2f) 3 else 4 }
     val rows = (all.size + each - 1) / each
     val high = ((LocalConfiguration.current.screenHeightDp - 172 - 8 * (rows - 1)) / rows).coerceIn(58, 76).dp
-    LookSheet("Category", payName(i), onDismiss = onDismiss) {
+    LookSheet("Category", sub, onDismiss = onDismiss) {
         val go = sheetGo(onDismiss)
         Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             all.chunked(each).forEach { line -> Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == i.category, high, Modifier.weight(1f).fillMaxHeight()) { go { if (k != i.category) onPick(k) } } }
+                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == now, high, Modifier.weight(1f).fillMaxHeight()) { go { if (k != now) onPick(k) } } }
                 repeat(each - line.size) { Spacer(Modifier.weight(1f)) }
             } }
         }

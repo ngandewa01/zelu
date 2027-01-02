@@ -730,7 +730,16 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 }
             }
-            ZeluBottomBar(view, due, addNew && !addLeaving, Modifier.align(if (side) Alignment.CenterEnd else Alignment.BottomCenter), onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) frames.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
+            // Payments picked in the Payments list: the tray takes the bottom bar's place until picking ends (old Zelu's pick bar, new look).
+            val picking = Picking.active; val still = noMotion()
+            androidx.compose.animation.AnimatedVisibility(!picking, Modifier.align(if (side) Alignment.CenterEnd else Alignment.BottomCenter),
+                enter = if (still) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, 80)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(280, 80, Look.easeOut)) { it / 3 },
+                exit = if (still) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
+                ZeluBottomBar(view, due, addNew && !addLeaving, onAdd = { addNew = true }, onAddHold = { voiceOpen = true }) { if (it == view) frames.launch { pageScroll.animateScrollTo(0) }; view = it; daySel = 0; DuesUndo.shown = null }
+            }
+            androidx.compose.animation.AnimatedVisibility(picking, Modifier.align(Alignment.BottomCenter).zIndex(2.5f),
+                enter = if (still) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260, easing = Look.easeOut)) { it / 3 },
+                exit = if (still) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) + androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { it / 3 }) { PickTray(s) }
             // Back closes the Undo pill first.
             androidx.activity.compose.BackHandler(DuesUndo.shown != null) { DuesUndo.shown = null }
             val said = remember(undo, s.message) { s.message ?: undo?.let { LookMessage(it.first) { undoLast() } } }
@@ -749,17 +758,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
             if (leaveAsk) LeaveSheet(onStay = { leaveAsk = false }, onLeave = { leaveAsk = false; generateSequence(backView.context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()?.finish() })
             // A bill's page, the sheets and the message bar of Bills, over the bottom bar; Back closes them first.
             if (view == Tab.DUES) Box(Modifier.fillMaxSize().zIndex(2f)) { BillsLayer(s, book) }
-            // Picking several payments: Back ends picking first; the bar moves them all to one category.
+            // Picking several payments: Back ends picking first.
             androidx.activity.compose.BackHandler(Picking.active) { Picking.clear() }
-            // Kept in Picking too, so a full-page list opened over this screen (its own window) shows the same bar.
-            val bar: @Composable () -> Unit = {
-                PickBar(onMove = { list, k, c, rem -> moveMany(list, k, c, rem) }, onNewCat = { cb -> newCatCallback = cb },
-                    onNote = { list, n -> setNotes(list.map { it.id.substringBefore('#') }.distinct(), n) },
-                    onRename = { list, n -> retitleAll(list.map { it.id }, n) },
-                    onEvent = { list, n -> setEvent(list.map { it.id.substringBefore('#') }.distinct(), n) })
-            }
-            Picking.bar = bar
-            bar()
             // Every date picker in the app, in the theme's colours.
             DatePickHost()
             TimePickHost()

@@ -44,8 +44,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.Popup
 
 /**
- * Picking several payments at once: hold a payment in any list to start, tap others to add or take them away, then
- * move them all to one category. Kept here, not per list, so every list (Home, Spend, a payee, a category) shares it.
+ * Picking several payments at once: hold a payment in Payments to start, tap others to add or take them away. The tray that
+ * acts on them is PickTray (payments/PayPick.kt), in the bottom bar's place.
  */
 object Picking {
     val picked = mutableStateMapOf<String, Row>()
@@ -55,7 +55,7 @@ object Picking {
     fun clear() = picked.clear()
     /** The payments on the page in view: what "Select all" ticks. Set by the page, cleared when it closes. */
     var shown: List<Row> = emptyList()
-    /** The bar as the main screen draws it; full-page lists draw it again in their own window. */
+    /** Kept for the old lists' windows, which no screen opens now. */
     var bar: (@Composable () -> Unit)? = null
     fun selectAll() { shown.forEach { picked[it.id] = it } }
 }
@@ -74,103 +74,6 @@ object Picking {
             .border(2.dp, if (on) ZColor.Accent else ZColor.Line, zRound(7.dp)),
             contentAlignment = Alignment.Center) {
             if (on) ZGlyph("✓", color = ZColor.AccentInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-/** The bar at the bottom while picking: how many and how much, and the one thing to do with them. */
-@Composable internal fun PickBar(onMove: (List<Row>, Kind, String, Boolean) -> Unit, onNewCat: (((String) -> Unit)) -> Unit, onNote: (List<Row>, String) -> Unit = { _, _ -> }, onRename: (List<Row>, String) -> Unit = { _, _ -> }, onEvent: (List<Row>, String) -> Unit = { _, _ -> }) {
-    if (!Picking.active) return
-    var choosing by remember { mutableStateOf(false) }
-    var noting by remember { mutableStateOf(false) }
-    var naming by remember { mutableStateOf(false) }
-    var eventing by remember { mutableStateOf(false) }
-    val rows = Picking.picked.values.toList()
-    Popup(alignment = Alignment.BottomCenter) {
-        // Two rows so nothing wraps: the count and total on top, the four actions evenly below.
-        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 14.dp, end = 14.dp, bottom = 12.dp).fillMaxWidth()
-            .clip(zRound(18.dp)).background(ZColor.Ink).padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(34.dp).clip(CircleShape).clickable { Picking.clear() }, contentAlignment = Alignment.Center) {
-                    ZGlyph("✕", color = ZColor.Paper, fontSize = 16.sp)
-                }
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.n_selected, rows.size), color = ZColor.Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(rows.sumOf { if (it.kind == Kind.INCOME || it.kind == Kind.REFUND || it.kind == Kind.BORROWED) -it.amount else it.amount }.let { if (it < 0) "+" + money(-it) else money(it) }, fontFamily = ZStyle.num, color = ZColor.Paper.copy(alpha = 0.8f), fontSize = 13.sp,
-                    maxLines = 1, softWrap = false)
-            }
-            Spacer(Modifier.height(6.dp))
-            // All picked payments in one event: removing them is the main action; the rest wait under More.
-            val oneEvent = rows.map { Events.of(it) }.distinct().singleOrNull()
-            if (oneEvent != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                var more by remember { mutableStateOf(false) }
-                PickAction(stringResource(R.string.select_all), ZColor.Paper, Modifier.weight(1f)) { Picking.selectAll() }
-                Box(Modifier.weight(1f)) {
-                    PickAction("More", ZColor.Paper, Modifier.fillMaxWidth()) { more = true }
-                    androidx.compose.material3.DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                        androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.rename_word)) }, onClick = { more = false; naming = true })
-                        androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.note_word)) }, onClick = { more = false; noting = true })
-                        androidx.compose.material3.DropdownMenuItem(text = { Text("Move to another event") }, onClick = { more = false; eventing = true })
-                        androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.category)) }, onClick = { more = false; choosing = true })
-                    }
-                }
-                PickAction("Remove from event", ZColor.Warn, Modifier.weight(2.2f), ZColor.Paper) { onEvent(rows, ""); Picking.clear() }
-            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PickAction(stringResource(R.string.select_all), ZColor.Paper, Modifier.weight(1f)) { Picking.selectAll() }
-                PickAction(stringResource(R.string.rename_word), ZColor.Paper, Modifier.weight(1f)) { naming = true }
-                PickAction(stringResource(R.string.note_word), ZColor.Paper, Modifier.weight(1f)) { noting = true }
-                PickAction(stringResource(R.string.event_word), ZColor.Paper, Modifier.weight(1f)) { eventing = true }
-                PickAction(stringResource(R.string.category) + " ›", ZColor.AccentInk, Modifier.weight(1.4f), ZColor.Accent) { choosing = true }
-            }
-        }
-    }
-    // One note, or one name, for every picked payment ("Ekdant renovation", "Google Play"), replacing what they had.
-    if (noting) TextForAll(stringResource(R.string.note_for_n, rows.size), stringResource(R.string.note_hint), Notes.recent(),
-        onDismiss = { noting = false }) { noting = false; onNote(rows, it); Picking.clear() }
-    if (naming) TextForAll(stringResource(R.string.rename_n, rows.size), rows.firstOrNull()?.counterparty?.let { niceName(it) } ?: "",
-        rows.mapNotNull { it.counterparty?.let { c -> niceName(c) } }.distinct().take(6),
-        onDismiss = { naming = false }) { naming = false; onRename(rows, it.trim()); Picking.clear() }
-    val inEvents = rows.mapNotNull { Events.of(it) }.distinct()
-    if (eventing) EventChooser(stringResource(R.string.add_n_to_event, rows.size), current = inEvents.singleOrNull(), onDismiss = { eventing = false },
-        removeLabel = when { inEvents.isEmpty() -> null; inEvents.size == 1 -> stringResource(R.string.remove_from_event, inEvents[0]); else -> "Remove from events" }) {
-        eventing = false; onEvent(rows, it); Picking.clear()
-    }
-    if (choosing) {
-        var remember by remember { mutableStateOf(false) }
-        fun pick(kind: Kind, c: String) { choosing = false; onMove(rows, kind, c, remember); Picking.clear() }
-        val out = rows.any { it.direction == Dir.DEBIT }
-        val inn = rows.any { it.direction == Dir.CREDIT }
-        Dialog(onDismissRequest = { choosing = false }) {
-            Column(Modifier.fillMaxWidth().zCard(zRound(20.dp)).padding(18.dp)) {
-                Text(stringResource(R.string.move_n_payments_to, rows.size), color = ZColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(10.dp))
-                PickList(buildList {
-                    if (out) add(stringResource(R.string.pick_spending) to (
-                        Classifier.CATEGORIES.keys.map { c -> catPick(c, false) { pick(if (c == "Investment") Kind.INVEST else Kind.EXPENSE, c) } } +
-                            CustomCats.names.map { c -> catPick(c, false) { pick(Kind.EXPENSE, c) } } +
-                            kindPick("new", stringResource(R.string.new_label), false) { onNewCat { c -> pick(Kind.EXPENSE, c) } }))
-                    if (inn) add(stringResource(R.string.pick_money_in) to (IncomeCats.all.map { c -> catPick(c, false) { pick(Kind.INCOME, c) } } +
-                        kindPick("income", stringResource(R.string.other_income), false) { pick(Kind.INCOME, "Income") }))
-                    add(stringResource(R.string.pick_other) to buildList {
-                        add(kindPick("transfer", stringResource(R.string.transfer), false) { pick(Kind.TRANSFER, "Transfer") })
-                        if (out && !inn) add(catPick("Card bill", false) { pick(Kind.TRANSFER, "Card bill") })
-                        if (out && !inn) add(kindPick("lent", stringResource(R.string.lent), false) { pick(Kind.LENT, "Lent") })
-                        if (inn && !out) add(kindPick("refund", stringResource(R.string.refund), false) { pick(Kind.REFUND, "Refund") })
-                    })
-                })
-                Spacer(Modifier.height(10.dp))
-                // Off by default: only the ticked payments change unless you say their payees' other payments should too.
-                Row(Modifier.fillMaxWidth().clip(zRound(10.dp)).clickable { remember = !remember }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(20.dp).clip(zRound(6.dp)).background(if (remember) ZColor.Accent else ZColor.Paper)
-                        .border(2.dp, if (remember) ZColor.Accent else ZColor.Line, zRound(6.dp)), contentAlignment = Alignment.Center) {
-                        if (remember) ZGlyph("✓", color = ZColor.AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Text(stringResource(R.string.also_remember_payees), color = ZColor.Ink, fontSize = 13.sp)
-                }
-                Spacer(Modifier.width(1.dp))
-            }
         }
     }
 }
@@ -303,15 +206,5 @@ object Picking {
             Spacer(Modifier.height(8.dp))
             RvSecondaryButton(stringResource(R.string.new_event), DIc.Plus) { naming = true }
         }
-    }
-}
-
-/** One action on the picking bar: evenly spaced, one line, shaded when it is the main one. */
-@Composable private fun PickAction(label: String, ink: androidx.compose.ui.graphics.Color, modifier: Modifier,
-    fill: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
-    Box(modifier.clip(zRound(12.dp)).then(if (fill != null) Modifier.background(fill) else Modifier)
-        .clickable { onClick() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
-            overflow = TextOverflow.Ellipsis)
     }
 }

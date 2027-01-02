@@ -19,8 +19,8 @@ android {
         // counts up without limit. When LAST passes 10, MIDDLE goes up and LAST starts again at 01. The build number
         // (versionCode) still comes from CI and always goes up, so internal test builds never clash with a release.
         val first = 1
-        val middle = 6
-        val last = 10
+        val middle = 7
+        val last = 3
         versionCode = run
         versionName = "%d.%d.%02d".format(first, middle, last)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
