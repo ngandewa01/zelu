@@ -142,10 +142,17 @@ class QaRoundsATest {
                     k.prefs("zelu_newyear").edit().remove("fw").commit(); theme(dark); Privacy.setBalance(k.app, false); k.launch(); k.burst("f0_newyear_burst_$t", 3)
                     check(k.has("festive-2"), "FESTIVE New Year logo on 2 Jan ($t)"); k.settle(2200); k.picture("f1_newyear_$t")
                 }
+                k.step("menu $t") {
+                    open(dark); k.tap("Menu"); k.settle(1200)
+                    val all = k.allText()
+                    check(k.has("menu-settings") && !all.contains("All settings") && !all.contains("Categories and names") && !all.contains("Save a backup file"), "MENU has only themes, Dark theme and Settings ($t)")
+                    k.picture("m1_menu_$t")
+                    if (!dark) { k.tapTag("menu-settings"); k.settle(1500); check(k.s.settingsOpen, "MENU Settings row opens Settings"); k.back(); k.settle(900) } else { k.back(); k.settle(700) }
+                }
                 k.step("twins $t") {
                     open(dark); k.nav(Tab.PAYEES); k.settle(2500)
                     check(k.has("pay-twins"), "TWIN line on Payments ($t): " + (tagged("pay-twins").firstOrNull()?.let { k.words(it) } ?: "-")); k.picture("t1_payments_twins_$t")
-                    if (!dark) {
+                    if (dark) {   // answered on the last pass, so the light pass still has its line
                         k.tapTag("pay-twins"); k.settle(1800); check(k.has("pay-ask"), "TWIN opens the payment with its question"); k.picture("t2_payment_ask_$t")
                         k.tapTag("pay-ask-yes"); k.settle(2500); k.picture("t3_counted_once_$t"); k.back(); k.settle(1500)
                         check(!k.has("pay-twins"), "TWIN line gone once answered"); k.picture("t4_payments_after_$t")
@@ -178,7 +185,8 @@ class QaRoundsATest {
                     k.tapTagAny("export-range-4"); k.settle(700); k.picture("e2_export_custom_$t")
                     k.tapTagAny("export-range-1"); k.settle(500); val said = tagged("export-count").firstOrNull()?.let { k.words(it) } ?: ""
                     check(said.contains("go in the file"), "EXPORT last month counted: $said")
-                    if (!dark) { k.tapTag("export-save"); k.settle(2500); check(k.allText().contains("Saved zelu-2026-12-01-to-2026-12-31.csv"), "EXPORT saved: " + k.allText().take(0)) }
+                    if (!dark) { k.tapTag("export-save"); k.settle(900); val said2 = k.allText(); k.picture("e3_export_saved_$t")
+                        check(said2.contains("Saved zelu-2026-12-01-to-2026-12-31.csv"), "EXPORT saved: " + said2.split("|").filter { it.contains("Saved") || it.contains("save") }.joinToString(" | ")) }
                     undeck()
                 }
             }
