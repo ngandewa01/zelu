@@ -48,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
   mock:
-    # The approved Settings mock, pictured phone by phone in light and dark (Playwright, Chromium), for laying beside the app.
+    # The approved People mock, pictured phone by phone in light and dark (Playwright, Chromium), for laying beside the app.
     if: contains(github.event.head_commit.message, '[mock]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -87,7 +87,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "oldzelu", "run": "oldzelu", "size": "1080x2340", "den": "480", "date": "122916202026.00"}
+          - {"n": "people", "run": "people", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
