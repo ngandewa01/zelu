@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -307,6 +308,50 @@ private val ROW_SHADES = floatArrayOf(.05f, .14f, .28f, .46f, .72f); private val
             Text("Less", color = c.ink3, style = Look.text(12f), modifier = Modifier.padding(end = 4.dp))
             KEY_SHADES.forEach { Box(Modifier.size(12.dp).background(c.ink.part(it, c.page), RoundedCornerShape(3.dp))) }
             Text("More", color = c.ink3, style = Look.text(12f), modifier = Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+/**
+ * 3, 6 or 12 months as small calendars, two to a row (approved page, Insights): each day a square shaded by what was spent,
+ * a tap on a month opens it. Newest first, as the month lines.
+ */
+@Composable internal fun SmallCalendars(lines: List<MonthLine>, modifier: Modifier = Modifier, onOpen: (String) -> Unit) {
+    val c = Look.colors
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        lines.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                pair.forEach { m ->
+                    Column(Modifier.weight(1f).raised(RoundedCornerShape(20.dp), c.low, c.card).pressable(0.98f, label = m.spoken) { onOpen(m.month) }.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(m.label, color = c.ink, style = Look.text(14f, FontWeight.SemiBold), modifier = Modifier.weight(1f).clearAndSetSemantics { })
+                            if (m.event) Box(Modifier.size(6.dp).background(c.ink, RoundedCornerShape(3.dp)))
+                        }
+                        val lead = m.days.firstOrNull()?.date?.let { (Dates.parse(it).get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 } ?: 0   // Monday first
+                        val cells = List(lead) { null } + m.days
+                        Canvas(Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(7f / ((cells.size + 6) / 7)).clearAndSetSemantics { }) {
+                            val gap = 2.dp.toPx(); val w = (size.width - 6 * gap) / 7; val r = CornerRadius(2.dp.toPx())
+                            cells.forEachIndexed { i, d -> if (d != null) {
+                                val o = Offset((i % 7) * (w + gap), (i / 7) * (w + gap))
+                                if (d.future) drawRoundRect(c.line, o + Offset(gap / 4, gap / 4), Size(w - gap / 2, w - gap / 2), r, Stroke(1.dp.toPx()))
+                                else drawRoundRect(if (d.today) c.accent else c.ink.part(ROW_SHADES[d.shade], c.page), o, Size(w, w), r)
+                            } }
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** All time: the years, newest first, each with its months as lines (approved page, Insights: years, then a month, then a day). */
+@Composable internal fun YearLines(lines: List<MonthLine>, modifier: Modifier = Modifier, onOpen: (String) -> Unit) {
+    val c = Look.colors
+    Column(modifier.fillMaxWidth()) {
+        lines.groupBy { it.month.take(4) }.forEach { (year, months) ->
+            Text(year, color = c.ink, style = Look.text(16f, FontWeight.SemiBold), modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() })
+            MonthLines(months, onOpen = onOpen)
         }
     }
 }

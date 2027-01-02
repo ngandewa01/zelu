@@ -115,10 +115,14 @@ internal class TileMaker(private val measurer: TextMeasurer, density: Density, p
 /** The categories as the map's entries, then what nothing could name; or one category's shops. */
 internal object MapEntries {
     const val UNNAMED_KEY = "?"; const val MORE_KEY = "+"
+    /** At most five boxes (approved page, Insights): the four biggest and the rest together. Not named is a line under the map, not a box. */
+    const val BOXES = 5
     fun all(sp: InsightsData.Spending): List<MapEntry> {
         val up = sp.riser
-        return sp.cats.mapIndexed { i, o -> MapEntry(o.name, catName(o.name), o.spent, InsightsData.percent(o.share), i, rise = if (o === up) o.changeShown else null) } +
-            (if (sp.unnamed > 0.5) listOf(MapEntry(UNNAMED_KEY, "Not named", sp.unnamed, plural(sp.unnamedPayments, "payment", "payments"), 9, un = true)) else emptyList())
+        val cats = if (sp.cats.size <= BOXES) sp.cats else sp.cats.take(BOXES - 1)
+        val rest = sp.cats.drop(cats.size)
+        return cats.mapIndexed { i, o -> MapEntry(o.name, catName(o.name), o.spent, InsightsData.percent(o.share), i, rise = if (o === up) o.changeShown else null) } +
+            (if (rest.isEmpty()) emptyList() else listOf(MapEntry(MORE_KEY, plural(rest.size, "more", "more"), rest.sumOf { it.spent }, InsightsData.percent(rest.sumOf { it.share }), 6, un = true)))
     }
     /** [people]: names, in small letters, that are people and not shops. */
     fun shops(cat: InsightsData.Cat, people: Set<String>): List<MapEntry> {

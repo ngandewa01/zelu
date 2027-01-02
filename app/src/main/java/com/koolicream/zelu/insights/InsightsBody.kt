@@ -91,10 +91,14 @@ private const val ARRIVED = 700f
         val open = zoom.open?.let { k -> n.spending.cats.firstOrNull { it.name == k } }
         Box(Modifier.fillMaxWidth().arrives(2)) { if (open == null || shops == null) Spacer(Modifier.height(16.dp)) else Crumb(open.name, a.closeCategory) }
         val opened = open != null && shops != null
+        var restOpen by remember { mutableStateOf(false) }
+        if (restOpen) LookSheet("The other categories", onDismiss = { restOpen = false }) { val go = sheetGo { restOpen = false }
+            n.spending.cats.drop(MapEntries.BOXES - 1).forEach { o -> SheetRow(null, catName(o.name), paidTotal((o.spent * 100).toLong())) { go { a.category(o.name) } } } }
         SpendMapView(if (opened) shops!! else map, zoom, listOf(n.period, if (opened) open!!.name else null), Modifier.arrives(2)) { e, at ->
             when {
                 e.key == MapEntries.UNNAMED_KEY && !opened -> a.nameThem()
                 e.key == MapEntries.MORE_KEY && opened -> a.payments(open!!.name)
+                e.key == MapEntries.MORE_KEY -> restOpen = true
                 opened -> a.shop(e.key, at)
                 else -> a.category(e.key)
             }
@@ -106,6 +110,7 @@ private const val ARRIVED = 700f
         Column(Modifier.arrives(3).graphicsLayer { alpha = below.value; translationY = 8.dp.toPx() * (1f - below.value) }) {
             if (open != null && shops != null) OpenCategory(open, n, trend, trendPick, onTrend, a)
             else if (under) {
+                if (n.spending.unnamed > 0.5) NotNamedLine(n.spending, a.nameThem)
                 CalendarPart(n, arrival == Arrival.DROP, pickedDay, a)
                 EventsPart(n, a)
                 MovedPart(n, a)
@@ -146,7 +151,8 @@ private const val ARRIVED = 700f
     if (n.desk != null) {
         Heading("Calendar", gap = 32)
         DeskCalendar(n.desk, picked, drop, Modifier, a.pickDay, a.turnPage, a.bills, a.seeDay, a.bill)
-    } else { Heading("Calendar", aside = n.aside); MonthLines(n.lines, onOpen = a.openMonth) }
+    } else { Heading("Calendar", aside = n.aside)
+        when (n.period.kind) { "3", "6", "12" -> SmallCalendars(n.lines, onOpen = a.openMonth); "all" -> YearLines(n.lines, onOpen = a.openMonth); else -> MonthLines(n.lines, onOpen = a.openMonth) } }
 }
 
 @Composable private fun EventsPart(n: InsightsNumbers, a: InsightsActions) {
@@ -286,5 +292,15 @@ private const val ARRIVED = 700f
             Text(what, color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }
         Text(sum, color = if (into) c.moneyIn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+    }
+}
+
+/** Payments still without a name, as one line under the map (approved page, Insights). */
+@Composable private fun NotNamedLine(sp: InsightsData.Spending, onName: () -> Unit) {
+    val c = Look.colors
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).pressable(0.98f, label = "Name them", onClick = onName).testTag("insights-not-named"), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Text("Not named", color = c.ask, style = Look.text(15f, FontWeight.SemiBold))
+        Text(evenAmounts(paidTotal((sp.unnamed * 100).toLong()) + " in " + plural(sp.unnamedPayments, "payment", "payments")), color = c.ink2, style = Look.text(15f), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
     }
 }
