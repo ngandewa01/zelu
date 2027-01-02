@@ -223,3 +223,13 @@ internal fun stripBar(amount: Double, top: Double): Float {
     val part = (amount / top).coerceIn(0.0, 1.0).toFloat()
     return maxOf(14f + 10f * part, 72f * part)
 }
+
+/**
+ * The one line that stands for the filter, as on the approved page (9): "All payments", or what is chosen instead ("Groceries",
+ * "Money in", "HDFC •• 2468"), and "+2" when more is. [account] gives an account's short name.
+ */
+internal fun payLine(p: PayPick, account: (String) -> String, category: (String) -> String): String {
+    val parts = listOfNotNull(p.chip?.let { if (it == MONEY_IN) it else category(it) }, "To name".takeIf { p.unnamedOnly }, "People".takeIf { p.peopleOnly }) +
+        p.accounts.map(account) + listOfNotNull("Largest first".takeIf { p.largestFirst })
+    return when (parts.size) { 0 -> "All payments"; 1 -> parts[0]; else -> parts[0] + " +" + (parts.size - 1) }
+}

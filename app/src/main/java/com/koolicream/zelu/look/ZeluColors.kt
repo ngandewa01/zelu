@@ -21,6 +21,7 @@ internal class ZeluColors(
     val toast: Color, val onToast: Color, val undo: Color,
     val low: List<Shade>, val mid: List<Shade>, val high: List<Shade>,
     val warm: Color,                                // a late or today ticket's stub, when it isn't the first
+    val quiet: Color,                               // a day's bar that isn't picked
 )
 
 internal enum class Skin(val label: String, val about: String) {
@@ -43,7 +44,7 @@ private val FLICK_LIGHT = ZeluColors(
     dotRing = Color(0xFF1B1C19), barRing = Color(0xFF1B1C19), hero = Color(0xFF1B1C19), onHero = Color(0xFFF3F3EC),
     dot = Color(0xFF7F8078).copy(alpha = 0.4f), dotOn = Color(0xFF7F8078).copy(alpha = 0.4f), toast = Color(0xFF1B1C19), onToast = Color(0xFFF3F3EC), undo = Color(0xFFFFB01F),
     low = listOf(shade(3, 8, .07f, 0xFF1B1C19)), mid = listOf(shade(2, 4, .09f, 0xFF1B1C19), shade(6, 16, .08f, 0xFF1B1C19)),
-    high = listOf(shade(2, 4, .10f, 0xFF1B1C19), shade(12, 32, .10f, 0xFF1B1C19)), warm = Color(0xFFFFE7B8))
+    high = listOf(shade(2, 4, .10f, 0xFF1B1C19), shade(12, 32, .10f, 0xFF1B1C19)), warm = Color(0xFFFFE7B8), quiet = Color(0xFFB9BAB2))
 
 private val FLICK_DARK = ZeluColors(
     page = Color(0xFF121311), card = Color(0xFF1C1D1A), chip = Color(0xFF2A2B27), sheet = Color(0xFF242521), key = Color(0xFF30312C),
@@ -54,7 +55,7 @@ private val FLICK_DARK = ZeluColors(
     dotRing = None, barRing = None, hero = Color(0xFF3A3C35), onHero = Color(0xFFF3F3EC),
     dot = Color(0xFF7F8078).copy(alpha = 0.4f), dotOn = Color(0xFF7F8078).copy(alpha = 0.4f), toast = Color(0xFF30312C), onToast = Color(0xFFE9E9E1), undo = Color(0xFFF2B544),
     low = listOf(shade(1, 2, .28f, 0xFF000000)), mid = listOf(shade(1, 3, .32f, 0xFF000000)),
-    high = listOf(shade(2, 4, .32f, 0xFF000000), shade(12, 32, .30f, 0xFF000000)), warm = Color(0xFF4A3B1C))
+    high = listOf(shade(2, 4, .32f, 0xFF000000), shade(12, 32, .30f, 0xFF000000)), warm = Color(0xFF4A3B1C), quiet = Color(0xFF55574F))
 
 private val CHIT_LIGHT = ZeluColors(
     page = Color(0xFFEEEDE7), card = Color(0xFFF9F8F4), chip = Color(0xFFE4E3DC), sheet = Color(0xFFEEEDE7), key = Color(0xFFF9F8F4),
@@ -65,7 +66,7 @@ private val CHIT_LIGHT = ZeluColors(
     dotRing = Color(0xFF151618), barRing = Color(0xFF151618), hero = Color(0xFF151618), onHero = Color(0xFFF4F2EB),
     dot = Color(0xFFD8D7CF), dotOn = Color(0xFF151618), toast = Color(0xFF151618), onToast = Color(0xFFF4F2EB), undo = Color(0xFFFFD84D),
     low = listOf(shade(3, 8, .08f, 0xFF151618)), mid = listOf(shade(2, 4, .10f, 0xFF151618), shade(6, 16, .08f, 0xFF151618)),
-    high = listOf(shade(2, 4, .10f, 0xFF151618), shade(12, 32, .08f, 0xFF151618)), warm = Color(0xFFFFE7B8))
+    high = listOf(shade(2, 4, .10f, 0xFF151618), shade(12, 32, .08f, 0xFF151618)), warm = Color(0xFFFFE7B8), quiet = Color(0xFFB9BAB2))
 
 private val CHIT_DARK = ZeluColors(
     page = Color(0xFF121315), card = Color(0xFF1C1D20), chip = Color(0xFF2A2C30), sheet = Color(0xFF222428), key = Color(0xFF2C2E33),
@@ -75,7 +76,7 @@ private val CHIT_DARK = ZeluColors(
     moneyIn = Color(0xFF5BC287), moneyInOnInk = Color(0xFF5BC287), warn = Color(0xFFEE9A6C),
     dotRing = None, barRing = None, hero = Color(0xFF34363C), onHero = Color(0xFFF4F2EB),
     dot = Color(0xFF303236), dotOn = Color(0xFFECEAE3), toast = Color(0xFF2E3034), onToast = Color(0xFFECEAE3), undo = Color(0xFFF5C84A),
-    low = emptyList(), mid = listOf(shade(2, 6, .35f, 0xFF000000)), high = listOf(shade(8, 24, .45f, 0xFF000000)), warm = Color(0xFF4A3B1C))
+    low = emptyList(), mid = listOf(shade(2, 6, .35f, 0xFF000000)), high = listOf(shade(8, 24, .45f, 0xFF000000)), warm = Color(0xFF4A3B1C), quiet = Color(0xFF55574F))
 
 internal fun zeluColors(skin: Skin, dark: Boolean): ZeluColors = when (skin) {
     Skin.FLICKBOOK -> if (dark) FLICK_DARK else FLICK_LIGHT

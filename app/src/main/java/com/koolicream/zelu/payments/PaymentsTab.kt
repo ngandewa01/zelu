@@ -207,10 +207,12 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
             if (nothingYet) return@LazyColumn
             item(key = "naming") {
                 Box(Modifier.padding(horizontal = 16.dp).riseIn(1, arriving)) {
-                    if (hand) SmsLine { askSms() } else NamingCard(unnamed, busy = s.sortIds != null, stillUnnamed = { ids -> all.any { it.unnamed && it.id in ids } }, shown = !pick.unnamedOnly && PayNav.later != today, onLater = { s.nameLater() }, onAll = { s.message = LookMessage("All payments named") }, onName = { s.namePayments(unnamed.map { it.row }) }) { PayNav.pick = pick.copy(unnamedOnly = true) }
+                    // The "What were these for?" card is gone (approved page, 2): payments without a name say "What was this?" on their rows,
+                    // and "To name" in the filter opens them one by one.
+                    if (hand) SmsLine { askSms() }
                 }
             }
-            item(key = "strip") { Box(Modifier.padding(top = 24.dp, bottom = 16.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown) { jump(strip[it], it) } } }
+            item(key = "strip") { Box(Modifier.padding(top = 14.dp, bottom = 0.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown) { jump(strip[it], it) } } }
             stickyHeader(key = "tools") {
                 Tools(inPeriod, pick, accounts, onField = { inField = it }, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
             }
@@ -238,7 +240,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     }
     LaunchedEffect(flash) { if (flash != null) { delay(900); flash = null } }
     if (periodOpen) HomePeriodSheet(numbers, period, title = "Show payments for", onPick = { periodOpen = false; s.showOnHome(it) }) { periodOpen = false }
-    if (filterOpen) PayFilters(source, pick, accounts, people, onApply = { filterOpen = false; PayNav.pick = it }) { filterOpen = false }
+    if (filterOpen) PayFilters(source, pick, accounts, people, onName = { filterOpen = false; if (unnamed.isNotEmpty()) s.namePayments(unnamed.map { it.row }) else s.message = LookMessage("All payments named") }, onApply = { filterOpen = false; PayNav.pick = it }) { filterOpen = false }
 }
 
 private const val TOP = "top"
@@ -305,82 +307,6 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
 
 // ---- the naming card ----
 
-/** The payments nothing could sort, as a chit with a stub: how many are left. When the last is named it is stamped and tears, once the naming sheet is gone ([busy] while it is open). */
-@Composable private fun NamingCard(unnamed: List<PayItem>, busy: Boolean, stillUnnamed: (Set<String>) -> Boolean, shown: Boolean, onLater: () -> Unit, onAll: () -> Unit, onName: () -> Unit, onShow: () -> Unit) {
-    val still = noMotion()
-    // The card keeps its last ones while it is stamped and torn. Going to a period with none to name isn't naming them.
-    var kept by remember { mutableStateOf(unnamed) }; var going by remember { mutableStateOf(false) }
-    val tear = remember { Animatable(0f) }
-    LaunchedEffect(unnamed, busy) {
-        if (busy && unnamed.isEmpty()) return@LaunchedEffect
-        if (unnamed.isEmpty() && kept.isNotEmpty() && shown && !stillUnnamed(kept.mapTo(HashSet()) { it.id })) {
-            if (!still) { going = true; delay(380); tear.animateTo(1f, tween(380)) }
-            onAll()
-        }
-        kept = unnamed; going = false; tear.snapTo(0f)
-    }
-    val list = unnamed.ifEmpty { kept.ifEmpty { return } }
-    if (shown) Chit(list, going, tear.value, onName, onShow, onLater)
-}
-
-private const val STUB = 80; private const val BITE = 9f
-
-@Composable private fun Chit(list: List<PayItem>, stamped: Boolean, tear: Float, onName: () -> Unit, onShow: () -> Unit, onLater: () -> Unit) {
-    val c = Look.colors; val n = if (stamped) 0 else list.size
-    val e = payEaseIn.transform(tear)
-    val shade = if (ZTheme.dark) emptyList() else listOf(Shade(3f, 8f, c.ink.copy(alpha = 0.08f)))
-    Box(Modifier.padding(top = 24.dp).fillMaxWidth().testTag("pay-naming")) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 152.dp).then(if (tear == 0f) Modifier.raised(ChitShape, shade, c.card) else Modifier)) {
-            Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { translationY = -12.dp.toPx() * e; alpha = 1f - e }.drawBehind { drawPath(chitPiece(size, left = true, density), c.card) }
-                .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp)) {
-                Text(if (n == 1) "What was this for?" else "What were these for?", color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-                val turn = payTurn()
-                // "Later" stands on the quiet line, so the two buttons keep their place on a small phone. Its touch area is 48 high.
-                val sum: @Composable (Modifier) -> Unit = { m -> Text(paidTotal(if (stamped) 0 else list.sumOf { it.paise }, hide = turn.hidden) + (if (n == 1) " in one payment" else " in $n payments"), color = c.ink2, style = Look.text(13f, even = true), modifier = m.then(turn.modifier)) }
-                val later: @Composable () -> Unit = {
-                    Box(Modifier.height(18.dp).wrapContentHeight(unbounded = true)) {
-                        Box(Modifier.height(48.dp).pressable(enabled = !stamped, onClick = onLater).semantics { contentDescription = "Later, hide until tomorrow" }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                            Text("Later", color = c.ink2, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
-                        }
-                    }
-                }
-                if (veryLarge()) { sum(Modifier.padding(top = 4.dp)); Box(Modifier.offset(x = (-8).dp).padding(top = 12.dp)) { later() } }
-                else Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { sum(Modifier.weight(1f)); later() }
-                Spacer(Modifier.weight(1f))
-                SideOrUnder(Modifier.padding(top = 12.dp), pull = 12.dp) {
-                    PayButton("Name them", PayButtonLook.INK, onClick = onName)
-                    PayButton("Show them", PayButtonLook.TEXT, onClick = onShow)
-                }
-            }
-            Column(Modifier.width(STUB.dp).fillMaxHeight().graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); translationX = 8.dp.toPx() * e; translationY = 48.dp.toPx() * e; rotationZ = 22f * e; alpha = 1f - e }.drawBehind {
-                drawPath(chitPiece(size, left = false, density), c.accent)
-                val w = 2.dp.toPx(); drawLine(c.onAccent.copy(alpha = 0.28f), Offset(0f, 16.dp.toPx()), Offset(0f, size.height - 16.dp.toPx()), w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * w, 3 * w)))
-            }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text("$n", color = c.onAccent, style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.01f).em), maxLines = 1)
-                Spacer(Modifier.height(4.dp))
-                Text("left", color = c.onAccent.copy(alpha = 0.85f), style = Look.text(13f, FontWeight.Medium), maxLines = 1)
-            }
-        }
-        if (stamped) Stamp("SORTED", Modifier.align(Alignment.Center).offset(x = (-36).dp).alpha(1f - e))
-    }
-}
-
-/** One part of the chit: round at its outer end, with a quarter bitten out of both corners where the two parts meet. */
-private fun chitPiece(size: Size, left: Boolean, density: Float): Path {
-    val r = 20 * density; val b = (BITE + 0.25f) * density
-    val body = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), topLeft = CornerRadius(if (left) r else 0f), bottomLeft = CornerRadius(if (left) r else 0f), topRight = CornerRadius(if (left) 0f else r), bottomRight = CornerRadius(if (left) 0f else r))) }
-    val x = if (left) size.width else 0f
-    val bites = Path().apply { addOval(Rect(Offset(x, 0f), b)); addOval(Rect(Offset(x, size.height), b)) }
-    return Path().apply { op(body, bites, PathOperation.Difference) }
-}
-private object ChitShape : androidx.compose.ui.graphics.Shape {
-    override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
-        val d = density.density; val w = STUB * d; val b = (BITE + 0.25f) * d
-        val body = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(Offset.Zero, size), CornerRadius(20 * d))) }
-        val bites = Path().apply { addOval(Rect(Offset(size.width - w, 0f), b)); addOval(Rect(Offset(size.width - w, size.height), b)) }
-        return androidx.compose.ui.graphics.Outline.Generic(Path().apply { op(body, bites, PathOperation.Difference) })
-    }
-}
 
 /** Without bank SMS: one line in the naming card's place. */
 @Composable private fun SmsLine(onAllow: () -> Unit) {
@@ -400,9 +326,10 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
     val c = Look.colors; val still = noMotion(); val density = LocalDensity.current
     // Coming into view, or for another period, it is drawn at the picked day from the first frame.
     val row = remember(playKey) { androidx.compose.foundation.lazy.LazyListState((picked - 3).coerceAtLeast(0)) }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val w = ((maxWidth - 16.dp) / 7).coerceAtLeast(44.dp)
-        val middle = with(density) { ((maxWidth - w) / 2 - 8.dp).roundToPx() }
+    // Slim day bars on one card, as on the approved page (2): swipe to other days, and tap one to see it.
+    BoxWithConstraints(Modifier.padding(horizontal = 16.dp).fillMaxWidth().raised(RoundedCornerShape(26.dp), c.low, c.card).padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 10.dp)) {
+        val w = (maxWidth / 7).coerceAtLeast(40.dp)
+        val middle = with(density) { ((maxWidth - w) / 2).roundToPx() }
         val seen = remember { arrayOf<String?>(null) }
         LaunchedEffect(picked, playKey, cols.size) {
             if (picked !in cols.indices) return@LaunchedEffect
@@ -412,33 +339,33 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
         val span = 480f + 12 * cols.size
         // The days in view set the scale, on every frame of a swipe. When the amounts themselves change (a chip, a search), the old
         // scale runs over to the new one.
-        val barPx = with(density) { 26.dp.toPx() }; val shownCols = rememberUpdatedState(cols)
+        val barPx = with(density) { 8.dp.toPx() }; val shownCols = rememberUpdatedState(cols)
         val inView = remember(row, barPx) { derivedStateOf {
             val l = row.layoutInfo; stripTop(l.visibleItemsInfo.mapNotNull { i -> shownCols.value.getOrNull(i.index)?.let { d ->
                 val left = i.offset + (i.size - barPx) / 2; d.paise.toDouble() to ((minOf(left + barPx, l.viewportEndOffset.toFloat()) - maxOf(left, l.viewportStartOffset.toFloat())) / barPx).coerceIn(0f, 1f) } }) } }
         val before = remember(playKey) { doubleArrayOf(0.0, 0.0) }; val turn = remember(cols) { before[0] = before[1]; Animatable(if (before[0] <= 0.0 || still) 1f else 0f) }
         LaunchedEffect(turn) { turn.animateTo(1f, tween(480, easing = Look.easeOut)) }
         fun top(): Double { val now = inView.value; val k = turn.value; return (if (k >= 1f || now <= 0.0 || before[0] <= 0.0) now else before[0] * Math.pow(now / before[0], k.toDouble())).also { before[1] = it } }
-        LazyRow(Modifier.fillMaxWidth().testTag("pay-strip").semantics { contentDescription = if (cols.any { it.from != it.to }) "Months" else "Days" }, row, contentPadding = PaddingValues(horizontal = 8.dp),
+        LazyRow(Modifier.fillMaxWidth().testTag("pay-strip").semantics { contentDescription = if (cols.any { it.from != it.to }) "Months" else "Days" }, row,
             flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row, androidx.compose.foundation.gestures.snapping.SnapPosition.Center)) {
             itemsIndexed(cols, key = { _, d -> d.from }) { i, d ->
                 val on = i == picked
                 val paise by animateFloatAsState(if (d.future) 0f else d.paise.toFloat(), tween(480, easing = Look.easeOut), label = "bar")
-                val fill by animateColorAsState(when { on -> c.accent; d.future -> Color.Transparent; else -> c.ink.copy(alpha = if (d.paise <= 0) 0.09f else 0.22f).compositeOver(c.page) }    /* solid, so that grey turns straight into the accent */, tween(200, easing = Look.easeOut), label = "fill")
-                Column(Modifier.width(w).pressable(0.94f, enabled = !d.future) { onPick(i) }.semantics(mergeDescendants = true) { selected = on; contentDescription = d.name + ", " + if (d.future) "still to come" else if (d.paise > 0) (if (Privacy.hideBalance) "amount hidden" else payMoney(d.paise)) else "nothing" }
-                    .padding(top = 4.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(26.dp, 76.dp)) {
-                        val k = Look.easeOut.transform(((grow.value * span - 12 * i) / 480f).coerceIn(0f, 1f)); val h = stripBar(paise.toDouble(), top()).dp.toPx() * k; if (h <= 0f) return@Canvas
-                        val top = size.height - h; val r = minOf(13.dp.toPx(), h / 2)
-                        if (on && c.barRing != Color.Transparent) { val o = 1.5.dp.toPx(); drawRoundRect(c.barRing, Offset(-o, top - o), Size(size.width + 2 * o, h + 2 * o), CornerRadius(r + o)) }
-                        if (d.future) { val o = 1.5.dp.toPx(); drawRoundRect(c.ink.copy(alpha = 0.12f), Offset(o / 2, top + o / 2), Size(size.width - o, h - o), CornerRadius(r - o / 2), Stroke(o)) }
-                        else drawRoundRect(fill, Offset(0f, top), Size(size.width, h), CornerRadius(r))
+                val fill by animateColorAsState(if (on) c.ink else c.quiet, tween(200, easing = Look.easeOut), label = "fill")
+                val disc by animateColorAsState(if (on) c.ink else Color.Transparent, tween(200, easing = Look.easeOut), label = "disc")
+                val track = c.ink.copy(alpha = if (ZTheme.dark) 0.08f else 0.07f)
+                Column(Modifier.width(w).pressable(0.94f, enabled = !d.future) { onPick(i) }.semantics(mergeDescendants = true) { selected = on; contentDescription = d.name + ", " + if (d.future) "still to come" else if (d.paise > 0) (if (Privacy.hideBalance) "amount hidden" else payMoney(d.paise)) else "nothing" },
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(Modifier.size(8.dp, 64.dp).alpha(if (d.future) 0.45f else 1f)) {
+                        val r = CornerRadius(4.dp.toPx()); drawRoundRect(track, cornerRadius = r)
+                        if (d.future) return@Canvas
+                        val k = Look.easeOut.transform(((grow.value * span - 12 * i) / 480f).coerceIn(0f, 1f)); val t = top()
+                        val h = (if (t > 0) (paise / t).toFloat().coerceIn(0f, 1f) * 64f else 0f).coerceAtLeast(8f).dp.toPx() * k; if (h <= 0f) return@Canvas
+                        drawRoundRect(fill, Offset(0f, size.height - h), Size(size.width, h), r)
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(d.top, color = if (on) c.ink else c.ink3, style = Look.text(13f, line = 1.1.em), maxLines = 1, softWrap = false, modifier = Modifier.alpha(if (d.future) 0.45f else 1f).clearAndSetSemantics { })
-                    Spacer(Modifier.height(4.dp))
-                    Box(Modifier.alpha(if (d.future) 0.45f else 1f).drawBehind { if (d.today) drawCircle(c.ink, 2.5.dp.toPx(), Offset(size.width / 2, size.height + 6.5.dp.toPx())) }) {
-                        Text(d.bottom, color = if (on) c.ink else c.ink2, style = Look.text(16f, FontWeight.SemiBold, line = 1.1.em), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+                    Text(d.top, color = if (on) c.ink else c.ink2, style = Look.text(12f, if (on) FontWeight.SemiBold else FontWeight.Normal, line = 1.2.em), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).alpha(if (d.future) 0.45f else 1f).clearAndSetSemantics { })
+                    Box(Modifier.size(34.dp).alpha(if (d.future) 0.45f else 1f).background(disc, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(d.bottom, color = if (on) c.page else c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
                     }
                 }
             }
@@ -448,70 +375,32 @@ private object ChitShape : androidx.compose.ui.graphics.Shape {
 
 // ---- chips, search and filter ----
 
+/** One line of words that says what you see, and the search beside it. A tap on the line opens every filter there is. */
 @Composable private fun Tools(items: List<PayItem>, pick: PayPick, accounts: PayAccounts, onField: (Boolean) -> Unit, modifier: Modifier, onFilter: () -> Unit) {
     val c = Look.colors; val open = PayNav.searching
-    // The chosen filter slides to the middle of its row, so it always shows whole.
-    val row = rememberScrollState(); val places = remember { HashMap<String?, Pair<Float, Int>>() }; var wide by remember { mutableIntStateOf(0) }
-    LaunchedEffect(pick.chip, wide) { withFrameNanos { }; places[pick.chip]?.let { (x, w) -> row.animateScrollTo((x + w / 2f - wide / 2f).toInt().coerceIn(0, row.maxValue)) } }
-    fun at(k: String?) = Modifier.onGloballyPositioned { places[k] = it.positionInParent().x to it.size.width }
-    val chips = remember(items) { payChips(items) }.let { l -> if (pick.chip != null && pick.chip !in l) listOf(pick.chip) + l else l }
-    Column(modifier.fillMaxWidth().background(c.page).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+    val line = payLine(pick, accounts::short, ::catName); val any = pick.chip != null || pick.words > 0
+    Column(modifier.fillMaxWidth().background(c.page).padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
         Box(Modifier.fillMaxWidth().height(48.dp)) {
             val fade by animateFloatAsState(if (open) 0f else 1f, tween(160, easing = Look.easeOut), label = "tools")
             if (fade > 0f) Row(Modifier.fillMaxSize().alpha(fade), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                    drawContent(); val w = 20.dp.toPx()
-                    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - w, size.width), Offset(size.width - w, 0f), Size(w, size.height), blendMode = BlendMode.DstIn)
-                }.onSizeChanged { wide = it.width }.horizontalScroll(row).testTag("pay-chips"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolChip("All", null, pick.chip == null, at(null)) { PayNav.pick = pick.copy(chip = null) }
-                    chips.forEach { k -> ToolChip(if (k == MONEY_IN) k else catName(k), if (k == MONEY_IN) LineIcons.MONEY_IN else LineIcons.ofCategory(k), pick.chip == k, at(k)) { PayNav.pick = pick.copy(chip = if (pick.chip == k && k != MONEY_IN) null else k) } }
-                    Spacer(Modifier.width(12.dp))
+                Row(Modifier.weight(1f).fillMaxHeight().pressable(0.98f, label = "Filter, $line", onClick = onFilter).testTag("pay-filter-line"), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    Text(line, color = c.ink, style = Look.text(16f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    LineIcon(LineIcons.DOWN, c.ink, size = 16.dp)
                 }
-                Spacer(Modifier.width(8.dp))
+                if (any) Box(Modifier.size(44.dp).pressable(0.92f, label = "Clear the filter") { PayNav.pick = PayPick(query = pick.query) }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.CLOSE, c.ink, size = 18.dp) }
                 IconTouch("Search payments") { PayNav.searching = true }
-                Spacer(Modifier.width(4.dp))
-                FilterTouch(pick.words, onFilter)
             }
             AnimatedSearch(open, pick, onField)
         }
-        if (pick.words > 0) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (pick.unnamedOnly) Word("To name") { PayNav.pick = pick.copy(unnamedOnly = false) }
-            if (pick.peopleOnly) Word("People") { PayNav.pick = pick.copy(peopleOnly = false) }
-            pick.accounts.forEach { a -> Word(accounts.short(a)) { PayNav.pick = pick.copy(accounts = pick.accounts - a) } }
-            if (pick.largestFirst) Word("Largest first") { PayNav.pick = pick.copy(largestFirst = false) }
-            if (pick.words > 1) Box(Modifier.height(32.dp).pressable { PayNav.clear() }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) { Text("Clear", color = c.ink, style = Look.text(13f, FontWeight.SemiBold)) }
-        }
     }
 }
 
-@Composable private fun ToolChip(text: String, icon: String?, on: Boolean, place: Modifier, onClick: () -> Unit) {
-    val c = Look.colors; val fill by animateColorAsState(if (on) c.ink else c.key, tween(200), label = "chip"); val ink = if (on) c.page else c.ink
-    Row(place.height(40.dp).pressable(0.96f, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).semantics { selected = on }.background(fill, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) { LineIcon(icon, ink, size = 16.dp); Spacer(Modifier.width(8.dp)) }
-        // A long name of yours is shortened, so the chip after it still shows.
-        Text(text, color = ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (text.length > 14) Modifier.widthIn(max = 84.dp) else Modifier)
-    }
-}
+
 
 @Composable private fun IconTouch(label: String, onClick: () -> Unit) = Box(Modifier.size(44.dp).pressable(0.92f, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.SEARCH, Look.colors.ink) }
 
-@Composable private fun FilterTouch(on: Int, onClick: () -> Unit) {
-    val c = Look.colors
-    Box(Modifier.size(44.dp).pressable(0.92f, onClick = onClick).semantics { contentDescription = "Filter" + if (on > 0) ", $on on" else "" }.drawWithContent {
-        drawContent()
-        if (on > 0) { val at = Offset(size.width - 13.dp.toPx(), 13.dp.toPx()); drawCircle(c.page, 6.dp.toPx(), at); drawCircle(c.ink, 4.dp.toPx(), at) }
-    }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.FILTER, c.ink) }
-}
 
-/** A filter that is on, taken off with a press. */
-@Composable private fun Word(text: String, onOff: () -> Unit) {
-    val c = Look.colors
-    Row(Modifier.height(32.dp).pressable(0.95f, onClick = onOff).semantics(mergeDescendants = true) { contentDescription = "Remove $text" }.background(c.ink, RoundedCornerShape(16.dp)).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = c.page, style = Look.text(13f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
-        Spacer(Modifier.width(4.dp))
-        LineIcon(LineIcons.CLOSE, c.page, size = 14.dp, stroke = 2.2f)
-    }
-}
+
 
 /** The search field grows out of the search button and covers the row. */
 @Composable private fun BoxScope.AnimatedSearch(open: Boolean, pick: PayPick, onField: (Boolean) -> Unit) {
