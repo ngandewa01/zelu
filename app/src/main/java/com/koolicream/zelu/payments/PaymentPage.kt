@@ -110,12 +110,17 @@ import kotlinx.coroutines.launch
 internal val PageTop = 72.dp
 
 /** The handle and the round back button over the top of a page. The handle leaves as the page scrolls ([scrolled], in pixels); the button stays. */
-@Composable internal fun PageBack(scrolled: () -> Int, onBack: () -> Unit) {
+@Composable internal fun PageBack(scrolled: () -> Int, onMore: (() -> Unit)? = null, onBack: () -> Unit) {
     val c = Look.colors
     Column(Modifier.offset { IntOffset(0, -scrolled().coerceIn(0, 16.dp.roundToPx())) }.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().background(c.page)) {
             Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
-            Box(Modifier.padding(start = 16.dp, bottom = 8.dp)) { RoundButton(LineIcons.LEFT, "Back", onClick = onBack) }
+            // A plain Back arrow and the three dots, no circles behind them (approved page, 14 and 17).
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).pressable(0.94f, onClick = onBack).semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.LEFT, c.ink) }
+                Spacer(Modifier.weight(1f))
+                if (onMore != null) Box(Modifier.size(48.dp).pressable(0.94f, onClick = onMore).semantics { contentDescription = "More" }.testTag("pay-more"), contentAlignment = Alignment.Center) { LineIcon(LineIcons.DOTS, c.ink, stroke = 3f) }
+            }
         }
         PageFade(scrolled)
     }
@@ -180,39 +185,38 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE }
                     Text("Same amount " + plural(early.second, "minute", "minutes") + " earlier", color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f)); Spacer(Modifier.width(12.dp))
                     PayButton("Mark duplicate", PayButtonLook.TINT) { s.payDuplicate(i) }
                 }
-                Acts(i, Modifier.rise(2), onSplit = { over = Over.SPLIT }, onNote = { noteOpen = true; scope.launch { delay(60); runCatching { noteField.requestFocus() }; delay(250); noteSpot.bringIntoView() } }) { s.payCount(i, !i.counts) }
+                Acts(i, Modifier.rise(2), visits = real.size, onVisits = i.row.counterparty?.takeIf { i.type != PayType.MOVE && it.isNotBlank() }?.let { n -> { s.openShop(n, into, null) } }, onSplit = { over = Over.SPLIT }, onNote = { noteOpen = true; scope.launch { delay(60); runCatching { noteField.requestFocus() }; delay(250); noteSpot.bringIntoView() } }) { s.payCount(i, !i.counts) }
                 if (noteOpen || saved.isNotEmpty()) Column(Modifier.rise(4).padding(top = 24.dp).bringIntoViewRequester(noteSpot)) {
                     Text("Note", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 12.dp))
                     InkField(note, { note = it }, "Add a note", c.card, Modifier.padding(bottom = 16.dp).focusRequester(noteField).testTag("pay-note")) { focus.clearFocus(); if (note.text.trim() != saved) s.payNote(i, note.text.trim()) }
                 }
-                if (i.type != PayType.MOVE) {
-                    if (real.size > 1) ShopFacts(i, name, real, today, people, Modifier.rise(3)) { at -> focus.clearFocus(); i.row.counterparty?.let { s.openShop(it, into, at) } }
-                    else Text((if (into) "First payment from " else "First visit to ") + name, color = c.ink2, style = Look.text(15f), modifier = Modifier.rise(3))
-                }
+                // The shop's months and visits are behind Visits, so they aren't told twice here (approved page, 14).
                 Column(Modifier.rise(4).fillMaxWidth().padding(top = 24.dp).lineTop(c.line)) { payDetails(i, accounts, name).forEach { (k, v) -> DetailLine(k, v) } }
                 if (i.row.source == "manual" || i.row.raw.isBlank()) Row(Modifier.rise(4).padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.FILE, c.ink2, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Added by you", color = c.ink2, style = Look.text(14f)) }
                 else Column(Modifier.rise(4).padding(top = 16.dp)) {
                     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(LineIcons.SMS, c.ink3, size = 16.dp); Spacer(Modifier.width(8.dp)); Text("Bank SMS", color = c.ink3, style = Look.text(13f, FontWeight.Medium)) }
                     Text(if (Privacy.hideBalance) withoutAmounts(i.row.raw.trim()) else i.row.raw.trim(), color = c.ink2, style = smsStyle(12.5f, 1.55f))
                 }
-                Column(Modifier.rise(5).fillMaxWidth().padding(top = 24.dp).lineTop(c.line)) {
-                    fun flip(k: String) { pickList = if (pickList == k) null else k }
-                    if (out) {
-                        PageAction(LineIcons.UNDO, if (refunds.isEmpty()) "Link a refund" else "Refund linked", refunds.firstOrNull()?.let { (it.counterparty?.let(::niceName) ?: "Refund") + ", " + paid(refunds.sumOf { r -> r.paise }) + ". Tap to unlink" }) { if (refunds.isEmpty()) flip("refund") else s.payUnlink(refunds, fromRefund = false) }
-                        if (pickList == "refund" && refunds.isEmpty()) Choices(remember(all, i) { refundChoices(i.row.copy(paise = i.paise), s.rows, RefundFor.byId.keys) }, today, "No refunds in the 30 days after this payment.") { pickList = null; s.payLink(i, it, fromRefund = false) }
-                        val dup = i.tag == PayTag.DUPLICATE
-                        PageAction(LineIcons.COPY, if (dup) "Marked as duplicate" else "Mark as duplicate", if (dup) "Tap to count it again" else null) { if (dup) s.payNotDuplicate(i) else flip("twin") }
-                        if (pickList == "twin" && !dup) Choices(remember(all, i) { duplicateChoices(i.row, s.rows) }, today, "No payment like this within 3 days.") { pickList = null; s.payDuplicate(i) }
-                    }
-                    if (into) {
-                        val linked = i.tag == PayTag.REFUND_LINKED
-                        PageAction(LineIcons.LINK, if (linked) "Linked to a payment" else "This was a refund", if (linked) "Tap to unlink" else null) { if (linked) s.payUnlink(listOf(i.row), fromRefund = true) else flip("purchase") }
-                        if (pickList == "purchase" && !linked) Choices(remember(all, i) { purchaseChoices(i.row, s.rows) }, today, "No payment of this size in the 30 days before.") { p -> pickList = null; all.firstOrNull { it.id == p.id }?.let { s.payLink(it, i.row, fromRefund = true) } }
-                    }
-                    PageAction(LineIcons.BIN, "Delete", null, danger = true) { over = Over.DELETE }
-                }
             } }
-            PageBack({ scroll.value }) { close() }
+            PageBack({ scroll.value }, onMore = { pickList = "menu" }) { close() }
+        }
+        // Link a refund, Mark as duplicate and Delete live in the three dots (approved page, 14). A pick that needs a payment lists them there.
+        if (pickList != null) LookSheet(when (pickList) { "refund" -> "Which refund?"; "twin" -> "Duplicate of which?"; "purchase" -> "Refund for which payment?"; else -> name }, onDismiss = { pickList = null }) {
+            val go = sheetGo { pickList = null }
+            fun flip(k: String) { pickList = k }
+            if (pickList == "menu") {
+                if (out) {
+                    SheetRow(LineIcons.UNDO, if (refunds.isEmpty()) "Link a refund" else "Unlink the refund") { if (refunds.isEmpty()) flip("refund") else go { s.payUnlink(refunds, fromRefund = false) } }
+                    val dup = i.tag == PayTag.DUPLICATE
+                    SheetRow(LineIcons.COPY, if (dup) "Count it again" else "Mark as duplicate") { if (dup) go { s.payNotDuplicate(i) } else flip("twin") }
+                }
+                if (into) { val linked = i.tag == PayTag.REFUND_LINKED
+                    SheetRow(LineIcons.LINK, if (linked) "Unlink from the payment" else "This was a refund") { if (linked) go { s.payUnlink(listOf(i.row), fromRefund = true) } else flip("purchase") } }
+                SheetRow(LineIcons.BIN, "Delete", warn = true) { go { over = Over.DELETE } }
+            }
+            if (pickList == "refund") Choices(remember(all, i) { refundChoices(i.row.copy(paise = i.paise), s.rows, RefundFor.byId.keys) }, today, "No refunds in the 30 days after this payment.") { r -> go { s.payLink(i, r, fromRefund = false) } }
+            if (pickList == "twin") Choices(remember(all, i) { duplicateChoices(i.row, s.rows) }, today, "No payment like this within 3 days.") { go { s.payDuplicate(i) } }
+            if (pickList == "purchase") Choices(remember(all, i) { purchaseChoices(i.row, s.rows) }, today, "No payment of this size in the 30 days before.") { p -> go { all.firstOrNull { it.id == p.id }?.let { s.payLink(it, i.row, fromRefund = true) } } }
         }
         if (PayNav.shop == null) PayToast(s, Modifier.align(Alignment.BottomCenter).imePadding())
         when (over) {
@@ -273,11 +277,12 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     }
 }
 
-/** The round buttons: Split, Note and Leave out, each with its word under it. */
-@Composable private fun Acts(i: PayItem, modifier: Modifier, onSplit: () -> Unit, onNote: () -> Unit, onCount: () -> Unit) {
+/** The round buttons: Visits, Split, Note and Leave out, each with its word under it (approved page, 14). */
+@Composable private fun Acts(i: PayItem, modifier: Modifier, visits: Int, onVisits: (() -> Unit)?, onSplit: () -> Unit, onNote: () -> Unit, onCount: () -> Unit) {
     val c = Look.colors; val left = i.type != PayType.MOVE && !i.counts && i.tag != PayTag.REFUND_LINKED && i.tag != PayTag.DUPLICATE
     val canCount = i.type != PayType.MOVE && i.row.kind != Kind.LENT && i.row.kind != Kind.BORROWED && i.row.kind != Kind.INVEST
     val acts = buildList {
+        if (onVisits != null) add(Triple(LineIcons.STORE, plural(visits, "visit", "visits").let { if (visits <= 1) "Visits" else it }, onVisits))
         if (i.type == PayType.OUT) add(Triple(LineIcons.PEOPLE, "Split", onSplit)); add(Triple(LineIcons.NOTE, "Note", onNote))
         if (canCount) add(Triple(LineIcons.EYE_OFF, if (left) "Count it" else "Leave out", onCount))
     }
@@ -290,7 +295,7 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
         }
     }
     Box(modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
-        Row(if (acts.size == 2) Modifier.widthIn(max = 240.dp) else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(if (acts.size == 2) Modifier.widthIn(max = 240.dp) else if (acts.size == 3) Modifier.widthIn(max = 320.dp) else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             acts.forEach { (icon, word, go) -> act(icon, word, Modifier.weight(1f), go) }
             if (acts.size == 1) repeat(3) { Spacer(Modifier.weight(1f)) }
         }
