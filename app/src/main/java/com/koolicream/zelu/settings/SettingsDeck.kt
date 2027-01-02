@@ -305,7 +305,7 @@ internal fun chooseSkin(ctx: android.content.Context, i: Int) {
                 if (a.daily) add(ClockMark(a.dailyH, 64f, Glyph.RING, 14f, shown))
             }
             ClockDrawing(272.dp, 196.dp, 136f, 98f, 64f, 12f, sun.first, sun.second, needle, false, ticks, shown, marks)
-            Column(Modifier.padding(top = 66.dp).align(Alignment.TopCenter).size(104.dp, 64.dp).clip(RoundedCornerShape(32.dp))
+            Column(Modifier.padding(top = 66.dp).align(Alignment.TopCenter).size(104.dp, 64.dp)
                 .press(0.96f, label = (if (notifOff) "Alerts are paused, phone notifications are off" else next?.let { (if (it.tomorrow) "Tomorrow, " else "Next, ") + it.name + " at " + DayClock.fmt(it.h) } ?: "No alerts on") + ". Open Alerts") {
                     ui.selAlert = next?.key ?: ui.selAlert; ui.go(DeckPage.ALERTS) }.testTag("deck-next"),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
