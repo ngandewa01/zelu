@@ -64,7 +64,8 @@ private fun monthlyDateNear(paid: String, due: String): Boolean = abs(paid.subst
 
 /** Whether two bills are one, told twice. Yours are never joined: what you typed in or planned stays as you said. */
 private fun sameBill(x: DatedBill, y: DatedBill, la: String?, lb: String?, rows: List<Row>): Boolean {
-    if (x.pay != null && y.pay != null && x.pay.id != y.pay.id) return false   // two payments, two bills
+    // Two payments, two bills; but one payment told by the loan and by the account it left is one.
+    if (x.pay != null && y.pay != null && x.pay.id != y.pay.id && !(x.pay.date == y.pay.date && x.pay.paise == y.pay.paise && la != null && la == lb)) return false
     val a = x.bill; val b = y.bill
     val apart = abs(Dates.daysBetween(a.dueDate, b.dueDate))
     if (apart > LOAN_DAYS || dueType(a) == DueType.CARD || dueType(b) == DueType.CARD) return false

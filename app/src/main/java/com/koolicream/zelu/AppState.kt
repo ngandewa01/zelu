@@ -164,6 +164,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     init {
         // Home is never filtered: filters moved onto the lists, so one left on from before is cleared here.
         type = "all"; cat = "All"; query = ""; account = "All"
+        runCatching { LoanExtras.loadEmiWord(context) }
     }
     var controlsOpen by saved("controlsOpen", false)
     var customFrom by saved("customFrom", Dates.shiftMonth(Dates.todayMonth(), -2) + "-01")

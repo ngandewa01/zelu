@@ -68,6 +68,13 @@ internal object LoanExtras {
     fun unlinkMandate(c: Context, key: String) { p(c).edit().putStringSet("mandate_links", (p(c).getStringSet("mandate_links", emptySet()) ?: emptySet()).filterNot { it.startsWith(key + "\t") }.toSet()).apply() }
     fun setNotLoan(c: Context, name: String, on: Boolean) { val now = notLoans(c); p(c).edit().putStringSet("not_loans", if (on) now + name else now - name).apply() }
     fun add(c: Context, key: String, v: String) { p(c).edit().putStringSet(key, (p(c).getStringSet(key, emptySet()) ?: emptySet()) + v).apply() }
+    /** Your answers about EMIs of a new amount, read into [EmiWord] so every EMI sum follows them. */
+    fun loadEmiWord(c: Context) { EmiWord.yes = p(c).getStringSet("emi_yes", emptySet())?.toSet() ?: emptySet(); EmiWord.no = p(c).getStringSet("emi_no", emptySet())?.toSet() ?: emptySet() }
+    /** [yes]: the payment [key] is the loan's new EMI (true), is not (false), or no answer (null, for Undo). */
+    fun setNewEmi(c: Context, key: String, yes: Boolean?) {
+        EmiWord.yes = if (yes == true) EmiWord.yes + key else EmiWord.yes - key; EmiWord.no = if (yes == false) EmiWord.no + key else EmiWord.no - key
+        p(c).edit().putStringSet("emi_yes", EmiWord.yes).putStringSet("emi_no", EmiWord.no).apply()
+    }
 }
 
 @Composable internal fun LoansPage(rows: List<Row>, onBack: () -> Unit, onOpenRows: (String, List<Row>) -> Unit) {

@@ -41,8 +41,33 @@ class EmiChangeTest {
             val m = listOf("2026-10", "2026-11", "2026-12").zip(days).map { (ym, d) -> "$ym-${if (ym == "2026-11" && d == "31") "30" else d}" to 73885L } + ("2027-01-02" to 72894L)
             val a = m.mapNotNull { (d, rs) -> read(credit(d, rs), d, 14) }
             val b = m.flatMap { (d, rs) -> listOfNotNull(read(credit(d, rs), d, 14), read(saving(d, rs), d, 16)) }
-            out.append(days).append(" loan only: ").append(lines(a)).append(" | both: ").append(lines(b)).append("\n")
+            out.append(days).append(" loan only: ").append(lines(a)).append(" | both: ").append(lines(b)).append(" || ")
         }
-        assertEquals(out.toString(), "", "x")
+        org.junit.Assert.fail(out.toString())
+    }
+}
+
+class EmiChangeAskTest {
+    private var n = 0
+    private fun emi(date: String, amount: Double) = Row("x" + n++, date, paiseOf(amount), Dir.DEBIT, "UNION Loan 0455", null, "", "VA-UNIONB-S", "UNION 7711", Kind.EXPENSE, "EMI", 0L)
+    private val rows = listOf(emi("2026-10-02", 73885.0), emi("2026-11-02", 73885.0), emi("2026-12-02", 73885.0), emi("2027-01-02", 72894.0))
+
+    @Test fun aNewAmountAsksOnceAndYesMakesItTheEmi() {
+        EmiWord.yes = emptySet(); EmiWord.no = emptySet()
+        val ch = emiChange(rows, "2027-01-02")!!
+        assertEquals(73885.0 to 72894.0, ch.was to ch.now); assertEquals(73885.0, usualEmiOf(rows), 0.0)
+        EmiWord.yes = setOf(ch.key)
+        assertEquals(null, emiChange(rows, "2027-01-02")); assertEquals(72894.0, usualEmiOf(rows), 0.0)
+        EmiWord.yes = emptySet(); EmiWord.no = setOf(ch.key)
+        assertEquals(null, emiChange(rows, "2027-01-02")); assertEquals(73885.0, usualEmiOf(rows), 0.0)
+        EmiWord.no = emptySet()
+    }
+
+    @Test fun noAskForAPartPaymentASteadyEmiOrAnOldChange() {
+        EmiWord.yes = emptySet(); EmiWord.no = emptySet()
+        assertEquals(null, emiChange(rows.dropLast(1) + emi("2027-01-02", 73885.0), "2027-01-02"))
+        assertEquals(null, emiChange(rows.dropLast(1) + emi("2027-01-02", 200000.0), "2027-01-02"))
+        assertEquals(null, emiChange(rows, "2027-03-01"))
+        assertEquals(null, emiChange(listOf(emi("2026-12-02", 73885.0), emi("2027-01-02", 72894.0)), "2027-01-02"))
     }
 }

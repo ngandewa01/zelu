@@ -146,6 +146,33 @@ internal const val LOAN_PAGE = "loan:"
     }
 }
 
+// ---- after a rate change ----
+
+/** Each loan whose newest EMI took a new amount asks once whether that is its EMI now; the answer sets every EMI sum. */
+@Composable internal fun EmiAsks(s: AppState, loans: List<FoundLoan>, today: String) {
+    var answered by remember { mutableIntStateOf(0) }
+    val asks = remember(loans, answered, today) { loans.mapNotNull { l -> emiChange(l.rows, today)?.let { l to it } } }
+    asks.forEach { (l, ch) -> EmiAsk(l, ch) { yes -> s.answerEmi(ch, yes); answered++ } }
+}
+
+@Composable private fun EmiAsk(l: FoundLoan, ch: EmiChange, onAnswer: (Boolean) -> Unit) {
+    val c = Look.colors; val name = if (l.sub == "EMI") l.name else l.name + " " + l.sub.replaceFirstChar { it.lowercase() }
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp).raised(RoundedCornerShape(24.dp), c.low, c.card).padding(20.dp).testTag("emi-ask")) {
+        Text(evenAmounts("Is " + billAmount(ch.now) + " the new EMI?"), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, Look.fonts.title, line = 1.25.em), modifier = Modifier.semantics { heading() })
+        Text(evenAmounts(name + " took " + billAmount(ch.now) + " on " + dayMonth(ch.on) + ", not " + billAmount(ch.was) + "."), color = c.ink2, style = Look.text(14f, line = 1.4.em), modifier = Modifier.padding(top = 4.dp))
+        Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(8.dp)) {
+            SmallButton("Yes, new EMI", Fill.INK, Modifier.testTag("emi-yes")) { onAnswer(true) }
+            SmallButton("No", Fill.TINT, Modifier.testTag("emi-no")) { onAnswer(false) }
+        }
+    }
+}
+
+/** Yes: this loan's EMI is the new amount from now on. No: it was something else, and the EMI stays. Undo takes either back. */
+internal fun AppState.answerEmi(ch: EmiChange, yes: Boolean) {
+    fun set(v: Boolean?) { LoanExtras.setNewEmi(context, ch.key, v); LoansFace.version++; scope.launch { rereadBills() } }
+    set(yes); BillsUi.say(if (yes) "EMI is now " + billAmount(ch.now) else "EMI stays " + billAmount(ch.was)) { set(null) }
+}
+
 // ---- your word on a loan ----
 
 /** It leaves the page and brings no more bills. */
