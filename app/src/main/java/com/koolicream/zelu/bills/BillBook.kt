@@ -31,7 +31,7 @@ internal class BillBook(val data: BillData, val now: BillMonth) {
     // The list is read again only when payments, bills, or the plan change; a tick, or a word about a bill, only sorts it anew.
     val data by produceState<BillData?>(null, s.reminders, s.rows, s.fixedPlan, s.fixedPaid, today, LoansFace.version) {
         value = withContext(Dispatchers.Default) {
-            try { loadBillData(ctx, s.reminders, s.rows, s.reminderState, today) } catch (e: Exception) { CrashLog.warn("BillBook", e); value }
+            try { loadBillData(ctx, s.reminders, s.rows.thawed(FrozenRows.was), s.reminderState, today) } catch (e: Exception) { CrashLog.warn("BillBook", e); value }
         }
     }
     val book by produceState<BillBook?>(null, data, s.reminderState, BillNotes.version, rule) {

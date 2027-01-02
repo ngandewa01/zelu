@@ -241,6 +241,12 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         PackageManager.PERMISSION_GRANTED
 
     /** Reads the payments again (and the refund questions that go with them) after something changed. */
+    /** Payments to a frozen account after it was frozen count as neither (approved page: "Past payments stay, and new ones don't count"). */
+    private fun frozenOut(r: List<Row>): List<Row> { val w = withoutFrozen(r, FrozenAccounts.all(context), RefundFor.byId); FrozenRows.was = w.was; return w.rows }
+
+    /** Freezes [label] now, or with [at] null thaws it, and counts again. Gives back what stood there before, for Undo. */
+    fun setFrozen(label: String, at: FrozenAt?): FrozenAt? { val before = FrozenAccounts.set(context, label, at); scope.launch { refreshRows() }; return before }
+
     suspend fun refreshRows() {
         val (r, refunds) = withContext(Dispatchers.IO) { Storage.loadRowsAndRefunds(context) }
         refundSuggestions = refunds
@@ -251,7 +257,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         RefundFor.byId = withContext(Dispatchers.IO) { Storage.refundFor(context) }
         Events.ready = true
         Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
-        rows = r
+        rows = frozenOut(r)
         RefundFor.recompute(r)
         restoreDrill(r)
         SplitMarks.update(r)
@@ -295,7 +301,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             budgets = l.budgets; monthlyBudget = l.monthlyBudget; fixed = l.fixed
             balances = l.balances; limits = l.limits
             refundSuggestions = l.rows.second
-            rows = l.rows.first
+            rows = frozenOut(l.rows.first)
             SplitMarks.update(rows)
             scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
             // Your notes, events and "not the same" answers: read on every load, not only after a change.

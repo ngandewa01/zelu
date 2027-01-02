@@ -43,7 +43,7 @@ internal const val DUPLICATE = "Duplicate"
 
 /** Listed: everything but the rows Zelu hides by itself. One you switched off, marked as a duplicate or budgeted out stays, marked. */
 internal fun isListed(r: Row, f: PayFacts): Boolean =
-    r.kind != Kind.IGNORE || r.id in f.notCounted || r.category == DUPLICATE || r.category in f.categoriesOff
+    r.kind != Kind.IGNORE || r.id in f.notCounted || r.id in FrozenRows.was || r.category == DUPLICATE || r.category in f.categoriesOff
 
 /** Every payment as Payments shows it, newest first: a split with people is one line, so is a move between your accounts. */
 internal fun payItems(rows: List<Row>, facts: PayFacts): List<PayItem> {

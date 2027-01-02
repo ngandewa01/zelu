@@ -194,7 +194,7 @@ private fun openLoan(l: FoundLoan, from: Rect?) { val line = l.line
         }, contentAlignment = Alignment.Center) { Text("All your cards are frozen", color = Look.colors.ink2, style = Look.text(14f)) }
         CardStack(shown, play)
         FrozenCards(ice.map { it.first }, today, { since(it) }) { k -> val label = frozen.keys.firstOrNull { it == k.key } ?: frozen.keys.firstOrNull { k.owns(it) } ?: k.key
-            val before = FrozenAccounts.set(ctx, label, null); BillsUi.say(k.name + " is back") { FrozenAccounts.set(ctx, label, before) } }
+            val before = s.setFrozen(label, null); BillsUi.say(k.name + " is back") { s.setFrozen(label, before) } }
         LoanCards(ls, s.excludeEmi, today) { l, from -> openLoan(l, from) }
     }
 }
