@@ -167,7 +167,7 @@ internal fun peopleBook(rows: List<Row>, repaid: Map<String, Double>, log: List<
         }
         GroupBook(g, keys, flows, square.map { nameOf(it) }, total, if (same) yours else null, paid,
             lines.sortedWith(compareByDescending<PeopleLine> { it.date ?: "" }.thenByDescending { it.ms }))
-    }
+    }.sortedByDescending { it.lastDate ?: "" }
 
     // Nudge one person: they owe you, have paid nothing back, and their first share is over three weeks old. The longest wait wins.
     val nudge = people.filter { it.owesYou && !it.anyBack && it.firstLent != null }.map { it.key to Dates.daysBetween(it.firstLent!!, today) }

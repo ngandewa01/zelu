@@ -136,7 +136,7 @@ internal fun bigFit(v: Double): Float { val a = kotlin.math.abs(v); return if (a
 
 @Composable internal fun PIconButton(icon: String, label: String, onClick: () -> Unit, tag: String? = null) {
     Box(Modifier.size(48.dp).clip(CircleShape).pressable(0.92f, onClick = onClick).semantics { contentDescription = label }.then(if (tag != null) Modifier.testTag(tag) else Modifier),
-        contentAlignment = Alignment.Center) { LineIcon(icon, Look.colors.ink) }
+        contentAlignment = Alignment.Center) { LineIcon(icon, Look.colors.ink, stroke = if (icon == LineIcons.DOTS) 3f else 1.75f) }
 }
 
 /** A page: its top bar stays while the rest scrolls under it. */
@@ -210,7 +210,7 @@ internal fun Modifier.rise(clock: Animatable<Float, *>?, step: Int): Modifier = 
         Spacer(Modifier.width(8.dp)); tile(); Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(title, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(evenAmounts(sub), color = c.ink2, style = Look.text(14f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            Text(evenAmounts(sub), color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }
         Spacer(Modifier.width(8.dp))
         Text(amount, color = amountColor, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
