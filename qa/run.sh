@@ -133,6 +133,8 @@ case $what in
    adb shell date $DATE; TT=2400 rep settings 15 -e class com.koolicream.zelu.QaSettingsTest#settings -e v settings | tee out/settings.txt ;;
  oldzelu) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    adb shell date $DATE; TT=2400 rep oldzelu 15 -e class com.koolicream.zelu.QaOldZeluTest#oldzelu -e v oldzelu | tee out/oldzelu.txt ;;
+ roundsb) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+   adb shell date $DATE; TT=2400 rep roundsb 15 -e class com.koolicream.zelu.QaRoundsBTest#roundsb -e v roundsb | tee out/roundsb.txt ;;
  people) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    adb shell date $DATE; TT=2400 rep people 15 -e class com.koolicream.zelu.QaPeopleTest#people -e v people | tee out/people.txt ;;
  marks) timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.QaMarksTest $R 2>&1 | grep -E "STATUS_CODE|^OK|FAIL|Exception|Error" | head -30 | tee out/marks.txt ;;

@@ -73,6 +73,12 @@ class DepositsTest {
         assertEquals("2027-04-10", Deposits.all(listOf(old), listOf(renewed), emptyMap(), today).single().maturesOn)
     }
 
+    @Test fun aBookedNoteIsNoPaymentAndNoBill() {
+        val t = "Dear Customer, your Fixed Deposit A/c XXXX0000 for Rs 50,000.00 has been booked. ROI 6.80% p.a. Maturity amount Rs 53,400.00 on 14-Feb-2027."
+        assertNull(Parser.parseSms(t, ms("2026-02-14"), "AX-SBIINB-S")); assertNull(Parser.parseReminder(t, ms("2026-02-14"), "AX-SBIINB-S"))
+        assertTrue(Deposits.isNote(t)); assertTrue(Parser.isFinancialSender("AX-SBIINB-S"))
+    }
+
     @Test fun aFooterAboutDepositRatesIsNoDeposit() {
         val r = row("Rs.2,000 sent to Ravi from A/c XX0000. Book an FD at 7.5% today!", 2000.0, "2026-07-01", Kind.TRANSFER)
         assertTrue(Deposits.all(listOf(r), emptyList(), emptyMap(), today).isEmpty())
@@ -91,6 +97,7 @@ class DepositsTest {
 
     @Test fun theBankIsTakenFromTheSender() {
         assertEquals("HDFC", Deposits.bankOfSender("AD-HDFCBK")); assertEquals("SBI", Deposits.bankOfSender("JM-SBIINB")); assertEquals("ICICI", Deposits.bankOfSender("VM-ICICIB"))
+        assertEquals("HDFC", Deposits.bankOfSender("AX-HDFCBK-S")); assertEquals("ICICI", Deposits.bankOfSender("JD-ICICIT-S"))
     }
 
     @Test fun worthIsNeverMoreThanItPaysAtMaturity() {

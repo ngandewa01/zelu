@@ -87,7 +87,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "people", "run": "people", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
+          - {"n": "roundsb", "run": "roundsb", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
