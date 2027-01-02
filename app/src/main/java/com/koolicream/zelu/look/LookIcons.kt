@@ -57,6 +57,7 @@ internal object LineIcons {
     const val SMS = "M4 5h16v11H9l-5 4z"
     const val FILE = "M6 3h8l4 4v14H6zM14 3v4h4"
     const val LIST = "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
+    const val SETTINGS = "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"
     // Everything else the mock draws, on any screen.
     const val CAT_FOOD = "M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"
     const val CAT_GROCERIES = "M3 9h18l-2 11H5zM8 9l4-6 4 6"

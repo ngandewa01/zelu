@@ -146,47 +146,23 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
     }
 }
 
-/** The menu: the two themes, then the ways into everything else. */
+/** The menu: the two themes, the dark switch and one way into Settings (everything else lives there). */
 @Composable internal fun MenuSheet(s: AppState, onDismiss: () -> Unit) {
     val c = Look.colors; val ctx = LocalContext.current
-    var inside by remember { mutableStateOf<String?>(null) }
-    val askSms = rememberSmsAsk(s)
-    when (inside) {
-        "sms" -> LookSheet("Bank SMS and accounts", onDismiss = onDismiss) {
-            val go = sheetGo(onDismiss)
-            if (!s.smsOk) SheetRow(LineIcons.SMS, "Let Zelu read bank SMS") { go { askSms() } }
-            else SheetRow(LineIcons.SMS, "Bank messages") { go { s.settingsAt = DeckPage.BANK.ordinal; s.settingsOpen = true } }
-            SheetRow(LineIcons.LIST, "Accounts and cards") { go { s.stage = Stage.ACCOUNTS } }
+    LookSheet("Menu", onDismiss = onDismiss) {
+        val go = sheetGo(onDismiss)
+        Text("Theme", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 8.dp))
+        // The tick moves to the choice, the sheet slides down, and then the page takes the new look.
+        var picked by remember { mutableStateOf(Look.skin) }
+        Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+            Skin.entries.forEach { k -> ThemeCard(k, k == picked, Modifier.weight(1f).fillMaxHeight()) {
+                picked = k
+                PALETTES.indexOfFirst { it.name == k.label }.takeIf { it >= 0 }?.let { i ->
+                    go { if (k != Look.skin) ThemeChange.run(null) { ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) } } }
+            } }
         }
-        "plan" -> LookSheet("Payday and monthly plan", onDismiss = onDismiss) {
-            val go = sheetGo(onDismiss)
-            SheetRow(LineIcons.CALENDAR, "Month starts on", MonthCycle.describe().removePrefix("Payday, ").replaceFirstChar { it.uppercase() }) { go { s.monthCycleOpen = true } }
-            SheetRow(LineIcons.TREND, "Monthly plan", if (s.monthlyBudget > 0) amount(s.monthlyBudget) else "Not set") { go { s.budgetDlg = true } }
-        }
-        else -> LookSheet("Menu", onDismiss = onDismiss) {
-            val go = sheetGo(onDismiss)
-            Text("Theme", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 8.dp))
-            // The tick moves to the choice, the sheet slides down, and then the page takes the new look.
-            var picked by remember { mutableStateOf(Look.skin) }
-            Row(Modifier.fillMaxWidth().padding(bottom = 24.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-                Skin.entries.forEach { k -> ThemeCard(k, k == picked, Modifier.weight(1f).fillMaxHeight()) {
-                    picked = k
-                    PALETTES.indexOfFirst { it.name == k.label }.takeIf { it >= 0 }?.let { i ->
-                        go { if (k != Look.skin) ThemeChange.run(null) { ZTheme.palette = i; savePalette(ctx.getSharedPreferences("zelu_theme", android.content.Context.MODE_PRIVATE), i) } } }
-                } }
-            }
-            Box(Modifier.testTag("dark-theme")) { SwitchRow(LineIcons.CRESCENT, "Dark theme", null, ZTheme.dark) { chooseDark(ctx, it) } }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            SheetRow(LineIcons.TAG, "Categories and names") { go { s.catsOpen = true } }
-            SheetRow(LineIcons.SMS, "Bank SMS and accounts") { inside = "sms" }
-            SheetRow(LineIcons.CALENDAR, "Payday and monthly plan") { inside = "plan" }
-            Box(Modifier.testTag("leave-emis")) { SwitchRow(LineIcons.EYE_OFF, LeaveOutEmis.TITLE, LeaveOutEmis.ABOUT, s.excludeEmi) { s.excludeEmi = it } }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            // Everything is kept on this phone only, so the row says when nothing is kept anywhere else.
-            val saved by produceState(true) { value = withContext(Dispatchers.IO) { Backup.lastAny(s.context) > 0 } }
-            SheetRow(LineIcons.FILE, "Save a backup file", if (saved) null else "Never saved", warn = !saved) { go { s.settingsAt = DeckPage.BACKUP.ordinal; s.settingsOpen = true } }
-            SheetRow(LineIcons.MENU, "All settings") { go { s.settingsAt = 0; s.settingsOpen = true } }
-        }
+        Box(Modifier.testTag("dark-theme")) { SwitchRow(LineIcons.CRESCENT, "Dark theme", null, ZTheme.dark) { chooseDark(ctx, it) } }
+        Box(Modifier.testTag("menu-settings")) { SheetRow(LineIcons.SETTINGS, "Settings") { go { s.settingsAt = 0; s.settingsOpen = true } } }
     }
 }
 
