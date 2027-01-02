@@ -24,8 +24,6 @@ internal object PayNav {
     var leaving by mutableStateOf<String?>(null)
     /** The day "Later" was pressed on the naming ticket: it stays away until the next one. */
     var later by mutableStateOf<String?>(null)
-    /** A payment opened to be split: "ask" shows "With people / By category" first, "people" goes straight to the split screen. */
-    var splitAsk by mutableStateOf<String?>(null)
     fun clear() { pick = PayPick(); searching = false; day = null }
 }
 
@@ -39,9 +37,6 @@ internal fun AppState.showPayments(category: String? = null, day: String? = null
 
 /** Opens a payment's page. [from]: the pressed row's place on screen (LayoutCoordinates.boundsInWindow), if it should grow from there. */
 internal fun AppState.openPayment(r: Row, from: Rect? = null) { PayNav.from = from; detailRow = r }
-
-/** Opens a payment's page on its split: [people] goes straight to splitting with people, else "With people / By category" comes first. */
-internal fun AppState.openSplit(r: Row, people: Boolean = false) { RowOpen.id = null; PayNav.splitAsk = if (people) "people" else "ask"; openPayment(r) }
 
 /** Opens a shop's page: [name] as in Row.counterparty. */
 internal fun AppState.openShop(name: String, into: Boolean = false, from: Rect? = null) { PayNav.from = from; PayNav.shop = ShopRef(name, into) }

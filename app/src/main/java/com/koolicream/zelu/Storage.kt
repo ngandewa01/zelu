@@ -562,12 +562,12 @@ object Storage {
     private const val MANUAL_TXN_FILE = "manual_txns.json"
     private const val HANDLED_FILE = "handled_sms.json"
 
-    internal fun mandateToJson(m: Mandate) = JSONObject().put("key", m.key).put("merchant", m.merchant)
+    private fun mandateToJson(m: Mandate) = JSONObject().put("key", m.key).put("merchant", m.merchant)
         .put("amount", m.amount ?: JSONObject.NULL).put("account", m.account).put("status", m.status)
         .put("next", m.nextDate ?: JSONObject.NULL).put("since", m.since).put("last", m.lastMs)
         .put("raw", m.raw).put("source", m.source)
 
-    internal fun mandateFromJson(o: JSONObject) = Mandate(
+    private fun mandateFromJson(o: JSONObject) = Mandate(
         o.getString("key"), o.getString("merchant"), if (o.isNull("amount")) null else o.getDouble("amount"),
         o.optString("account"), o.getString("status"), if (o.isNull("next")) null else o.getString("next"),
         o.optLong("since"), o.optLong("last"), o.optString("raw"), o.optString("source"))
@@ -1257,7 +1257,7 @@ object Storage {
         doc(context, REMINDER_FILE).writeKeepingBackup(obj.toString())
     }
 
-    internal fun reminderToJson(r: Reminder): JSONObject = JSONObject().apply {
+    private fun reminderToJson(r: Reminder): JSONObject = JSONObject().apply {
         put("id", r.id); put("dueDate", r.dueDate); put("amount", r.amount)
         put("minAmount", r.minAmount ?: JSONObject.NULL)
         put("counterparty", r.counterparty ?: JSONObject.NULL)
@@ -1265,7 +1265,7 @@ object Storage {
         put("raw", r.raw); put("source", r.source)
     }
 
-    internal fun reminderFromJson(o: JSONObject): Reminder = Reminder(
+    private fun reminderFromJson(o: JSONObject): Reminder = Reminder(
         id = o.getString("id"),
         dueDate = o.getString("dueDate"),
         amount = o.getDouble("amount"),
@@ -1532,7 +1532,7 @@ object Storage {
         bump(name)
     }
 
-    internal fun rowToJson(r: Row): JSONObject = JSONObject().apply {
+    private fun rowToJson(r: Row): JSONObject = JSONObject().apply {
         put("id", r.id); put("date", r.date); put("amount", r.amount)
         put("direction", r.direction.key)
         put("counterparty", r.counterparty ?: JSONObject.NULL)
@@ -1542,7 +1542,7 @@ object Storage {
         if (r.ms > 0) put("ms", r.ms)
     }
 
-    internal fun rowFromJson(o: JSONObject): Row = Row(
+    private fun rowFromJson(o: JSONObject): Row = Row(
         id = o.getString("id"),
         date = o.getString("date"),
         paise = paiseOf(o.getDouble("amount")),

@@ -65,15 +65,12 @@ import kotlinx.coroutines.launch
     Column(modifier.fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).padding(pad), content = content)
 }
 
-/** A round face, a 3 dp ring of the card's colour so faces side by side read apart. You are the ink "Y"; everyone else is their animal,
- *  inside a thin ring of their colour in the share bar. */
+/** A round face with a letter, a 3 dp ring of the card's colour so faces side by side read apart. */
 @Composable internal fun SpFace(name: String, n: Int, modifier: Modifier = Modifier, badge: (@Composable BoxScope.() -> Unit)? = null) {
     val c = Look.colors
     Box(modifier.size(44.dp)) {
-        if (n == 0) Box(Modifier.fillMaxSize().border(3.dp, c.card, CircleShape).padding(3.dp).background(splitColor(n), CircleShape), contentAlignment = Alignment.Center) {
-            Text("Y", color = splitOnColor(n), style = Look.text(15f, FontWeight.Bold), maxLines = 1)
-        } else Box(Modifier.fillMaxSize().background(c.card, CircleShape).padding(2.dp).background(splitColor(n), CircleShape).padding(2.dp), contentAlignment = Alignment.Center) {
-            AnimalFace(name, 36.dp)
+        Box(Modifier.fillMaxSize().border(3.dp, c.card, CircleShape).padding(3.dp).background(splitColor(n), CircleShape), contentAlignment = Alignment.Center) {
+            Text(if (n == 0) "Y" else name.trim().take(1).uppercase(), color = splitOnColor(n), style = Look.text(15f, FontWeight.Bold), maxLines = 1)
         }
         badge?.invoke(this)
     }
@@ -243,7 +240,7 @@ private class SpCat(val cat: String, val text: String)
     var removing by remember { mutableStateOf<Int?>(null) }; var picking by remember { mutableStateOf<Int?>(null) }
 
     fun addPerson(n: String) {
-        val t = displayName(n)
+        val t = n.trim().replace(Regex("\\s+"), " ")
         if (t.isEmpty() || t.equals("You", true) || names.any { it.equals(t, ignoreCase = true) }) return
         names += t; amounts += ""; shares += 1
     }
@@ -268,7 +265,7 @@ private class SpCat(val cat: String, val text: String)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         names.forEachIndexed { n, who -> key(who) {
                             SpFace(who, n, Modifier.offset(x = (-8 * n).dp).then(if (n == 0) Modifier.semantics { contentDescription = "You" }
-                                else Modifier.clip(CircleShape).pressable(0.94f, label = displayName(who)) { removing = n }.testTag("split-face-$n")))
+                                else Modifier.clip(CircleShape).pressable(0.94f, label = who) { removing = n }.testTag("split-face-$n")))
                         } }
                         Box(Modifier.offset(x = (-8 * names.size).dp).size(44.dp).border(3.dp, c.card, CircleShape).padding(3.dp).clip(CircleShape).background(c.chip)
                             .pressable(0.94f, label = "Add a person") { adding = true }.testTag("split-add"), contentAlignment = Alignment.Center) { LineIcon(LineIcons.PLUS, c.ink, size = 22.dp) }
@@ -294,7 +291,7 @@ private class SpCat(val cat: String, val text: String)
                     FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         names.forEachIndexed { n, who -> Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(8.dp).background(splitColor(n), CircleShape)); Spacer(Modifier.width(4.dp))
-                            Text(if (n == 0) "You" else displayName(who), color = c.ink2, style = Look.text(12f), maxLines = 1)
+                            Text(if (n == 0) "You" else who, color = c.ink2, style = Look.text(12f), maxLines = 1)
                         } }
                     }
                 }
@@ -303,7 +300,7 @@ private class SpCat(val cat: String, val text: String)
                         val p = peopleParts.getOrElse(n) { 0L }
                         val sub = when { n == 0 -> "Paid the bill"; mode == SplitMode.SHARES -> shares[n].let { s -> "$s share" + (if (s == 1) "" else "s") + ", " + paid(p) }
                             else -> (if (total > 0) Math.round(p * 100.0 / total) else 0).toString() + "% of the bill" }
-                        SpRow(n == 0, { SpFace(who, n) }, if (n == 0) "You" else displayName(who), sub) {
+                        SpRow(n == 0, { SpFace(who, n) }, if (n == 0) "You" else who, sub) {
                             when (mode) {
                                 SplitMode.EQUAL -> { if (n == 0) { Text("Covered", color = c.ink2, style = Look.text(12f, FontWeight.SemiBold), modifier = Modifier.background(c.chip, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 3.dp)); Spacer(Modifier.width(8.dp)) }
                                     Text(paid(p), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.testTag("split-part-$n")) }
@@ -350,15 +347,33 @@ private class SpCat(val cat: String, val text: String)
             if (onRemove != null) add("Remove split" to { shut { onRemove() } })
         }) { menu = false }
     }
-    removing?.let { n -> val who = names.getOrNull(n)?.let { displayName(it) }
+    removing?.let { n -> val who = names.getOrNull(n)
         if (who == null) removing = null else PSheet(who, onDismiss = { removing = null }) { away ->
             PButton("Take $who out of the split", PFill.INK, tag = "split-remove-person") { away { removePerson(n) } }
         } }
-    if (adding) AddPersonSheet(people, inSplit = { p -> names.any { it.equals(p, ignoreCase = true) } }, onAdd = { addPerson(it) }) { adding = false }
+    if (adding) AddPersonSheet(people.filter { p -> names.none { it.equals(p, ignoreCase = true) } }.take(10), onAdd = { addPerson(it) }) { adding = false }
     picking?.let { n ->
         CategorySheet(parts.getOrNull(n)?.cat, if (n < 0) "Add a category" else name, onPick = { k ->
             if (n < 0) { if (parts.none { it.cat == k }) parts += SpCat(k, "") } else parts.getOrNull(n)?.let { parts[n] = SpCat(k, it.text) }
         }) { picking = null }
+    }
+}
+
+/** Add a person: the people you split with before, or a new name. Each one added stays on; the sheet closes with its cross. */
+@Composable private fun AddPersonSheet(offer: List<String>, onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+    val c = Look.colors; var v by remember { mutableStateOf(TextFieldValue()) }; val added = remember { mutableStateListOf<String>() }
+    PSheet("Add a person", onDismiss = onDismiss) { away ->
+        val left = offer.filter { it !in added }
+        if (left.isNotEmpty()) FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            left.forEach { p -> Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(c.card).pressable(0.96f, label = "Add $p") { onAdd(p); added += p }.padding(start = 6.dp, end = 14.dp).testTag("split-offer-$p"),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(32.dp).background(c.chip, CircleShape), contentAlignment = Alignment.Center) { Text(p.trim().take(1).uppercase(), color = c.ink, style = Look.text(13f, FontWeight.Bold)) }
+                Spacer(Modifier.width(8.dp)); Text(p, color = c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1)
+            } }
+        }
+        fun add() { if (v.text.isNotBlank()) { onAdd(v.text); added += v.text.trim(); v = TextFieldValue() } }
+        InkField(v, { if (it.text.length <= 40) v = it }, "Name", c.card, Modifier.padding(bottom = 16.dp).testTag("split-name")) { add() }
+        PButton(if (v.text.isBlank() && added.isNotEmpty()) "Done" else "Add", PFill.INK, enabled = v.text.isNotBlank() || added.isNotEmpty(), tag = "split-name-add") { if (v.text.isBlank()) away { } else add() }
     }
 }
 

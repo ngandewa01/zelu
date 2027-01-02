@@ -1,1 +1,1 @@
-Finish: speed-fixes 1.7.07 (Payments strip, plain Settings, Bills parts, split ways) with the finish screens
+1.7.06 (main c1433908) only to see where Split goes

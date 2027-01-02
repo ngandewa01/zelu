@@ -18,11 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -271,24 +268,10 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         scope.launch { loadAll() }
     }
 
-    /** True once everything saved has been read and shown (Home's own figures are in): the opening logo lifts then. */
-    var loaded by mutableStateOf(false)
-        private set
-
-    /** The account list being worked out from what the last load read, for the payments, balances, limits and accounts it read (see ZeluApp). */
-    internal class BookLoad(val rows: List<Row>, val balances: Map<String, Pair<Double, Long>>, val limits: Map<String, Pair<Double, Long>>,
-                            val registry: Map<String, Pair<String, String>>, val book: kotlinx.coroutines.Deferred<List<AccountBook.Acct>?>) {
-        fun isFor(r: List<Row>, b: Map<String, Pair<Double, Long>>, l: Map<String, Pair<Double, Long>>, g: Map<String, Pair<String, String>>) =
-            r === rows && b === balances && l === limits && g === registry
-    }
-    internal var bookLoad: BookLoad? = null
-        private set
-
     /** Reads everything saved (payments, balances, card limits, bills, budgets, prefs) and shows it in one go. */
-    suspend fun loadAll(reader: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO) {
+    suspend fun loadAll() {
         run {
-            // Read everything first, then show it in one go, so balances never trail behind the payments, and the payments list is set
-            // once: everything worked out from it (Home's figures, the accounts, the bills) is worked out once per load.
+            // Read everything first, then show it in one go, so balances never trail behind the payments.
             class Loaded(
                 val rows: Pair<List<Row>, List<Pair<Row, Row>>>, val reminders: List<Reminder>, val reminderState: Map<String, Boolean>,
                 val repaid: Map<String, Double>, val budgets: Map<String, Double>, val monthlyBudget: Double,
@@ -296,14 +279,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 val limits: Map<String, Pair<Double, Long>>, val manual: Set<String>,
                 val cardPrefs: Map<String, Pair<Int, Double>>, val customCats: Map<String, Pair<String, Long>>,
                 val registry: Map<String, Pair<String, String>>,
-                val cardNetworks: Map<String, String>, val repayLog: List<Storage.RepayEntry>, val dupOk: Set<String>, val catOff: Set<String>,
-                val notCounted: Set<String>, val fixedPlan: List<FixedItem>, val notFixed: Set<String>, val fixedPaid: Set<String>,
-                val notes: Map<String, String>, val events: Map<String, String>, val refundFor: Map<String, String>,
-                val eventBudgets: Map<String, Double>, val notSame: Set<String>,
-                val groups: Map<String, List<String>>, val groupOf: Map<String, String>,
             )
-            PerfProbe.mark("loadAll.begin")
-            val l = withContext(reader) { PerfProbe.sec("loadAll.read(io)") {
+            val l = withContext(Dispatchers.IO) {
                 IncomeCats.load(context)
                 Loaded(
                     Storage.loadRowsAndRefunds(context), Storage.loadReminders(context), Storage.loadReminderState(context),
@@ -311,44 +288,36 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                     Storage.loadFixed(context), Storage.loadBalances(context), Storage.loadLimits(context),
                     Storage.manualLimitKeys(context), Storage.loadCardPrefs(context), Storage.loadCustomCats(context),
                     Storage.accountRegistry(context),
-                    Storage.cardNetworks(context), Storage.loadRepayLog(context), Storage.dupOk(context), Storage.categoriesOff(context),
-                    Storage.notCounted(context), Storage.loadFixedPlan(context), Storage.notFixed(context), Storage.fixedPaid(context),
-                    Storage.notes(context), Storage.events(context), Storage.refundFor(context),
-                    Storage.eventBudgets(context), Storage.notSame(context),
-                    Storage.loadGroups(context), Storage.groupOfSplits(context),
                 )
-            } }
-            PerfProbe.mark("loadAll.readDone rows=${l.rows.first.size}")
-            // The account list reads the same payments (kept by Storage, so not read again) and works on beside the first frame.
-            val book = scope.async(QuietRead.dispatcher) { try { PerfProbe.sec("Storage.accountBook(load)") { Storage.accountBook(context) } } catch (e: Exception) { CrashLog.warn("AppState.accountBook", e); null } }
+            }
             manualLimits = l.manual
-            cardNetworks = l.cardNetworks
-            repayLog = l.repayLog
-            dupOk = l.dupOk
-            catOff = l.catOff
+            cardNetworks = withContext(Dispatchers.IO) { Storage.cardNetworks(context) }
+            repayLog = withContext(Dispatchers.IO) { Storage.loadRepayLog(context) }
+            dupOk = withContext(Dispatchers.IO) { Storage.dupOk(context) }
+            catOff = withContext(Dispatchers.IO) { Storage.categoriesOff(context) }
             cardPrefs = l.cardPrefs
             CustomCats.map = l.customCats
             registry = l.registry
-            reminders = l.reminders; reminderState = l.reminderState; repaid = l.repaid
-            groups = l.groups; groupOf = l.groupOf
+            reminders = l.reminders; reminderState = l.reminderState; repaid = l.repaid; loadGroups()
             budgets = l.budgets; monthlyBudget = l.monthlyBudget; fixed = l.fixed
             balances = l.balances; limits = l.limits
             refundSuggestions = l.rows.second
-            fixedPlan = l.fixedPlan; notFixed = l.notFixed; fixedPaid = l.fixedPaid
+            rows = frozenOut(l.rows.first)
+            SplitMarks.update(rows)
+            scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
             // Your notes, events and "not the same" answers: read on every load, not only after a change.
-            Analytics.notCounted = l.notCounted
-            Notes.byId = l.notes
-            Events.byId = l.events
-            RefundFor.byId = l.refundFor
-            Events.budgets = l.eventBudgets
-            notSamePairs = l.notSame
-            rows = PerfProbe.sec("loadAll.frozenOut(main)") { frozenOut(l.rows.first) }
-            PerfProbe.sec("loadAll.SplitMarks.update(main)") { SplitMarks.update(rows) }
-            PerfProbe.sec("loadAll.RefundFor.recompute(main)") { RefundFor.recompute(rows) }
-            PerfProbe.mark("loadAll.rowsSet")
-            bookLoad = BookLoad(rows, balances, limits, registry, book)
-            loaded = true
-            dropPaidOffLoans()
+            scope.launch {
+                fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
+                dropPaidOffLoans()
+                notFixed = withContext(Dispatchers.IO) { Storage.notFixed(context) }
+                fixedPaid = withContext(Dispatchers.IO) { Storage.fixedPaid(context) }
+                Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
+                Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
+                RefundFor.byId = withContext(Dispatchers.IO) { Storage.refundFor(context) }
+                RefundFor.recompute(rows)
+                Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
+                notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
+            }
         }
     }
 
@@ -595,24 +564,17 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     fun rescan(full: Boolean = false, notify: Boolean = false, depth: Int = 5000, quick: Boolean = false) {
         scope.launch {
-            PerfProbe.mark("rescan.begin quick=$quick full=$full")
-            // A read of the whole inbox at a start waits until Home is up, so it doesn't hold back the first screen.
-            if (!quick && stage == Stage.APP) kotlinx.coroutines.withTimeoutOrNull(4_000L) { androidx.compose.runtime.snapshotFlow { Opening.done }.first { it } }
             loading = true
             lastScan = System.currentTimeMillis()
             var added = 0
             var missed = 0
             var fresh = false
-            var reload = true
-            var whole: List<RawSms>? = null
             withContext(Dispatchers.IO) {
                 fresh = full || Storage.dataVersion(context) < Storage.PARSER_VERSION
                 val since = Storage.lastRead(context)
-                val readAt = System.currentTimeMillis()
                 val inbox = if (quick && !fresh && since > 0L)
                     SmsReader.readInboxBetween(context, since - 2L * 86_400_000L, System.currentTimeMillis()).take(depth)
                 else SmsReader.readInbox(context, if (fresh) maxOf(depth, 20_000) else depth)
-                PerfProbe.mark("rescan.inboxRead n=${inbox.size} fresh=$fresh")
                 if (!quick) {
                     val limit = if (fresh) maxOf(depth, 20_000) else depth
                     val sp = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
@@ -625,25 +587,17 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 // Progress feeds the first-launch reading screen, also when that screen opens while a read is already running.
                 val onProgress: (Int, Int, Int) -> Unit = { done, total, found -> if (stage == Stage.SCAN) { scanDone = done; scanTotal = total; scanFound = found } }
                 if (stage == Stage.SCAN) { scanDone = 0; scanTotal = inbox.size; scanFound = 0 }
-                added = PerfProbe.sec("rescan.ingest(io) n=${inbox.size} fresh=$fresh") { (if (fresh) Ingest.rebuild(context, inbox, onProgress) else Ingest.ingest(context, inbox, onProgress)).added }
+                added = (if (fresh) Ingest.rebuild(context, inbox, onProgress) else Ingest.ingest(context, inbox, onProgress)).added
                 Storage.setDataVersion(context, Storage.PARSER_VERSION)
                 if (!quick || fresh) WholeRead.done(context)
-                // Nothing added and nothing new since the last read: what is shown is already what is saved (the usual start).
-                reload = WholeRead.reloadAfter(fresh, added, inbox.maxOfOrNull { it.date } ?: 0L, since)
-                // The time the read began, so a message that lands while it runs counts as new next time.
-                Storage.setReadStamp(context, readAt, inbox.filter { Parser.isFinancialSender(it.address) }.maxOfOrNull { it.date } ?: 0L)
-                if (!quick || fresh) whole = inbox
+                Storage.setReadStamp(context, System.currentTimeMillis(), inbox.filter { Parser.isFinancialSender(it.address) }.maxOfOrNull { it.date } ?: 0L)
             }
             // Refresh everything (balances, card limits, fixed plan, prefs too), not just the rows. Shown before the
-            // missed-message count below.
-            PerfProbe.mark("rescan.ioDone added=$added reload=$reload")
-            if (reload) loadAll() else PerfProbe.mark("rescan.noReload")
+            // missed-message count below, which reads the inbox a second time.
+            loadAll()
             loading = false
-            PerfProbe.mark("rescan.loadAllDone")
             if (!quick || fresh || added > 0) {
-                // A whole read already holds the newest messages: they are looked through again, not read from the inbox again.
-                val inbox = whole
-                missed = withContext(Dispatchers.IO) { PerfProbe.sec("rescan.unreadable(io) reuse=${inbox != null}") { Ingest.unreadable(context, inbox = inbox).size } }
+                missed = withContext(Dispatchers.IO) { Ingest.unreadable(context).size }
                 missedCount = missed; WholeRead.setMissed(context, missed)
             } else if (missedCount == 0) missedCount = WholeRead.missed(context)
             if (stage == Stage.SCAN) finishFirstRun()
@@ -965,14 +919,6 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
     fun declineAcct(key: String, type: String) = relink("Removed " + AccountBook.displayName(key)) { Storage.declineAccount(context, key, type) }
     fun restoreAcct(key: String) = relink("Brought back " + AccountBook.displayName(key)) { Storage.restoreAccount(context, key) }
 
-
-    // Saved data is read as soon as this state is made, beside the first frame, not after it; the start waits for this read (startLoad).
-    // Last in the class, so every value above is set before the read can use them.
-    // It reads on a thread that gives way to drawing: the first frame isn't slowed, and the read uses what the frame leaves over.
-    private val firstLoad = scope.launch { loadAll(QuietRead.dispatcher) }
-    private var firstLoadTaken = false
-    /** The start's load: the one begun when this state was made, or a new one when the screen is made again (Android closed it, the theme changed). */
-    suspend fun startLoad() { if (!firstLoadTaken) { firstLoadTaken = true; firstLoad.join() } else loadAll() }
 }
 
 // A page opened over Home. [route] is how it is kept in the saved state.
@@ -1011,12 +957,3 @@ sealed class Page(val route: String) {
 
 // The payments the filters pick out, worked out each time the screen is drawn.
 class Filtered(val accounts: List<String>, val bankAccounts: List<String>, val f: Analytics.Filter, val list: List<Row>, val shown: List<Row>)
-
-/** Threads for work that may go on beside the first frames (the start's read, the account list): they give way to drawing. */
-internal object QuietRead {
-    val dispatcher: kotlinx.coroutines.CoroutineDispatcher by lazy {
-        java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
-            Thread({ android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "zelu-quiet").apply { isDaemon = true }
-        }.asCoroutineDispatcher()
-    }
-}

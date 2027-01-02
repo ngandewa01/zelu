@@ -201,6 +201,7 @@ case $what in
      adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'$nm'"
    done; adb shell content query --uri content://com.android.contacts/contacts --projection display_name | head -20
    adb shell date $DATE; TT=2400 rep contacts 15 -e class com.koolicream.zelu.QaContactsTest#contacts -e v contacts | tee out/contacts.txt ;;
+ oldsplit) adb shell date $DATE; TT=1500 rep oldsplit 8 -e class com.koolicream.zelu.QaOldSplitTest#oldsplit -e v oldsplit | tee out/oldsplit.txt ;;
  finish) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    adb shell date $DATE; TT=2700 rep finish 15 -e class com.koolicream.zelu.QaFinishTest#finish -e v finish | tee out/finish.txt ;;
  roundsb) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS

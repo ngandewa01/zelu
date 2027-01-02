@@ -128,7 +128,7 @@ internal val PageTop = 72.dp
 }
 
 // What the payment page has open over it.
-private enum class Over { RENAME, CATEGORY, SPLIT_ASK, SPLIT, COLLECTED, DELETE, EVENT }
+private enum class Over { RENAME, CATEGORY, SPLIT, COLLECTED, DELETE, EVENT }
 
 @Composable private fun PaymentPage(s: AppState, opened: Row, onGone: () -> Unit) {
     val c = Look.colors; val today = Dates.today()
@@ -138,12 +138,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT_ASK, SPLIT, COLLECTED, DELETE,
     val i = remember(all, opened.id) { all.firstOrNull { it.id == opened.id || it.otherSide?.id == opened.id } ?: all.firstOrNull { it.baseId == base && it.row.kind != Kind.LENT } }
         ?: remember(s.rows, opened.id) { (s.rows.firstOrNull { it.id == opened.id } ?: opened).let { r -> payItems(listOf(r), PayFacts(setOf(r.id))).first() } }
     var over by remember { mutableStateOf<Over?>(null) }; var pickList by remember(opened.id) { mutableStateOf<String?>(null) }
-    var noteOpen by remember(opened.id) { mutableStateOf(false) }; var splitCats by remember(opened.id) { mutableStateOf(false) }
-    // Opened to be split (from People's New split, or an older list's Split): the split comes up at once.
-    LaunchedEffect(opened.id) { when (PayNav.splitAsk.also { PayNav.splitAsk = null }) {
-        "ask" -> over = if (i.ways > 1) Over.COLLECTED else if (i.partOf > 0) Over.SPLIT else if (canSplit(i)) Over.SPLIT_ASK else null
-        "people" -> if (canSplit(i)) { splitCats = false; over = if (i.ways > 1) Over.COLLECTED else Over.SPLIT }
-    } }
+    var noteOpen by remember(opened.id) { mutableStateOf(false) }
     val saved = Notes.byId[i.id] ?: Notes.byId[i.baseId] ?: ""
     var note by remember(opened.id, saved) { mutableStateOf(TextFieldValue(saved, TextRange(saved.length))) }
     val noteField = remember { FocusRequester() }; val noteSpot = remember { BringIntoViewRequester() }; val focus = LocalFocusManager.current
@@ -192,10 +187,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT_ASK, SPLIT, COLLECTED, DELETE,
                 if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on, onMore = { over = Over.CATEGORY }) { on = it; s.payCategory(i, it) } }
                 // Old Zelu's questions, one card at a time (the same payment twice, a refund's payment, a payee written two ways, a loan's EMI).
                 AskCard(s, i.row, today, Modifier.rise(2).padding(top = 16.dp))
-                Acts(i, Modifier.rise(2), visits = real.size, onVisits = i.row.counterparty?.takeIf { i.type != PayType.MOVE && it.isNotBlank() }?.let { n -> { s.openShop(n, into, null) } }, onSplit = { over = if (i.ways > 1) Over.COLLECTED else if (i.partOf > 0) Over.SPLIT else Over.SPLIT_ASK }, onNote = {
-                    // Note opens the box; pressed again with nothing in it, the box closes (a note already written stays, and is only focused).
-                    if ((noteOpen || saved.isNotEmpty()) && note.text.isBlank()) { focus.clearFocus(); noteOpen = false; if (saved.isNotEmpty()) s.payNote(i, "", quiet = true) }
-                    else { noteOpen = true; scope.launch { delay(60); runCatching { noteField.requestFocus() }; delay(250); noteSpot.bringIntoView() } } }) { s.payCount(i, !i.counts) }
+                Acts(i, Modifier.rise(2), visits = real.size, onVisits = i.row.counterparty?.takeIf { i.type != PayType.MOVE && it.isNotBlank() }?.let { n -> { s.openShop(n, into, null) } }, onSplit = { over = if (i.ways > 1) Over.COLLECTED else Over.SPLIT }, onNote = { noteOpen = true; scope.launch { delay(60); runCatching { noteField.requestFocus() }; delay(250); noteSpot.bringIntoView() } }) { s.payCount(i, !i.counts) }
                 if (noteOpen || saved.isNotEmpty()) Column(Modifier.rise(4).padding(top = 24.dp).bringIntoViewRequester(noteSpot)) {
                     Text("Note", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 12.dp))
                     InkField(note, { note = it }, "Add a note", c.card, Modifier.padding(bottom = 16.dp).focusRequester(noteField).testTag("pay-note")) { focus.clearFocus(); if (note.text.trim() != saved) s.payNote(i, note.text.trim()) }
@@ -240,19 +232,13 @@ private enum class Over { RENAME, CATEGORY, SPLIT_ASK, SPLIT, COLLECTED, DELETE,
         when (over) {
             Over.RENAME -> RenameSheet(name, if (i.type == PayType.MOVE || i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
             Over.CATEGORY -> CategorySheet(i, onPick = { s.payCategory(i, it) }) { over = null }
-            // Split first asks how: with people, or into categories; then that split opens.
-            Over.SPLIT_ASK -> LookSheet("Split", onDismiss = { over = null }) {
-                val go = sheetGo { }
-                SheetRow(LineIcons.PEOPLE, "With people") { go { splitCats = false; over = Over.SPLIT } }
-                SheetRow(LineIcons.TAG, "By category") { go { splitCats = true; over = Over.SPLIT } }
-            }
             Over.SPLIT -> { val whole = remember { wholeItem(i, s.rows) }; val cats = remember { catPartsOf(s.rows, i.baseId) }
-                SplitPage(whole, name, remember { sharesOf(s, i) }, cats, remember { splitPeople(s, i) }, startCats = cats.isNotEmpty() || splitCats,
+                SplitPage(whole, name, remember { sharesOf(s, i) }, cats, remember { splitPeople(s, i) }, startCats = cats.isNotEmpty(),
                     onSplit = { s.paySplit(whole, it); s.scope.launch { delay(120); over = Over.COLLECTED } },
                     onCats = { s.payCatSplit(whole, it) },
                     onRemove = if (i.ways > 1) ({ s.payUnsplit(whole) }) else if (cats.isNotEmpty()) ({ s.payCatUnsplit(whole) }) else null) { if (over == Over.SPLIT) over = null } }
             Over.COLLECTED -> { val whole = remember { wholeItem(i, s.rows) }
-                CollectedPage(s, whole, name, onEdit = { s.scope.launch { delay(60); splitCats = false; over = Over.SPLIT } }, onRemove = { s.payUnsplit(whole) }) { if (over == Over.COLLECTED) over = null } }
+                CollectedPage(s, whole, name, onEdit = { s.scope.launch { delay(60); over = Over.SPLIT } }, onRemove = { s.payUnsplit(whole) }) { if (over == Over.COLLECTED) over = null } }
             Over.DELETE -> ConfirmSheet("Delete this payment?", paid(i.paise, into) + (if (into) " from " else " to ") + name + " leaves Zelu. You can undo it right after.", "Keep payment", "Delete", over = true, onGo = {
                 shut { s.scope.launch { delay(300); PayNav.leaving = i.baseId; delay(200); s.payDelete(i); delay(400); PayNav.leaving = null } }
             }) { over = null }
@@ -264,9 +250,8 @@ private enum class Over { RENAME, CATEGORY, SPLIT_ASK, SPLIT, COLLECTED, DELETE,
 
 /** The others' shares of a payment split with people, as saved. */
 private fun sharesOf(s: AppState, i: PayItem): List<Pair<String, Long>> = s.rows.filter { it.id.contains('#') && it.id.substringBefore('#') == i.baseId && it.kind == Kind.LENT }.sortedBy { it.id }.map { (it.counterparty ?: "Someone") to it.paise }
-/** Who to offer for a split: those you split with or lend to, most often first, then the people of your groups, then the people you paid by UPI. */
-private fun splitPeople(s: AppState, i: PayItem): List<String> = (s.rows.filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty?.trim()?.takeIf { n -> n.isNotEmpty() } }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } + s.groups.values.flatten().map { it.trim() }
-    + upiPeople(s.rows) { BrandLogos.forName(it) != null })
+/** Who to offer for a split: those you split with or lend to, most often first, then the people of your groups. */
+private fun splitPeople(s: AppState, i: PayItem): List<String> = (s.rows.filter { it.kind == Kind.LENT || it.kind == Kind.BORROWED }.mapNotNull { it.counterparty?.trim()?.takeIf { n -> n.isNotEmpty() } }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } + s.groups.values.flatten().map { it.trim() })
     .filter { it.isNotEmpty() && !it.equals(i.row.counterparty, ignoreCase = true) }.distinctBy { it.lowercase() }
 
 /** The plain facts under the shop: which account, and how. */
@@ -331,16 +316,13 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     }
 }
 
-/** Split is on every spending payment, and on one already split. Only spending can be split: that is how the splits are kept. */
-internal fun canSplit(i: PayItem) = i.type == PayType.OUT && (i.row.kind == Kind.EXPENSE || i.ways > 1 || i.partOf > 0)
-
 /** The round buttons: Visits, Split, Note and Leave out, each with its word under it (approved page, 14). */
 @Composable private fun Acts(i: PayItem, modifier: Modifier, visits: Int, onVisits: (() -> Unit)?, onSplit: () -> Unit, onNote: () -> Unit, onCount: () -> Unit) {
     val c = Look.colors; val left = i.type != PayType.MOVE && !i.counts && i.tag != PayTag.REFUND_LINKED && i.tag != PayTag.DUPLICATE
     val canCount = i.type != PayType.MOVE && i.row.kind != Kind.LENT && i.row.kind != Kind.BORROWED && i.row.kind != Kind.INVEST
     val acts = buildList {
         if (onVisits != null) add(Triple(LineIcons.STORE, plural(visits, "visit", "visits").let { if (visits <= 1) "Visits" else it }, onVisits))
-        if (canSplit(i)) add(Triple(LineIcons.PEOPLE, "Split", onSplit)); add(Triple(LineIcons.NOTE, "Note", onNote))
+        if (i.type == PayType.OUT) add(Triple(LineIcons.PEOPLE, "Split", onSplit)); add(Triple(LineIcons.NOTE, "Note", onNote))
         if (canCount) add(Triple(LineIcons.EYE_OFF, if (left) "Count it" else "Leave out", onCount))
     }
     @Composable fun act(icon: String, word: String, m: Modifier, go: () -> Unit) {

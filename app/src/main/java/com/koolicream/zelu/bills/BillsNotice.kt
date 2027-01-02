@@ -28,7 +28,6 @@ internal class Notice(val icon: String, val text: String, val go: String?, val o
 @Composable internal fun BillsNotice(s: AppState, accounts: List<AccountBook.Acct>?, nudge: Boolean, onAllow: () -> Unit, modifier: Modifier) {
     val n = rememberUpdateNotice() ?: (if (nudge) Notice(LineIcons.SMS, "Bills tick off by themselves with bank SMS", "Allow", onAllow) else null)
         ?: rememberSetupNotice() ?: newAccountNotice(s, accounts) ?: alertsNotice(s) ?: tripNotice(s) ?: paybackNotice(s) ?: olderNotice(s) ?: return
-    androidx.compose.runtime.SideEffect { PerfProbe.mark("billsNotice.composed") }
     val c = Look.colors
     // Two answers sit under the words; a single one beside them, as in the mock.
     val two = n.no != null && n.go != null

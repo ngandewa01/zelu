@@ -31,7 +31,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -118,24 +117,20 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     val pick = PayNav.pick
     remember(s) { s.readLater() }
     val inPeriod = remember(all, from, to) { all.filter { it.date in from..to } }
+    val totals = remember(inPeriod) { payTotals(inPeriod) }
     // A search looks through every month; everything else stays in the period on screen.
     val searched = pick.query.isNotBlank(); val source = if (searched) all else inPeriod; val notes = Notes.byId
     val words by produceState<Map<String, String>?>(null, all, notes, PayNav.searching) { value = if (PayNav.searching) withContext(Dispatchers.Default) { searchWords(all) { notes[it] } } else null }
     val shown = remember(source, pick, people, notes, words) { payPicked(source, pick, people, words) { id -> notes[id] } }
     val shownHere = remember(shown, searched, from, to) { if (searched) shown.filter { it.date in from..to } else shown }
+    val days = remember(shown, pick.largestFirst) { if (pick.largestFirst) emptyList() else payDays(shown) }
     val moneyIn = pick.chip == MONEY_IN
-    // Only days that have come: a day still to come says nothing (his word, Jan 2). A past month shows all its days.
-    val strip = remember(v.chart, shownHere, moneyIn, today) { stripColumns(v.chart, shownHere, moneyIn, today).filter { !it.future } }
-    // A tapped date opens the strip to its bars and keeps the list to that day; the same date tapped again folds it and shows every day.
-    var dayPick by remember(from, to) { mutableStateOf<StripColumn?>(null) }
-    val stripOpen = dayPick != null
-    val listed = remember(shown, dayPick, searched) { val d = dayPick; if (d == null || searched) shown else shown.filter { it.date in d.from..d.to } }
-    val days = remember(listed, pick.largestFirst) { if (pick.largestFirst) emptyList() else payDays(listed) }
+    val strip = remember(v.chart, shownHere, moneyIn, today) { stripColumns(v.chart, shownHere, moneyIn, today) }
     val unnamed = remember(inPeriod) { inPeriod.filter { it.unnamed } }
     val nothingYet = all.isEmpty()
     val twins = remember(s.rows, s.dupOk) { payTwins(s.rows, s.dupOk) }
 
-    var filterOpen by remember { mutableStateOf(false) }
+    var periodOpen by remember { mutableStateOf(false) }; var filterOpen by remember { mutableStateOf(false) }
     val askSms = rememberSmsAsk(s)
     val list = rememberLazyListState()
     var barHeight by remember { mutableIntStateOf(0) }
@@ -145,8 +140,8 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     val before = remember { arrayOf<Set<String>?>(null) }
     var fresh by remember(days) { val now = days.mapTo(HashSet()) { it.date }; val was = before[0]; before[0] = now; mutableStateOf<Set<String>>(if (was == null) emptySet() else now - was) }
     LaunchedEffect(days) { delay(500); fresh = emptySet() }
-    // The bars grow once, not each time they come back into view.
-    val nothingMoves = noMotion(); val grown = remember { Animatable(if (nothingMoves) 1f else 0f) }
+    // The figure counts up and the bars grow once, not each time they come back into view.
+    val nothingMoves = noMotion(); val count = remember { PayCount() }; val grown = remember { Animatable(if (nothingMoves) 1f else 0f) }
     var flash by remember { mutableStateOf<String?>(null) }
     var arriving by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(900); arriving = false }
@@ -175,9 +170,9 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     LaunchedEffect(list, strip, days, lead) {
         snapshotFlow { if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) TOP
             else list.layoutInfo.visibleItemsInfo.firstOrNull { it.key is String && (it.key as String).startsWith("d:") && it.offset + it.size > barHeight + 4 }?.key as String? }
-            .distinctUntilChanged().collect { k -> if (k != null && !moving && dayPick == null) (if (k == TOP) strip.indexOfLast { !it.future } else strip.indexOfFirst { k.drop(2) in it.from..it.to }).let { if (it >= 0) column = it } }
+            .distinctUntilChanged().collect { k -> if (k != null && !moving) (if (k == TOP) strip.indexOfLast { !it.future } else strip.indexOfFirst { k.drop(2) in it.from..it.to }).let { if (it >= 0) column = it } }
     }
-    LaunchedEffect(PayNav.day, days) { PayNav.day?.let { d -> val i = strip.indexOfFirst { d in it.from..it.to }; PayNav.day = null; if (i >= 0) { dayPick = null; jump(strip[i], i) } } }
+    LaunchedEffect(PayNav.day, days) { PayNav.day?.let { d -> val i = strip.indexOfFirst { d in it.from..it.to }; PayNav.day = null; if (i >= 0) jump(strip[i], i) } }
     // Another period starts at the top.
     val periodSeen = remember { arrayOf(period) }
     LaunchedEffect(period) {
@@ -208,9 +203,16 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
         CompositionLocalProvider(LocalPayAsk provides asks) {
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = (if (sideways()) 24.dp else 136.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
             item(key = "head") {
-                // The period's figure, its arrows and the "in" line are gone (his word, Jan 2): the strip comes first. The period is Home's.
                 Column(Modifier.padding(horizontal = 16.dp).riseIn(0, arriving)) {
-                    Spacer(Modifier.height(if (nothingYet) 16.dp else 0.dp))
+                    Spacer(Modifier.height(16.dp))
+                    PayPeriodButton(v) { periodOpen = true }
+                    PayFigure(totals.spent, v, count) { s.showOnHome(numbers.step(period, it)) }
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val turn = payTurn()
+                        Text(paidTotal(totals.into, plus = true, hide = turn.hidden), color = c.moneyIn, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = turn.modifier)
+                        Text("in, " + plural(totals.count, "payment", "payments"), color = c.ink2, style = Look.text(15f))
+                    }
                     if (nothingYet) NoPayments(s.smsOk, onAdd = { s.addNew = true }, onSms = { askSms() })
                 }
             }
@@ -225,9 +227,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     else if (twins.isNotEmpty() && !pick.narrows && !Picking.active) TwinLine(twins.first(), twins.size - 1, today) { s.openPayment(it) }
                 }
             }
-            item(key = "strip") { Box(Modifier.padding(top = 14.dp, bottom = 0.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown, stripOpen) { i ->
-                if (stripOpen && i == column) dayPick = null else { column = i; dayPick = strip[i]; scope.launch { if (list.firstVisibleItemIndex > TOOLS) list.scrollToItem(TOOLS) } }
-            } } }
+            item(key = "strip") { Box(Modifier.padding(top = 14.dp, bottom = 0.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown) { jump(strip[it], it) } } }
             stickyHeader(key = "tools") {
                 Tools(inPeriod, pick, accounts, onField = { inField = it }, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
             }
@@ -240,12 +240,12 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     if (t.into > 0) { append(", "); withStyle(SpanStyle(color = c.moneyIn, fontWeight = FontWeight.SemiBold)) { append(paidTotal(t.into, plus = true)) }; append(" in") }
                 }), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
             }
-            if (listed.isEmpty()) item(key = "none") { if (shown.isNotEmpty()) NothingOn(dayPick?.name ?: "") else NothingHere(pick) }
-            else if (pick.largestFirst) itemsIndexed(listed, key = { _, i -> "s:" + i.id }) { n, i ->
-                val shape = RoundedCornerShape(topStart = if (n == 0) 28.dp else 0.dp, topEnd = if (n == 0) 28.dp else 0.dp, bottomStart = if (n == listed.lastIndex) 28.dp else 0.dp, bottomEnd = if (n == listed.lastIndex) 28.dp else 0.dp)
+            if (shown.isEmpty()) item(key = "none") { NothingHere(pick) }
+            else if (pick.largestFirst) itemsIndexed(shown, key = { _, i -> "s:" + i.id }) { n, i ->
+                val shape = RoundedCornerShape(topStart = if (n == 0) 28.dp else 0.dp, topEnd = if (n == 0) 28.dp else 0.dp, bottomStart = if (n == shown.lastIndex) 28.dp else 0.dp, bottomEnd = if (n == shown.lastIndex) 28.dp else 0.dp)
                 Box(Modifier.padding(start = 16.dp, end = 16.dp, top = if (n == 0) 24.dp else 0.dp).fillMaxWidth().background(c.card, shape)
-                    .padding(start = 12.dp, end = 12.dp, top = if (n == 0) 8.dp else 0.dp, bottom = if (n == listed.lastIndex) 8.dp else 0.dp)) {
-                    Leaving(i) { PayLine(i, accounts, up = n > 0, down = n < listed.lastIndex, date = payDayShort(i.date, today), picked = if (Picking.active) Picking.has(i.row) else null, onLong = { hold(i) }) { open(i, it) } }
+                    .padding(start = 12.dp, end = 12.dp, top = if (n == 0) 8.dp else 0.dp, bottom = if (n == shown.lastIndex) 8.dp else 0.dp)) {
+                    Leaving(i) { PayLine(i, accounts, up = n > 0, down = n < shown.lastIndex, date = payDayShort(i.date, today), picked = if (Picking.active) Picking.has(i.row) else null, onLong = { hold(i) }) { open(i, it) } }
                 }
             }
             else itemsIndexed(days, key = { _, d -> "d:" + d.date }) { n, d ->
@@ -258,6 +258,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     }
     asking?.let { i -> PersonInSheet(i, payName(i, accounts), payDayShort(i.date, today).replace("Yest.", "Yesterday"), onPick = { what -> s.payPersonIn(i, what) }) { asking = null } }
     LaunchedEffect(flash) { if (flash != null) { delay(900); flash = null } }
+    if (periodOpen) HomePeriodSheet(numbers, period, title = "Show payments for", onPick = { periodOpen = false; s.showOnHome(it) }) { periodOpen = false }
     if (filterOpen) PayFilters(source, pick, accounts, people, onName = { filterOpen = false; if (unnamed.isNotEmpty()) s.namePayments(unnamed.map { it.row }) else s.message = LookMessage("All payments named") }, onApply = { filterOpen = false; PayNav.pick = it }, onPeople = { filterOpen = false; s.openPeople() }) { filterOpen = false }
 }
 
@@ -271,6 +272,56 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 @Composable internal fun PayToast(s: AppState, modifier: Modifier = Modifier) {
     val said = remember(s.undo, s.message) { s.message ?: s.undo?.let { LookMessage(it.first) { s.undoLast() } } }
     LookToast(said, modifier) { if (s.message != null) s.message = null else s.undo = null }
+}
+
+// ---- the head ----
+
+@Composable private fun PayPeriodButton(v: HomeView, onClick: () -> Unit) {
+    val c = Look.colors
+    Row(Modifier.heightIn(min = 44.dp).pressable(0.98f, onClick = onClick).testTag("pay-period").semantics(mergeDescendants = true) { contentDescription = v.title + ", " + v.range + ", change period" }, verticalAlignment = Alignment.CenterVertically) {
+        // A new title stands at once and only rises a little; the words are always the ones that go with the figure under them.
+        val still = noMotion(); val was = remember { arrayOf(v.title) }
+        val come = remember(v.title) { Animatable(if (still || was[0] == v.title) 1f else 0f) }
+        LaunchedEffect(come) { was[0] = v.title; come.animateTo(1f, tween(240, easing = Look.easeOut)) }
+        Text(v.title, color = c.ink2, style = Look.text(16f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { translationY = (1f - come.value) * size.height / 5 }.clearAndSetSemantics { })
+        Spacer(Modifier.width(6.dp))
+        LineIcon(LineIcons.DOWN, c.ink2, size = 16.dp)
+    }
+}
+
+/** How far the count of the figure has come. Until [reached] is the total the running figure is drawn, from the very first frame, so the end never flashes up first. */
+private class PayCount { val shown = Animatable(0f); var first = true; var reached by mutableStateOf<Double?>(null) }
+
+/** What was spent, counting up to its value (900 ms the first time, 600 after), with the arrows for the period before and after. */
+@Composable private fun PayFigure(paise: Long, v: HomeView, count: PayCount, onStep: (Int) -> Unit) {
+    val c = Look.colors; val still = noMotion(); val turn = rememberEyeTurn(0); val hidden = turn.hidden
+    val total = Math.round(paise / 100.0).toDouble()
+    LaunchedEffect(total) {
+        if (count.reached == total) return@LaunchedEffect
+        if (still) count.shown.snapTo(total.toFloat()) else count.shown.animateTo(total.toFloat(), tween(if (count.first) 900 else 600, easing = Look.easeCount))
+        count.first = false; count.reached = total
+    }
+    val screen = LocalConfiguration.current.screenWidthDp
+    val final = if (hidden) HOME_MASK else money(total)
+    val style = Look.text(52f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.025f).em)
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wish = (screen * 0.145f).coerceIn(44f, 56f).let { if (final.length > 7) kotlin.math.floor((screen - 32 - 112) / (final.length * 0.6f)).coerceIn(32f, 46f) else it }
+        // A wide figure is drawn a little smaller, so the arrows still end at the margin, as on Home.
+        val room = with(density) { (maxWidth - 116.dp).toPx() }
+        val size = remember(final, room, style, density, wish) {
+            fitSize(measurer, final, style, wish, room)
+        }
+        val now = if (hidden) HOME_MASK else if (still || count.reached == total) final else money(count.shown.value.toDouble())
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(with(density) { size.sp.toDp() }).heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            Text(now, color = c.figure, style = style.copy(fontSize = size.sp), maxLines = 1, softWrap = false,
+                modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).then(turn.modifier).testTag("pay-figure").clearAndSetSemantics { contentDescription = if (hidden) "Amount hidden" else final })
+        }
+        // The arrows stand at the margin.
+        val end = with(density) { remember(final, size, style) { measurer.measure(final, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width }.toDp() }
+        StepArrows(v.prevLabel, v.nextLabel, v.canPrev, v.canNext, Modifier.offset(x = maxOf(maxWidth - 96.dp, end), y = ((with(density) { size.sp.toDp() } + 8.dp - 48.dp) / 2).coerceAtLeast(0.dp)).wrapContentSize(Alignment.TopStart, unbounded = true), onStep)
+    }
 }
 
 // ---- the naming card ----
@@ -308,10 +359,8 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
 
 // ---- the day strip ----
 
-@Composable private fun Strip(cols: List<StripColumn>, picked: Int, playKey: String, grow: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, open: Boolean, onPick: (Int) -> Unit) {
+@Composable private fun Strip(cols: List<StripColumn>, picked: Int, playKey: String, grow: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, onPick: (Int) -> Unit) {
     val c = Look.colors; val still = noMotion(); val density = LocalDensity.current
-    // A compact row of dates; a tapped date opens it downward to the day bars, and the same date folds it again.
-    val unfold by animateFloatAsState(if (open) 1f else 0f, tween(if (still) 0 else 320, easing = Look.easeOut), label = "unfold")
     // Coming into view, or for another period, it is drawn at the picked day from the first frame.
     val row = remember(playKey) { androidx.compose.foundation.lazy.LazyListState((picked - 3).coerceAtLeast(0)) }
     // Slim day bars on one card, as on the approved page (2): swipe to other days, and tap one to see it.
@@ -334,7 +383,7 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
         val before = remember(playKey) { doubleArrayOf(0.0, 0.0) }; val turn = remember(cols) { before[0] = before[1]; Animatable(if (before[0] <= 0.0 || still) 1f else 0f) }
         LaunchedEffect(turn) { turn.animateTo(1f, tween(480, easing = Look.easeOut)) }
         fun top(): Double { val now = inView.value; val k = turn.value; return (if (k >= 1f || now <= 0.0 || before[0] <= 0.0) now else before[0] * Math.pow(now / before[0], k.toDouble())).also { before[1] = it } }
-        LazyRow(Modifier.fillMaxWidth().testTag(if (open) "pay-strip-open" else "pay-strip").semantics { contentDescription = if (cols.any { it.from != it.to }) "Months" else "Days" }, row,
+        LazyRow(Modifier.fillMaxWidth().testTag("pay-strip").semantics { contentDescription = if (cols.any { it.from != it.to }) "Months" else "Days" }, row,
             flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(row, androidx.compose.foundation.gestures.snapping.SnapPosition.Center)) {
             itemsIndexed(cols, key = { _, d -> d.from }) { i, d ->
                 val on = i == picked
@@ -344,20 +393,16 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
                 val track = c.ink.copy(alpha = if (ZTheme.dark) 0.08f else 0.07f)
                 Column(Modifier.width(w).pressable(0.94f, enabled = !d.future) { onPick(i) }.semantics(mergeDescendants = true) { selected = on; contentDescription = d.name + ", " + if (d.future) "still to come" else if (d.paise > 0) (if (Privacy.hideBalance) "amount hidden" else payMoney(d.paise)) else "nothing" },
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(d.top, color = if (on) c.ink else c.ink2, style = Look.text(12f, if (on) FontWeight.SemiBold else FontWeight.Normal, line = 1.2.em), maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 2.dp).alpha(if (d.future) 0.45f else 1f).clearAndSetSemantics { })
+                    Canvas(Modifier.size(8.dp, 64.dp).alpha(if (d.future) 0.45f else 1f)) {
+                        val r = CornerRadius(4.dp.toPx()); drawRoundRect(track, cornerRadius = r)
+                        if (d.future) return@Canvas
+                        val k = Look.easeOut.transform(((grow.value * span - 12 * i) / 480f).coerceIn(0f, 1f)); val t = top()
+                        val h = (if (t > 0) (paise / t).toFloat().coerceIn(0f, 1f) * 64f else 0f).coerceAtLeast(8f).dp.toPx() * k; if (h <= 0f) return@Canvas
+                        drawRoundRect(fill, Offset(0f, size.height - h), Size(size.width, h), r)
+                    }
+                    Text(d.top, color = if (on) c.ink else c.ink2, style = Look.text(12f, if (on) FontWeight.SemiBold else FontWeight.Normal, line = 1.2.em), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).alpha(if (d.future) 0.45f else 1f).clearAndSetSemantics { })
                     Box(Modifier.size(34.dp).alpha(if (d.future) 0.45f else 1f).background(disc, CircleShape), contentAlignment = Alignment.Center) {
                         Text(d.bottom, color = if (on) c.page else c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em), maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
-                    }
-                    Box(Modifier.height(76.dp * unfold).width(8.dp).clipToBounds(), contentAlignment = Alignment.BottomCenter) {
-                        if (unfold > 0f) Box(Modifier.requiredHeight(76.dp), contentAlignment = Alignment.BottomCenter) {
-                            Canvas(Modifier.size(8.dp, 64.dp).alpha(if (d.future) 0.45f else 1f)) {
-                                val r = CornerRadius(4.dp.toPx()); drawRoundRect(track, cornerRadius = r)
-                                if (d.future) return@Canvas
-                                val k = Look.easeOut.transform(((grow.value * span - 12 * i) / 480f).coerceIn(0f, 1f)); val t = top()
-                                val h = (if (t > 0) (paise / t).toFloat().coerceIn(0f, 1f) * 64f else 0f).coerceAtLeast(8f).dp.toPx() * k; if (h <= 0f) return@Canvas
-                                drawRoundRect(fill, Offset(0f, size.height - h), Size(size.width, h), r)
-                            }
-                        }
                     }
                 }
             }
@@ -433,9 +478,6 @@ private fun closeSearch() { PayNav.searching = false; PayNav.pick = PayNav.pick.
     val k by animateFloatAsState(if (PayNav.leaving == i.baseId) 1f else 0f, tween(200, easing = payEaseIn), label = "leaving")
     Box(Modifier.graphicsLayer { translationX = -24.dp.toPx() * k; alpha = 1f - k }) { content() }
 }
-
-@Composable private fun NothingOn(day: String) =
-    Text("Nothing on $day", color = Look.colors.ink2, style = Look.text(15f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 16.dp).testTag("pay-day-empty"))
 
 @Composable private fun NothingHere(pick: PayPick) {
     val c = Look.colors; val q = pick.query.trim()

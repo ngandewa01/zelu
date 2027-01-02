@@ -101,24 +101,6 @@ import kotlinx.coroutines.launch
         } }
         LookToast(PeopleUi.message, Modifier.align(Alignment.BottomCenter), bottom = 24.dp) { PeopleUi.message = null }
     }
-    if (PeopleUi.picking) NewSplitSheet(s) { PeopleUi.picking = false }
-}
-
-/** New split, from People: the latest spending payments; the one picked opens on its page straight into the split with people. */
-@Composable private fun NewSplitSheet(s: AppState, onDismiss: () -> Unit) {
-    val all = rememberPayItems(s); val accounts = rememberPayAccounts(s); val today = Dates.today()
-    val from = remember(today) { Dates.shiftDays(today, -60) }
-    val list = remember(all, from) { all.filter { canSplit(it) && it.ways <= 1 && it.partOf == 0L && it.date >= from }.take(30) }
-    val c = Look.colors
-    LookSheet("New split", sub = "Pick the payment to split", onDismiss = onDismiss) {
-        val go = sheetGo { }
-        if (list.isEmpty()) Text("No spending in the last two months to split.", color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(vertical = 16.dp))
-        else Column(Modifier.fillMaxWidth().background(c.card, RoundedCornerShape(24.dp)).padding(horizontal = 12.dp, vertical = 8.dp).testTag("new-split-list")) {
-            list.forEachIndexed { n, i ->
-                PayLine(i, accounts, up = n > 0, down = n < list.lastIndex, date = payDayShort(i.date, today)) { go { onDismiss(); s.openSplit(i.row, people = true) } }
-            }
-        }
-    }
 }
 
 // ---- 1. People ----
@@ -131,7 +113,6 @@ import kotlinx.coroutines.launch
     val hidden = Privacy.hideBalance
     PPage("people-page", top = {
         PTop("People", "Back", onBack) {
-            PIconButton(LineIcons.PLUS, "New split", { PeopleUi.picking = true }, tag = "people-new-split")
             Box(Modifier.size(48.dp).clip(CircleShape).pressable(0.92f) { Privacy.setBalance(ctx, !hidden) }.semantics { contentDescription = if (hidden) "Show amounts" else "Hide amounts" }.testTag("people-eye"),
                 contentAlignment = Alignment.Center) { EyeIcon(hidden, c.ink, size = 24.dp) }
         }
@@ -157,7 +138,7 @@ import kotlinx.coroutines.launch
         }
         @Composable fun person(p: PersonBook, i: Int) {
             val nudge = book.nudge?.takeIf { it.first == p.key }
-            PRow({ AnimalFace(p.name, 44.dp) }, niceName(p.name), if (nudge != null) "Nothing back in " + nudge.second + " days" else sub(p),
+            PRow({ LetterTile(p.name) }, niceName(p.name), if (nudge != null) "Nothing back in " + nudge.second + " days" else sub(p),
                 if (p.settled) null else pMoney(kotlin.math.abs(p.net)), if (p.owesYou) c.moneyIn else c.ink, divider = i > 0, quietName = p.settled, nudge = nudge != null,
                 tag = "person-row") { open(PeopleRoute.Person(p.key)) }
         }
@@ -196,7 +177,7 @@ import kotlinx.coroutines.launch
     val k = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(200); k.animateTo(1f, tween(900, easing = Look.easeOut)) }
     val measurer = rememberTextMeasurer()
-    PPage("people-empty", top = { PTop("People", "Back", onBack) { PIconButton(LineIcons.PLUS, "New split", { PeopleUi.picking = true }, tag = "people-new-split") } }) {
+    PPage("people-empty", top = { PTop("People", "Back", onBack) }) {
         Column(Modifier.fillMaxWidth().padding(top = 96.dp, start = 16.dp, end = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val you = measurer.measure("You", Look.text(15f, FontWeight.SemiBold)); val ask = measurer.measure("?", Look.text(15f, FontWeight.SemiBold))
             Canvas(Modifier.size(176.dp, 104.dp).semantics { contentDescription = "You, a coin, and someone to split with" }) {
@@ -232,7 +213,7 @@ import kotlinx.coroutines.launch
     val seen = remember { Seen() }
     PPage("person-page", top = { PTop(null, "Back to People", onBack) { PIconButton(LineIcons.DOTS, "More for $name", { menu = true }, tag = "person-more") } }) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AnimalFace(p.name, 64.dp)
+            LetterTile(p.name, 64.dp)
             Text(name, color = c.ink, style = Look.text(24f, FontWeight.SemiBold, Look.fonts.title, spacing = (-0.01f).em), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
             Text(if (p.owesYou) "Owes you" else if (p.youOwe) "You owe" else "Settled " + pMid(p.lastDate, today), color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 4.dp))
             Box(Modifier.padding(top = 8.dp), contentAlignment = Alignment.Center) {
@@ -264,7 +245,7 @@ import kotlinx.coroutines.launch
     if (merging) PSheet("Merge with another name", onDismiss = { merging = false }) { away ->
         Text("Pick the name to keep.", color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         book.people.filter { it.key != p.key }.sortedBy { niceName(it.name) }.forEachIndexed { i, o ->
-            PRow({ AnimalFace(o.name, 44.dp) }, niceName(o.name), if (o.settled) "Settled" else (if (o.owesYou) "Owes you " else "You owe ") + pMoney(kotlin.math.abs(o.net)), null, c.ink, divider = i > 0) {
+            PRow({ LetterTile(o.name) }, niceName(o.name), if (o.settled) "Settled" else (if (o.owesYou) "Owes you " else "You owe ") + pMoney(kotlin.math.abs(o.net)), null, c.ink, divider = i > 0) {
                 away { s.renamePerson(p, o.name, merge = true); renamed(o.key) }
             }
         }
@@ -305,7 +286,7 @@ import kotlinx.coroutines.launch
         if (g.flows.isNotEmpty()) {
             PHeading("Who owes whom")
             PCard { g.flows.forEachIndexed { i, f -> key(f.key) {
-                PRow({ AnimalFace(f.name, 44.dp) }, niceName(f.name), "Pays you", pMoney(f.amount), c.moneyIn, divider = i > 0, tag = "group-flow") { settle = f }
+                PRow({ LetterTile(f.name) }, niceName(f.name), "Pays you", pMoney(f.amount), c.moneyIn, divider = i > 0, tag = "group-flow") { settle = f }
             } } }
             val square = g.square.map { niceName(it) }
             if (square.isNotEmpty()) Text(square.joinToString(" and ") + if (square.size == 1) " is square" else " are square", color = c.ink2, style = Look.text(14f),
