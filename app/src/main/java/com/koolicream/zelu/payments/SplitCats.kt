@@ -1,23 +1,6 @@
 package com.koolicream.zelu
 
-// One payment split into categories (old Zelu's SplitDialog, in the new look): the first part takes what the others leave, so the
-// parts always add up to the payment. Each part is a row of its own, so every total and Insights count it in its own category.
-
-/**
- * The parts to save: [main] gets the rest of [total] once [others] are taken off. The same category twice is one part.
- * Null when an other part is empty, the others take all of it or more, or fewer than two categories are left.
- */
-internal fun catParts(total: Long, main: String, others: List<Pair<String, Long>>): List<Pair<String, Long>>? {
-    if (others.isEmpty() || others.any { it.second <= 0 || it.first.isBlank() }) return null
-    val rest = total - others.sumOf { it.second }
-    if (rest <= 0) return null
-    val joined = LinkedHashMap<String, Long>()
-    for ((c, p) in listOf(main to rest) + others) joined[c] = (joined[c] ?: 0) + p
-    return if (joined.size < 2) null else joined.map { it.key to it.value }
-}
-
-/** What is left for the first part, or null when the others take it all. */
-internal fun catRest(total: Long, others: List<Long>): Long? = (total - others.sum()).takeIf { it > 0 }
+// One payment split into categories (old Zelu's SplitDialog, on the split screen's By category): the parts add up to the payment. Each part is a row of its own, so every total and Insights count it in its own category.
 
 /** The parts of a payment split into categories, as saved, in order; empty when it isn't. */
 internal fun catPartsOf(rows: List<Row>, baseId: String): List<Pair<String, Long>> {
@@ -57,12 +40,4 @@ internal fun AppState.payCatUnsplit(i: PayItem) {
         Storage.setSplit(c, i.baseId, null)
         if (main != null) Storage.setOverride(c, i.baseId, kindOfCategory(main), main)
     }
-}
-
-/** The categories to offer for a new part: those spent on most in the last three months, not already in the split. */
-internal fun catsToOffer(rows: List<Row>, taken: Collection<String>, today: String): List<String> {
-    val from = Dates.shiftDays(today, -92)
-    val used = rows.filter { it.kind == Kind.EXPENSE && it.date >= from && it.category.isNotBlank() && it.category != "Unknown" }
-        .groupingBy { it.category }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
-    return (used + spendCategories()).filter { it !in taken && it != "Unknown" && it.isNotBlank() }.distinct()
 }

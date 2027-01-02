@@ -796,7 +796,7 @@ object Storage {
     }
 
     /** [note] and [group] go with the change in the log: what the owner wrote ("UPI"), and the group it was settled in. */
-    fun setRepaid(context: Context, personKey: String, amount: Double, note: String? = null, group: String? = null) = synchronized(lock) {
+    fun setRepaid(context: Context, personKey: String, amount: Double, note: String? = null, group: String? = null, split: String? = null) = synchronized(lock) {
         val cur = loadRepaid(context).toMutableMap()
         val before = cur[personKey] ?: 0.0
         val now = if (amount <= 0.0) 0.0 else amount
@@ -809,7 +809,7 @@ object Storage {
         if (delta != 0.0) {
             val log = loadRepayLogRaw(context)
             val e = JSONObject().put("k", personKey).put("a", delta).put("d", Dates.today()).put("t", System.currentTimeMillis())
-            note?.trim()?.takeIf { it.isNotEmpty() }?.let { e.put("n", it) }; group?.let { e.put("g", it) }
+            note?.trim()?.takeIf { it.isNotEmpty() }?.let { e.put("n", it) }; group?.let { e.put("g", it) }; split?.let { e.put("s", it) }
             log.put(e)
             doc(context, REPAY_LOG_FILE).writeKeepingBackup(log.toString())
         }
@@ -817,7 +817,7 @@ object Storage {
 
     // Each change to a repayment: who (person key), how much it moved the total, and the day it was entered (yyyy-MM-dd).
     // Newer entries also carry when (ms), the owner's note and the group it was settled in.
-    class RepayEntry(val key: String, val amount: Double, val date: String, val ms: Long = 0, val note: String? = null, val group: String? = null)
+    class RepayEntry(val key: String, val amount: Double, val date: String, val ms: Long = 0, val note: String? = null, val group: String? = null, val split: String? = null)
 
     private fun loadRepayLogRaw(context: Context): org.json.JSONArray {
         val f = doc(context, REPAY_LOG_FILE)
@@ -828,7 +828,7 @@ object Storage {
     fun loadRepayLog(context: Context): List<RepayEntry> = synchronized(lock) {
         val a = loadRepayLogRaw(context)
         (0 until a.length()).map { i -> a.getJSONObject(i).let { RepayEntry(it.getString("k"), it.getDouble("a"), it.getString("d"), it.optLong("t", 0L),
-            it.optString("n").takeIf { n -> n.isNotEmpty() }, it.optString("g").takeIf { g -> g.isNotEmpty() }) } }
+            it.optString("n").takeIf { n -> n.isNotEmpty() }, it.optString("g").takeIf { g -> g.isNotEmpty() }, it.optString("s").takeIf { x -> x.isNotEmpty() }) } }
     }
 
     /** Everything the People pages change (repayments, their log, groups, splits, names), for Undo with [restoreSnapshot]. */
