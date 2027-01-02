@@ -280,7 +280,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 val cardPrefs: Map<String, Pair<Int, Double>>, val customCats: Map<String, Pair<String, Long>>,
                 val registry: Map<String, Pair<String, String>>,
             )
-            val l = withContext(Dispatchers.IO) {
+            PerfProbe.mark("loadAll.begin")
+            val l = withContext(Dispatchers.IO) { PerfProbe.sec("loadAll.read(io)") {
                 IncomeCats.load(context)
                 Loaded(
                     Storage.loadRowsAndRefunds(context), Storage.loadReminders(context), Storage.loadReminderState(context),
@@ -289,7 +290,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                     Storage.manualLimitKeys(context), Storage.loadCardPrefs(context), Storage.loadCustomCats(context),
                     Storage.accountRegistry(context),
                 )
-            }
+            } }
+            PerfProbe.mark("loadAll.readDone rows=${l.rows.first.size}")
             manualLimits = l.manual
             cardNetworks = withContext(Dispatchers.IO) { Storage.cardNetworks(context) }
             repayLog = withContext(Dispatchers.IO) { Storage.loadRepayLog(context) }
@@ -302,9 +304,10 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             budgets = l.budgets; monthlyBudget = l.monthlyBudget; fixed = l.fixed
             balances = l.balances; limits = l.limits
             refundSuggestions = l.rows.second
-            rows = frozenOut(l.rows.first)
-            SplitMarks.update(rows)
-            scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList() }
+            rows = PerfProbe.sec("loadAll.frozenOut(main)") { frozenOut(l.rows.first) }
+            PerfProbe.sec("loadAll.SplitMarks.update(main)") { SplitMarks.update(rows) }
+            PerfProbe.mark("loadAll.rowsSet")
+            scope.launch { Analytics.notCounted = withContext(Dispatchers.IO) { Storage.notCounted(context) }; rows = rows.toList(); PerfProbe.mark("loadAll.rowsSetAgain(notCounted)") }
             // Your notes, events and "not the same" answers: read on every load, not only after a change.
             scope.launch {
                 fixedPlan = withContext(Dispatchers.IO) { Storage.loadFixedPlan(context) }
@@ -314,7 +317,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 Notes.byId = withContext(Dispatchers.IO) { Storage.notes(context) }
                 Events.byId = withContext(Dispatchers.IO) { Storage.events(context) }
                 RefundFor.byId = withContext(Dispatchers.IO) { Storage.refundFor(context) }
-                RefundFor.recompute(rows)
+                PerfProbe.sec("loadAll.RefundFor.recompute(main)") { RefundFor.recompute(rows) }
                 Events.budgets = withContext(Dispatchers.IO) { Storage.eventBudgets(context) }
                 notSamePairs = withContext(Dispatchers.IO) { Storage.notSame(context) }
             }
@@ -564,6 +567,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     fun rescan(full: Boolean = false, notify: Boolean = false, depth: Int = 5000, quick: Boolean = false) {
         scope.launch {
+            PerfProbe.mark("rescan.begin quick=$quick full=$full")
             loading = true
             lastScan = System.currentTimeMillis()
             var added = 0
@@ -575,6 +579,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 val inbox = if (quick && !fresh && since > 0L)
                     SmsReader.readInboxBetween(context, since - 2L * 86_400_000L, System.currentTimeMillis()).take(depth)
                 else SmsReader.readInbox(context, if (fresh) maxOf(depth, 20_000) else depth)
+                PerfProbe.mark("rescan.inboxRead n=${inbox.size} fresh=$fresh")
                 if (!quick) {
                     val limit = if (fresh) maxOf(depth, 20_000) else depth
                     val sp = context.getSharedPreferences("zelu_ui", android.content.Context.MODE_PRIVATE)
@@ -587,17 +592,19 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 // Progress feeds the first-launch reading screen, also when that screen opens while a read is already running.
                 val onProgress: (Int, Int, Int) -> Unit = { done, total, found -> if (stage == Stage.SCAN) { scanDone = done; scanTotal = total; scanFound = found } }
                 if (stage == Stage.SCAN) { scanDone = 0; scanTotal = inbox.size; scanFound = 0 }
-                added = (if (fresh) Ingest.rebuild(context, inbox, onProgress) else Ingest.ingest(context, inbox, onProgress)).added
+                added = PerfProbe.sec("rescan.ingest(io) n=${inbox.size} fresh=$fresh") { (if (fresh) Ingest.rebuild(context, inbox, onProgress) else Ingest.ingest(context, inbox, onProgress)).added }
                 Storage.setDataVersion(context, Storage.PARSER_VERSION)
                 if (!quick || fresh) WholeRead.done(context)
                 Storage.setReadStamp(context, System.currentTimeMillis(), inbox.filter { Parser.isFinancialSender(it.address) }.maxOfOrNull { it.date } ?: 0L)
             }
             // Refresh everything (balances, card limits, fixed plan, prefs too), not just the rows. Shown before the
             // missed-message count below, which reads the inbox a second time.
+            PerfProbe.mark("rescan.ioDone added=$added")
             loadAll()
             loading = false
+            PerfProbe.mark("rescan.loadAllDone")
             if (!quick || fresh || added > 0) {
-                missed = withContext(Dispatchers.IO) { Ingest.unreadable(context).size }
+                missed = withContext(Dispatchers.IO) { PerfProbe.sec("rescan.unreadable(io)") { Ingest.unreadable(context).size } }
                 missedCount = missed; WholeRead.setMissed(context, missed)
             } else if (missedCount == 0) missedCount = WholeRead.missed(context)
             if (stage == Stage.SCAN) finishFirstRun()

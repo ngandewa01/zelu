@@ -142,6 +142,7 @@ import androidx.compose.ui.layout.findRootCoordinates
         lit = f.id; BillsUi.goTo = null
     }
 
+    androidx.compose.runtime.SideEffect { PerfProbe.mark("billsScreen.composed") }
     val askSms = rememberSmsAsk(s)
     val none = m.all.isEmpty() && m.off == 0 && (book?.data?.bills?.isEmpty() ?: true)
     val loans = rememberLoans(s, book)

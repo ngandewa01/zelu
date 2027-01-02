@@ -49,7 +49,10 @@ import com.google.android.play.core.install.model.UpdateAvailability
 // Only copies installed from Play see it; anywhere else Play reports no update and nothing shows.
 @Composable internal fun rememberUpdateNotice(): Notice? {
     val ctx = LocalContext.current
-    val manager = remember { AppUpdateManagerFactory.create(ctx) }
+    // TEST BRANCH ONLY: with files/qa_fake_update present, Play's own test double stands in and plays a 12 s download.
+    val fake = remember { java.io.File(ctx.filesDir, "qa_fake_update").exists() }
+    val manager = remember { if (fake) com.google.android.play.core.appupdate.testing.FakeAppUpdateManager(ctx).apply { setUpdateAvailable(99999) } else AppUpdateManagerFactory.create(ctx) }
+    androidx.compose.runtime.SideEffect { PerfProbe.mark("updateNotice.composed") }
     val prefs = remember { ctx.getSharedPreferences("zelu_hints", Context.MODE_PRIVATE) }
     var info by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var stage by remember { mutableIntStateOf(0) }          // 0 offer, 1 downloading, 2 ready
@@ -60,6 +63,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
     }
     DisposableEffect(Unit) {
         val listener = InstallStateUpdatedListener { st ->
+            PerfProbe.mark("updateNotice.state ${st.installStatus()} ${st.bytesDownloaded()}")
             when (st.installStatus()) {
                 InstallStatus.DOWNLOADING -> { stage = 1; if (st.totalBytesToDownload() > 0) progress = st.bytesDownloaded().toFloat() / st.totalBytesToDownload() }
                 InstallStatus.DOWNLOADED -> stage = 2
@@ -72,7 +76,8 @@ import com.google.android.play.core.install.model.UpdateAvailability
             if (i.installStatus() == InstallStatus.DOWNLOADED) { info = i; stage = 2 }
             else if (i.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && i.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) info = i
         }
-        onDispose { manager.unregisterListener(listener) }
+        PerfProbe.mark("updateNotice.listen")
+        onDispose { PerfProbe.mark("updateNotice.disposed(listener removed)"); manager.unregisterListener(listener) }
     }
     val i = info ?: return null
     if (stage == 0 && hiddenFor == i.availableVersionCode()) return null
@@ -81,6 +86,19 @@ import com.google.android.play.core.install.model.UpdateAvailability
         2 -> Notice(LineIcons.CHECK, "Update ready, restart to finish", "Restart", { manager.completeUpdate() })
         else -> Notice(LineIcons.DOWN, "New version of Zelu", "Update", {
             runCatching { manager.startUpdateFlowForResult(i, launcher, AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()); stage = 1 }
+                .onFailure { PerfProbe.mark("updateNotice.startFailed $it") }
+            PerfProbe.mark("updateNotice.updateTapped")
+            (manager as? com.google.android.play.core.appupdate.testing.FakeAppUpdateManager)?.let { f -> QaFakeDownload.play(f) }
         }, "Later", { hiddenFor = i.availableVersionCode(); prefs.edit().putInt("update_hidden", hiddenFor).apply() })
+    }
+}
+
+/** TEST BRANCH ONLY: the user says yes on Play's sheet, then a 50 MB download in 48 steps over 12 s, then ready. */
+internal object QaFakeDownload {
+    fun play(f: com.google.android.play.core.appupdate.testing.FakeAppUpdateManager) {
+        val h = android.os.Handler(android.os.Looper.getMainLooper()); val total = 50_000_000L
+        h.postDelayed({ runCatching { f.userAcceptsUpdate(); f.downloadStarts(); f.setTotalBytesToDownload(total) }.onFailure { PerfProbe.mark("fake.fail $it") } }, 400)
+        for (i in 1..48) h.postDelayed({ runCatching { f.setBytesDownloaded(total * i / 48) } }, 400L + i * 250L)
+        h.postDelayed({ runCatching { f.downloadCompletes() }.onFailure { PerfProbe.mark("fake.fail $it") } }, 400L + 49 * 250L)
     }
 }

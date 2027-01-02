@@ -135,6 +135,46 @@ case $what in
    adb shell date $DATE; TT=2400 rep oldzelu 15 -e class com.koolicream.zelu.QaOldZeluTest#oldzelu -e v oldzelu | tee out/oldzelu.txt ;;
  people) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    adb shell date $DATE; TT=2400 rep people 15 -e class com.koolicream.zelu.QaPeopleTest#people -e v people | tee out/people.txt ;;
+ perf) O=com.koolicream.zelu; A=$O/com.koolicream.zelu.MainActivity; mkdir -p out/perf; S=out/perf/summary.txt
+   # TEST BRANCH ONLY (test/rebuild-perf-qa): cold starts of the shrunk build with made-up data, timing marks (ZPERF) and main-thread samples.
+   for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done
+   adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
+   say() { echo "## $*" | tee -a $S; }
+   copy() { U=$(adb shell stat -c %u /data/data/$O | tr -d '\r'); for d in databases shared_prefs files; do adb shell "rm -rf /data/data/$O/$d; cp -r /data/data/$P/$d /data/data/$O/$d"; done; adb shell "chown -R $U:$U /data/data/$O; restorecon -R /data/data/$O"
+     for g in READ_SMS RECEIVE_SMS POST_NOTIFICATIONS; do adb shell pm grant $O android.permission.$g 2>/dev/null; done; }
+   run1() { adb shell am force-stop $O; sleep 2; adb logcat -c; adb shell am start -W -n $A > /tmp/w.txt; sleep ${WAIT:-14}
+     { cat /tmp/w.txt; adb logcat -d -v time -s ZPERF:I ActivityTaskManager:I Choreographer:I; } > out/perf/$1.txt
+     echo "$1 $(grep -E 'TotalTime' /tmp/w.txt | tr -d '\r') $(grep -oE 'MARK (homeFirstFrame|openingDone|openingDone\(timeout\)|firstFrame|loadAll.rowsSet|billBookReady|rescan.ioDone[^@]*|rescan.loadAllDone) @[0-9]+' out/perf/$1.txt | sed 's/MARK //' | tr '\n' ' ')" | tee -a $S; }
+   upd() { adb install -r apk/release.apk 2>&1 | tail -1; for g in READ_SMS RECEIVE_SMS POST_NOTIFICATIONS; do adb shell pm grant $O android.permission.$g 2>/dev/null; done; }
+   resume() { adb shell am force-stop $O; adb shell am start -W -n $A >/dev/null; sleep 75; adb shell input keyevent HOME; sleep 3; adb shell dumpsys gfxinfo $O reset >/dev/null; adb logcat -c
+     adb shell am start -W -n $A | grep -E "LaunchState|TotalTime" | tr '\n' ' ' | tee -a $S; echo | tee -a $S; sleep 4; W=${SIZE%x*}; H=${SIZE#*x}; for q in 1 2 3; do adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 150; sleep 0.3; done; sleep 4
+     { adb logcat -d -v time -s ZPERF:I Choreographer:I; adb shell dumpsys gfxinfo $O | grep -E "Total frames|Janky|percentile|Slow UI"; } > out/perf/$1.txt; grep -E "BURST|rescan|Janky|90th" out/perf/$1.txt | head -12 | sed "s/^/$1 /" | tee -a $S; }
+   scen() { n=$1
+     adb shell cmd package compile -m speed-profile -f $O | tail -1
+     say "$n: first start after the data came in (the whole inbox is read: version differs), speed-profile"; run1 $n-first
+     say "$n: cold starts, speed-profile"; for i in 1 2 3 4 5 6; do run1 $n-cold-$i; done
+     say "$n: start right after an update (adb install -r), no ahead-of-time compile"; for i in 1 2 3; do upd; run1 $n-upd-verify-$i; run1 $n-upd-verify-$i-next; done
+     say "$n: start right after an update, speed-profile compiled"; for i in 1 2; do upd; adb shell cmd package compile -m speed-profile -f $O | tail -1; run1 $n-upd-prof-$i; done
+     say "$n: cold starts, fully compiled (speed)"; adb shell cmd package compile -m speed -f $O | tail -1; for i in 1 2 3; do run1 $n-speed-$i; done
+     adb shell cmd package compile -m speed-profile -f $O | tail -1; say "$n: back to the app after 75 s away (the return Play's update sheet also causes)"; resume $n-resume; }
+   adb install -g apk/release.apk 2>&1 | tail -1; adb shell dumpsys package $O | grep -m1 versionName | tee -a $S
+   ins -e class com.koolicream.zelu.QaUpTest#fill -e name perf | tail -2; adb shell am force-stop $P; copy
+   adb shell content query --uri content://sms/inbox --projection _id | wc -l | sed 's/^/inbox rows: /' | tee -a $S
+   scen rich
+   adb shell appops set $P WRITE_SMS allow; T=2400 ins -e class com.koolicream.zelu.QaPerfTest#big | tail -3; adb logcat -d -s ZQA:I | grep BIG | tail -1 | tee -a $S; adb shell am force-stop $P; copy
+   adb shell content query --uri content://sms/inbox --projection _id | wc -l | sed 's/^/inbox rows: /' | tee -a $S
+   scen big
+   say "fake in-app update (Play's FakeAppUpdateManager): Update on Bills, then Home and back while it downloads"
+   U=$(adb shell stat -c %u /data/data/$O | tr -d '\r'); adb shell "touch /data/data/$O/files/qa_fake_update; chown $U:$U /data/data/$O/files/qa_fake_update"
+   adb shell am force-stop $O; adb logcat -c; adb shell am start -W -n $A >/dev/null; sleep 8
+   dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > /tmp/u.xml; }
+   shot() { adb exec-out screencap -p > out/perf/up_$1.png; dump; cp /tmp/u.xml out/perf/up_$1.xml; echo "$1 $(grep -oE '(text|content-desc)="[^"]*(update|Update|Downloading|restart|Restart|version)[^"]*"' /tmp/u.xml | tr '\n' '|')" | tee -a $S; }
+   tapt() { dump; xy=$(python3 qa/at.py "$1" < /tmp/u.xml); echo "TAP $1 at $xy" | tee -a $S; [ -n "$xy" ] && adb shell input tap $xy; }
+   shot home0; tapt "Bills"; sleep 3; shot bills0; tapt "Update"; sleep 2; shot bills_dl1; sleep 1.5; tapt "Home"; sleep 2; shot home_dl
+   adb shell dumpsys gfxinfo $O reset >/dev/null; tapt "Bills"; sleep 0.4; shot bills_back; sleep 2; shot bills_back2; adb shell dumpsys gfxinfo $O | grep -E "Total frames|Janky|90th" | tee -a $S
+   sleep 8; shot bills_end; tapt "Home"; sleep 2; shot home_end
+   adb logcat -d -v time -s ZPERF:I > out/perf/fakeupdate.txt; grep -cE "billsNotice.composed" out/perf/fakeupdate.txt | sed 's/^/billsNotice compositions: /' | tee -a $S; grep -cE "billsScreen.composed" out/perf/fakeupdate.txt | sed 's/^/billsScreen compositions: /' | tee -a $S
+   grep -E "updateNotice\.(listen|disposed|updateTapped|startFailed)|fake.fail" out/perf/fakeupdate.txt | tee -a $S ;;
  marks) timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.QaMarksTest $R 2>&1 | grep -E "STATUS_CODE|^OK|FAIL|Exception|Error" | head -30 | tee out/marks.txt ;;
  reads) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
    adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell appops set com.android.shell WRITE_SMS allow; python3 qa/inbox.py > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device

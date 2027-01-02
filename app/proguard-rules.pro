@@ -2,3 +2,6 @@
 # things by name (receivers in the manifest, saved settings, backups) keeps working and crash reports stay readable.
 -keep class com.koolicream.zelu.** { *; }
 -keepattributes SourceFile,LineNumberTable
+
+# TEST BRANCH ONLY: readable stack samples for the start-up measurements.
+-dontobfuscate

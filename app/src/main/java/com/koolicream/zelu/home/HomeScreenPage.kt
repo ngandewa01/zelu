@@ -69,10 +69,10 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
 @Composable private fun rememberHomeState(s: AppState): HomeState {
     val today = Dates.today(); val rule = MonthCycle.rule
     val numbers = remember(s.rows, s.excludeEmi, s.monthlyBudget, s.smsOk, today, rule) {
-        HomeNumbers(spendByDay(spendRowsOf(s)), s.monthlyBudget, today, s.rows.minOfOrNull { it.date }, s.smsOk)
+        PerfProbe.sec("HomePage.numbers n=${s.rows.size}") { HomeNumbers(spendByDay(spendRowsOf(s)), s.monthlyBudget, today, s.rows.minOfOrNull { it.date }, s.smsOk) }
     }
     val p = s.homePeriod
-    val view = remember(numbers, p) { numbers.view(p) }
+    val view = remember(numbers, p) { PerfProbe.sec("HomePage.view") { numbers.view(p) } }
     return HomeState(numbers, view, p)
 }
 
@@ -84,7 +84,7 @@ private class HomeState(val numbers: HomeNumbers, val view: HomeView, val period
     val (monthStart, monthEnd) = MonthCycle.range(h.numbers.now)
     val safe = remember(book, s.monthlyBudget, v.total, s.excludeEmi) {
         if (!p.isNow || book == null) null
-        else safeToSpend(s.monthlyBudget, v.total, book.now, book.data.rows, monthStart, monthEnd, Dates.today(), s.excludeEmi)
+        else PerfProbe.sec("HomePage.safeToSpend") { safeToSpend(s.monthlyBudget, v.total, book.now, book.data.rows, monthStart, monthEnd, Dates.today(), s.excludeEmi) }
     }
     val below = arrives(p)
     Column(Modifier.fillMaxWidth().testTag("home")) {
@@ -211,7 +211,7 @@ private fun AnnotatedString.Builder.strong(t: String, c: androidx.compose.ui.gra
 
 @Composable private fun Recent(s: AppState) {
     val today = Dates.today(); val c = Look.colors
-    val list = remember(s.rows, today, MonthCycle.rule) { MonthCycle.range(Dates.todayMonth()).let { (a, b) -> s.rows.filter { it.date in a..b && isRecentKind(it) }.newestFirst() } }
+    val list = remember(s.rows, today, MonthCycle.rule) { PerfProbe.sec("Recent.list") { MonthCycle.range(Dates.todayMonth()).let { (a, b) -> s.rows.filter { it.date in a..b && isRecentKind(it) }.newestFirst() } } }
     // With bank SMS on and nothing this month there is no Recent at all; without it, the empty card says where payments will show.
     if (list.isEmpty() && s.smsOk) return
     val byHand = !s.smsOk && list.isNotEmpty()

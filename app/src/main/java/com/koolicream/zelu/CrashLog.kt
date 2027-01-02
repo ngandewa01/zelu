@@ -8,6 +8,7 @@ import java.io.File
 // send them by email, and "Report a problem" can attach them; the user sees the email and sends it themselves.
 class ZeluApplication : Application() {
     override fun onCreate() {
+        PerfProbe.mark("appOnCreate"); PerfProbe.start()
         super.onCreate()
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->

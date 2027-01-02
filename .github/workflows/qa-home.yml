@@ -80,7 +80,7 @@ jobs:
         with: { name: release, retention-days: 1, path: apk }
   screens:
     needs: [build]
-    if: contains(github.event.head_commit.message, '[app]')
+    if: contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[rel]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -124,12 +124,12 @@ jobs:
     needs: [build, release]
     if: contains(github.event.head_commit.message, '[rel]')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {"n": "rel", "run": "rel", "size": "1080x2400", "den": "480"}
+          - {"n": "perf", "run": "perf", "size": "1080x2400", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
@@ -146,7 +146,7 @@ jobs:
         env:
           SIZE: ${{ matrix.size }}
           DEN: ${{ matrix.den }}
-          DATE: '122014302026.00'
+          DATE: '010216202027.00'
         with:
           api-level: 34
           profile: pixel_6

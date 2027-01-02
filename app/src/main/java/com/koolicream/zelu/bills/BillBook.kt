@@ -31,13 +31,13 @@ internal class BillBook(val data: BillData, val now: BillMonth) {
     // The list is read again only when payments, bills, or the plan change; a tick, or a word about a bill, only sorts it anew.
     val data by produceState<BillData?>(null, s.reminders, s.rows, s.fixedPlan, s.fixedPaid, today, LoansFace.version) {
         value = withContext(Dispatchers.Default) {
-            try { loadBillData(ctx, s.reminders, s.rows.thawed(FrozenRows.was), s.reminderState, today) } catch (e: Exception) { CrashLog.warn("BillBook", e); value }
+            try { PerfProbe.sec("BillBook.loadBillData(bg) n=${s.rows.size}") { loadBillData(ctx, s.reminders, s.rows.thawed(FrozenRows.was), s.reminderState, today) } } catch (e: Exception) { CrashLog.warn("BillBook", e); value }
         }
     }
     val book by produceState<BillBook?>(null, data, s.reminderState, BillNotes.version, rule) {
         val d = data?.copy(marks = s.reminderState, markedOn = BillNotes.markedOn(ctx), askedOn = BillNotes.askedOn(ctx), extras = BillNotes.load(ctx)) ?: return@produceState
         val (from, to) = MonthCycle.range(Dates.todayMonth())
-        value = withContext(Dispatchers.Default) { try { BillBook(d, billsBetween(d, from, to)) } catch (e: Exception) { CrashLog.warn("BillBook", e); value } }
+        value = withContext(Dispatchers.Default) { try { PerfProbe.sec("BillBook.billsBetween(bg)") { BillBook(d, billsBetween(d, from, to)) } } catch (e: Exception) { CrashLog.warn("BillBook", e); value } }
         // Bills opens at once, and so do the months beside it.
         val b = value ?: return@produceState; val out = s.excludeEmi
         withContext(Dispatchers.Default) { try { for (off in listOf(0, 1, -1)) { b.face(ctx, off, out); kotlinx.coroutines.yield() } } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; CrashLog.warn("BillBook", e) } }

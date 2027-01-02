@@ -173,8 +173,10 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        PerfProbe.mark("activityOnCreate")
         CatNames.uncategorised = getString(R.string.unknown_label)
         super.onCreate(savedInstanceState)
+        PerfProbe.watchFrames(this)
         // Android 15 draws every app behind the clock, but forgets it when it makes this screen again (the phone turning dark, another
         // text size): the page then ended below the clock, with the window's own colour there. So ask for it each time. From Android 10
         // on it is asked for too, so the page runs on behind the bottom bar to the edge of the screen on every phone.
@@ -205,7 +207,10 @@ class MainActivity : FragmentActivity() {
             // Its own way out fades the logo and lets the window behind show through: this only uncovers the same picture.
             logo.animate().alpha(0f).setDuration(120).withEndAction { logo.remove(); barIcons() }.start()
         }
+        PerfProbe.mark("beforeSetContent")
         setContent {
+            androidx.compose.runtime.SideEffect { PerfProbe.mark("firstComposition") }
+            androidx.compose.runtime.LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; PerfProbe.mark("firstFrame") }
             val scheme = if (ZTheme.dark)
                 androidx.compose.material3.darkColorScheme(primary = ZColor.Accent, onPrimary = ZColor.AccentInk,
                     background = ZColor.Paper,
@@ -327,7 +332,7 @@ fun ZeluApp() {
                     // Allowed in Android settings: carry on instead of leaving them on "Open settings".
                     if (stage == Stage.PERM && smsOk) { onbSms = true; stage = if (Notifier.enabled(context)) Stage.SCAN else Stage.NOTIF }
                     // Catch up on anything the phone held back while Zelu was closed.
-                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) rescan(quick = !WholeRead.due(context))
+                    if (stage == Stage.APP && hasPerm() && System.currentTimeMillis() - lastScan > 60_000L) { if (PerfProbe.now() > 13_000L) PerfProbe.burst("resume"); rescan(quick = !WholeRead.due(context)) }
                 }
             }
             lifecycleOwner.lifecycle.addObserver(obs)
@@ -351,7 +356,7 @@ fun ZeluApp() {
         LaunchedEffect(Unit) {
             // Everything saved, balances and card limits included, shows at once; the inbox check below only adds
             // what is new.
-            loadAll()
+            PerfProbe.mark("loadAllStart"); loadAll(); PerfProbe.mark("loadAllEnd stage=$stage")
             // Coming back after Android closed the app in the background (or the theme changed): stay on the screen you were on.
             if (stage == Stage.APP || stage == Stage.ACCOUNTS) {
                 smsOk = hasPerm()
@@ -380,14 +385,14 @@ fun ZeluApp() {
             else { stage = Stage.NAME }
         }
 
-        val accounts = remember(rows) {
+        val accounts = remember(rows) { PerfProbe.sec("ZeluApp.accounts n=${rows.size}") {
             listOf("All") + rows.map { it.account }.filter { it.isNotBlank() }.distinct().sorted()
-        }
+        } }
         // The account filter lists bank accounts only; credit cards are reached via their card tile.
         val bankAccounts = remember(accounts, registry) { accounts.filter { !it.contains(" CC") && (registry[it]?.first ?: "accepted") == "accepted" } }
         val f = Analytics.Filter(period, month, customFrom, customTo, account, type, cat)
         // Worked out once per change of payments or filters, not on every redraw: tab switches stay smooth.
-        val list = remember(rows, f) { Analytics.filter(rows, f) }
+        val list = remember(rows, f) { PerfProbe.sec("ZeluApp.Analytics.filter") { Analytics.filter(rows, f) } }
         // "Exclude EMI" gives spend-after-EMI: drop EMI rows from the spend views
         // (but not when you're explicitly looking at the EMI category).
         val q = query.trim().lowercase()
@@ -421,7 +426,7 @@ fun ZeluApp() {
         }
         // Working out the accounts reads every payment, so it is done off the main thread.
         val accountBook by androidx.compose.runtime.produceState<List<AccountBook.Acct>?>(null, rows, balances, limits, registry) {
-            value = withContext(Dispatchers.IO) { Storage.accountBook(context) }
+            value = withContext(Dispatchers.IO) { PerfProbe.sec("Storage.accountBook") { Storage.accountBook(context) } }
         }
         androidx.compose.runtime.CompositionLocalProvider(LocalAccountInfo provides
             AccountInfo(cardNetworks, links, manualLimits, { limitAskFor = it }, { refreshCardNetworks() })) {
@@ -538,7 +543,9 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         val intro = remember { Animatable(if (homeIntro) 0f else 1f) }
         LaunchedEffect(Unit) { if (homeIntro) { intro.animateTo(1f, tween(500, easing = ZEaseOut)); homeIntro = false } }
         // The payments marked on Home's Recent strip: nothing sorted them, a refund may belong to a purchase, or a message came twice.
-        val attention = remember(rows, refundSuggestions, dupOk) { Analytics.attention(rows, refundSuggestions, Analytics.possibleDuplicates(rows, dupOk)) }
+        androidx.compose.runtime.SideEffect { PerfProbe.mark("homeScreenComposed") }
+        LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; PerfProbe.mark("homeFirstFrame") }
+        val attention = remember(rows, refundSuggestions, dupOk) { PerfProbe.sec("HomeScreen.attention n=${rows.size}") { Analytics.attention(rows, refundSuggestions, PerfProbe.sec("Analytics.possibleDuplicates") { Analytics.possibleDuplicates(rows, dupOk) }) } }
         LaunchedEffect(view) {                              // each tab opens where you left it, fading in as it rises 6dp
             lastTab = view
             // One motion for the whole page: the cards don't also rise one by one, which made the change feel jumpy.
@@ -547,9 +554,10 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
         }
         // Bills with their marks, read once for Home's safe line and the count on the Bills tab.
         val book = rememberBillBook(s)
+        if (book != null) androidx.compose.runtime.SideEffect { PerfProbe.mark("billBookReady") }
         InsightsAhead(s, book); PaymentsAhead(s)
         // The start waits for the safe amount and the count on Bills, so Home comes whole; if they are slow, it comes without them.
-        LaunchedEffect(book != null) { if (book == null) delay(1500); androidx.compose.runtime.withFrameNanos { }; Opening.done = true }
+        LaunchedEffect(book != null) { if (book == null) delay(1500); androidx.compose.runtime.withFrameNanos { }; if (!Opening.done) { PerfProbe.mark(if (book == null) "openingDone(timeout)" else "openingDone"); PerfProbe.mark("openingDone"); (context as? android.app.Activity ?: (screen as? android.app.Activity))?.reportFullyDrawn() }; Opening.done = true }
         val due = book?.now?.needYou ?: 0
         var menuSheet by remember { mutableStateOf(false) }
         val side = sideways(); val beside = if (side) SideBarRoom else 0.dp
