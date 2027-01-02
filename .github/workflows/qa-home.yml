@@ -74,7 +74,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "marks", "run": "marks", "size": "1440x3120", "den": "480"}
+          - {"n": "bills", "run": "bills flick", "size": "1080x2340", "den": "480"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
