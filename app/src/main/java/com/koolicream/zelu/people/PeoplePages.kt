@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -90,7 +91,7 @@ import kotlinx.coroutines.launch
             val above = stack.getOrNull(i + 1); val gone = i < stack.size - 2
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - e.slide.value) * w - (above?.let { 0.24f * w * it.slide.value } ?: 0f); alpha = if (gone) 0f else 1f }
                 .background(c.page).drawWithContent { drawContent(); if (above != null) drawRect(SheetScrim.copy(alpha = 0.18f * above.slide.value)) }
-                .pointerInput(Unit) { detectTapGestures { } }) {
+                .pointerInput(Unit) { detectTapGestures { } }.then(if (above != null) Modifier.clearAndSetSemantics { } else Modifier)) {
                 when (val r = e.route) {
                     PeopleRoute.Home -> PeopleHome(s, book, today, onBack = { pop() }, open = { push(it) })
                     is PeopleRoute.Person -> PersonPage(s, book, r.key, today, onBack = { pop() }, open = { push(it) }, renamed = { replace(e, PeopleRoute.Person(it)) })
