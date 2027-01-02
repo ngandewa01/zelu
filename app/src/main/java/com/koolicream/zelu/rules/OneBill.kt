@@ -96,8 +96,14 @@ internal fun oneBillEach(bills: List<DatedBill>, loans: Map<String, List<Row>>, 
         val same = out.firstOrNull { sameBill(it.bill, b, it.loan, loan, rows) }
         if (same == null) { out += Told(b, loan); continue }
         val a = same.bill; val (keep, drop) = if (rank(b.bill, yours) < rank(a.bill, yours)) b to a else a to b
-        same.bill = if (keep.bill.done && (keep.pay != null || drop.pay == null)) keep
+        val one = if (keep.bill.done && (keep.pay != null || drop.pay == null)) keep
             else keep.copy(bill = keep.bill.copy(done = keep.bill.done || drop.bill.done), paidOn = keep.paidOn ?: drop.paidOn, pay = keep.pay ?: drop.pay)
+        // The bank's notice of a loan's EMI names the amount before a rate change; what went out, else the loan's own EMI, is what it is.
+        // Unless you changed it yourself: then your amount stays.
+        val loanOwn = listOf(a, b).firstOrNull { it.bill.source == "loan" }
+        val amount = if (loan == null || same.loan != loan || one.bill.source == "loan" || one.bill.source in YOURS || yours(one.bill)) null
+            else one.pay?.takeIf { one.bill.done }?.amount ?: loanOwn?.bill?.amount
+        same.bill = if (amount != null && amount > 0 && amount != one.bill.amount) one.copy(bill = one.bill.copy(amount = amount)) else one
     }
     val kept = out.map { it.bill }; val order = bills.withIndex().associate { it.value.bill.id to it.index }
     return kept.sortedBy { order[it.bill.id] ?: 0 }
