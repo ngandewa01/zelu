@@ -152,7 +152,7 @@ internal object AppUpdates {
     }
     val st = AppUpdates.state
     if (st.stage != UpdateStage.OFFER || hiddenFor == st.version) return null
-    return Notice(LineIcons.DOWN, "New version of Zelu", "Update", { AppUpdates.start(launcher) },
+    return Notice(LineIcons.DOWNLOAD, "New version of Zelu", "Update", { AppUpdates.start(launcher) },
         "Later", { hiddenFor = st.version; prefs.edit().putInt("update_hidden", hiddenFor).apply() })
 }
 
@@ -166,7 +166,7 @@ internal object AppUpdates {
     Row(modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("update-line").raised(RoundedCornerShape(20.dp), c.low, c.card)
         .heightIn(min = 44.dp).padding(start = 16.dp, end = if (ready) 8.dp else 16.dp, top = 4.dp, bottom = 4.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        LineIcon(if (ready) LineIcons.CHECK else LineIcons.DOWN, c.ink, size = 20.dp)
+        LineIcon(if (ready) LineIcons.CHECK else LineIcons.DOWNLOAD, c.ink, size = 20.dp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
             Text(words, color = c.ink2, style = Look.text(14f), maxLines = 1)
             if (!ready) Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(c.chip)) {

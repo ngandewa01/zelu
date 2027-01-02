@@ -195,7 +195,7 @@ case $what in
  contacts) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    # Made-up contacts on the phone, one in capitals and one that is also a person you split with; the app starts without the contacts allowed.
    adb shell pm revoke $P android.permission.READ_CONTACTS
-   for nm in "Anil Kumar" "ZOYA KHAN" "Meera K" "Deepa Nair" "Farhan Ali" "Vikram Joshi" "bhavna shah" "Rohit Verma" "Neha Gupta" "Arjun Mehta" "Chetan Rao" "Ishaan Bose" "Gauri Patil" "Harsh Vora"; do
+   for nm in "Anil Kumar" "ZOYA KHAN" "Meera K" "Deepa Nair" "Farhan Ali" "Vikram Joshi" "bhavna shah" "Rohit Verma" "Neha Gupta" "Arjun Mehta" "Chetan Rao" "Ishaan Bose" "Gauri Patil" "Harsh Vora" "Amit Menon" "Amit Shetty"; do
      adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
      id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | tr -d '\r' | tail -1 | sed 's/.*_id=\([0-9]*\).*/\1/')
      adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'$nm'"

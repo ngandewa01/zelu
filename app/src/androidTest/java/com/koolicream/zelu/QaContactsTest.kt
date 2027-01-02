@@ -87,9 +87,12 @@ class QaContactsTest {
                 check(k.waitFor(4000) { tagged("contact-Anil Kumar").isNotEmpty() }, "CONTACTS listed: Anil Kumar")
                 val txt = k.allText()
                 check(txt.contains("People you pay") && txt.contains("Meera K") && !txt.contains("MEERA K") && txt.contains("Kiran Rao") && !txt.contains("KIRAN RAO"), "PEOPLE YOU PAY on top, names in normal case")
-                check(txt.contains("Zoya Khan") && !txt.contains("ZOYA KHAN"), "CONTACT in capitals shown in normal case")
                 check(tagged("contact-Meera K").isEmpty(), "MEERA K (a contact too) not listed twice")
                 k.picture("4_contacts_list_$t")
+                k.scroll(1400f); k.settle(700); k.picture("4c_contacts_more_$t"); k.scroll(-100000f); k.settle(500)
+                k.type("split-name", "zoya"); k.settle(800)
+                check(k.allText().contains("Zoya Khan") && !k.allText().contains("ZOYA KHAN"), "SEARCH finds a contact saved in capitals, shown in normal case")
+                k.type("split-name", ""); k.settle(600)
                 for (p in listOf("Meera K", "Rahul", "Priya S")) { k.tapTag("split-offer-$p"); k.settle(300) }
                 k.tapTag("contact-Anil Kumar"); k.settle(500)
                 check(tagged("split-offer-Meera K").any { k.words(it).isNotEmpty() }, "ADDED people keep their place with a tick")

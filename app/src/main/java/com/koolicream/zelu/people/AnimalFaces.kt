@@ -12,14 +12,16 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 
 // Every person's face: a friendly cartoon animal drawn in Zelu's own warm colours, on a soft round tint. The animal comes from the
 // name, so the same person is the same animal every time, on the split screen, the collected view and the People page.
 
-internal enum class Animal { CAT, DOG, BEAR, FOX, PANDA, RABBIT, OWL, PIG, KOALA, LION, FROG, PENGUIN }
+internal enum class Animal { CAT, DOG, BEAR, FOX, PANDA, RABBIT, OWL, ELEPHANT, KOALA, LION, FROG, PENGUIN }
 
 /** The name as a key: small letters, one space between words, so "MEERA  K" and "Meera K" are the same animal. */
 internal fun animalKey(name: String): String = name.trim().lowercase().replace(Regex("\\s+"), " ")
@@ -61,7 +63,7 @@ internal fun DrawScope.drawAnimal(a: Animal, dark: Boolean) {
 
     val tints = if (dark) TINT_DARK else TINT_LIGHT
     drawCircle(tints[a.ordinal % tints.size], s / 2, o(0.5f, 0.5f))
-    when (a) {
+    clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(0f, 0f, s, s)) }) { scale(1.1f, o(0.5f, 0.56f)) { when (a) {
         Animal.CAT -> {
             tri(Fur.amber, 0.22f, 0.46f, 0.27f, 0.17f, 0.46f, 0.32f); tri(Fur.amber, 0.78f, 0.46f, 0.73f, 0.17f, 0.54f, 0.32f)
             tri(Fur.pink, 0.27f, 0.38f, 0.29f, 0.24f, 0.39f, 0.32f); tri(Fur.pink, 0.73f, 0.38f, 0.71f, 0.24f, 0.61f, 0.32f)
@@ -130,13 +132,12 @@ internal fun DrawScope.drawAnimal(a: Animal, dark: Boolean) {
             tri(Fur.amber, 0.46f, 0.58f, 0.54f, 0.58f, 0.5f, 0.66f)
             for ((x, y) in listOf(0.44f to 0.72f, 0.56f to 0.72f, 0.5f to 0.78f)) smile(Fur.brownLight, x, y, 0.025f, 0.02f, 0.012f)
         }
-        Animal.PIG -> {
-            tri(Fur.pinkDeep, 0.25f, 0.42f, 0.26f, 0.2f, 0.42f, 0.32f); tri(Fur.pinkDeep, 0.75f, 0.42f, 0.74f, 0.2f, 0.58f, 0.32f)
-            dot(Fur.pink, 0.5f, 0.56f, 0.29f)
-            eyes(0.49f, 0.11f); drawCircle(Fur.pinkDeep.copy(alpha = 0.45f), 0.045f * s, o(0.3f, 0.6f)); drawCircle(Fur.pinkDeep.copy(alpha = 0.45f), 0.045f * s, o(0.7f, 0.6f))
-            oval(Fur.pinkDeep, 0.39f, 0.56f, 0.61f, 0.7f)
-            oval(Fur.ink.copy(alpha = 0.75f), 0.44f, 0.6f, 0.48f, 0.66f); oval(Fur.ink.copy(alpha = 0.75f), 0.52f, 0.6f, 0.56f, 0.66f)
-            smile(Fur.ink, 0.5f, 0.74f, 0.04f, 0.02f, 0.014f)
+        Animal.ELEPHANT -> {
+            dot(Fur.grey, 0.24f, 0.52f, 0.17f); dot(Fur.grey, 0.76f, 0.52f, 0.17f); dot(Fur.pink, 0.25f, 0.53f, 0.1f); dot(Fur.pink, 0.75f, 0.53f, 0.1f)
+            dot(Fur.grey, 0.5f, 0.52f, 0.25f)
+            drawPath(Path().apply { moveTo(0.5f * s, 0.58f * s); cubicTo(0.5f * s, 0.7f * s, 0.47f * s, 0.78f * s, 0.56f * s, 0.84f * s) }, Fur.grey, style = Stroke(0.1f * s, cap = StrokeCap.Round))
+            line(Fur.ink.copy(alpha = 0.18f), 0.47f, 0.68f, 0.53f, 0.68f, 0.012f); line(Fur.ink.copy(alpha = 0.18f), 0.47f, 0.74f, 0.53f, 0.745f, 0.012f)
+            eyes(0.48f, 0.1f, 0.038f); cheeks(0.6f, 0.17f)
         }
         Animal.KOALA -> {
             dot(Fur.grey, 0.24f, 0.38f, 0.14f); dot(Fur.grey, 0.76f, 0.38f, 0.14f); dot(Fur.greyLight, 0.24f, 0.39f, 0.08f); dot(Fur.greyLight, 0.76f, 0.39f, 0.08f)
@@ -172,5 +173,6 @@ internal fun DrawScope.drawAnimal(a: Animal, dark: Boolean) {
             cheeks(0.63f, 0.17f)
             tri(Fur.amber, 0.45f, 0.6f, 0.55f, 0.6f, 0.5f, 0.67f)
         }
+    } }
     }
 }
