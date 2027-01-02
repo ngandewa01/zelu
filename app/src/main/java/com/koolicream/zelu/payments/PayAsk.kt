@@ -42,8 +42,10 @@ internal fun payAsks(r: Row, rows: List<Row>, refunds: List<Pair<Row, Row>>, dup
 /** The first question that applies, as one card: an icon, the question, a quiet line, and the two answers (yes in ink). */
 @Composable internal fun AskCard(s: AppState, r: Row, today: String, modifier: Modifier = Modifier) {
     val c = Look.colors
-    var answered by remember(r.id) { mutableStateOf(emptySet<String>()) }
-    val ask = remember(s.rows, s.refundSuggestions, s.dupOk, s.notSamePairs, r) { payAsks(r, s.rows, s.refundSuggestions, s.dupOk, s.notSamePairs) }.firstOrNull { it.key !in answered } ?: return
+    val all = remember(s.rows, s.refundSuggestions, s.dupOk, s.notSamePairs, r) { payAsks(r, s.rows, s.refundSuggestions, s.dupOk, s.notSamePairs) }
+    // An answer hides its card at once, until the payments are read again with it; Undo then brings the card back.
+    var answered by remember(all) { mutableStateOf(emptySet<String>()) }
+    val ask = all.firstOrNull { it.key !in answered } ?: return
     fun go(f: () -> Unit) { answered = answered + ask.key; f() }
     class Words(val icon: String, val question: String, val line: String?, val no: String, val yes: String)
     val w = when (ask) {
