@@ -478,7 +478,6 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
     with(s) {
         HomeScreen(s, v, accountBook)
         MonthlyBudgetDialog(s)
-        MenuDialog(s, v)
         NamePromptDialog(SetupAsk.open == "name")
         androidx.compose.runtime.LaunchedEffect(SetupAsk.open) {
             when (SetupAsk.open) { "month" -> { monthCycleOpen = true; SetupAsk.open = null }; "backup" -> { backupPwOpen = true; SetupAsk.open = null } }
@@ -510,7 +509,7 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         AddTransactionDialog(s)
         if (voiceOpen) VoicePage(s)
         if (payeesOpen) PayeesPage(s, v)
-        if (settingsOpen) SettingsPage(s)
+        if (settingsOpen) SettingsPage(s, v)
         BackupPasswordDialog(s)
         RestoreDialog(s)
         if (rescanRangeOpen) RescanRangeDialog(onRun = { a, b -> rescanRangeOpen = false; rescanRange(a, b) }, onDismiss = { rescanRangeOpen = false })

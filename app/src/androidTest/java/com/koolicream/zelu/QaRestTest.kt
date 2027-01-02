@@ -97,7 +97,7 @@ class QaRestTest {
         k.step("loan page") { start(); k.nav(Tab.LEDGER); k.nav(Tab.DUES); k.settle(2000); k.reveal("loan"); hit("loan"); k.settle(1500); k.shot("loan", 2); if (k.has("bill-page")) { hit("Leave EMIs out"); k.settle(600); k.shot("loan_out"); hit("Undo"); k.settle(600); ok("Undo counts them again", !k.s.excludeEmi) }; k.back(); k.settle(900) }
         see("add_bill", 2) { start(); bills(); k.ui { BillsUi.add = BillDraft() } }
         see("settings", 2) { start(); k.ui { k.s.settingsOpen = true } }
-        see("more_settings", 2) { start(); k.ui { k.s.menuOpen = true } }
+        see("more_settings", 2) { start(); k.ui { k.s.settingsOpen = true } }
         see("categories", 2) { start(); k.ui { k.s.catsOpen = true } }
         see("categories_in") { start(); k.ui { k.s.catsOpen = true }; k.settle(900); hit("Income") }
         see("budgets", 2) { start(); k.ui { k.s.budgetsOpen = true } }

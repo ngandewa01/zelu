@@ -96,7 +96,8 @@ class InsightsNumbersTest {
     @Test fun whatTheMapShows() {
         val r = rows + pay("2026-12-11", 50.0, "Unknown", "XYZ") + (1..8).map { pay("2026-12-12", 10.0 * it, "Shopping", "Stall $it") }
         val x = of(HomePeriod(), r); val all = MapEntries.all(x.spending)
-        assertEquals(listOf("Shopping", "Food", "Not named"), all.map { it.name }); assertTrue(all.last().un); assertEquals("1 payment", all.last().line); assertNotNull(all.first().rise)
+        // Not named is a line under the map now, not a box (approved page, Insights).
+        assertEquals(listOf("Shopping", "Food"), all.map { it.name }); assertEquals(1, x.spending.unnamedPayments); assertTrue(x.spending.unnamed > 0.5); assertNotNull(all.first().rise)
         val shops = MapEntries.shops(x.spending.cats.first(), setOf("stall 8"))
         assertEquals(7, shops.size); assertEquals("1 visit", shops[0].line); assertEquals("1 payment", shops[1].line); assertEquals("3 more shops", shops.last().name); assertEquals(60.0, shops.last().value, 0.0)
     }

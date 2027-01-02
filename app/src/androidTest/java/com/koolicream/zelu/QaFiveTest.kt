@@ -49,7 +49,7 @@ class QaFiveTest {
 
     private fun acts() {
         k.step("pages have their own Back") { theme(Skin.FLICKBOOK, false)
-            for ((n, p) in listOf("loans" to Page.Loans, "shop" to Page.Payee("Swiggy"), "category" to Page.Category("Groceries"))) { k.ui { k.s.open(p) }; k.settle(1800); k.shot("open_$n"); ok("$n is open", k.s.page != null); k.touch("Back"); k.settle(1200); ok("$n closes by a touch on its Back", k.s.page == null && !k.s.menuOpen, k.s.page) }
+            for ((n, p) in listOf("loans" to Page.Loans, "shop" to Page.Payee("Swiggy"), "category" to Page.Category("Groceries"))) { k.ui { k.s.open(p) }; k.settle(1800); k.shot("open_$n"); ok("$n is open", k.s.page != null); k.touch("Back"); k.settle(1200); ok("$n closes by a touch on its Back", k.s.page == null && !k.s.settingsOpen, k.s.page) }
             k.ui { k.s.eventsOpen = true }; k.settle(1800); k.shot("open_events"); k.touch("Back"); k.settle(1200); ok("events close by a touch on their Back", !k.s.eventsOpen) }
         k.step("one balance") { theme(Skin.FLICKBOOK, false); val now = Regex("₹[0-9,]*[0-9]"); k.reveal("HDFC"); val home = plain(k.nodes().filter { it.config.contains(SemanticsActions.OnClick) && k.words(it).let { w -> w.contains("HDFC") && w.contains("₹") } }.minByOrNull { it.size.width * it.size.height }?.let { k.words(it) } ?: ""); k.log("HOME $home"); k.shot("balance_home")
             val a = now.find(home)?.value; k.ui { k.s.open(Page.Account(k.s.rows.first { it.account.contains("0001") }.account)) }; k.waitFor(9000) { k.has("account-figure") }; k.settle(1500); val page = plain(said("account-figure")); k.log("PAGE $page"); k.shot("balance_page"); k.back(); k.settle(900)

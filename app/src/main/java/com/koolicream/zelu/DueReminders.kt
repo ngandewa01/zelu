@@ -9,7 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 
-// Daily 9 AM (IST) background check: notifies 3 days before, 1 day before and on the
+// Daily background check (9 AM IST unless moved on the Alerts dial): notifies 3 days before, 1 day before and on the
 // due day of every unpaid bill / card due, with a "Mark paid" button.
 object DueReminders {
     private const val CHANNEL = "zelu_dues"
@@ -17,7 +17,7 @@ object DueReminders {
     fun schedule(context: Context) {
         if (context is DemoContext) return  // sample data never changes the real reminders
         try {
-            Alarms.setDaily(context, 9 * 60, pending(context))
+            Alarms.setDaily(context, NotifyPrefs.duesAt(context), pending(context))
         } catch (e: Exception) {
             CrashLog.warn("Schedule due reminders", e)
         }
@@ -43,7 +43,7 @@ object DueReminders {
     /** After a restart or an update: if today's 9 AM check was missed (the phone was off), run it now. */
     fun catchUp(context: Context) {
         val now = java.util.Calendar.getInstance(Dates.IST)
-        if (now.get(java.util.Calendar.HOUR_OF_DAY) < 9) return
+        if (now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE) < NotifyPrefs.duesAt(context)) return
         if (prefs(context).getString("last", "") == Dates.today()) return
         try { check(context) } catch (e: Exception) { CrashLog.warn("Due reminders catch-up", e) }
     }

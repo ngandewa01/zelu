@@ -47,6 +47,19 @@ jobs:
       - run: mkdir -p apk && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/ && ls -la apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, retention-days: 1, path: apk }
+  mock:
+    # The approved Settings mock, pictured phone by phone in light and dark (Playwright, Chromium), for laying beside the app.
+    if: contains(github.event.head_commit.message, '[mock]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: cd qa/mock && npm init -y >/dev/null && npm i -s playwright@1.49.1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node shoot.js
+      - name: Results
+        if: always()
+        run: bash qa/emit.sh qa/mock/out
   release:
     if: contains(github.event.head_commit.message, '[rel]')
     runs-on: ubuntu-latest
@@ -74,7 +87,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"n": "bills", "run": "bills flick", "size": "1080x2340", "den": "480"}
+          - {"n": "settings", "run": "settings", "size": "1080x2340", "den": "480", "date": "122916202026.00"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +102,7 @@ jobs:
         env:
           SIZE: ${{ matrix.size }}
           DEN: ${{ matrix.den }}
-          DATE: '122014302026.00'
+          DATE: ${{ matrix.date || '122014302026.00' }}
           FONT: ${{ matrix.font }}
           SIDE: ${{ matrix.side }}
           OLD: ${{ matrix.old }}

@@ -62,7 +62,7 @@ class QaTeamTest {
                 "pic" -> k.picture(p[0])
                 "burst" -> k.burst(p[0], p[1].toInt())
                 "stage" -> { k.ui { RowOpen.app?.stage = Stage.valueOf(p[0]) }; k.settle(2500) }
-                "set" -> k.ui { val s = k.s; when (p[0]) { "settings" -> s.settingsOpen = true; "menu" -> { s.menuSection = null; s.menuOpen = true }; "category" -> s.open(Page.Category(x.drop(9))); "payee" -> s.open(Page.Payee(x.drop(6))); "loans" -> s.open(Page.Loans); "event" -> s.eventsOpen = true
+                "set" -> k.ui { val s = k.s; when (p[0]) { "settings" -> s.settingsOpen = true; "menu" -> { s.settingsAt = 0; s.settingsOpen = true }; "category" -> s.open(Page.Category(x.drop(9))); "payee" -> s.open(Page.Payee(x.drop(6))); "loans" -> s.open(Page.Loans); "event" -> s.eventsOpen = true
                     "account" -> s.open(Page.Account(x.drop(8))); "card" -> s.open(Page.Card(x.drop(5))); "voice" -> s.voiceOpen = true } }
                 "say" -> k.log("SAYS " + k.allText().take(1500).replace("\n", " "))
                 "mark" -> {}

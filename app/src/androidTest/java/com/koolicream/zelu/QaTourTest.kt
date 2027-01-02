@@ -41,7 +41,7 @@ class QaTourTest {
         fun tab(t: Tab) { k.ui { k.go(t) }; k.settle(500) }
         if (data == "none" || data == "nosms") {
             k.step("add empty") { tab(Tab.LEDGER); k.ui { k.s.addNew = true }; k.settle(900); k.shot("add") ; k.ui { k.s.addNew = false } }
-            k.step("menu") { k.ui { k.s.menuOpen = true }; k.shot("menu", 3); k.ui { k.s.menuOpen = false } }
+            k.step("menu") { k.ui { k.s.settingsOpen = true }; k.shot("menu", 3); k.ui { k.s.settingsOpen = false } }
             k.step("events") { k.ui { k.s.eventsOpen = true }; k.shot("events"); k.ui { k.s.eventsOpen = false } }
             return
         }
@@ -86,13 +86,13 @@ class QaTourTest {
         k.step("pay sheet") { tab(Tab.DUES); k.tap("Pay ₹"); k.settle(700); k.shot("pay_sheet"); k.back() }
         k.step("calculator") { tab(Tab.LEDGER); k.tap("Calculator"); k.settle(600); k.shot("calculator"); k.back() }
         val flags: List<Pair<String, (AppState, Boolean) -> Unit>> = listOf(
-            "menu" to { s, o -> s.menuSection = null; s.menuOpen = o }, "budgets" to { s, o -> s.budgetsOpen = o }, "monthly_budget" to { s, o -> s.budgetDlg = o }, "category_budget" to { s, o -> s.budgetFor = if (o) "Food" else null },
+            "menu" to { s, o -> s.settingsAt = 0; s.settingsOpen = o }, "budgets" to { s, o -> s.budgetsOpen = o }, "monthly_budget" to { s, o -> s.budgetDlg = o }, "category_budget" to { s, o -> s.budgetFor = if (o) "Food" else null },
             "month_cycle" to { s, o -> s.monthCycleOpen = o }, "savings" to { s, o -> s.savingsOpen = o }, "categories" to { s, o -> s.catsOpen = o }, "theme" to { s, o -> s.themeOpen = o }, "export" to { s, o -> s.exportOpen = o },
             "backup_password" to { s, o -> s.backupPwOpen = o }, "erase" to { s, o -> s.eraseOpen = o }, "help" to { s, o -> s.helpOpen = o }, "privacy" to { s, o -> s.privacyOpen = o }, "report" to { s, o -> s.reportOpen = o },
             "read_again" to { s, o -> s.fullConfirm = o }, "data_check" to { s, o -> s.checkOpen = o }, "missed" to { s, o -> s.unreadOpen = o; if (o) s.unreadList = emptyList() }, "senders" to { s, o -> s.sendersOpen = o; if (o) s.senderList = emptyList() },
             "read_range" to { s, o -> s.rescanRangeOpen = o }, "date_range" to { s, o -> s.rangeOpen = o })
         for ((n, f) in flags) k.step("dialog $n") { k.ui { f(k.s, true) }; k.settle(700); k.shot("d_$n", 4); k.ui { f(k.s, false) } }
-        for (sec in listOf("Money", "Accounts", "Bank messages", "Alerts", "Backup and privacy", "Look", "Help")) k.step("menu $sec") { k.ui { k.s.menuSection = sec; k.s.menuOpen = true }; k.shot("menu_" + sec.replace(' ', '_'), 2); k.ui { k.s.menuOpen = false; k.s.menuSection = null } }
+        for (pg in DeckPage.entries) k.step("menu ${pg.name}") { k.ui { k.s.settingsAt = pg.ordinal; k.s.settingsOpen = true }; k.shot("menu_" + pg.name, 2); k.ui { k.s.settingsOpen = false; k.s.settingsAt = 0 } }
         k.step("other tabs") { tab(Tab.INVEST); k.shot("tab_invest", 2); tab(Tab.BUCKETS); k.shot("tab_buckets", 2); tab(Tab.LEDGER) }
         k.step("leave") { tab(Tab.LEDGER); k.back(); k.shot("leave_sheet"); k.back() }
         k.step("payments for real") { tab(Tab.LEDGER); k.nav(Tab.PAYEES); k.shot("payments_real") }

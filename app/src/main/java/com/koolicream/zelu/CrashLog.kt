@@ -51,5 +51,7 @@ object CrashLog {
     fun markSeen(c: Context) { newFlag(c).delete() }
 
     fun last(c: Context): String? = file(c).takeIf { it.exists() }?.readText()
+    /** When the last crash was written down, or 0 with none. */
+    fun lastAt(c: Context): Long = file(c).takeIf { it.exists() }?.lastModified() ?: 0L
     fun clear(c: Context) { file(c).delete(); markSeen(c) }
 }
