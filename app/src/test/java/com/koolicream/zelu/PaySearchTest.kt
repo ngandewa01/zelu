@@ -12,7 +12,7 @@ class PaySearchTest {
     private val rows = listOf(row("Swiggy", 384.0), row("DMart", 870.5, "Groceries"), row("Zomato", 1200.0, id = "z"), row("Uber", 99.0, "Transport"),
         row("Croma", 15499.0, "Shopping"), row("Chai Point", 500.0), row("Apollo", 1000.0, "Health"))
     private val notes = mapOf("z" to "Birthday dinner")
-    private fun found(q: String) = payPicked(payItems(rows, PayFacts()), PayPick(query = q)) { notes[it] }.map { it.row.counterparty }.sorted()
+    private fun found(q: String) = payPicked(payItems(rows, PayFacts()), PayPick(query = q)) { notes[it] }.map { it.row.counterparty.orEmpty() }.sorted()
 
     @Test fun overAndAboveLeaveTheAmountItselfOut() {
         assertEquals(listOf("Apollo", "Croma", "DMart", "Zomato"), found("over 500"))
