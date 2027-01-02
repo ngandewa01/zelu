@@ -139,5 +139,7 @@ case $what in
  reads) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
    adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell appops set com.android.shell WRITE_SMS allow; python3 qa/inbox.py > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
    TT=1500 rep reads 12 -e class com.koolicream.zelu.QaReadTest#reads -e v reads | tee out/reads.txt ;;
+ roundsa) part=$1; for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-1}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+   adb shell date $DATE; TT=2400 rep ra-$part 15 -e class com.koolicream.zelu.QaRoundsATest#run -e v ra-$part -e part $part | tee out/ra-$part.txt ;;
 esac
 adb pull /sdcard/Android/data/$P/files/qa out/ >/dev/null 2>&1; kill $L; ls out out/qa 2>/dev/null | head -40; exit 0
