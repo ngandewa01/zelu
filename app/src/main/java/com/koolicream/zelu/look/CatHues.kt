@@ -19,9 +19,11 @@ internal object CatHues {
     fun first(name: String): Long = all[Math.floorMod(name.trim().lowercase().hashCode(), all.size)].first
 
     /** The icons shown first, the everyday ones; the rest of old Zelu's picker opens under them. */
-    val firstIcons = listOf("restaurant", "grocery", "cart", "coffee", "fuel", "car", "taxi", "flight", "home", "bolt", "phone", "wifi",
+    val firstIcons = listOf("restaurant", "grocery", "bag", "coffee", "fuel", "car", "bus", "flight", "home", "bolt", "phone", "wifi",
         "movie", "fitness", "school", "child", "pets", "medicine", "gift", "clothes", "party", "cut", "tools", "star")
-    val moreIcons: List<String> get() = OldIcons.byKey.keys.filter { it !in firstIcons }
+    /** Old Zelu's other icons, less the two that draw the same as one already shown (cart as grocery, taxi as car). */
+    val moreIcons: List<String> get() = OldIcons.byKey.keys.filter { it !in firstIcons && it !in lookAlikes }
+    private val lookAlikes = setOf("cart", "taxi")
     /** What LineIcon draws for a picker key. */
     fun icon(key: String): String = LineIcons.OLD + "i:" + key
 }
