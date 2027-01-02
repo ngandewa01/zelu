@@ -79,11 +79,11 @@ class SplitMathTest {
         assertEquals("2 min", agoWords(now - 2 * 60_000, now, "26 Dec")); assertEquals("1 hour", agoWords(now - 61 * 60_000, now, "26 Dec"))
         assertEquals("3 days", agoWords(now - 3 * 86_400_000L, now, "26 Dec")); assertEquals("26 Dec", agoWords(now - 9 * 86_400_000L, now, "26 Dec"))
         val m: (Double) -> String = { money(it) }
-        assertEquals("Paid 2 min ago", owedLine(Owed("m", "Meera K", 466.0, 0.0, now - 120_000, today), now, 0, "2 Jan", today, m))
-        assertEquals("Paid today", owedLine(Owed("m", "Meera K", 466.0, 0.0, 0, today), now, 0, "2 Jan", today, m))
-        assertEquals("Paid ₹200 of ₹466", owedLine(Owed("p", "Priya S", 466.0, 266.0, 0, null), now, now - 3_600_000, "2 Jan", today, m))
-        assertEquals("Pending, 1 hour", owedLine(Owed("p", "Priya S", 466.0, 466.0, 0, null), now, now - 3_600_000, "2 Jan", today, m))
-        assertEquals("Pending since 20 Dec", owedLine(Owed("p", "Priya S", 466.0, 466.0, 0, null), now, now - 13 * 86_400_000L, "20 Dec", today, m))
+        assertEquals("Paid 2 min ago", owedLine(SplitOwed("m", "Meera K", 466.0, 0.0, now - 120_000, today), now, 0, "2 Jan", today, m))
+        assertEquals("Paid today", owedLine(SplitOwed("m", "Meera K", 466.0, 0.0, 0, today), now, 0, "2 Jan", today, m))
+        assertEquals("Paid ₹200 of ₹466", owedLine(SplitOwed("p", "Priya S", 466.0, 266.0, 0, null), now, now - 3_600_000, "2 Jan", today, m))
+        assertEquals("Pending, 1 hour", owedLine(SplitOwed("p", "Priya S", 466.0, 466.0, 0, null), now, now - 3_600_000, "2 Jan", today, m))
+        assertEquals("Pending since 20 Dec", owedLine(SplitOwed("p", "Priya S", 466.0, 466.0, 0, null), now, now - 13 * 86_400_000L, "20 Dec", today, m))
         assertEquals("Waiting on Rahul and Priya S", waitingWords(listOf("Rahul", "Priya S"))); assertEquals("Waiting on 3 people", waitingWords(listOf("a", "b", "c")))
         assertNull(waitingWords(emptyList()))
     }

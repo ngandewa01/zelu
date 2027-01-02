@@ -47,13 +47,13 @@ internal fun catSplitReady(total: Long, parts: List<Pair<String, Long>>): List<P
 // ---- collected ----
 
 /** One person's share of a split payment: how much, what is still open, and when it was settled (ms 0 when not known). */
-internal class Owed(val key: String, val name: String, val share: Double, val left: Double, val paidMs: Long, val paidDate: String?) {
+internal class SplitOwed(val key: String, val name: String, val share: Double, val left: Double, val paidMs: Long, val paidDate: String?) {
     val paid get() = left <= 0.5
     val back get() = (share - left).coerceAtLeast(0.0)
 }
 
 /** What has come back of a payment split with people: the others' shares, and yours. */
-internal class Collected(val owed: List<Owed>, val yours: Double) {
+internal class Collected(val owed: List<SplitOwed>, val yours: Double) {
     val total get() = owed.sumOf { it.share }
     val back get() = owed.sumOf { it.back }
     val paidCount get() = owed.count { it.paid }
@@ -69,7 +69,7 @@ internal fun collectedOf(book: PeopleBook, rows: List<Row>, baseId: String): Col
         val key = personKey(r.counterparty)
         val left = book.open[r.id] ?: r.amount
         val by = book.paidBy[r.id]
-        Owed(key, book.person(key)?.name ?: (r.counterparty?.trim()?.takeIf { it.isNotEmpty() } ?: "Someone"), r.amount, left.coerceAtLeast(0.0),
+        SplitOwed(key, book.person(key)?.name ?: (r.counterparty?.trim()?.takeIf { it.isNotEmpty() } ?: "Someone"), r.amount, left.coerceAtLeast(0.0),
             if (left <= 0.5) by?.ms ?: 0 else 0, if (left <= 0.5) by?.date else null)
     }
     return Collected(owed, mine.filter { it.kind != Kind.LENT }.sumOf { it.amount })
@@ -96,7 +96,7 @@ internal fun agoWords(ms: Long, now: Long, day: String): String {
 }
 
 /** Under a person on the collected view: "Paid 2 min ago", "Paid 26 Dec", "Paid ₹200 of ₹466", "Pending, 1 hour". */
-internal fun owedLine(o: Owed, now: Long, sinceMs: Long, sinceDay: String, today: String, money: (Double) -> String): String = when {
+internal fun owedLine(o: SplitOwed, now: Long, sinceMs: Long, sinceDay: String, today: String, money: (Double) -> String): String = when {
     o.paid && o.paidMs > 0 -> agoWords(o.paidMs, now, "").let { if (it.isEmpty()) "Paid " + dayMonthOrToday(o.paidDate, today) else if (it == "just now") "Paid just now" else "Paid $it ago" }
     o.paid -> "Paid " + dayMonthOrToday(o.paidDate, today)
     o.back > 0.5 -> "Paid " + money(o.back) + " of " + money(o.share)

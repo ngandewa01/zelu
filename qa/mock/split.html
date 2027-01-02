@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<!--
+  ZELU SPLIT: split a payment with people (Equally / Amounts / Shares), split by category, and the collected view.
+  Phones stacked one under another (owner's rule). Plus the menu before and after.
+  60-30-10: 60% page #edede7 / #121311; 30% ink #1b1c19 / #e9e9e1 with cards #ffffff / #1c1d1a and chips #e5e5de / #2a2b27;
+  10% amber #ffb01f / #f2b544 for one thing per screen (Save, the left-to-assign figure, Remind, the collected bar).
+  Person colours in the share bar are tints of the same palette (ink, ink2, amber, green, warn), no new hues.
+-->
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zelu split mock</title>
+<meta name="claude:search" content="A design mock of splitting a payment in an Indian money-tracker app: split with people equally, by amounts or by shares, split one payment across categories, and a collected view showing who has paid back, plus a menu before and after. Phone frames stacked one under another, tappable, with a light and dark switch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
+<style>
+:root{--stage:#e5e5de;--bg:#edede7;--surf:#fff;--chip:#e5e5de;--key:#fff;--ink:#1b1c19;--ink2:#585b54;--line:rgba(27,28,25,.11);
+--acc:#ffb01f;--am:#8a5d00;--pos:#1e7a46;--warn:#a8400d;--fig:#1b1c19;--onink:#edede7;--toast:#1b1c19;--toastInk:#edede7;
+--c1:#1b1c19;--c2:#ffb01f;--c3:#1e7a46;--c4:#a8400d;--c5:#b9bab2;--e1:0 1px 2px rgba(27,28,25,.05),0 3px 8px rgba(27,28,25,.06)}
+html.dark{--stage:#0b0c0a;--bg:#121311;--surf:#1c1d1a;--chip:#2a2b27;--key:#30312c;--ink:#e9e9e1;--ink2:#a6a99f;--line:rgba(233,233,225,.11);
+--acc:#f2b544;--am:#f2b544;--pos:#6cc795;--warn:#ee9a6c;--fig:#f2b544;--onink:#121311;--toast:#30312c;--toastInk:#e9e9e1;
+--c1:#e9e9e1;--c2:#f2b544;--c3:#6cc795;--c4:#ee9a6c;--c5:#55574f;--e1:0 1px 2px rgba(0,0,0,.3)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Archivo,system-ui,sans-serif;background:var(--stage);color:var(--ink);font-size:14px;line-height:1.35;transition:background .25s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap}
+header.top{max-width:420px;margin:0 auto;padding:24px 16px 8px;display:flex;align-items:center;gap:12px}
+header.top h1{flex:1;font-size:22px;font-weight:700}
+.seg{display:flex;background:var(--chip);border-radius:22px;padding:4px}
+.seg button{min-height:36px;padding:0 14px;border-radius:18px;font-weight:600;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--onink)}
+.stack{display:flex;flex-direction:column;align-items:center;gap:32px;padding:16px 16px 64px}
+.cap{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:8px;width:360px}
+.ph{width:360px;height:760px;background:var(--bg);border-radius:32px;overflow:hidden;position:relative;box-shadow:0 12px 32px rgba(0,0,0,.14);display:flex;flex-direction:column}
+.sb{height:28px;flex:none}
+.hd{height:56px;display:flex;align-items:center;padding:0 8px 0 4px;flex:none}
+.hd .b{width:48px;height:48px;display:grid;place-items:center}
+.hd h2{flex:1;font-size:18px;font-weight:650}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.body{flex:1;overflow:auto;padding:4px 16px 96px;scrollbar-width:none}
+.card{background:var(--surf);border-radius:20px;padding:16px;box-shadow:var(--e1);margin-bottom:12px}
+.pay{display:flex;align-items:center;gap:12px}
+.tile{width:44px;height:44px;border-radius:14px;background:var(--chip);display:grid;place-items:center;font-weight:700;flex:none}
+.pay b{display:block;font-size:16px;font-weight:650}.pay small{color:var(--ink2);font-size:13px}
+.pay .amt{margin-left:auto;font-size:20px;font-weight:700}
+.with{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.with b{font-size:15px;font-weight:650}.with span{color:var(--ink2);font-size:13px}
+.avs{display:flex;align-items:center}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;border:3px solid var(--surf);margin-left:-8px;position:relative;transition:transform .25s cubic-bezier(.23,1,.32,1)}
+.av:first-child{margin-left:0}
+.av.add{background:var(--chip);color:var(--ink)}
+.av .st{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;border:2px solid var(--surf);display:grid;place-items:center}
+.tabs{display:flex;background:var(--chip);border-radius:22px;padding:4px;margin-bottom:12px;position:relative}
+.tabs button{flex:1;min-height:40px;border-radius:18px;font-weight:600;color:var(--ink2);position:relative;z-index:1;transition:color .2s}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs i{position:absolute;top:4px;bottom:4px;left:4px;border-radius:18px;background:var(--surf);box-shadow:var(--e1);transition:transform .3s cubic-bezier(.23,1,.32,1),width .3s}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.sum span{color:var(--ink2);font-size:13px}.sum b{font-size:18px;font-weight:700}
+.sum b.left{color:var(--am)}.sum b.ok{color:var(--pos)}.sum b.over{color:var(--warn)}
+.bar{display:flex;gap:3px;height:10px;margin-bottom:10px}
+.bar i{border-radius:5px;transition:flex-grow .35s cubic-bezier(.23,1,.32,1),opacity .2s}
+.bar i.gap{background:transparent;border:1.5px dashed var(--ink2);opacity:.6}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.leg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--d);margin-right:4px}
+.rows .r{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}
+.rows .r:first-child{border-top:0}
+.r .nm{flex:1;min-width:0}.r .nm b{display:block;font-size:15px;font-weight:600}.r .nm small{font-size:13px;color:var(--ink2)}
+.in{width:96px;min-height:44px;border-radius:14px;background:var(--chip);display:flex;align-items:center;justify-content:flex-end;padding:0 12px;font-weight:650;border:2px solid transparent}
+.in input{width:100%;border:0;background:none;text-align:right;font:inherit;color:inherit;outline:none}
+.in:focus-within{border-color:var(--ink)}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:40px;height:44px;border-radius:14px;background:var(--chip);font-size:18px;font-weight:700}
+.step b{min-width:24px;text-align:center}
+.cov{font-size:12px;font-weight:600;background:var(--chip);border-radius:10px;padding:3px 8px;color:var(--ink2)}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 20px;background:linear-gradient(transparent,var(--bg) 30%)}
+.pill{width:100%;min-height:52px;border-radius:26px;background:var(--acc);color:#1b1c19;font-weight:700;font-size:16px;transition:transform .14s,opacity .2s}
+.pill:active{transform:scale(.97)}.pill:disabled{opacity:.4}
+.big{font-size:44px;font-weight:700;letter-spacing:-.5px;color:var(--fig)}
+.big small{font-size:15px;font-weight:500;color:var(--ink2);letter-spacing:0}
+.prog{height:10px;border-radius:5px;background:var(--chip);overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .6s cubic-bezier(.23,1,.32,1)}
+.wait{font-size:13px;color:var(--ink2);margin-left:12px}
+.tag{font-size:13px;font-weight:600}.tag.p{color:var(--pos)}.tag.w{color:var(--am)}
+.rm{min-height:40px;padding:0 16px;border-radius:20px;background:var(--ink);color:var(--onink);font-weight:650}
+.rm.sent{background:var(--chip);color:var(--ink2)}
+.toast{position:absolute;left:16px;right:16px;top:36px;background:var(--toast);color:var(--toastInk);border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:12px;transform:translateY(-140%);transition:transform .35s cubic-bezier(.32,.72,0,1);z-index:5}
+.toast.on{transform:none}.toast b{flex:1;font-weight:600}.toast button{font-weight:700;color:var(--acc);min-height:44px}
+.cats .r .tile{width:40px;height:40px;border-radius:12px}
+.menu .row{display:flex;align-items:center;gap:16px;min-height:64px;border-top:1px solid var(--line);font-size:16px}
+.menu .row:first-child{border-top:0}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--chip);position:relative;margin-left:auto;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--surf);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.23,1,.32,1)}
+.sw.on{background:var(--ink)}.sw.on::after{transform:translateX(20px);background:var(--bg)}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 16px}
+.th{background:var(--surf);border-radius:20px;padding:12px;border:2px solid transparent;text-align:left}
+.th.on{border-color:var(--ink)}
+.th .pv{height:64px;border-radius:12px;background:var(--chip);margin-bottom:8px}
+.th b{display:block;font-size:16px}.th small{color:var(--ink2);font-size:13px}
+.note{width:360px;font-size:13px;color:var(--ink2);margin-top:8px}
+img.before{width:360px;border-radius:32px;display:block;box-shadow:0 12px 32px rgba(0,0,0,.14)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Split, and the menu</h1>
+<div class="seg" role="group" aria-label="Theme"><button id="lt">Light</button><button id="dk">Dark</button></div></header>
+<main class="stack" id="stack"></main>
+<script>
+{
+const P=[{n:'You',k:'Y',c:'--c1'},{n:'Meera K',k:'M',c:'--c2'},{n:'Rahul',k:'R',c:'--c3'},{n:'Priya S',k:'P',c:'--c4'}];
+const TOTAL=1864;
+const f=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const ic={back:'<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',dots:'<svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></svg>',
+plus:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',x:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+tick:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+clock:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#1b1c19" stroke-width="2.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>'};
+const av=(p,extra='')=>`<div class="av" style="background:var(${p.c});color:${p.c==='--c1'?'var(--onink)':'#1b1c19'}">${p.k}${extra}</div>`;
+const phone=(cap,inner)=>`<section><p class="cap">${cap}</p><div class="ph">${inner}</div></section>`;
+const hd=(t,l='back')=>`<div class="sb"></div><div class="hd"><button class="b" aria-label="Back">${ic[l]}</button><h2>${t}</h2><button class="b" aria-label="More">${ic.dots}</button></div>`;
+const payCard=`<div class="card pay"><div class="tile">B</div><div><b>Barbeque Nation</b><small>Today, paid by you</small></div><span class="amt">${f(TOTAL)}</span></div>`;
+
+/* 1-2: split with people, tabs */
+function splitPhone(id,mode){
+  return phone(id==='s1'?'1. Split with people (Equally)':'2. Split with people (Amounts, left to assign)',`${hd('Split')}
+  <div class="body">
+   <div class="card"><div class="with"><b>Split with</b><span data-cnt>4 people</span></div>
+    <div class="avs" data-avs>${P.map(p=>av(p)).join('')}<button class="av add" aria-label="Add a person">${ic.plus}</button></div></div>
+   ${payCard}
+   <div class="tabs" role="tablist"><i></i><button role="tab" data-m="eq">Equally</button><button role="tab" data-m="amt">Amounts</button><button role="tab" data-m="sh">Shares</button></div>
+   <div class="card"><div class="sum"><span data-lab></span><b data-fig></b></div><div class="bar" data-bar></div><div class="leg">${P.map(p=>`<span style="--d:var(${p.c})">${p.n}</span>`).join('')}</div></div>
+   <div class="card rows" data-rows></div>
+  </div><div class="foot"><button class="pill" data-save>Save split</button></div>`).replace('<div class="ph">',`<div class="ph" id="${id}" data-mode="${mode}">`);
+}
+/* 3: by category */
+const CATS=[{n:'Food',k:'F',v:1264,c:'--c1'},{n:'Drinks',k:'D',v:400,c:'--c2'}];
+const catPhone=phone('3. Split by category',`${hd('Split')}
+ <div class="body">${payCard}
+  <div class="tabs" role="tablist"><i style="width:calc(50% - 4px);transform:translateX(100%)"></i><button role="tab">With people</button><button role="tab" aria-selected="true">By category</button></div>
+  <div class="card"><div class="sum"><span data-lab>Left to assign</span><b data-fig class="left"></b></div><div class="bar" data-bar></div></div>
+  <div class="card rows cats" data-rows></div>
+  <button class="card" style="width:100%;display:flex;align-items:center;gap:12px;min-height:56px;font-weight:600" data-addcat>${ic.plus} Add a category</button>
+ </div><div class="foot"><button class="pill" data-save>Save</button></div>`).replace('<div class="ph">','<div class="ph" id="s3">');
+/* 4: collected */
+const OWE=[{p:P[1],v:466,paid:true,t:'Paid 2 min ago'},{p:P[2],v:466,paid:true,t:'Paid 18 min ago'},{p:P[3],v:466,paid:false,t:'Pending, 1 hour'}];
+const colPhone=phone('4. Collected, after the split',`<div class="sb"></div><div class="hd"><button class="b" aria-label="Close">${ic.x}</button><h2>Barbeque Nation</h2><button class="b" aria-label="More">${ic.dots}</button></div>
+ <div class="toast" role="status"><b data-tt>Reminder shared with Priya S</b><button data-undo>Undo</button></div>
+ <div class="body"><div class="card"><div class="sum"><span>Collected</span><span class="tag p" data-of>2 of 3 paid</span></div>
+  <div class="big amt" data-col>${f(932)} <small>of ${f(1398)}</small></div><div class="prog"><i data-pg style="width:0"></i></div>
+  <div style="display:flex;align-items:center"><div class="avs">${OWE.map(o=>av(o.p,`<span class="st" style="background:${o.paid?'var(--pos)':'var(--acc)'}">${o.paid?ic.tick:ic.clock}</span>`)).join('')}</div><span class="wait" data-wait>Waiting on Priya S</span></div></div>
+  <div class="card rows">${OWE.map((o,i)=>`<div class="r">${av(o.p)}<div class="nm"><b>${o.p.n}</b><small class="tag ${o.paid?'p':'w'}">${o.t}</small></div>${o.paid?`<span class="amt" style="font-weight:650">${f(o.v)}</span>`:`<button class="rm" data-rm>Remind</button>`}</div>`).join('')}</div>
+  <div class="card r" style="display:flex;align-items:center;gap:12px">${av(P[0])}<div class="nm" style="flex:1"><b>Your share</b><small>Covered</small></div><span class="amt" style="font-weight:650">${f(466)}</span></div>
+ </div>`).replace('<div class="ph">','<div class="ph" id="s4">');
+/* 5-6: menu before/after */
+const menuAfter=phone('6. Menu after: one Settings row',`<div class="sb"></div><div class="hd" style="padding-left:16px"><h2 style="font-size:28px;font-weight:700">Menu</h2><button class="b" aria-label="Close">${ic.x}</button></div>
+ <div class="body menu"><p style="color:var(--ink2);margin:8px 0 0">Theme</p>
+  <div class="themes"><button class="th on" data-th><div class="pv"></div><b>Flickbook</b><small>Pace line against your plan</small></button><button class="th" data-th><div class="pv"></div><b>Chit Board</b><small>A bar for every day</small></button></div>
+  <div class="row"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Dark theme<button class="sw" data-dk aria-label="Dark theme"></button></div>
+  <div class="row"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings<svg class="ic" viewBox="0 0 24 24" style="margin-left:auto;color:var(--ink2)"><path d="M9 5l7 7-7 7"/></svg></div>
+ </div>`);
+const menuBefore=`<section><p class="cap">5. Menu today (your screenshot)</p><img class="before" alt="Menu today: theme, Dark theme, Categories and names, Bank SMS and accounts, Payday and monthly plan, Leave EMIs out of budget, Save a backup file, All settings" src=""><p class="note">Gone from the menu: Categories and names, Bank SMS and accounts, Payday and monthly plan, Leave EMIs out of budget, Save a backup file, All settings. Each is already in Settings.</p></section>`;
+document.getElementById('stack').innerHTML=splitPhone('s1','eq')+splitPhone('s2','amt')+catPhone+colPhone+menuBefore+menuAfter;
+
+/* split logic */
+function setup(ph){
+  const st={mode:ph.dataset.mode,amt:[466,500,466,300],sh:[1,2,1,1]};
+  const tabs=ph.querySelector('.tabs'),ind=tabs.querySelector('i'),btns=[...tabs.querySelectorAll('button')];
+  function draw(){
+    const i=['eq','amt','sh'].indexOf(st.mode);btns.forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+    ind.style.width=`calc(${100/3}% - ${8/3}px)`;ind.style.transform=`translateX(${i*100}%)`;
+    let parts,lab,fig,cls='';
+    if(st.mode==='eq'){parts=P.map(()=>TOTAL/4);lab='Each person pays';fig=f(TOTAL/4)}
+    else if(st.mode==='sh'){const t=st.sh.reduce((a,b)=>a+b,0);parts=st.sh.map(s=>TOTAL*s/t);lab='Total shares';fig=t+' shares'}
+    else{parts=st.amt.slice();const left=TOTAL-parts.reduce((a,b)=>a+b,0);lab=left<0?'More than the bill':left===0?'All assigned':'Left to assign';fig=f(Math.abs(left));cls=left<0?'over':left===0?'ok':'left';
+      ph.querySelector('[data-save]').disabled=left!==0}
+    if(st.mode!=='amt')ph.querySelector('[data-save]').disabled=false;
+    const L=ph.querySelector('[data-lab]'),F=ph.querySelector('[data-fig]');L.textContent=lab;F.textContent=fig;F.className=cls;
+    const gap=Math.max(0,TOTAL-parts.reduce((a,b)=>a+b,0));
+    ph.querySelector('[data-bar]').innerHTML=parts.map((v,j)=>`<i style="flex-grow:${v};background:var(${P[j].c})"></i>`).join('')+(gap>0?`<i class="gap" style="flex-grow:${gap}"></i>`:'');
+    ph.querySelector('[data-rows]').innerHTML=P.map((p,j)=>{
+      const pct=Math.round(parts[j]/TOTAL*100);
+      const sub=j===0?'Paid the bill':st.mode==='sh'?`${st.sh[j]} share${st.sh[j]>1?'s':''}, ${f(parts[j])}`:`${pct}% of the bill`;
+      const right=st.mode==='eq'?`<span class="amt" style="font-weight:650">${f(parts[j])}</span>`:st.mode==='amt'?`<label class="in">₹<input inputmode="numeric" value="${st.amt[j]}" data-j="${j}" aria-label="${p.n}'s amount"></label>`:`<div class="step"><button data-d="-1" data-j="${j}" aria-label="Fewer">−</button><b>${st.sh[j]}</b><button data-d="1" data-j="${j}" aria-label="More">+</button></div>`;
+      return `<div class="r">${av(p)}<div class="nm"><b>${p.n}</b><small>${sub}</small></div>${j===0&&st.mode==='eq'?'<span class="cov">Covered</span> ':''}${right}</div>`}).join('');
+  }
+  btns.forEach((b,j)=>b.onclick=()=>{st.mode=['eq','amt','sh'][j];draw()});
+  ph.addEventListener('input',e=>{if(e.target.dataset.j!=null){st.amt[+e.target.dataset.j]=+e.target.value.replace(/\D/g,'')||0;const pos=e.target.selectionStart,j=e.target.dataset.j;draw();const n=ph.querySelector(`input[data-j="${j}"]`);n.focus();n.setSelectionRange(pos,pos)}});
+  ph.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){const j=+b.dataset.j;st.sh[j]=Math.max(0,st.sh[j]+ +b.dataset.d);draw()}});
+  draw();
+}
+setup(document.getElementById('s1'));setup(document.getElementById('s2'));
+
+/* category split */
+{const ph=document.getElementById('s3');const cats=CATS.map(c=>({...c}));cats[1].v=300;
+ const pool=[{n:'Drinks',k:'D',c:'--c2'},{n:'Dessert',k:'S',c:'--c3'},{n:'Tip',k:'T',c:'--c4'}];
+ function draw(){const left=TOTAL-cats.reduce((a,c)=>a+c.v,0);const F=ph.querySelector('[data-fig]');
+  ph.querySelector('[data-lab]').textContent=left<0?'More than the bill':left===0?'All assigned':'Left to assign';
+  F.textContent=f(Math.abs(left));F.className=left<0?'over':left===0?'ok':'left';ph.querySelector('[data-save]').disabled=left!==0;
+  ph.querySelector('[data-bar]').innerHTML=cats.map(c=>`<i style="flex-grow:${c.v};background:var(${c.c})"></i>`).join('')+(left>0?`<i class="gap" style="flex-grow:${left}"></i>`:'');
+  ph.querySelector('[data-rows]').innerHTML=cats.map((c,j)=>`<div class="r"><div class="tile" style="background:var(${c.c});color:${c.c==='--c1'?'var(--onink)':'#1b1c19'}">${c.k}</div><div class="nm"><b>${c.n}</b><small>${Math.round(c.v/TOTAL*100)}%</small></div><label class="in">₹<input inputmode="numeric" value="${c.v}" data-j="${j}" aria-label="${c.n} amount"></label></div>`).join('')}
+ ph.addEventListener('input',e=>{if(e.target.dataset.j!=null){const j=e.target.dataset.j,pos=e.target.selectionStart;cats[+j].v=+e.target.value.replace(/\D/g,'')||0;draw();const n=ph.querySelector(`input[data-j="${j}"]`);n.focus();n.setSelectionRange(pos,pos)}});
+ ph.querySelector('[data-addcat]').onclick=()=>{const nx=pool.find(p=>!cats.some(c=>c.n===p.n));if(nx){cats.push({...nx,v:0});draw()}};
+ draw();}
+
+/* collected */
+{const ph=document.getElementById('s4');const t=ph.querySelector('.toast');let tm;
+ setTimeout(()=>ph.querySelector('[data-pg]').style.width=Math.round(932/1398*100)+'%',300);
+ ph.querySelector('[data-rm]').onclick=e=>{const b=e.currentTarget;if(b.classList.contains('sent'))return;b.classList.add('sent');b.textContent='Shared';t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),4000);
+  ph.querySelector('[data-undo]').onclick=()=>{b.classList.remove('sent');b.textContent='Remind';t.classList.remove('on')}};}
+
+/* menu after */
+document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b))});
+
+/* theme */
+const root=document.documentElement;
+function theme(d){root.classList.toggle('dark',d);document.getElementById('dk').setAttribute('aria-pressed',d);document.getElementById('lt').setAttribute('aria-pressed',!d);document.querySelectorAll('[data-dk]').forEach(s=>s.classList.toggle('on',d))}
+document.getElementById('lt').onclick=()=>theme(false);document.getElementById('dk').onclick=()=>theme(true);
+document.querySelectorAll('[data-dk]').forEach(s=>s.onclick=()=>theme(!root.classList.contains('dark')));
+theme(location.hash==='#dark'||(location.hash!=='#light'&&root.dataset.theme==='dark'));
+}
+</script>
+</body>
+</html>

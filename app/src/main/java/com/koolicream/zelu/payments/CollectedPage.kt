@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +46,7 @@ import kotlinx.coroutines.delay
     val c = Look.colors; val ctx = LocalContext.current; val today = Dates.today(); val still = noMotion()
     val book = remember(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf) { peopleBook(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf, today) }
     val got = remember(book, s.rows, whole.baseId) { collectedOf(book, s.rows, whole.baseId) }
-    var menu by remember { mutableStateOf(false) }; var settle by remember { mutableStateOf<Owed?>(null) }
+    var menu by remember { mutableStateOf(false) }; var settle by remember { mutableStateOf<SplitOwed?>(null) }
     // Reminders shared on this visit, and the toast at the top that says so (with Undo, which only takes the mark away).
     val sent = remember { mutableStateListOf<String>() }; var toast by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast) { if (toast != null) { delay(4000); toast = null } }
