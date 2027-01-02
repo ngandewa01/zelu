@@ -152,7 +152,7 @@ private val START_KEYS = listOf("ledger" to "Home", "payees" to "Payments", "spe
 private fun nextBackupDay(s: AppState): String {
     val last = Backup.lastAuto(s.context)
     val c = java.util.Calendar.getInstance(Dates.IST); if (last > 0) c.timeInMillis = last
-    return WEEKDAYS[c.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+    return DECK_DAYS[c.get(java.util.Calendar.DAY_OF_WEEK) - 1]
 }
 
 /** A row inside a deck section (.rowi): a name, a line under it, and a control on the right. */

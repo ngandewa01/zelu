@@ -70,7 +70,7 @@ internal fun nextAlert(a: AlertsNow, now: Float, todayDay: Int): NextAlert? {
     return list(tom).minByOrNull { it.h }?.let { NextAlert(it.key, it.h, it.name, true) }
 }
 
-internal val WEEKDAYS = listOf("Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays")
+internal val DECK_DAYS = listOf("Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays")
 
 /** How early a bill reminder comes, in a few words, for each of NotifyPrefs' choices. */
 internal fun leadShort(i: Int): String = when (NotifyPrefs.LEAD_PRESETS.getOrNull(i)?.second?.maxOrNull() ?: 0) {

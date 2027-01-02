@@ -18,6 +18,7 @@ const NAMES = ['settings', 'alerts', 'look', 'backup', 'bank', 'budget', 'catego
         .phone { height: auto !important; }
         .scr { position: relative !important; top: 0 !important; margin-top: 28px; overflow: visible !important; }
         .top { position: relative !important; }` });
+      await page.addStyleTag({ content: '.pageTheme{display:none !important}' });
       await page.waitForTimeout(400);
       for (let i = 1; i <= 8; i++) {
         const el = await page.$('#p' + i);
