@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -95,7 +98,7 @@ import kotlinx.coroutines.withContext
 /** Drawn by MainActivity over the bottom bar while Bills is open. */
 @Composable internal fun BoxScope.BillsLayer(s: AppState, book: BillBook?) {
     BackHandler(BillsUi.off != 0 && BillsUi.open == null) { BillsUi.off = 0 }
-    BillsUi.open?.let { o -> androidx.compose.runtime.key(o) { GrownPage(o.grewFrom, onClosed = { if (BillsUi.open === o) BillsUi.open = null }) { close -> PageOf(s, book, o, close) } } }
+    BillsUi.open?.let { o -> androidx.compose.runtime.key(o) { GrownPage(o.grewFrom, dark = o.id.startsWith(CARD_PAGE) || o.kind == BillKind.CARD, onClosed = { if (BillsUi.open === o) BillsUi.open = null }) { close -> PageOf(s, book, o, close) } } }
     BillsUi.add?.let { d -> AddBillSheet(s, book, d) { BillsUi.add = null } }
     BillsUi.pay?.let { f -> PaySheet(f, onMark = { s.payBill(f, true) }) { BillsUi.pay = null } }
     BillsUi.remove?.let { f -> ConfirmSheet("Remove " + f.name + "?", "Past payments stay in Payments.", "Keep bill", "Remove", over = true, onGo = { s.removeBill(f) }) { BillsUi.remove = null } }
@@ -107,7 +110,7 @@ import kotlinx.coroutines.withContext
 }
 
 /** A page that opens out of [from] to the whole screen under the clock, and closes back into it. */
-@Composable private fun GrownPage(from: Rect?, onClosed: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
+@Composable private fun GrownPage(from: Rect?, dark: Boolean = false, onClosed: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
     val c = Look.colors; val still = noMotion(); val scope = rememberCoroutineScope()
     val k = remember { Animatable(if (still) 1f else 0f) }
     var place by remember { mutableStateOf(Rect.Zero) }
@@ -116,7 +119,10 @@ import kotlinx.coroutines.withContext
     BackHandler { close() }
     // Android 14 and older paint the strips behind the clock and under the page themselves: in the page's own colour, as on Android 15.
     val covered by remember { derivedStateOf { k.value > 0.35f } }; val paper = c.page
-    DisposableEffect(covered, paper) { ThemeChange.sheetStrips = if (covered) paper to paper else null; onDispose { ThemeChange.sheetStrips = null } }
+    val top = if (dark) c.hero else paper
+    DisposableEffect(covered, paper, top) { ThemeChange.sheetStrips = if (covered) top to paper else null; onDispose { ThemeChange.sheetStrips = null } }
+    // A card's page starts with its dark band, so the clock strip takes the band's colour and light icons while it is open.
+    DisposableEffect(dark, covered, top) { val before = ThemeChange.topStrip; if (dark && covered) ThemeChange.topStrip = top to true; onDispose { if (dark && covered) ThemeChange.topStrip = before } }
     Box(Modifier.fillMaxSize().drawBehind { drawRect(SheetScrim.copy(alpha = 0.25f * k.value)) }.pointerInput(Unit) { detectTapGestures { } }) {
         Box(Modifier.fillMaxSize().onPlaced { place = it.boundsInRoot() }.testTag("bill-page").drawWithContent {
             val p = k.value
@@ -124,7 +130,10 @@ import kotlinx.coroutines.withContext
             val px = 1.dp.toPx(); val r = from ?: Rect(0f, place.top + size.height * 0.45f, size.width, place.top + size.height * 0.55f)
             val top = ((r.top - place.top) * (1 - p)).coerceAtLeast(0f); val bottom = size.height - ((place.top + size.height - r.bottom) * (1 - p)).coerceAtLeast(0f); val side = 8 * px * (1 - p)
             clipPath(Path().apply { addRoundRect(RoundRect(Rect(side, top, size.width - side, maxOf(bottom, top + 1f)), CornerRadius(20 * px * (1 - p)))) }) { this@drawWithContent.drawContent() }
-        }.background(c.page).statusBarsPadding()) { content(close) }
+        }.background(c.page)) { Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().background(top).windowInsetsTopHeight(WindowInsets.statusBars))
+            content(close)
+        } }
     }
 }
 
@@ -138,21 +147,22 @@ internal val LocalPageMenu = androidx.compose.runtime.staticCompositionLocalOf {
 }
 
 /** The page's frame: a handle, a plain Back arrow and the three dots that stay while the rest scrolls, then the parts. */
-@Composable private fun PageFrame(close: () -> Unit, content: @Composable () -> Unit) {
+@Composable private fun PageFrame(close: () -> Unit, dark: Boolean = false, content: @Composable () -> Unit) {
     val c = Look.colors; val menu = remember { PageMenu() }; var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(c.line, CircleShape)) }
+    val ink = if (dark) c.onHero else c.ink
+    Column(Modifier.fillMaxSize()) { Column(if (dark) Modifier.background(c.hero) else Modifier) {
+        Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(40.dp, 4.dp).background(if (dark) c.onHero.copy(alpha = 0.25f) else c.line, CircleShape)) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).pressable(0.94f, onClick = close).semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.LEFT, c.ink) }
+            Box(Modifier.size(48.dp).pressable(0.94f, onClick = close).semantics { contentDescription = "Back" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.LEFT, ink) }
             Spacer(Modifier.weight(1f))
             if (menu.items.isNotEmpty()) Box(Modifier.size(48.dp).pressable(0.94f) { open = true }.semantics { contentDescription = "More" }.testTag("page-more"), contentAlignment = Alignment.Center) {
-                LineIcon(LineIcons.DOTS, c.ink, stroke = 3f) }
-        }
+                LineIcon(LineIcons.DOTS, ink, stroke = 3f) }
+        } }
         val scroll = rememberScrollState()
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 24.dp).navigationBarsPadding()) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalPageMenu provides menu) { content() } }
-            PageFade { scroll.value }
+            if (!dark) PageFade { scroll.value }
         }
     }
     if (open) LookSheet("More", onDismiss = { open = false }) { val go = sheetGo { open = false }
@@ -166,7 +176,7 @@ internal val LocalPageMenu = androidx.compose.runtime.staticCompositionLocalOf {
         value = withContext(Dispatchers.Default) { try { b.face(ctx, o.off, s.excludeEmi).find(o.id) } catch (e: Exception) { CrashLog.warn("BillPages", e); null } } ?: value
     }
     val f = book?.ready(o.off, s.excludeEmi)?.find(o.id) ?: later
-    PageFrame(close) {
+    PageFrame(close, dark = o.id.startsWith(CARD_PAGE) || o.kind == BillKind.CARD) {
         if (o.id.startsWith(CARD_PAGE)) { CardsFace.last?.find(o.id.removePrefix(CARD_PAGE))?.let { PlainCardPage(s, it) }; return@PageFrame }
         if (o.id.startsWith(LOAN_PAGE)) { val l = LoansFace.last?.find(o.id.removePrefix(LOAN_PAGE)); if (l != null) PlainLoanPage(s, l, today); return@PageFrame }
         val face = (if (o.kind == BillKind.CARD && o.off == 1) CardsFace.last?.bill(o.id) else null) ?: f ?: return@PageFrame; val d = book?.data ?: return@PageFrame
@@ -240,13 +250,10 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
     val ctx = LocalContext.current; val b = f.bill
     val pair = CardsFace.last?.cards?.firstOrNull { it.first.owns(b.account) }
     val card by produceState<WalletCard?>(null, b.account, s.rows, s.limits) { value = withContext(Dispatchers.IO) { walletCards(ctx, s, listOf(b), today).firstOrNull { it.account.takeLast(4) == b.account.takeLast(4) } } }
-    if (pair != null) CardTop(s, pair.first, pair.second, f, today)
-    else { Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, null, ink = true); PageActs(billActs(s, f)) }
+    if (pair != null) CardTop(s, pair.first, pair.second, f, today) { card?.let { CardMeter(it.limit, it.used) }; BillLine(s, f, today) }
+    else { Hero(b, f.name, if (f.line.paid) pageWhen(f.line, today) else "Bill due " + homeDay(b.dueDate), false, f.line.paid, null, ink = true); BillLine(s, f, today) }
     val w = card ?: return
-    CardMeter(w.limit, w.used)
-    // Bill, Minimum due, Paid from (approved page, 20).
-    PageFacts(from = f.from, rows = listOfNotNull("Bill" to (if (f.line.paid) pageWhen(f.line, today) else billAmount(b.amount) + ", due " + homeDay(b.dueDate)),
-        b.minAmount?.let { "Minimum due" to billAmount(it) }, f.from?.let { "Paid from" to payAccountFull(it) }))
+    if (pair == null) CardMeter(w.limit, w.used)
     CardSpends(s, w.recent)
 }
 
@@ -254,32 +261,33 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
  * The card's own top (approved page, 20): its face, then round buttons Mark paid, Reminder, Set limit and Freeze, and what was spent on it
  * this month against your limit. A frozen card shows only Unfreeze and what freezing means. The face is chosen from the three dots.
  */
-@Composable private fun CardTop(s: AppState, card: CreditCard, bill: CardBill?, f: BillFace?, today: String) {
+@Composable private fun CardTop(s: AppState, card: CreditCard, bill: CardBill?, f: BillFace?, today: String, middle: @Composable () -> Unit = {}) {
     val ctx = LocalContext.current; val c = Look.colors; val still = noMotion()
     val looks = remember(card, CardFacesKept.version) { CardFacesKept.of(ctx, CardsFace.last?.cards?.map { it.first } ?: listOf(card)) }
     val face = looks[card.key] ?: looks.values.firstOrNull()
     var limitFor by remember { mutableStateOf(false) }; var faces by remember { mutableStateOf(false) }
     val own = remember(card, CardLimits.version) { CardLimits.of(ctx, card) }
     val frozen = remember(FrozenAccounts.version, card) { val all = FrozenAccounts.all(ctx); all[card.key] ?: card.keys.firstNotNullOfOrNull { frozenSince(it, all) } }
-    if (face != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp).then(rise(0, !still)).aspectRatio(328f / 191f).testTag("card-face")) {
-        val room = with(LocalDensity.current) { androidx.compose.ui.unit.IntSize(maxWidth.roundToPx(), maxHeight.roundToPx()) }
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (frozen != null) 0.55f else 1f }) { CardFront(card, bill, face, room, today) }
-    }
     val freeze: (Boolean) -> Unit = { on -> val label = card.key; val before = s.setFrozen(label, if (on) FrozenAt(today, System.currentTimeMillis()) else null)
         BillsUi.say(if (on) card.name + " is frozen in Zelu" else card.name + " is back") { s.setFrozen(label, before) } }
-    if (frozen != null) {
-        PageActs(listOf(PageAct(LineIcons.SUN, "Unfreeze") { freeze(false) }))
-        Text("Frozen in Zelu. Past payments stay, and new ones don\u2019t count. Your bank card still works.", color = c.ink2, style = Look.text(14f),
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
-    } else {
-        PageActs(buildList {
-            if (f != null && BillsUi.off == 0) add(if (f.line.paid) PageAct(LineIcons.UNDO, "Paid") { s.payBill(f, false) } else PageAct(LineIcons.CHECK, "Mark paid") { s.payBill(f, true) })
-            if (f != null) add(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Reminder", f.remind) { s.toggleReminder(f) })
-            add(PageAct(LineIcons.FILTER, if (own == null) "Set limit" else "Limit", own != null) { limitFor = true })
+    CardBand {
+        if (face != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().then(rise(0, !still)).aspectRatio(328f / 191f).testTag("card-face")) {
+            val room = with(LocalDensity.current) { androidx.compose.ui.unit.IntSize(maxWidth.roundToPx(), maxHeight.roundToPx()) }
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (frozen != null) 0.55f else 1f }) { CardFront(card, bill, face, room, today) }
+        }
+        if (frozen != null) {
+            BandActs(listOf(PageAct(LineIcons.SUN, "Unfreeze") { freeze(false) }))
+            Text("Frozen in Zelu. Past payments stay, and new ones don\u2019t count. Your bank card still works.", color = c.onHero.copy(alpha = 0.8f), style = Look.text(14f),
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+        } else BandActs(buildList {
             add(PageAct(LineIcons.SNOW, "Freeze") { freeze(true) })
+            add(PageAct(LineIcons.FILTER, if (own == null) "Set limit" else "Limit", own != null) { limitFor = true })
+            if (f != null) add(PageAct(LineIcons.BELL, if (f.remind) "Reminder on" else "Remind", f.remind) { s.toggleReminder(f) })
         })
-        SpentPanel(card, own, still, Modifier.padding(top = 24.dp).then(rise(3, !still))) { limitFor = true }
     }
+    if (frozen == null) SpendHead(s, card, own, still) { limitFor = true }
+    middle()
+    if (frozen == null) CardCats(s, card)
     PageMenuItem(LineIcons.CARD, "Card face") { faces = true }
     if (limitFor) LimitSheet(card, own, onSave = { v -> val before = CardLimits.of(ctx, card); CardLimits.set(ctx, card, v)
         BillsUi.say(if (v == null) "Limit removed" else "Your limit is " + money(v)) { CardLimits.set(ctx, card, before) } }) { limitFor = false }
@@ -333,10 +341,7 @@ private fun billActs(s: AppState, f: BillFace): List<PageAct> = buildList {
 /** A card no bill message has come for: what it was used for this month, the bank's limit and its last payments. */
 @Composable private fun PlainCardPage(s: AppState, card: CreditCard) {
     val today = Dates.today()
-    CardTop(s, card, null, null, today)
-    CardMeter(card.limitTotal, card.limitLeft?.let { l -> card.limitTotal?.let { (it - l).coerceAtLeast(0.0) } })
-    val (limit, _) = bankLimitWords(card, ::billAmount)
-    PageFacts(listOf("Bill" to "No message from the bank yet", "Bank\u2019s credit limit" to limit))
+    CardTop(s, card, null, null, today) { CardMeter(card.limitTotal, card.limitLeft?.let { l -> card.limitTotal?.let { (it - l).coerceAtLeast(0.0) } }) }
     CardSpends(s, remember(card, s.rows) { s.rows.filter { card.owns(it.account) }.newestFirst().take(12) })
 }
 
