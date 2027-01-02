@@ -3,11 +3,9 @@ package com.koolicream.zelu
 
 import android.Manifest
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -31,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -47,8 +44,6 @@ internal object ContactsAsk {
     fun asked(c: Context) = p(c).getBoolean("asked", false)
     fun mark(c: Context) { p(c).edit().putBoolean("asked", true).apply() }
 }
-
-private tailrec fun Context.activity(): ComponentActivity? = when (this) { is ComponentActivity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
 
 /** What the list shows for [q]: the typed name to add (when no one has it), the people you pay, then the contacts under their letters. */
 internal class PeopleOffer(val typed: String?, val known: List<String>, val contacts: List<Pair<Char, List<String>>>)
@@ -67,7 +62,14 @@ internal fun peopleOffer(q: String, known: List<String>, contacts: List<String>)
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var granted by remember { mutableStateOf(PhoneContacts.granted(ctx)) }
     // What Android holds now, not only what the question returned (it may come back empty, as when the question could not show).
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it || PhoneContacts.granted(ctx) }
+    // Allow pressed after a "no": when Android answers at once without asking (it asks no more after two), its settings page opens.
+    var allowAt by remember { mutableLongStateOf(0L) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted = it || PhoneContacts.granted(ctx)
+        if (!granted && allowAt > 0L && android.os.SystemClock.uptimeMillis() - allowAt < 500L)
+            runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) }
+        allowAt = 0L
+    }
     // Back from Android's settings, where the contacts may have been allowed.
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -81,13 +83,7 @@ internal fun peopleOffer(q: String, known: List<String>, contacts: List<String>)
     val added = remember { mutableStateListOf<String>() }
     fun add(n: String) { val t = displayName(n); if (t.isEmpty() || inSplit(t) || added.any { it.equals(t, true) }) return; onAdd(t); added += t }
     fun close() { scope.launch { state.hide(); onDismiss() } }
-    fun allow() {
-        val a = ctx.activity()
-        // Said no twice: Android asks no more, so its settings page is where the contacts are allowed.
-        if (ContactsAsk.asked(ctx) && a != null && !ActivityCompat.shouldShowRequestPermissionRationale(a, Manifest.permission.READ_CONTACTS))
-            runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) }
-        else { ContactsAsk.mark(ctx); ask.launch(Manifest.permission.READ_CONTACTS) }
-    }
+    fun allow() { ContactsAsk.mark(ctx); allowAt = android.os.SystemClock.uptimeMillis(); ask.launch(Manifest.permission.READ_CONTACTS) }
     val offer = remember(q.text, known, contacts) { peopleOffer(q.text, known, contacts.orEmpty()) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.sheet, contentColor = c.ink, tonalElevation = 0.dp, scrimColor = SheetScrim,
