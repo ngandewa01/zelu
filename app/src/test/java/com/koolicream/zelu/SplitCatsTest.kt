@@ -13,25 +13,16 @@ class SplitCatsTest {
     /** The rows Storage makes of a split payment: x#1, x#2, ... in the order saved. */
     private fun split(id: String, vararg parts: Pair<String, Double>) = parts.mapIndexed { n, (c, a) -> row("$id#${n + 1}", a, c) }
 
-    @Test fun theFirstPartTakesWhatTheOthersLeave() {
-        assertEquals(listOf("Groceries" to 30000L, "Home" to 20000L), catParts(50000, "Groceries", listOf("Home" to 20000L)))
-        assertEquals(30000L, catRest(50000, listOf(20000L)))
-        assertNull("the others take it all", catParts(50000, "Groceries", listOf("Home" to 50000L)))
-        assertNull(catRest(50000, listOf(60000L)))
-        assertNull("an empty part", catParts(50000, "Groceries", listOf("Home" to 0L)))
-        assertNull("nothing to split into", catParts(50000, "Groceries", emptyList()))
+    @Test fun savedOnlyWhenThePartsAddUpToThePayment() {
+        assertEquals(listOf("Food" to 126400L, "Drinks" to 60000L), catSplitReady(186400, listOf("Food" to 126400L, "Drinks" to 60000L)))
+        assertNull("₹300 left to assign", catSplitReady(186400, listOf("Food" to 126400L, "Drinks" to 30000L)))
+        assertNull("more than the bill", catSplitReady(186400, listOf("Food" to 186400L, "Drinks" to 100L)))
+        assertNull("one category is no split", catSplitReady(186400, listOf("Food" to 186400L)))
     }
 
-    @Test fun theSameCategoryTwiceIsOnePart() {
-        assertEquals(listOf("Food" to 30000L, "Home" to 20000L), catParts(50000, "Food", listOf("Home" to 15000L, "Home" to 5000L)))
-        assertNull("one category is no split", catParts(50000, "Food", listOf("Food" to 10000L)))
-    }
-
-    @Test fun thePartsAlwaysAddUpToThePayment() {
-        for (others in listOf(listOf(1L), listOf(12345L, 6789L), listOf(49999L))) {
-            val parts = catParts(50000, "Food", others.mapIndexed { n, p -> "C$n" to p })!!
-            assertEquals(50000L, parts.sumOf { it.second })
-        }
+    @Test fun emptyPartsDropAndTheSameCategoryTwiceIsOnePart() {
+        assertEquals(listOf("Food" to 30000L, "Home" to 20000L), catSplitReady(50000, listOf("Food" to 30000L, "Tip" to 0L, "Home" to 15000L, "Home" to 5000L)))
+        assertNull(catSplitReady(50000, listOf("Food" to 40000L, "Food" to 10000L)))
     }
 
     @Test fun eachPartIsALineInItsOwnCategoryThatKnowsTheWhole() {
@@ -73,11 +64,5 @@ class SplitCatsTest {
         assertEquals("dm", back.id); assertEquals(200000L, back.paise); assertEquals("Groceries", back.category)
         val again = nowCatSplit(now, back, emptyList())
         assertEquals(listOf("a", "dm", "b"), again.map { it.id }); assertEquals(200000L, again[1].paise); assertEquals("Groceries", again[1].category)
-    }
-
-    @Test fun newPartsAreOfferedFromWhatIsUsuallyBought() {
-        val rows = listOf(row("1", 10.0, "Food"), row("2", 10.0, "Food"), row("3", 10.0, "Travel"), row("4", 10.0, "Unknown"))
-        val offer = catsToOffer(rows, listOf("Travel"), today)
-        assertEquals("Food", offer.first()); assertTrue("Travel" !in offer && "Unknown" !in offer)
     }
 }

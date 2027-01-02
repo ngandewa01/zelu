@@ -94,7 +94,7 @@ import kotlinx.coroutines.withContext
         val wide = (maxWidth - 32.dp).coerceAtMost(280.dp)     // the page's 280 wide cards, narrower on a small phone
         // Every card is as high as the one whose last line needs two lines, so the dots stay put while swiping.
         val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val footStyle = Look.text(13f)
-        val footLines = remember(all, wide, footStyle, density) {
+        val footLines = remember(all, deposits, wide, footStyle, density) {
             val room = androidx.compose.ui.unit.Constraints(maxWidth = with(density) { (wide - 48.dp).roundToPx() }.coerceAtLeast(1))
             (all.map { it?.foot ?: ADD_BANK_FOOT } + listOfNotNull(deposits?.let { v -> depositsFoot(v, today) { money(it / 100.0) } }))
                 .maxOfOrNull { measurer.measure(evenAmounts(it), footStyle, constraints = room).lineCount }?.coerceIn(1, 2) ?: 1
