@@ -94,22 +94,22 @@ internal fun HelpDialog(s: AppState) {
             val fixes = listOf(
                 Fix("pay", Icons.Rounded.Receipt, "A payment is wrong", listOf("Open the payment from Home or Payments.", "Tap its category.",
                     "Pick a category, or Transfer, Lent, Borrowed, Ignore.", "Zelu remembers it for the same payee.")),
-                Fix("bank", Icons.Rounded.AccountBalance, "A bank is not read", listOf("Open Menu, then Bank messages.", "Tap Banks Zelu doesn't know.",
+                Fix("bank", Icons.Rounded.AccountBalance, "A bank is not read", listOf("Open Settings, then Bank messages.", "Tap Banks Zelu doesn't know.",
                     "Say whether the sender is a bank, a wallet or other.", "Its old and new messages are read from then on.")),
-                Fix("acct", Icons.Rounded.CreditCard, "An account is wrong", listOf("Open Menu, then Linked accounts.", "Tap the account.",
+                Fix("acct", Icons.Rounded.CreditCard, "An account is wrong", listOf("Open Settings, then Accounts and cards.", "Tap the account.",
                     "Choose what it is, and tick any that are the same account.", "Tap Save. Untick later to separate them.")),
-                Fix("data", Icons.Rounded.CloudUpload, "Back up or erase", listOf("Open Menu, then Backup and privacy.", "Back up saves one file to Downloads/Zelu, locked with a password you choose. Keep that password: Zelu cannot recover it.",
+                Fix("data", Icons.Rounded.CloudUpload, "Back up or erase", listOf("Open Settings, then Backup and privacy.", "Back up saves one file to Downloads/Zelu, locked with a password you choose. Keep that password: Zelu cannot recover it.",
                     "Restore loads it on a new phone.", "Erase everything clears Zelu from this phone.")),
             )
             val topics = listOf(
                 "Private" to "Your messages and payments stay on this phone. Zelu has no ads and no internet access, so nothing can be sent anywhere.",
-                "Rescan" to "New messages are read as they arrive. Menu, Bank messages, Check for new payments reads again right now.",
-                "Missed messages" to "Money messages Zelu could not read. Menu, Bank messages, Missed messages lets you add one by hand.",
+                "Rescan" to "New messages are read as they arrive. Settings, Bank messages, Check for new payments reads again right now.",
+                "Missed messages" to "Money messages Zelu could not read. Settings, Bank messages, Messages Zelu couldn't read lets you add one by hand.",
                 "Messages stop" to "Android may switch off permissions for an app you open rarely. In Settings, Apps, Zelu, Permissions, turn off 'Remove permissions if app isn't used'.",
                 "Duplicates" to "If one payment was reported twice, hide the extra one. Keep both if you really paid twice.",
                 "Bills" to "Bills, EMIs and card dues. Tap the circle when paid. Autopays are listed under To pay, each with an End button.",
                 "Split a payment" to "Open the payment and tap Split.",
-                "Leave a category out" to "Menu, Money, Categories. It stops counting as spending.",
+                "Leave a category out" to "Settings, Categories. Switch it off and it stops counting as spending.",
                 "Not covered" to "Zelu reads SMS only. Chat apps, RCS bank chats and bank apps are not visible to it.",
             )
             var hq by remember { mutableStateOf("") }
@@ -321,33 +321,38 @@ internal fun ReportDialog(s: AppState) {
                         Text(stringResource(R.string.cancel), color = ZColor.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(zRound(24.dp)).clickable { reportOpen = false }.padding(horizontal = 16.dp, vertical = 14.dp))
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.clip(zRound(24.dp)).background(ZColor.Accent).clickable {
-                            scope.launch {
-                                val sb = StringBuilder(what.trim()).append("\n\n")
-                                if (withInfo) {
-                                    val ver = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { "?" }
-                                    sb.append("--\nZelu ").append(ver).append(" · parser ").append(Storage.PARSER_VERSION)
-                                        .append("\nAndroid ").append(Build.VERSION.RELEASE).append(" · ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
-                                        .append("\n").append(rows.size).append(" payments · ").append(reminders.size).append(" dues · ")
-                                        .append(registry.size).append(" accounts decided\n")
-                                }
-                                if (withMissed) {
-                                    val miss = withContext(Dispatchers.IO) { Ingest.unreadable(context, 3) }
-                                    miss.forEach { sb.append("\n[").append(it.address).append("] ").append(Redact.message(it.body)).append("\n") }
-                                }
-                                if (withCrash && crash != null) sb.append("\n--\nLast crash:\n").append(crash).append("\n")
-                                val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
-                                    .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(to))
-                                    .putExtra(android.content.Intent.EXTRA_SUBJECT, "Zelu problem report")
-                                    .putExtra(android.content.Intent.EXTRA_TEXT, sb.toString())
-                                try { context.startScreen(android.content.Intent.createChooser(mail, "Send report")); reportOpen = false }
-                                catch (_: Exception) { Toast.makeText(context, context.getString(R.string.no_email_app_found_on), Toast.LENGTH_LONG).show() }
-                            }
+                            scope.launch { if (sendReport(s, what, withInfo, withMissed, if (withCrash) crash else null)) reportOpen = false }
                         }.padding(horizontal = 22.dp, vertical = 14.dp)) { Text(stringResource(R.string.write_email), color = ZColor.AccentInk, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
         }
     }
+}
+
+/** Opens an email with the report: what went wrong and, as chosen, the app details, up to 3 unread messages (hidden
+ *  numbers) and the last crash. True once the email app opened. */
+internal suspend fun sendReport(s: AppState, what: String, withInfo: Boolean, withMissed: Boolean, crash: String?): Boolean = with(s) {
+    val to = Storage.reportEmail(context)
+    val sb = StringBuilder(what.trim()).append("\n\n")
+    if (withInfo) {
+        val ver = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { "?" }
+        sb.append("--\nZelu ").append(ver).append(" · parser ").append(Storage.PARSER_VERSION)
+            .append("\nAndroid ").append(Build.VERSION.RELEASE).append(" · ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+            .append("\n").append(rows.size).append(" payments · ").append(reminders.size).append(" dues · ")
+            .append(registry.size).append(" accounts decided\n")
+    }
+    if (withMissed) {
+        val miss = withContext(Dispatchers.IO) { Ingest.unreadable(context, 3) }
+        miss.forEach { sb.append("\n[").append(it.address).append("] ").append(Redact.message(it.body)).append("\n") }
+    }
+    if (crash != null) sb.append("\n--\nLast crash:\n").append(crash).append("\n")
+    val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+        .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(to))
+        .putExtra(android.content.Intent.EXTRA_SUBJECT, "Zelu problem report")
+        .putExtra(android.content.Intent.EXTRA_TEXT, sb.toString())
+    try { context.startScreen(android.content.Intent.createChooser(mail, "Send report")); true }
+    catch (_: Exception) { Toast.makeText(context, context.getString(R.string.no_email_app_found_on), Toast.LENGTH_LONG).show(); false }
 }
 
 @Composable

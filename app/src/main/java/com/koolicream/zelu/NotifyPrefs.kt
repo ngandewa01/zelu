@@ -24,6 +24,14 @@ object NotifyPrefs {
     fun duesOn(c: Context) = sp(c).getBoolean("dues", true)
     fun setDuesOn(c: Context, on: Boolean) = sp(c).edit().putBoolean("dues", on).apply()
 
+    // When the daily bill check runs (minutes after midnight), moved on the Alerts dial. 9 AM until changed.
+    fun duesAt(c: Context) = sp(c).getInt("dues_at", 9 * 60)
+    fun setDuesAt(c: Context, minutes: Int) { sp(c).edit().putInt("dues_at", minutes).apply(); DueReminders.schedule(c) }
+
+    // The weekly summary's day, as java.util.Calendar numbers it (Sunday = 1). Sunday until changed.
+    fun weeklyDay(c: Context) = sp(c).getInt("weekly_day", java.util.Calendar.SUNDAY).coerceIn(1, 7)
+    fun setWeeklyDay(c: Context, day: Int) = sp(c).edit().putInt("weekly_day", day.coerceIn(1, 7)).apply()
+
     // How many days before a due date to remind. The presets are what the Notifications page cycles through.
     val LEAD_PRESETS: List<Pair<String, List<Int>>> = listOf(
         "3 days, 1 day and on the day" to listOf(3, 1, 0),

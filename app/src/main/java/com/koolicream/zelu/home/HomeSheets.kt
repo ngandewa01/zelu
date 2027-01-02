@@ -155,7 +155,7 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
         "sms" -> LookSheet("Bank SMS and accounts", onDismiss = onDismiss) {
             val go = sheetGo(onDismiss)
             if (!s.smsOk) SheetRow(LineIcons.SMS, "Let Zelu read bank SMS") { go { askSms() } }
-            else SheetRow(LineIcons.SMS, "Bank messages") { go { s.menuSection = "Bank messages"; s.menuOpen = true } }
+            else SheetRow(LineIcons.SMS, "Bank messages") { go { s.settingsAt = DeckPage.BANK.ordinal; s.settingsOpen = true } }
             SheetRow(LineIcons.LIST, "Accounts and cards") { go { s.stage = Stage.ACCOUNTS } }
         }
         "plan" -> LookSheet("Payday and monthly plan", onDismiss = onDismiss) {
@@ -184,8 +184,8 @@ private fun amount(v: Double) = if (Privacy.hideBalance) HOME_MASK else money(v)
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             // Everything is kept on this phone only, so the row says when nothing is kept anywhere else.
             val saved by produceState(true) { value = withContext(Dispatchers.IO) { Backup.lastAny(s.context) > 0 } }
-            SheetRow(LineIcons.FILE, "Save a backup file", if (saved) null else "Never saved", warn = !saved) { go { s.menuSection = "Backup and privacy"; s.menuOpen = true } }
-            SheetRow(LineIcons.MENU, "All settings") { go { s.settingsOpen = true } }
+            SheetRow(LineIcons.FILE, "Save a backup file", if (saved) null else "Never saved", warn = !saved) { go { s.settingsAt = DeckPage.BACKUP.ordinal; s.settingsOpen = true } }
+            SheetRow(LineIcons.MENU, "All settings") { go { s.settingsAt = 0; s.settingsOpen = true } }
         }
     }
 }

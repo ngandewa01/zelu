@@ -21,7 +21,7 @@ object WeeklySummary {
         try {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             if (!NotifyPrefs.weeklyOn(context)) { am.cancel(pending(context)); return }
-            // Fires daily; it only posts on Sundays.
+            // Fires daily; it only posts on the chosen day (Sunday unless changed).
             Alarms.setDaily(context, NotifyPrefs.weeklyAt(context), pending(context))
         } catch (e: Exception) {
             CrashLog.warn("Schedule weekly summary", e)
@@ -41,7 +41,7 @@ object WeeklySummary {
 
     fun notifyWeek(context: Context) {
         if (!NotifyPrefs.weeklyOn(context)) return
-        if (Calendar.getInstance(Dates.IST).get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY) return
+        if (Calendar.getInstance(Dates.IST).get(Calendar.DAY_OF_WEEK) != NotifyPrefs.weeklyDay(context)) return
         val today = Dates.today()
         val sp = context.getSharedPreferences("zelu_weekly", Context.MODE_PRIVATE)
         if (sp.getString("last", "") == today) return
