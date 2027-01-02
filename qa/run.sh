@@ -129,7 +129,7 @@ case $what in
    TT=1200 rep days 6 -e class com.koolicream.zelu.QaRestTest#days -e v days -e mode days ${1:+-e look $1} | tee out/days.txt ;;
  months) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 0; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
    TT=1200 rep months 3 -e class com.koolicream.zelu.QaRestTest#months -e v months -e mode months ${1:+-e look $1} | tee out/months.txt ;;
- marks) adb shell mkdir -p /sdcard/Android/data/$P/files/qa; timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.QaMarksTest $R 2>&1 | grep -E "STATUS_CODE|^OK|FAIL|Exception|Error" | head -30 | tee out/marks.txt ;;
+ marks) timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.QaMarksTest $R 2>&1 | grep -E "STATUS_CODE|^OK|FAIL|Exception|Error" | head -30 | tee out/marks.txt ;;
  reads) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
    adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell appops set com.android.shell WRITE_SMS allow; python3 qa/inbox.py > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
    TT=1500 rep reads 12 -e class com.koolicream.zelu.QaReadTest#reads -e v reads | tee out/reads.txt ;;
