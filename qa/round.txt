@@ -1,1 +1,1 @@
-Perf: cold start and in-app update (test/rebuild-perf-qa)
+Perf: in-app update only (test/rebuild-perf-qa)

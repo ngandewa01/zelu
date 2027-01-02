@@ -135,7 +135,7 @@ case $what in
    adb shell date $DATE; TT=2400 rep oldzelu 15 -e class com.koolicream.zelu.QaOldZeluTest#oldzelu -e v oldzelu | tee out/oldzelu.txt ;;
  people) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    adb shell date $DATE; TT=2400 rep people 15 -e class com.koolicream.zelu.QaPeopleTest#people -e v people | tee out/people.txt ;;
- perf) O=com.koolicream.zelu; A=$O/com.koolicream.zelu.MainActivity; mkdir -p out/perf; S=out/perf/summary.txt
+ perf) UPONLY=${UPONLY:-1}; O=com.koolicream.zelu; A=$O/com.koolicream.zelu.MainActivity; mkdir -p out/perf; S=out/perf/summary.txt
    # TEST BRANCH ONLY (test/rebuild-perf-qa): cold starts of the shrunk build with made-up data, timing marks (ZPERF) and main-thread samples.
    for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done
    adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
@@ -160,10 +160,11 @@ case $what in
    adb install -g apk/release.apk 2>&1 | tail -1; adb shell dumpsys package $O | grep -m1 versionName | tee -a $S
    ins -e class com.koolicream.zelu.QaUpTest#fill -e name perf | tail -2; adb shell am force-stop $P; copy
    adb shell content query --uri content://sms/inbox --projection _id | wc -l | sed 's/^/inbox rows: /' | tee -a $S
-   scen rich
-   adb shell appops set $P WRITE_SMS allow; T=2400 ins -e class com.koolicream.zelu.QaPerfTest#big | tail -3; adb logcat -d -s ZQA:I | grep BIG | tail -1 | tee -a $S; adb shell am force-stop $P; copy
+   [ -z "$UPONLY" ] && scen rich
+   [ -z "$UPONLY" ] && { adb shell appops set $P WRITE_SMS allow; T=2400 ins -e class com.koolicream.zelu.QaPerfTest#big | tail -3; adb logcat -d -s ZQA:I | grep BIG | tail -1 | tee -a $S; adb shell am force-stop $P; copy
    adb shell content query --uri content://sms/inbox --projection _id | wc -l | sed 's/^/inbox rows: /' | tee -a $S
-   scen big
+   scen big; }
+   [ -n "$UPONLY" ] && adb shell am force-stop $O
    say "fake in-app update (Play's FakeAppUpdateManager): Update on Bills, then Home and back while it downloads"
    U=$(adb shell stat -c %u /data/data/$O | tr -d '\r'); adb shell "touch /data/data/$O/files/qa_fake_update; chown $U:$U /data/data/$O/files/qa_fake_update"
    adb shell am force-stop $O; adb logcat -c; adb shell am start -W -n $A >/dev/null; sleep 8
