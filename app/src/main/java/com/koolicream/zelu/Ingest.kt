@@ -17,6 +17,15 @@ object Ingest {
         val limits = HashMap<String, Pair<Double, Long>>()
         val balanceHits = LinkedHashMap<String, Double>()
         val depositNotes = ArrayList<DepositNote>()
+
+        /** What a later part of the same read found, taken in as reading it in one go would have: the newest balance and limit win. */
+        fun addAll(o: Parsed) {
+            rows.addAll(o.rows); reminders.addAll(o.reminders); mandates.addAll(o.mandates); depositNotes.addAll(o.depositNotes)
+            fun newer(into: HashMap<String, Pair<Double, Long>>, from: Map<String, Pair<Double, Long>>) =
+                from.forEach { (k, v) -> val c = into[k]; if (c == null || v.second >= c.second) into[k] = v }
+            newer(balances, o.balances); newer(txnBalances, o.txnBalances); newer(limits, o.limits)
+            balanceHits.putAll(o.balanceHits)
+        }
     }
 
     // Parses and classifies raw SMS, then stores the new transactions.
@@ -27,17 +36,90 @@ object Ingest {
     /**
      * Reads the inbox afresh and replaces what was stored (a new parser version, or "Read everything again"). Payments,
      * AutoPays and bills whose message has left the inbox are read again from their stored copy (see [Rebuild]), and the
-     * stored list is replaced in one save, so nothing is lost if the phone stops halfway.
+     * stored list is replaced in one save, so nothing is lost if the phone stops halfway. A long read keeps a mark of where it
+     * got to (see [ReadResume]), so a read left halfway carries on from there on the next start instead of starting over.
      */
     @Synchronized
     fun rebuild(context: Context, inbox: List<RawSms>, onProgress: ((done: Int, total: Int, found: Int) -> Unit)? = null): Result {
         val stored = Storage.storedRows(context)
         val plan = Rebuild.plan(inbox, stored, Storage.loadMandates(context), Storage.storedReminders(context))
         Storage.migrateCreditIds(context, stored)
-        val p = read(context, inbox + plan.messages, onProgress)
+        val p: Parsed
+        if (!ReadResume.newestFirst(inbox) || !ReadResume.newestFirst(plan.messages)) {
+            // Only a list read newest first can be marked; anything else (sample data) is read in one go, as always.
+            p = read(context, inbox + plan.messages, onProgress)
+        } else {
+            val now = System.currentTimeMillis()
+            val saved = Marks.load(context)?.takeIf { ReadResume.usable(it.first, Storage.PARSER_VERSION, now) != null }
+            val mark0 = saved?.first
+            p = saved?.second ?: Parsed()
+            val seen = saved?.third ?: HashMap()
+            val todo = ReadResume.plan(inbox, plan.messages, mark0)
+            val before = mark0?.done ?: 0; val total = before + todo.size
+            var from = 0; var savedAt = System.currentTimeMillis()
+            // What came since the mark is read with the first part, so a mark never falls among those messages.
+            val first = todo.count { it.arrival } + CHUNK
+            while (from < todo.size) {
+                val to = minOf(todo.size, if (from == 0) first else from + CHUNK)
+                val part = read(context, todo.subList(from, to).map { it.msg }, onProgress?.let { f -> { d: Int, _: Int, n: Int -> f(before + from + d, total, p.rows.size + n) } }, seen)
+                p.addAll(part)
+                from = to
+                if (from < todo.size && System.currentTimeMillis() - savedAt >= MARK_EVERY_MS) {
+                    Marks.save(context, ReadResume.markAfter(mark0, Storage.PARSER_VERSION, now, inbox, todo.subList(0, from)), p, seen); savedAt = System.currentTimeMillis()
+                }
+            }
+        }
         Rebuild.keepIds(p.rows, stored).let { p.rows.clear(); p.rows.addAll(it) }
         p.rows.addAll(plan.keep)
-        return store(context, p, replace = true)
+        val r = store(context, p, replace = true)
+        Marks.clear(context)
+        return r
+    }
+
+    /** Messages read between two looks at the clock, and how often a mark is kept. */
+    private const val CHUNK = 400
+    private const val MARK_EVERY_MS = 2_500L
+
+    // The mark of a whole read, kept in a file of its own with what was read so far. Never in a backup: it speaks of this phone's inbox.
+    private object Marks {
+        private const val FILE = "whole_read_mark.json"
+        private fun file(c: Context) = java.io.File(c.filesDir, FILE)
+        fun clear(c: Context) { runCatching { file(c).delete() } }
+        fun save(c: Context, m: ReadMark, p: Parsed, seen: Map<String, List<Long>>) { try {
+            val o = org.json.JSONObject().put("parser", m.parser).put("started", m.startedAt).put("newest", m.newest).put("phase", m.phase)
+                .put("at", m.at).put("done", m.done).put("keys", org.json.JSONArray(m.keysAt.toList()))
+            o.put("rows", org.json.JSONArray().apply { p.rows.forEach { put(Storage.rowToJson(it)) } })
+            o.put("reminders", org.json.JSONArray().apply { p.reminders.forEach { put(Storage.reminderToJson(it)) } })
+            o.put("mandates", org.json.JSONArray().apply { p.mandates.forEach { put(Storage.mandateToJson(it)) } })
+            fun when2(map: Map<String, Pair<Double, Long>>) = org.json.JSONObject().apply { map.forEach { (k, v) -> put(k, org.json.JSONArray().put(v.first).put(v.second)) } }
+            o.put("balances", when2(p.balances)).put("txnBalances", when2(p.txnBalances)).put("limits", when2(p.limits))
+            o.put("hits", org.json.JSONObject().apply { p.balanceHits.forEach { (k, v) -> put(k, v) } })
+            o.put("deposits", org.json.JSONArray().apply { p.depositNotes.forEach { put(org.json.JSONObject().put("t", it.raw).put("ms", it.ms).put("s", it.source)) } })
+            o.put("seen", org.json.JSONObject().apply { seen.forEach { (k, v) -> put(k, org.json.JSONArray(v)) } })
+            val tmp = java.io.File(c.filesDir, "$FILE.tmp")
+            tmp.writeText(o.toString())
+            if (!tmp.renameTo(file(c))) { file(c).delete(); tmp.renameTo(file(c)) }
+        } catch (e: Exception) { CrashLog.warn("Ingest.Marks.save", e) } }
+
+        fun load(c: Context): Triple<ReadMark, Parsed, HashMap<String, MutableList<Long>>>? {
+            val f = file(c); if (!f.exists()) return null
+            return try {
+                val o = org.json.JSONObject(f.readText())
+                val keys = o.getJSONArray("keys").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+                val m = ReadMark(o.getInt("parser"), o.getLong("started"), o.getLong("newest"), o.getInt("phase"), o.getLong("at"), keys, o.getInt("done"))
+                val p = Parsed()
+                o.getJSONArray("rows").let { a -> for (i in 0 until a.length()) p.rows.add(Storage.rowFromJson(a.getJSONObject(i))) }
+                o.getJSONArray("reminders").let { a -> for (i in 0 until a.length()) p.reminders.add(Storage.reminderFromJson(a.getJSONObject(i))) }
+                o.getJSONArray("mandates").let { a -> for (i in 0 until a.length()) p.mandates.add(Storage.mandateFromJson(a.getJSONObject(i))) }
+                fun when2(j: org.json.JSONObject, into: HashMap<String, Pair<Double, Long>>) = j.keys().forEach { k -> j.getJSONArray(k).let { into[k] = it.getDouble(0) to it.getLong(1) } }
+                when2(o.getJSONObject("balances"), p.balances); when2(o.getJSONObject("txnBalances"), p.txnBalances); when2(o.getJSONObject("limits"), p.limits)
+                o.getJSONObject("hits").let { j -> j.keys().forEach { k -> p.balanceHits[k] = j.getDouble(k) } }
+                o.getJSONArray("deposits").let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { p.depositNotes.add(DepositNote(it.getString("t"), it.optLong("ms"), it.optString("s"))) } }
+                val seen = HashMap<String, MutableList<Long>>()
+                o.getJSONObject("seen").let { j -> j.keys().forEach { k -> j.getJSONArray(k).let { a -> seen[k] = (0 until a.length()).mapTo(ArrayList()) { a.getLong(it) } } } }
+                Triple(m, p, seen)
+            } catch (e: Exception) { CrashLog.warn("Ingest.Marks.load", e); clear(c); null }
+        }
     }
 
     private fun store(context: Context, p: Parsed, replace: Boolean): Result {
@@ -53,7 +135,9 @@ object Ingest {
     /** How many messages are read between two reports of progress: often enough to look alive, rarely enough to cost nothing. */
     private const val PROGRESS_STEP = 100
 
-    private fun read(context: Context, raw: List<RawSms>, onProgress: ((done: Int, total: Int, found: Int) -> Unit)? = null): Parsed {
+    // [seenText]: the alerts already read in this read (by sender and words, with their times), when it comes in parts.
+    private fun read(context: Context, raw: List<RawSms>, onProgress: ((done: Int, total: Int, found: Int) -> Unit)? = null,
+                     seenText: HashMap<String, MutableList<Long>> = HashMap()): Parsed {
         Storage.loadTrust(context)
         val settings = Storage.loadSettings(context)
         val own = Storage.splitList(settings.ownAccounts)
@@ -68,7 +152,6 @@ object Ingest {
         val balanceHits = p.balanceHits
         // The same alert delivered twice (it happens, also either side of midnight) is one payment; the same words a
         // minute or more apart with no reference (two ₹20 parking tickets) are two payments.
-        val seenText = HashMap<String, MutableList<Long>>()
         for ((i, msg) in raw.withIndex()) {
             if (onProgress != null && i % PROGRESS_STEP == 0) onProgress(i, raw.size, rows.size)
             // 1) Trust the sender first: accept only bank/financial sender IDs
@@ -169,13 +252,16 @@ object Ingest {
 
     // Bank-looking messages that mention money but that Zelu could not turn into a transaction, balance
     // or reminder. These are the ones worth reporting so the reader can be taught about them.
+    /** How far back the messages that couldn't be read are looked for: the newest this many. */
+    const val UNREADABLE_DEPTH = 3000
     fun smsKey(m: RawSms): String = m.date.toString() + "|" + m.body.hashCode()
 
-    fun unreadable(context: Context, limit: Int = 40): List<RawSms> {
+    /** [inbox]: the newest messages, just read for something else (a whole read), so the inbox isn't read a second time. */
+    fun unreadable(context: Context, limit: Int = 40, inbox: List<RawSms>? = null): List<RawSms> {
         Storage.loadTrust(context)
         val handled = Storage.handledSms(context)
         val taught = Taught.load(context)
-        val all = try { SmsReader.readInbox(context, 3000) } catch (e: Exception) { CrashLog.warn("Ingest.unreadable", e); return emptyList() }
+        val all = inbox?.take(UNREADABLE_DEPTH) ?: try { SmsReader.readInbox(context, UNREADABLE_DEPTH) } catch (e: Exception) { CrashLog.warn("Ingest.unreadable", e); return emptyList() }
         val out = ArrayList<RawSms>()
         for (m in all) {
             if (out.size >= limit) break
