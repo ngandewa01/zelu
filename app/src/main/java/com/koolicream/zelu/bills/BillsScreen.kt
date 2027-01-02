@@ -163,6 +163,7 @@ import androidx.compose.ui.layout.findRootCoordinates
             }
         }
         CardsAndLoans(s, cards, loans, today, play)
+        if (m.off == 0) PeopleOnBills(s, Modifier.billRiseIn(6, play))
         if (m.off == 0 && m.paid.isNotEmpty()) Column(Modifier.billRiseIn(6, play)) {
             Text(partName(BillPart.PAID), color = Look.colors.ink, style = Look.text(22f, FontWeight.SemiBold, Look.fonts.title, line = (28f / 22f).em), modifier = Modifier.padding(top = 52.dp, bottom = 14.dp).semantics { heading() })
             PaidBox(m.paid, m.month, lit, onLit = { lit = null }) { f, from -> open(f, from) }
@@ -349,5 +350,24 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.translateAll(by: Fl
                 repeat(each - four.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** One line for money with people, only while someone owes you or you owe: it opens People. */
+@Composable private fun PeopleOnBills(s: AppState, modifier: Modifier) {
+    val c = Look.colors; val today = Dates.today()
+    val line = remember(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf) { peopleOnBills(peopleBook(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf, today)) } ?: return
+    val name = niceName(line.name); val sum = if (Privacy.hideBalance) HOME_MASK else money(line.amount)
+    val words = if (line.owesYou) "$name owes you $sum" else "You owe $name $sum"
+    Row(modifier.padding(top = 32.dp).fillMaxWidth().heightIn(min = 56.dp).pressable(0.985f) { s.openPeople() }.testTag("bills-people")
+        .semantics(mergeDescendants = true) { contentDescription = words + if (line.more > 0) ", and ${line.more} more" else "" }, verticalAlignment = Alignment.CenterVertically) {
+        LineIcon(LineIcons.PEOPLE, c.ink)
+        Spacer(Modifier.width(12.dp))
+        Row(Modifier.weight(1f)) {
+            Text(evenAmounts(words), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (line.more > 0) Text(", and ${line.more} more", color = c.ink2, style = Look.text(15f), maxLines = 1, softWrap = false)
+        }
+        Spacer(Modifier.width(8.dp))
+        LineIcon(LineIcons.RIGHT, c.ink2, size = 16.dp)
     }
 }

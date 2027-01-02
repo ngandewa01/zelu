@@ -253,7 +253,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     asking?.let { i -> PersonInSheet(i, payName(i, accounts), payDayShort(i.date, today).replace("Yest.", "Yesterday"), onPick = { what -> s.payPersonIn(i, what) }) { asking = null } }
     LaunchedEffect(flash) { if (flash != null) { delay(900); flash = null } }
     if (periodOpen) HomePeriodSheet(numbers, period, title = "Show payments for", onPick = { periodOpen = false; s.showOnHome(it) }) { periodOpen = false }
-    if (filterOpen) PayFilters(source, pick, accounts, people, onName = { filterOpen = false; if (unnamed.isNotEmpty()) s.namePayments(unnamed.map { it.row }) else s.message = LookMessage("All payments named") }, onApply = { filterOpen = false; PayNav.pick = it }) { filterOpen = false }
+    if (filterOpen) PayFilters(source, pick, accounts, people, onName = { filterOpen = false; if (unnamed.isNotEmpty()) s.namePayments(unnamed.map { it.row }) else s.message = LookMessage("All payments named") }, onApply = { filterOpen = false; PayNav.pick = it }, onPeople = { filterOpen = false; s.openPeople() }) { filterOpen = false }
 }
 
 private const val TOP = "top"

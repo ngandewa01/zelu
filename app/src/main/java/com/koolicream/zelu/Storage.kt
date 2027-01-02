@@ -422,6 +422,35 @@ object Storage {
         writeKv(context, GROUP_OF_FILE, kv)
     }
 
+    /**
+     * A person called [to] from now on (People page: Rename, or Merge with another name when [to] is someone already there):
+     * their split shares, money lent to or borrowed from them ([rowIds], by title), what came back, the log and the groups.
+     */
+    fun renamePerson(context: Context, from: String, to: String, rowIds: List<String>): Unit = synchronized(lock) {
+        val old = from.lowercase().trim(); val new = to.trim(); val newKey = new.lowercase()
+        if (old.isEmpty() || new.isEmpty() || old == newKey && from.trim() == new) return@synchronized
+        writeSplits(context, loadSplits(context).mapValues { (_, parts) -> parts.map { (a, c) ->
+            if (c.startsWith(PERSON_PART) && c.removePrefix(PERSON_PART).lowercase().trim() == old) a to PERSON_PART + new else a to c } })
+        rowIds.forEach { putKv(context, TITLE_FILE, it, new to "") }
+        val paid = loadRepaid(context).toMutableMap()
+        for ((a, b) in listOf(old to newKey, "b:$old" to "b:$newKey")) if (a != b) paid.remove(a)?.let { paid[b] = (paid[b] ?: 0.0) + it }
+        val o = JSONObject(); for ((k, v) in paid) o.put(k, v); doc(context, REPAID_FILE).writeKeepingBackup(o.toString())
+        val log = loadRepayLogRaw(context)
+        for (i in 0 until log.length()) { val e = log.getJSONObject(i); val k = e.getString("k")
+            if (k == old) e.put("k", newKey) else if (k == "b:$old") e.put("k", "b:$newKey") }
+        doc(context, REPAY_LOG_FILE).writeKeepingBackup(log.toString())
+        val groups = readKv(context, GROUP_FILE).mapValues { (_, v) -> v.first.split('\n').filter { it.isNotBlank() }
+            .map { if (it.lowercase().trim() == old) new else it }.distinctBy { it.lowercase().trim() }.joinToString("\n") to v.second }
+        writeKv(context, GROUP_FILE, groups)
+    }
+
+    /** A group called [to]: its members and every split made in it. */
+    fun renameGroup(context: Context, from: String, to: String): Unit = synchronized(lock) {
+        val name = to.trim(); if (name.isEmpty() || name == from) return@synchronized
+        val groups = readKv(context, GROUP_FILE).toMutableMap(); groups.remove(from)?.let { groups[name] = it }; writeKv(context, GROUP_FILE, groups)
+        writeKv(context, GROUP_OF_FILE, readKv(context, GROUP_OF_FILE).mapValues { (_, v) -> if (v.first == from) name to v.second else v })
+    }
+
     // Pairs of payments you said are really two payments ("Keep both"), so they are not flagged again.
     fun dupOk(context: Context): Set<String> = synchronized(lock) { readKv(context, "dup_ok.json").keys }
     fun markDupOk(context: Context, key: String): Unit = synchronized(lock) {
@@ -749,7 +778,8 @@ object Storage {
         } catch (e: Exception) { CrashLog.warn("Storage.loadRepaid", e); emptyMap() }
     }
 
-    fun setRepaid(context: Context, personKey: String, amount: Double) = synchronized(lock) {
+    /** [note] and [group] go with the change in the log: what the owner wrote ("UPI"), and the group it was settled in. */
+    fun setRepaid(context: Context, personKey: String, amount: Double, note: String? = null, group: String? = null) = synchronized(lock) {
         val cur = loadRepaid(context).toMutableMap()
         val before = cur[personKey] ?: 0.0
         val now = if (amount <= 0.0) 0.0 else amount
@@ -761,13 +791,16 @@ object Storage {
         val delta = now - before
         if (delta != 0.0) {
             val log = loadRepayLogRaw(context)
-            log.put(JSONObject().put("k", personKey).put("a", delta).put("d", Dates.today()))
+            val e = JSONObject().put("k", personKey).put("a", delta).put("d", Dates.today()).put("t", System.currentTimeMillis())
+            note?.trim()?.takeIf { it.isNotEmpty() }?.let { e.put("n", it) }; group?.let { e.put("g", it) }
+            log.put(e)
             doc(context, REPAY_LOG_FILE).writeKeepingBackup(log.toString())
         }
     }
 
     // Each change to a repayment: who (person key), how much it moved the total, and the day it was entered (yyyy-MM-dd).
-    class RepayEntry(val key: String, val amount: Double, val date: String)
+    // Newer entries also carry when (ms), the owner's note and the group it was settled in.
+    class RepayEntry(val key: String, val amount: Double, val date: String, val ms: Long = 0, val note: String? = null, val group: String? = null)
 
     private fun loadRepayLogRaw(context: Context): org.json.JSONArray {
         val f = doc(context, REPAY_LOG_FILE)
@@ -777,7 +810,13 @@ object Storage {
 
     fun loadRepayLog(context: Context): List<RepayEntry> = synchronized(lock) {
         val a = loadRepayLogRaw(context)
-        (0 until a.length()).map { i -> a.getJSONObject(i).let { RepayEntry(it.getString("k"), it.getDouble("a"), it.getString("d")) } }
+        (0 until a.length()).map { i -> a.getJSONObject(i).let { RepayEntry(it.getString("k"), it.getDouble("a"), it.getString("d"), it.optLong("t", 0L),
+            it.optString("n").takeIf { n -> n.isNotEmpty() }, it.optString("g").takeIf { g -> g.isNotEmpty() }) } }
+    }
+
+    /** Everything the People pages change (repayments, their log, groups, splits, names), for Undo with [restoreSnapshot]. */
+    fun peopleSnapshot(context: Context): Map<String, String?> = synchronized(lock) {
+        (UNDO_FILES + listOf(GROUP_FILE, REPAID_FILE, REPAY_LOG_FILE)).associateWith { n -> exportText(context, n) }
     }
 
     // ---- per-category budgets ----

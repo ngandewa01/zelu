@@ -836,6 +836,8 @@ internal fun HomeScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.
                 }
                 null -> {}
             } }
+            // People (Payments' filter, the line on Bills): its pages cover the bars, like a card's page.
+            if (PeopleUi.open) Box(Modifier.fillMaxSize().zIndex(3.2f)) { PeopleLayer(s) }
             if (addNew) Box(Modifier.fillMaxSize().zIndex(4f)) { AddSheet(s) }
         }
     } }
