@@ -162,13 +162,6 @@ internal fun Modifier.rise(clock: Animatable<Float, *>?, step: Int): Modifier = 
     Column(modifier.fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).padding(horizontal = if (timeline) 12.dp else 16.dp, vertical = if (timeline) 8.dp else 4.dp), content = content)
 }
 
-@Composable internal fun LetterTile(name: String, size: Dp = 44.dp) {
-    val c = Look.colors; val big = size > 50.dp
-    Box(Modifier.size(size).background(c.chip, RoundedCornerShape(if (big) 20.dp else 14.dp)), contentAlignment = Alignment.Center) {
-        Text(tileLetters(name), color = c.ink, style = Look.text(if (big) 20f else 15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
-    }
-}
-
 /** A tile with a line icon: the tint chip, or ink for money that came to you. */
 @Composable internal fun IconTile(icon: String, ink: Boolean = false, size: Dp = 44.dp) {
     val c = Look.colors; val big = size > 50.dp

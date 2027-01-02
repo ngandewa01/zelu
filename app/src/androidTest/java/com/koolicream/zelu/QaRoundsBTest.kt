@@ -78,11 +78,11 @@ class QaRoundsBTest {
             k.step("split $t") {
                 open(dark)
                 check(Storage.depositNotes(k.app).size == 1, "NOTE kept from the inbox: ${Storage.depositNotes(k.app).size}")
-                page("bbq"); press("Split"); k.settle(1200)
+                page("bbq"); press("Split"); k.settle(900); press("With people"); k.settle(1200)
                 check(k.has("split-page") && k.has("split-with"), "SPLIT page opens"); k.picture("0_split_new_$t")
                 k.tapTag("split-add"); k.settle(1200); k.picture("0b_add_person_$t")
                 for (p in listOf("Meera K", "Rahul", "Priya S")) { k.tapTag("split-offer-$p"); k.settle(300) }
-                k.tapTag("split-name-add"); k.settle(1200)
+                k.tapTag("split-people-done"); k.settle(1200)
                 check(k.allText().contains("4 people"), "FOUR people in the split")
                 check(k.nodes().any { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "split-fig" && k.words(it).contains("466") }, "EQUALLY each pays ₹466")
                 k.picture("1_split_equally_$t")

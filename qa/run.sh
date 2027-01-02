@@ -192,6 +192,15 @@ case $what in
      for t in Home Payments Insights "Bills.*"; do tapt "$t"; sleep 1.5; f=$(echo $t | tr -d '.*' | tr A-Z a-z); adb exec-out screencap -p > out/perf/pics/${n}_${md}_$f.png; dump; echo "pic ${n}_${md}_$f $(grep -oE 'text="[^"]*(Downloading|Update ready|Restart)[^"]*"' /tmp/u.xml | tr '\n' '|')" | tee -a $S; done
    done; done
    grep -E "updateNotice\.(listen|disposed|updateTapped|startFailed)|fake.fail" out/perf/fakeupdate.txt | tee -a $S ;;
+ contacts) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+   # Made-up contacts on the phone, one in capitals and one that is also a person you split with; the app starts without the contacts allowed.
+   adb shell pm revoke $P android.permission.READ_CONTACTS
+   for nm in "Anil Kumar" "ZOYA KHAN" "Meera K" "Deepa Nair" "Farhan Ali" "Vikram Joshi" "bhavna shah" "Rohit Verma" "Neha Gupta" "Arjun Mehta" "Chetan Rao" "Ishaan Bose" "Gauri Patil" "Harsh Vora"; do
+     adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+     id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | tr -d '\r' | tail -1 | sed 's/.*_id=\([0-9]*\).*/\1/')
+     adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'$nm'"
+   done; adb shell content query --uri content://com.android.contacts/contacts --projection display_name | head -20
+   adb shell date $DATE; TT=2400 rep contacts 15 -e class com.koolicream.zelu.QaContactsTest#contacts -e v contacts | tee out/contacts.txt ;;
  roundsb) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    adb shell date $DATE; TT=2400 rep roundsb 15 -e class com.koolicream.zelu.QaRoundsBTest#roundsb -e v roundsb | tee out/roundsb.txt ;;
  roundsa) adb shell svc power stayon true; adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent WAKEUP; for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-1}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
