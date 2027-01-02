@@ -206,7 +206,7 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
 
 // ---- rename ----
 
-@Composable internal fun RenameSheet(shown: String, same: Int, sub: String? = null, onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
+@Composable internal fun RenameSheet(shown: String, same: Int, sub: String? = null, hint: String = "", onSave: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors; val name = shown
     var v by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
     var everywhere by remember { mutableStateOf(same > 1) }; var wrong by remember { mutableStateOf(false) }
@@ -214,7 +214,7 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
     LaunchedEffect(Unit) { delay(160); runCatching { here.requestFocus() } }
     fun save() { val t = v.text.trim().replace(Regex("\\s+"), " "); if (t.isEmpty()) wrong = true else { onSave(t, everywhere && same > 1); onDismiss() } }
     LookSheet("Rename", sub, onDismiss = onDismiss) {
-        InkField(v, { if (it.text.length <= 40) { v = it; wrong = false } }, "", c.key, Modifier.focusRequester(here).testTag("rename"), size = 17f, onDone = { save() })
+        InkField(v, { if (it.text.length <= 40) { v = it; wrong = false } }, hint, c.key, Modifier.focusRequester(here).testTag("rename"), size = 17f, onDone = { save() })
         Spacer(Modifier.height(16.dp))
         if (same > 1) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).lineTop(c.line)) {
             PickLine("All $same payments to $name", everywhere) { everywhere = true }

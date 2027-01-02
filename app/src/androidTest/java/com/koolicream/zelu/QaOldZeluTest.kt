@@ -26,9 +26,9 @@ class QaOldZeluTest {
         // Today, for picking.
         out += listOf(row(t, 8, 12, "Chai Point", "Food", 120.0), row(t, 11, 34, "Blinkit", "Groceries", 590.0), row(t, 13, 5, "Rapido", "Travel", 160.0),
             row(t, 13, 41, "Swiggy", "Food", 384.0), row(t, 15, 52, "Xerox", "Other", 40.0))
-        // The same payment told twice: one account, day, amount, sender and words.
-        val dup = "Rs.450.00 debited from A/c XX0000 to VPA zomato@upi on 28-12-26."
-        out += listOf(row("2026-12-28", 13, 5, "Zomato", "Food", 450.0, dup, id = "dupA"), row("2026-12-28", 13, 5, "Zomato", "Food", 450.0, dup, id = "dupB"))
+        // The same payment told twice: one account, day, amount, sender and words (a small shop, so no brand rule joins them first).
+        val dup = "Rs.450.00 debited from A/c XX0000 to VPA annapurnamess@upi on 28-12-26."
+        out += listOf(row("2026-12-28", 13, 5, "Annapurna Mess", "Food", 450.0, dup, id = "dupA"), row("2026-12-28", 13, 5, "Annapurna Mess", "Food", 450.0, dup, id = "dupB"))
         // A refund that looks like it belongs to an earlier payment.
         out += row("2026-12-20", 18, 40, "Myntra", "Shopping", 1299.0, id = "buy")
         out += row("2026-12-26", 10, 2, "Myntra", "Refund", 1299.0, "Rs.1299.00 credited to A/c XX0000 as refund from Myntra.", kind = Kind.REFUND, dir = Dir.CREDIT, id = "back")
@@ -77,7 +77,7 @@ class QaOldZeluTest {
                 open(dark); k.nav(Tab.PAYEES); k.settle(2500); k.picture("1_payments_$t")
                 hold("Swiggy"); tapLine("Blinkit"); tapLine("Rapido")
                 check(Picking.picked.size == 3, "PICKED ${Picking.picked.size} (wanted 3) " + Picking.picked.values.joinToString { it.counterparty ?: "" })
-                check(k.has("pick-tray"), "tray shown"); k.shot("2_picked_$t")
+                check(k.has("pick-tray"), "tray shown"); k.scroll(700f); k.settle(600); k.shot("2_picked_$t")
                 k.tapTag("pick-rename"); k.settle(900); k.picture("3a_pick_rename_$t"); k.back(); k.settle(700)
                 k.tapTag("pick-note"); k.settle(900); k.picture("3b_pick_note_$t"); k.back(); k.settle(700)
                 k.tapTag("pick-event"); k.settle(900); k.picture("3c_pick_event_$t"); k.back(); k.settle(700)
@@ -106,7 +106,7 @@ class QaOldZeluTest {
                 k.nav(Tab.SPEND); k.settle(2500); k.reveal("Events"); k.settle(800)
                 val said = k.allText(); check(said.contains("Office party"), "INSIGHTS Events shows Office party")
                 k.picture("9_insights_events_$t")
-                if (k.touch("Office party")) { k.settle(1500); k.picture("9b_event_page_$t"); k.back(); k.settle(900) } else k.log("FAILED no Office party row")
+                if (k.tap("29 Dec, 1 payment")) { k.settle(1500); k.picture("9b_event_page_$t"); k.back(); k.settle(900) } else k.log("FAILED no Office party row")
             }
             // ---- 3. The payment page's questions ----
             k.step("asks $t") {

@@ -103,9 +103,9 @@ private enum class PickSheet { CATEGORY, RENAME, NOTE, EVENT }
     }
     when (open) {
         PickSheet.CATEGORY -> CategorySheet(out.map { it.category }.distinct().singleOrNull(), plural(out.size, "payment", "payments"), onPick = { s.pickCategory(out, it); Picking.clear() }) { open = null }
-        PickSheet.RENAME -> RenameSheet(rows.map { niceName(it.counterparty ?: "") }.distinct().singleOrNull() ?: "", 1, many, onSave = { to, _ -> s.pickRename(rows, to) }) { finish() }
+        PickSheet.RENAME -> RenameSheet(rows.map { niceName(it.counterparty ?: "") }.distinct().singleOrNull() ?: "", 1, many, hint = "A name for all " + rows.size, onSave = { to, _ -> s.pickRename(rows, to) }) { finish() }
         PickSheet.NOTE -> NoteSheet(many, rows.map { Notes.of(it) ?: "" }.distinct().singleOrNull() ?: "", onSave = { s.pickNote(rows, it); Picking.clear() }) { open = null }
-        PickSheet.EVENT -> EventSheet(many, rows.mapNotNull { Events.of(it) }.distinct(), onPick = { s.payEvent(rows, it); Picking.clear() }) { open = null }
+        PickSheet.EVENT -> EventSheet(many, rows.map { Events.of(it) }, onPick = { s.payEvent(rows, it); Picking.clear() }) { open = null }
         null -> {}
     }
 }
@@ -113,7 +113,7 @@ private enum class PickSheet { CATEGORY, RENAME, NOTE, EVENT }
 /** One of the tray's four: the main one in ink, the others a quiet tint. A word that has no room is drawn a little smaller. */
 @Composable private fun TrayButton(text: String, main: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Look.colors
-    Box(modifier.height(44.dp).pressable(0.96f, enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f).background(if (main) c.ink else c.chip, RoundedCornerShape(22.dp)).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.height(44.dp).pressable(0.96f, enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.4f).background(if (main) c.ink else if (ZTheme.dark) c.key else c.chip, RoundedCornerShape(22.dp)).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         Text(text, color = if (main) c.page else c.ink, style = Look.text(14f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.shrinks())
     }
 }
@@ -135,16 +135,17 @@ private enum class PickSheet { CATEGORY, RENAME, NOTE, EVENT }
 
 /**
  * Which event a payment (or every picked one) goes in: the events you have, most used first, or a new one by name. [now] are the
- * events they are in already; taking them out is the last, quiet choice. A blank name passed to [onPick] means no event.
+ * event of each payment (null: none); taking them out is the last, quiet choice. A blank name passed to [onPick] means no event.
  */
-@Composable internal fun EventSheet(sub: String, now: List<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+@Composable internal fun EventSheet(sub: String, now: List<String?>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val c = Look.colors; val names = remember(Events.byId) { Events.names() }
     var v by remember { mutableStateOf(TextFieldValue("")) }
     val here = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (names.isEmpty()) { delay(160); runCatching { here.requestFocus() } } }
-    LookSheet(if (now.isEmpty()) "Add to an event" else "Event", sub, onDismiss = onDismiss) {
+    // [one]: the event every one of them is in, if they share one.
+    val inAny = now.filterNotNull().distinct(); val one = now.distinct().singleOrNull()
+    LookSheet(if (inAny.isEmpty()) "Add to an event" else "Event", sub, onDismiss = onDismiss) {
         val go = sheetGo(onDismiss); val typed = v.text.trim().replace(Regex("\\s+"), " ")
-        val one = now.singleOrNull()
         if (names.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             names.forEach { (name, n) -> EventLine(name, n, name == one) { go { if (name != one) onPick(name) } } }
         }
@@ -152,7 +153,7 @@ private enum class PickSheet { CATEGORY, RENAME, NOTE, EVENT }
         InkField(v, { if (it.text.length <= 40) v = it }, "Like Goa trip or Wedding", c.key, Modifier.focusRequester(here).testTag("event-name"), onDone = { if (typed.isNotEmpty()) go { onPick(typed) } })
         Spacer(Modifier.height(16.dp))
         WideButton("Make event", solid = true, Modifier.testTag("event-make"), enabled = typed.isNotEmpty()) { go { onPick(typed) } }
-        if (now.isNotEmpty()) WideButton("Take out of " + (one ?: "its events"), solid = false, Modifier.padding(top = 8.dp).testTag("event-remove"), color = c.warn) { go { onPick("") } }
+        if (inAny.isNotEmpty()) WideButton("Take out of " + (one ?: if (inAny.size == 1) inAny[0] else "their events"), solid = false, Modifier.padding(top = 8.dp).testTag("event-remove"), color = c.warn) { go { onPick("") } }
     }
 }
 
