@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -284,7 +285,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
         private set
 
     /** Reads everything saved (payments, balances, card limits, bills, budgets, prefs) and shows it in one go. */
-    suspend fun loadAll() {
+    suspend fun loadAll(reader: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO) {
         run {
             // Read everything first, then show it in one go, so balances never trail behind the payments, and the payments list is set
             // once: everything worked out from it (Home's figures, the accounts, the bills) is worked out once per load.
@@ -302,7 +303,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
                 val groups: Map<String, List<String>>, val groupOf: Map<String, String>,
             )
             PerfProbe.mark("loadAll.begin")
-            val l = withContext(Dispatchers.IO) { PerfProbe.sec("loadAll.read(io)") {
+            val l = withContext(reader) { PerfProbe.sec("loadAll.read(io)") {
                 IncomeCats.load(context)
                 Loaded(
                     Storage.loadRowsAndRefunds(context), Storage.loadReminders(context), Storage.loadReminderState(context),
@@ -319,7 +320,7 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
             } }
             PerfProbe.mark("loadAll.readDone rows=${l.rows.first.size}")
             // The account list reads the same payments (kept by Storage, so not read again) and works on beside the first frame.
-            val book = scope.async(Dispatchers.IO) { try { PerfProbe.sec("Storage.accountBook(load)") { Storage.accountBook(context) } } catch (e: Exception) { CrashLog.warn("AppState.accountBook", e); null } }
+            val book = scope.async(QuietRead.dispatcher) { try { PerfProbe.sec("Storage.accountBook(load)") { Storage.accountBook(context) } } catch (e: Exception) { CrashLog.warn("AppState.accountBook", e); null } }
             manualLimits = l.manual
             cardNetworks = l.cardNetworks
             repayLog = l.repayLog
@@ -967,7 +968,8 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
     // Saved data is read as soon as this state is made, beside the first frame, not after it; the start waits for this read (startLoad).
     // Last in the class, so every value above is set before the read can use them.
-    private val firstLoad = scope.launch { loadAll() }
+    // It reads on a thread that gives way to drawing: the first frame isn't slowed, and the read uses what the frame leaves over.
+    private val firstLoad = scope.launch { loadAll(QuietRead.dispatcher) }
     private var firstLoadTaken = false
     /** The start's load: the one begun when this state was made, or a new one when the screen is made again (Android closed it, the theme changed). */
     suspend fun startLoad() { if (!firstLoadTaken) { firstLoadTaken = true; firstLoad.join() } else loadAll() }
@@ -1009,3 +1011,12 @@ sealed class Page(val route: String) {
 
 // The payments the filters pick out, worked out each time the screen is drawn.
 class Filtered(val accounts: List<String>, val bankAccounts: List<String>, val f: Analytics.Filter, val list: List<Row>, val shown: List<Row>)
+
+/** Threads for work that may go on beside the first frames (the start's read, the account list): they give way to drawing. */
+internal object QuietRead {
+    val dispatcher: kotlinx.coroutines.CoroutineDispatcher by lazy {
+        java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
+            Thread({ android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "zelu-quiet").apply { isDaemon = true }
+        }.asCoroutineDispatcher()
+    }
+}

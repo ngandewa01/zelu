@@ -187,11 +187,17 @@ case $what in
    adb logcat -d -v time -s ZPERF:I > out/perf/fakeupdate.txt; grep -cE "billsNotice.composed" out/perf/fakeupdate.txt | sed 's/^/billsNotice compositions: /' | tee -a $S; grep -cE "billsScreen.composed" out/perf/fakeupdate.txt | sed 's/^/billsScreen compositions: /' | tee -a $S
    say "pictures of the update line on every tab, light and dark, downloading and ready"; mkdir -p out/perf/pics
    for th in false true; do for md in dl ready; do
-     adb shell am force-stop $O; adb shell "echo $md > /data/data/$O/files/qa_fake_update"; adb shell sh /data/local/tmp/qapref.sh $O zelu_theme boolean dark $th
+     adb shell am force-stop $O; adb shell "echo $md > /data/data/$O/files/qa_fake_update"; adb shell sh /data/local/tmp/qapref.sh $O zelu_theme boolean dark $th | tail -c 300 | tee -a $S
      adb shell am start -W -n $A >/dev/null; sleep 7; n=$([ $th = true ] && echo dark || echo light)
      for t in Home Payments Insights "Bills.*"; do tapt "$t"; sleep 1.5; f=$(echo $t | tr -d '.*' | tr A-Z a-z); adb exec-out screencap -p > out/perf/pics/${n}_${md}_$f.png; dump; echo "pic ${n}_${md}_$f $(grep -oE 'text="[^"]*(Downloading|Update ready|Restart)[^"]*"' /tmp/u.xml | tr '\n' '|')" | tee -a $S; done
    done; done
    grep -E "updateNotice\.(listen|disposed|updateTapped|startFailed)|fake.fail" out/perf/fakeupdate.txt | tee -a $S ;;
+ roundsb) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+   adb shell date $DATE; TT=2400 rep roundsb 15 -e class com.koolicream.zelu.QaRoundsBTest#roundsb -e v roundsb | tee out/roundsb.txt ;;
+ roundsa) adb shell svc power stayon true; adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent WAKEUP; for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-1}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+   # Parts one after another (comma between); "xmas" runs on 24 Dec 2026 for the Christmas logo.
+   for part in ${1//,/ }; do if [ $part = xmas ]; then adb shell date 122410002026.00; else adb shell date $DATE; fi
+     TT=2400 rep ra-$part 15 -e class com.koolicream.zelu.QaRoundsATest#run -e v ra-$part -e part $part | tee out/ra-$part.txt; done ;;
  marks) timeout 900 adb shell am instrument -w -r -e class com.koolicream.zelu.QaMarksTest $R 2>&1 | grep -E "STATUS_CODE|^OK|FAIL|Exception|Error" | head -30 | tee out/marks.txt ;;
  reads) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE
    adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell appops set com.android.shell WRITE_SMS allow; python3 qa/inbox.py > /tmp/ins.sh; adb push /tmp/ins.sh /data/local/tmp/ins.sh >/dev/null; adb shell sh /data/local/tmp/ins.sh 2>&1 | tail -2; adb shell content query --uri content://sms/inbox --projection _id | wc -l; adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device

@@ -80,13 +80,16 @@ jobs:
         with: { name: release, retention-days: 1, path: apk }
   screens:
     needs: [build]
-    if: contains(github.event.head_commit.message, '[app]') && !contains(github.event.head_commit.message, '[rel]')
+    if: contains(github.event.head_commit.message, '[app]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         include:
+          - {"n": "ra-scroll", "run": "roundsa scroll", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
+          - {"n": "ra-features", "run": "roundsa features,xmas", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
+          - {"n": "roundsb", "run": "roundsb", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
           - {"n": "people", "run": "people", "size": "1080x2340", "den": "480", "date": "010216202027.00"}
     concurrency: { group: "${{ github.ref }}-${{ matrix.n }}", cancel-in-progress: true }
     steps:
