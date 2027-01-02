@@ -228,8 +228,10 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                 Tools(inPeriod, pick, accounts, onField = { inField = it }, Modifier.riseIn(2, arriving).onSizeChanged { barHeight = it.height }) { filterOpen = true }
             }
             if (pick.query.isNotBlank()) item(key = "found") {
-                val t = remember(shown) { payTotals(shown) }
+                val t = remember(shown) { payTotals(shown) }; val said = remember(pick.query) { payQuery(pick.query).said }
                 Text(evenAmounts(buildAnnotatedString {
+                    // How an amount in the search was read ("Over ₹500"), so a person can see it was understood.
+                    if (said != null) { withStyle(SpanStyle(color = c.ink, fontWeight = FontWeight.SemiBold)) { append(said) }; append(": ") }
                     append(plural(t.count, "payment", "payments") + " in all months"); if (t.spent > 0) append(", " + paidTotal(t.spent) + " spent")
                     if (t.into > 0) { append(", "); withStyle(SpanStyle(color = c.moneyIn, fontWeight = FontWeight.SemiBold)) { append(paidTotal(t.into, plus = true)) }; append(" in") }
                 }), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -428,7 +430,7 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
             Spacer(Modifier.width(8.dp))
             Marked { BasicTextField(pick.query, { PayNav.pick = PayNav.pick.copy(query = it) }, Modifier.weight(1f).focusRequester(here).onFocusChanged { onField(it.isFocused) }.testTag("pay-search").semantics { contentDescription = "Search payments" }, singleLine = true,
                 textStyle = Look.text(16f).copy(color = c.ink), cursorBrush = SolidColor(c.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (pick.query.isEmpty()) Text("Shop, category or amount", color = c.ink3, style = Look.text(16f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); field() } }) }
+                decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (pick.query.isEmpty()) Text("Shop, note or over 500", color = c.ink3, style = Look.text(16f), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis); field() } }) }
             Box(Modifier.height(48.dp).pressable { focus.clearFocus(); closeSearch() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Cancel", color = c.ink, style = Look.text(14f, FontWeight.SemiBold)) }
         }
     }
@@ -460,7 +462,7 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
     Column(Modifier.fillMaxWidth().riseIn(0).padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (q.isNotEmpty()) "Nothing matches “$q”" else "No payments here", color = c.ink, style = Look.text(19f, FontWeight.SemiBold, Look.fonts.title), textAlign = TextAlign.Center)
         if (!pick.narrows) return@Column
-        Text("Try a shop name, a category like Food, or an amount.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 230.dp))
+        Text("Try a shop, a category like Food, a note, or an amount like under 200.", color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).widthIn(max = 230.dp))
         PayButton("Clear search and filters", PayButtonLook.TINT, Modifier.padding(top = 20.dp)) { PayNav.clear() }
     }
 }

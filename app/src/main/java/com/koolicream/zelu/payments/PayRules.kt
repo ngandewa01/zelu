@@ -134,12 +134,12 @@ internal fun payChips(items: List<PayItem>): List<String> {
 
 /** [people]: names of those you split with, lend to or borrow from. [note]: the note on a payment, by its id. [words]: from [searchWords], when they are ready. */
 internal fun payPicked(items: List<PayItem>, p: PayPick, people: Set<String> = emptySet(), words: Map<String, String>? = null, note: (String) -> String? = { null }): List<PayItem> {
-    val q = p.query.trim().lowercase()
+    val q = payQuery(p.query)
     val kept = items.filter { i ->
         (p.chip == null || (if (p.chip == MONEY_IN) i.type == PayType.IN else i.type != PayType.MOVE && i.row.category == p.chip && (i.type == PayType.OUT || i.tag == PayTag.REFUND_LINKED))) &&
             (!p.unnamedOnly || i.unnamed) && (!p.peopleOnly || isWithPerson(i, people)) &&
             (p.accounts.isEmpty() || i.row.account in p.accounts || i.otherSide?.account in p.accounts) &&
-            (q.isEmpty() || paySearch(i, q, note(i.baseId), words?.get(i.id)))
+            (q.isEmpty || q.fits(i, note(i.baseId), words?.get(i.id)))
     }
     return if (p.largestFirst) kept.sortedByDescending { it.paise } else kept
 }
@@ -173,6 +173,56 @@ internal fun knownPeople(rows: List<Row>, groups: Collection<Collection<String>>
 /** [q] in small letters: part of the name, category, account, note or way of paying, or the start of the amount. */
 internal fun paySearch(i: PayItem, q: String, note: String?, words: String? = null): Boolean =
     (words ?: wordsOf(i, note)).contains(q) || amountStarts(i.paise, q) || (i.paise != i.row.paise && amountStarts(i.row.paise, q))
+
+/**
+ * A search as old Zelu read it: what it asks of the amount ("over 500", "under 100", "above 2k", "below ₹300", "500-1000",
+ * "between 500 and 1000") and the words left, each of which has to be in the name, category, note, account or way of paying.
+ * [lo] and [hi] are in paise and both count ("over 500" is from ₹500.01).
+ */
+internal class PayQuery(val words: List<String>, val lo: Long?, val hi: Long?) {
+    val isEmpty: Boolean get() = words.isEmpty() && lo == null && hi == null
+    val hasAmount: Boolean get() = lo != null || hi != null
+    fun fits(i: PayItem, note: String?, seen: String? = null): Boolean {
+        val p = i.paise
+        if (lo != null && p < lo) return false
+        if (hi != null && p > hi) return false
+        if (words.isEmpty()) return true
+        val all = seen ?: wordsOf(i, note)
+        return words.all { w -> all.contains(w) || amountStarts(p, w) || (p != i.row.paise && amountStarts(i.row.paise, w)) }
+    }
+    /** How the amount part was read, for the line over the results: "Over ₹500", "Under ₹100", "₹500 to ₹1,000". */
+    val said: String? get() = when {
+        lo != null && hi != null -> money(lo / 100.0) + " to " + money(hi / 100.0)
+        lo != null -> "Over " + money((lo - 1) / 100.0)
+        hi != null -> "Under " + money((hi + 1) / 100.0)
+        else -> null
+    }
+}
+
+private const val NUM = """(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|l|lakh|lakhs)?\b"""
+private val RANGE = Regex("""(?:between\s+)?$NUM\s*(?:-|–|to|and)\s*$NUM""")
+private val OVER = Regex("""(?:over|above|more than|greater than|at least|min|>=?|≥)\s*$NUM""")
+private val UNDER = Regex("""(?:under|below|less than|at most|upto|up to|max|<=?|≤)\s*$NUM""")
+/** Words that join an amount to the rest and mean nothing alone. */
+private val JOINS = setOf("and", "&", "with", "of", "for", "amount", "rs", "₹")
+
+private fun paiseOfSaid(n: String, unit: String): Long? {
+    val v = n.replace(",", "").toDoubleOrNull() ?: return null
+    val times = when (unit) { "k" -> 1_000.0; "l", "lakh", "lakhs" -> 100_000.0; else -> 1.0 }
+    return Math.round(v * times * 100)
+}
+
+internal fun payQuery(query: String): PayQuery {
+    var rest = query.trim().lowercase()
+    var lo: Long? = null; var hi: Long? = null
+    RANGE.find(rest)?.let { m -> val a = paiseOfSaid(m.groupValues[1], m.groupValues[2]); val b = paiseOfSaid(m.groupValues[3], m.groupValues[4])
+        if (a != null && b != null) { lo = minOf(a, b); hi = maxOf(a, b); rest = rest.removeRange(m.range) } }
+    if (lo == null) OVER.find(rest)?.let { m -> paiseOfSaid(m.groupValues[1], m.groupValues[2])?.let { lo = it + 1; rest = rest.removeRange(m.range) } }
+    if (hi == null) UNDER.find(rest)?.let { m -> paiseOfSaid(m.groupValues[1], m.groupValues[2])?.let { hi = (it - 1).coerceAtLeast(0); rest = rest.removeRange(m.range) } }
+    val amount = lo != null || hi != null
+    val words = rest.split(Regex("[\\s,]+")).map { it.trim() }.filter { it.isNotEmpty() && !(amount && it in JOINS) }
+    return PayQuery(words, lo, hi)
+}
 
 /** What a search reads of each payment, by its id. A search goes through every month, so this is made once and not at every letter. */
 internal fun searchWords(items: List<PayItem>, note: (String) -> String?): Map<String, String> = items.associate { it.id to wordsOf(it, note(it.baseId)) }
