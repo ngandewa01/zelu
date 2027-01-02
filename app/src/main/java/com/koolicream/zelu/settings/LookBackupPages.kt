@@ -111,8 +111,8 @@ private val START_KEYS = listOf("ledger" to "Home", "payees" to "Payments", "spe
             else PushKey({ ui.sheet = "pw" }) { KeyText("Change password") }
         }
         DeckSec {
-            DeckRow("Weekly backup", if (!pw) "Needs a password" else if (weekly) nextBackupDay(s) else "Off") {
-                SlideSwitch(weekly && pw, "Weekly backup", enabled = pw) { on -> s.autoBackup = on; Backup.setAutoOn(s.context, on); ui.refresh() }
+            DeckRow("Weekly backup", if (weekly) nextBackupDay(s) else "Off") {
+                SlideSwitch(weekly, "Weekly backup") { on -> s.autoBackup = on; Backup.setAutoOn(s.context, on); ui.refresh() }
             }
             Tray(Modifier.padding(top = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
