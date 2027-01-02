@@ -128,6 +128,7 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
     val strip = remember(v.chart, shownHere, moneyIn, today) { stripColumns(v.chart, shownHere, moneyIn, today) }
     val unnamed = remember(inPeriod) { inPeriod.filter { it.unnamed } }
     val nothingYet = all.isEmpty()
+    val twins = remember(s.rows, s.dupOk) { payTwins(s.rows, s.dupOk) }
 
     var periodOpen by remember { mutableStateOf(false) }; var filterOpen by remember { mutableStateOf(false) }
     val askSms = rememberSmsAsk(s)
@@ -221,6 +222,9 @@ internal fun stripColumns(chart: HomeChart, picked: List<PayItem>, moneyIn: Bool
                     // The "What were these for?" card is gone (approved page, 2): payments without a name say "What was this?" on their rows,
                     // and "To name" in the filter opens them one by one.
                     if (hand) SmsLine { askSms() }
+                    // Old Zelu asked by itself when one payment came in two messages: the newest such pair, one quiet line, opens the
+                    // payment with its "Same payment twice?" card. Answered there, the line goes (or shows the next pair).
+                    else if (twins.isNotEmpty() && !pick.narrows && !Picking.active) TwinLine(twins.first(), twins.size - 1, today) { s.openPayment(it) }
                 }
             }
             item(key = "strip") { Box(Modifier.padding(top = 14.dp, bottom = 0.dp).riseIn(1, arriving)) { Strip(strip, column, from, grown) { jump(strip[it], it) } } }
@@ -324,6 +328,24 @@ private class PayCount { val shown = Animatable(0f); var first = true; var reach
 
 
 /** Without bank SMS: one line in the naming card's place. */
+/** "Same payment twice?" over the list: the payee, amount and day of the newest pair, and how many more wait. */
+@Composable private fun TwinLine(pair: Pair<Row, Row>, more: Int, today: String, onOpen: (Row) -> Unit) {
+    val c = Look.colors; val r = pair.second
+    val what = niceName(r.counterparty?.takeIf { it.isNotBlank() } ?: catName(r.category)) + ", " + paid(r.paise) + " " + payDayName(r.date, today).let { if (it == "Today" || it == "Yesterday") it.lowercase() else "on $it" } +
+        (if (more > 0) ", and $more more" else "")
+    Row(Modifier.padding(top = 24.dp).fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).pressable(0.985f, label = "Open the payment") { onOpen(r) }
+        .semantics(mergeDescendants = true) { }.heightIn(min = 64.dp).padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 10.dp).testTag("pay-twins"), verticalAlignment = Alignment.CenterVertically) {
+        LineIcon(LineIcons.COPY, c.ink, size = 20.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Same payment twice?", color = c.ink, style = Look.text(15f, FontWeight.SemiBold))
+            Text(evenAmounts(what), color = c.ink2, style = Look.text(14f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        LineIcon(LineIcons.RIGHT, c.ink2, size = 16.dp)
+    }
+}
+
 @Composable private fun SmsLine(onAllow: () -> Unit) {
     val c = Look.colors
     Row(Modifier.padding(top = 24.dp).fillMaxWidth().raised(RoundedCornerShape(20.dp), c.low, c.card).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
