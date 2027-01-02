@@ -112,13 +112,19 @@ class EmiFromAnotherBankTest {
         val b = months.flatMap { (d, rs) -> listOfNotNull(read(ach(d, rs), d, 10, "AX-HDFCBK-S"), read(credit(d, rs), d, 14, "VA-UNIONB-S")) }
         val r = Parser.parseReminder(notice, Dates.parse("2026-12-28").timeInMillis, "VA-UNIONB-S")
         val edited = r?.let { withNotice(b, mapOf(it.id.substringBefore('@') to BillEdit(73885.0, 11, null))) }
-        org.junit.Assert.fail("NOTICE: " + withNotice(b) + " ##### EDITED: " + edited)
+        val plain = withNotice(b)
+        // One paid row at what went out, February at the loan's EMI (the old one until you say yes), and your own change stays.
+        org.junit.Assert.assertTrue(plain, plain.contains("paid [rem-") && plain.contains("/73885.0/2027-01-11 pay 73885.0]") && plain.contains("feb [") && !plain.contains("/72894.0/2027-01"))
+        org.junit.Assert.assertTrue(edited, edited!!.contains("/73885.0/2027-01-11"))
+        EmiWord.yes = setOf("2027-01-02|7388500")
+        val yes = withNotice(b); EmiWord.yes = emptySet()
+        org.junit.Assert.assertTrue(yes, yes.contains("/73885.0/2027-02-"))
     }
 
     @Test fun whatItShows() {
         EmiWord.yes = emptySet(); EmiWord.no = emptySet()
         val a = months.mapNotNull { (d, rs) -> read(ach(d, rs), d, 10, "AX-HDFCBK-S") }
         val b = months.flatMap { (d, rs) -> listOfNotNull(read(ach(d, rs), d, 10, "AX-HDFCBK-S"), read(credit(d, rs), d, 14, "VA-UNIONB-S")) }
-        org.junit.Assert.fail("ACH ONLY: " + report(a) + " ##### BOTH: " + report(b))
+        for (x in listOf(report(a), report(b))) org.junit.Assert.assertTrue(x, x.contains("/73885.0 pay 73885.0]") && x.contains("now=73885.0"))
     }
 }
