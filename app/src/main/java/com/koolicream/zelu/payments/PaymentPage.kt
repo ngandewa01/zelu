@@ -139,6 +139,11 @@ private enum class Over { RENAME, CATEGORY, SPLIT_ASK, SPLIT, COLLECTED, DELETE,
         ?: remember(s.rows, opened.id) { (s.rows.firstOrNull { it.id == opened.id } ?: opened).let { r -> payItems(listOf(r), PayFacts(setOf(r.id))).first() } }
     var over by remember { mutableStateOf<Over?>(null) }; var pickList by remember(opened.id) { mutableStateOf<String?>(null) }
     var noteOpen by remember(opened.id) { mutableStateOf(false) }; var splitCats by remember(opened.id) { mutableStateOf(false) }
+    // Opened to be split (from People's New split, or an older list's Split): the split comes up at once.
+    LaunchedEffect(opened.id) { when (PayNav.splitAsk.also { PayNav.splitAsk = null }) {
+        "ask" -> over = if (i.ways > 1) Over.COLLECTED else if (i.partOf > 0) Over.SPLIT else if (canSplit(i)) Over.SPLIT_ASK else null
+        "people" -> if (canSplit(i)) { splitCats = false; over = if (i.ways > 1) Over.COLLECTED else Over.SPLIT }
+    } }
     val saved = Notes.byId[i.id] ?: Notes.byId[i.baseId] ?: ""
     var note by remember(opened.id, saved) { mutableStateOf(TextFieldValue(saved, TextRange(saved.length))) }
     val noteField = remember { FocusRequester() }; val noteSpot = remember { BringIntoViewRequester() }; val focus = LocalFocusManager.current
@@ -326,13 +331,16 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     }
 }
 
+/** Split is on every spending payment, and on one already split. Only spending can be split: that is how the splits are kept. */
+internal fun canSplit(i: PayItem) = i.type == PayType.OUT && (i.row.kind == Kind.EXPENSE || i.ways > 1 || i.partOf > 0)
+
 /** The round buttons: Visits, Split, Note and Leave out, each with its word under it (approved page, 14). */
 @Composable private fun Acts(i: PayItem, modifier: Modifier, visits: Int, onVisits: (() -> Unit)?, onSplit: () -> Unit, onNote: () -> Unit, onCount: () -> Unit) {
     val c = Look.colors; val left = i.type != PayType.MOVE && !i.counts && i.tag != PayTag.REFUND_LINKED && i.tag != PayTag.DUPLICATE
     val canCount = i.type != PayType.MOVE && i.row.kind != Kind.LENT && i.row.kind != Kind.BORROWED && i.row.kind != Kind.INVEST
     val acts = buildList {
         if (onVisits != null) add(Triple(LineIcons.STORE, plural(visits, "visit", "visits").let { if (visits <= 1) "Visits" else it }, onVisits))
-        if (i.type == PayType.OUT) add(Triple(LineIcons.PEOPLE, "Split", onSplit)); add(Triple(LineIcons.NOTE, "Note", onNote))
+        if (canSplit(i)) add(Triple(LineIcons.PEOPLE, "Split", onSplit)); add(Triple(LineIcons.NOTE, "Note", onNote))
         if (canCount) add(Triple(LineIcons.EYE_OFF, if (left) "Count it" else "Leave out", onCount))
     }
     @Composable fun act(icon: String, word: String, m: Modifier, go: () -> Unit) {

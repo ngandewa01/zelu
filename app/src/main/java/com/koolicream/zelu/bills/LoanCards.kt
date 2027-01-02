@@ -93,11 +93,11 @@ internal const val LOAN_PAGE = "loan:"
  * take in a month together. [leftOut]: EMIs are left out of your budget. Nothing is drawn without a loan.
  */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable internal fun LoanCards(loans0: List<FoundLoan>, leftOut: Boolean, today: String, modifier: Modifier = Modifier, onOpen: (FoundLoan, Rect?) -> Unit) {
+@Composable internal fun LoanCards(loans0: List<FoundLoan>, leftOut: Boolean, today: String, modifier: Modifier = Modifier, top: androidx.compose.ui.unit.Dp = 28.dp, onOpen: (FoundLoan, Rect?) -> Unit) {
     if (loans0.isEmpty()) return
     val c = Look.colors; val loans = remember(loans0) { loansInOrder(loans0) }
     val list = rememberLazyListState(); val screen = LocalConfiguration.current.screenWidthDp.dp
-    Column(modifier.fillMaxWidth().padding(top = 28.dp).testTag("loans")) {
+    Column(modifier.fillMaxWidth().padding(top = top).testTag("loans")) {
         // The cards run to the edges of the screen, past the page's own sides.
         LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.layout { m, k -> val out = minOf(screen.roundToPx(), k.maxWidth + 32.dp.roundToPx()); val p = m.measure(k.copy(minWidth = out, maxWidth = out)); layout(k.maxWidth, p.height) { p.place((k.maxWidth - out) / 2, 0) } }.testTag("loan-row")) {
@@ -106,10 +106,8 @@ internal const val LOAN_PAGE = "loan:"
         val at by remember(loans.size) { derivedStateOf { val info = list.layoutInfo
             if (!list.canScrollForward && list.canScrollBackward) loans.lastIndex else info.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset) }?.index ?: 0 } }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(plural(loans.size, "loan", "loans"), color = c.ink, style = Look.text(17f, FontWeight.SemiBold, line = 1.25.em))
-                Text(evenAmounts(loansTogether(loans) { billAmount(it) }), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
-            }
+            // One line: how many, and what they take in a month together (the section's title already says Loans).
+            Text(evenAmounts(plural(loans.size, "loan", "loans") + ", " + loansTogether(loans) { billAmount(it) }), color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f))
             if (loans.size > 1) { Spacer(Modifier.width(12.dp)); Dots(loans.size, at) }
         }
     }

@@ -101,6 +101,24 @@ import kotlinx.coroutines.launch
         } }
         LookToast(PeopleUi.message, Modifier.align(Alignment.BottomCenter), bottom = 24.dp) { PeopleUi.message = null }
     }
+    if (PeopleUi.picking) NewSplitSheet(s) { PeopleUi.picking = false }
+}
+
+/** New split, from People: the latest spending payments; the one picked opens on its page straight into the split with people. */
+@Composable private fun NewSplitSheet(s: AppState, onDismiss: () -> Unit) {
+    val all = rememberPayItems(s); val accounts = rememberPayAccounts(s); val today = Dates.today()
+    val from = remember(today) { Dates.shiftDays(today, -60) }
+    val list = remember(all, from) { all.filter { canSplit(it) && it.ways <= 1 && it.partOf == 0L && it.date >= from }.take(30) }
+    val c = Look.colors
+    LookSheet("New split", sub = "Pick the payment to split", onDismiss = onDismiss) {
+        val go = sheetGo { }
+        if (list.isEmpty()) Text("No spending in the last two months to split.", color = c.ink2, style = Look.text(15f), modifier = Modifier.padding(vertical = 16.dp))
+        else Column(Modifier.fillMaxWidth().background(c.card, RoundedCornerShape(24.dp)).padding(horizontal = 12.dp, vertical = 8.dp).testTag("new-split-list")) {
+            list.forEachIndexed { n, i ->
+                PayLine(i, accounts, up = n > 0, down = n < list.lastIndex, date = payDayShort(i.date, today)) { go { onDismiss(); s.openSplit(i.row, people = true) } }
+            }
+        }
+    }
 }
 
 // ---- 1. People ----
@@ -113,6 +131,7 @@ import kotlinx.coroutines.launch
     val hidden = Privacy.hideBalance
     PPage("people-page", top = {
         PTop("People", "Back", onBack) {
+            PIconButton(LineIcons.PLUS, "New split", { PeopleUi.picking = true }, tag = "people-new-split")
             Box(Modifier.size(48.dp).clip(CircleShape).pressable(0.92f) { Privacy.setBalance(ctx, !hidden) }.semantics { contentDescription = if (hidden) "Show amounts" else "Hide amounts" }.testTag("people-eye"),
                 contentAlignment = Alignment.Center) { EyeIcon(hidden, c.ink, size = 24.dp) }
         }
@@ -177,7 +196,7 @@ import kotlinx.coroutines.launch
     val k = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(200); k.animateTo(1f, tween(900, easing = Look.easeOut)) }
     val measurer = rememberTextMeasurer()
-    PPage("people-empty", top = { PTop("People", "Back", onBack) }) {
+    PPage("people-empty", top = { PTop("People", "Back", onBack) { PIconButton(LineIcons.PLUS, "New split", { PeopleUi.picking = true }, tag = "people-new-split") } }) {
         Column(Modifier.fillMaxWidth().padding(top = 96.dp, start = 16.dp, end = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val you = measurer.measure("You", Look.text(15f, FontWeight.SemiBold)); val ask = measurer.measure("?", Look.text(15f, FontWeight.SemiBold))
             Canvas(Modifier.size(176.dp, 104.dp).semantics { contentDescription = "You, a coin, and someone to split with" }) {

@@ -495,8 +495,9 @@ private fun AppScreen(s: AppState, v: Filtered, accountBook: List<AccountBook.Ac
         SendersDialog(s)
         CategoriesDialog(s)
         SplitDialog(s)
-        SplitChoiceDialog(s)
-        PeopleSplitDialog(s)
+        // The older split dialogs are no more: anything that still asks for them opens the payment page's own split.
+        s.splitChoice?.let { t -> androidx.compose.runtime.LaunchedEffect(t) { s.splitChoice = null; s.openSplit(t) } }
+        s.peopleSplitFor?.let { t -> androidx.compose.runtime.LaunchedEffect(t) { s.peopleSplitFor = null; s.openSplit(t, people = true) } }
         PaidBackDialog(s)
         EraseDialog(s)
         if (exportOpen) ExportSheet(s)
