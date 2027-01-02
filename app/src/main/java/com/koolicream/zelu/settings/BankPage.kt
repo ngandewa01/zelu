@@ -184,8 +184,8 @@ internal object BankLook {
         while (d < today && i < 200) {
             val mm = d.substring(0, 7)
             if (mm != lastM) {
-                val x = m0 + ((Dates.parse(d).timeInMillis - Dates.parse(from).timeInMillis) / 86_400_000f) / 182f * 160f
-                if (lastM.isNotEmpty() && mm.substring(5).toInt() % 2 == today.substring(5, 7).toInt() % 2 && x < m1 - 16f) text(MONTH_ABBR[mm.substring(5).toInt() - 1], x, b + 20f, label, c.ink2, false)
+                val x = if (lastM.isEmpty()) m0 else m0 + ((Dates.parse(d).timeInMillis - Dates.parse(from).timeInMillis) / 86_400_000f) / 182f * 160f
+                if (mm.substring(5).toInt() % 2 == today.substring(5, 7).toInt() % 2 && x < m1 - 16f) text(MONTH_ABBR[mm.substring(5).toInt() - 1], x, b + 20f, label, c.ink2, false)
                 lastM = mm
             }
             d = Dates.shiftDays(d, 7); i++
