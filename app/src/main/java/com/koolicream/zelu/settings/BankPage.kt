@@ -156,7 +156,8 @@ internal object BankLook {
     }) {
         val k = size.width / 296f
         val m0 = 12f; val m1 = 172f; val t0 = 188f; val t1 = 284f; val b = 60f
-        fun X(x: Float) = x * k; fun Y(y: Float) = y * k
+        fun X(x: Float) = x * k
+        fun Y(y: Float) = y * k
         fun msX(h: Float) = t0 + h / 24f * (t1 - t0)
         fun text(t: String, x: Float, yy: Float, st: androidx.compose.ui.text.TextStyle, col: Color, centre: Boolean) {
             val lay = tm.measure(t, st); drawText(lay, col, Offset(X(x) - (if (centre) lay.size.width / 2f else 0f), Y(yy) - lay.size.height * 0.78f))
