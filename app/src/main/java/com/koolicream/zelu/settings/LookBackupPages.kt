@@ -148,10 +148,11 @@ private val START_KEYS = listOf("ledger" to "Home", "payees" to "Payments", "spe
     }
 }
 
-/** The weekday backups run on, plural: the day of the last weekly backup, or today's for the first. */
+/** The weekday backups run on, plural: the day of the last weekly backup, or Sunday before the first. */
 private fun nextBackupDay(s: AppState): String {
     val last = Backup.lastAuto(s.context)
-    val c = java.util.Calendar.getInstance(Dates.IST); if (last > 0) c.timeInMillis = last
+    if (last <= 0) return DECK_DAYS[0]   // as the slots show: Sundays until the first weekly backup
+    val c = java.util.Calendar.getInstance(Dates.IST); c.timeInMillis = last
     return DECK_DAYS[c.get(java.util.Calendar.DAY_OF_WEEK) - 1]
 }
 

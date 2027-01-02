@@ -41,7 +41,7 @@ class QaSettingsTest {
         out += listOf(row("2026-10-31", 9, 0, "Salary", "Salary", 98000.0, SA, Kind.INCOME), row("2026-11-27", 9, 0, "Salary", "Salary", 98000.0, SA, Kind.INCOME),
             row("2026-09-30", 9, 0, "Salary", "Salary", 98000.0, SA, Kind.INCOME), row("2026-12-01", 9, 0, "Interest", "Interest", 412.0, SB, Kind.INCOME), row("2026-09-01", 9, 0, "Interest", "Interest", 398.0, JA, Kind.INCOME))
         Storage.saveRows(c, out.filter { it.paise > 0 })
-        Storage.setBudget(c, "Food", 8000.0); Storage.setBudget(c, "Shopping", 10000.0); Storage.setBudget(c, "Transport", 4000.0)
+        Storage.setBudget(c, "Food", 8000.0); Storage.setBudget(c, "Shopping", 10000.0); Storage.setBudget(c, "Travel", 4000.0)
         Storage.savePlan(c, mapOf("sip" to "12000"))
         Storage.setAlias(c, "SWGY*INSTAMART BLR", "Swiggy Instamart"); Storage.setAlias(c, "UPI-RAMESH KUMAR-OKSBI", "Milk, Ramesh"); Storage.setAlias(c, "BMTC BUS PASS 0000", "Bus pass")
         Storage.setReadStamp(c, ms(t, 9, 1), ms(t, 8, 12))

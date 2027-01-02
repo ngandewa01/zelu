@@ -165,7 +165,7 @@ private fun setPlan(ctx: android.content.Context, v: Double) {
 @Composable private fun Faders(s: AppState, ui: DeckUi, m: MonthMoney) {
     val ctx = LocalContext.current
     val limits = s.budgets.entries.sortedByDescending { m.byCat[it.key] ?: 0.0 }.map { it.key to it.value }
-    val top = maxOf(12_000.0, Math.ceil((limits.maxOfOrNull { maxOf(it.second, m.byCat[it.first] ?: 0.0) } ?: 0.0) * 1.25 / 1000.0) * 1000.0)
+    val top = maxOf(12_000.0, Math.ceil((limits.maxOfOrNull { maxOf(it.second, m.byCat[it.first] ?: 0.0) } ?: 0.0) * 1.2 / 1000.0) * 1000.0)
     fun save(cat: String, v: Double) {
         s.budgets = if (v <= 0) s.budgets - cat else s.budgets + (cat to v)
         s.scope.launch(Dispatchers.IO) { Storage.setBudget(ctx, cat, v) }
