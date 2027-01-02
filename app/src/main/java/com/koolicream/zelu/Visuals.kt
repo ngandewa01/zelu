@@ -588,6 +588,7 @@ private fun logoFor(slug: String?): Int? = when (slug) {
 @Composable
 fun MerchantTile(name: String, category: String, size: Dp = 38.dp, kind: Kind? = null) {
     val c = Look.colors; val into = kind == Kind.INCOME || kind == Kind.REFUND || kind == Kind.BORROWED
+    if (!into && kind != Kind.TRANSFER && name.isNotBlank() && name != category && payLogoFor(niceName(name)) != null) { ShopMark(niceName(name), size, size * 0.32f, size.value * 0.34f); return }
     Box(Modifier.size(size).background(if (into) c.ink else c.chip, androidx.compose.foundation.shape.RoundedCornerShape(size * 0.32f)), contentAlignment = Alignment.Center) {
         val icon = when { into -> LineIcons.MONEY_IN; kind == Kind.TRANSFER -> LineIcons.SWAP; name.isBlank() || name == category -> LineIcons.ofCategory(category); else -> null }
         if (icon != null) LineIcon(icon, if (into) c.page else c.ink, size = size * if (into) 0.4f else 0.5f)

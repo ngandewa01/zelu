@@ -94,10 +94,8 @@ import androidx.compose.ui.composed
         Spacer(Modifier.width(8.dp))
         Rail(Modifier, up = topLine, down = bottomLine)
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.size(44.dp).background(if (into) c.ink else c.chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            if (into) LineIcon(LineIcons.MONEY_IN, c.page, size = 16.dp)
-            else Text(tileLetters(name), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
-        }
+        if (into) Box(Modifier.size(44.dp).background(c.ink, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.MONEY_IN, c.page, size = 16.dp) }
+        else ShopMark(name, 44.dp, 14.dp, 15f)
         Spacer(Modifier.width(8.dp))
         NameAndAmount(Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics { }) {
             Text(name, color = c.ink, style = Look.text(16f, FontWeight.SemiBold, line = 1.3.em), maxLines = 2, overflow = TextOverflow.Ellipsis)

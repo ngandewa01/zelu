@@ -271,7 +271,8 @@ private class Gone(val key: String, val side: Float)
         }.border(1.dp, edge, RoundedCornerShape(20.dp)).padding(20.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 Text(card.name, color = ink, style = Look.text(18f, FontWeight.SemiBold, Look.fonts.title, line = 1.25.em), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).alignByBaseline())
-                if (card.network.isNotBlank()) Text(card.network, color = ink, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+                // With old Zelu's mark for the network it goes by the last digits; only a network Zelu has no mark for is written here.
+                if (card.network.isNotBlank() && CardNet.logo(card.network) == null) Text(card.network, color = ink, style = Look.text(14f, FontWeight.Medium), maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { Chip(face.gold) }
             // As high with a bill as without one, so the chip is in one place on every card.
@@ -280,7 +281,15 @@ private class Gone(val key: String, val side: Float)
                     DueLabel(when { bill == null -> "No bill yet"; bill.paid -> "Bill paid"; else -> cardDueWords(bill.face.bill.dueDate, today) }, due, face)
                     if (bill != null && !bill.paid) FitText(billAmount(bill.face.bill.amount), ink, 30.sp, Modifier.padding(top = 5.dp).lineHigh(30f), style = Look.text(30f, FontWeight.SemiBold, Look.fonts.figure, line = 1.em, spacing = (-0.02f).em))
                 }
-                if (card.last4 != null) Text("•• " + card.last4, color = ink, style = Look.text(16f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CardNet.logo(card.network)?.let { net ->
+                        Box(Modifier.size(34.dp, 24.dp).background(Color.White, RoundedCornerShape(6.dp)).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(net), null, Modifier.size(28.dp, 18.dp))
+                        }
+                        if (card.last4 != null) Spacer(Modifier.width(8.dp))
+                    }
+                    if (card.last4 != null) Text("•• " + card.last4, color = ink, style = Look.text(16f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
+                }
             }
         }
     }

@@ -120,9 +120,7 @@ internal val AskGold: Color get() = ZColor.AmberInk
                                  circle: Boolean = false, play: Any? = null, delayMs: Int = 0) {
     if (brand.isNotBlank()) {
         // The shop's letters, as on Home and Payments.
-        Box(Modifier.size(size).background(Look.colors.chip, if (circle) CircleShape else RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            Text(tileLetters(niceName(brand)), color = Look.colors.ink, style = Look.text(size.value * 0.34f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1, softWrap = false)
-        }
+        ShopMark(niceName(brand), size, if (circle) size / 2 else 12.dp, size.value * 0.34f)
         return
     }
     PhTile(icon, tint, PhMove.RISE, play = play, delayMs = delayMs, tileSize = size, iconSize = iconSize, corner = if (circle) size / 2 else 12.dp, once = true)
