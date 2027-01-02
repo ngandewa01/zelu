@@ -106,7 +106,7 @@ class QaOldZeluTest {
                 k.nav(Tab.SPEND); k.settle(2500); k.reveal("Events"); k.settle(800)
                 val said = k.allText(); check(said.contains("Office party"), "INSIGHTS Events shows Office party")
                 k.picture("9_insights_events_$t")
-                if (k.tap("29 Dec, 1 payment")) { k.settle(1500); k.picture("9b_event_page_$t"); k.back(); k.settle(900) } else k.log("FAILED no Office party row")
+                if (k.tap("Office party, 29 Dec")) { k.settle(1500); k.picture("9b_event_page_$t"); k.back(); k.settle(900) } else k.log("FAILED no Office party row")
             }
             // ---- 3. The payment page's questions ----
             k.step("asks $t") {
