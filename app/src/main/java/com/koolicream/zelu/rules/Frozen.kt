@@ -42,3 +42,6 @@ internal fun List<Row>.thawed(was: Map<String, Kind>): List<Row> = if (was.isEmp
 
 /** "Frozen today", "Frozen since 3 Dec", "Frozen since 3 Dec 2025". */
 internal fun frozenWords(at: FrozenAt, today: String): String = if (at.day >= today) "Frozen today" else "Frozen since " + dayMonth(at.day) + if (at.day.take(4) == today.take(4)) "" else " " + at.day.take(4)
+
+/** What freezing took out of the sums just now, payment to its own kind: those stay listed, and bills still see them as paid. */
+internal object FrozenRows { @Volatile var was: Map<String, Kind> = emptyMap() }

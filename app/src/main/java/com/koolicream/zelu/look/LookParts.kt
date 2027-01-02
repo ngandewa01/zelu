@@ -169,7 +169,8 @@ internal fun fitSize(measurer: TextMeasurer, text: String, style: TextStyle, wis
             }
             Row(horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(if (hidden) "Show amounts" else "Hide amounts", onClick = { Privacy.setBalance(ctx, !hidden) }) { EyeIcon(hidden, c.ink) }
-                RoundButton(LineIcons.MENU, "Menu", onClick = onMenu)
+                // The menu stands on the page with no circle behind it (approved page, 1); light and dark live inside it.
+                Box(Modifier.size(48.dp).pressable(0.94f, onClick = onMenu).semantics { contentDescription = "Menu" }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.MENU, c.ink) }
             }
         }
         Box(Modifier.fillMaxWidth().height(16.dp).background(Brush.verticalGradient(listOf(c.page, c.page.copy(alpha = 0f)))))

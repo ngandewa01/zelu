@@ -7,7 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -79,11 +79,14 @@ import kotlinx.coroutines.withContext
     }
     val known = cards ?: return
     var typing by remember { mutableStateOf<String?>(null) }
+    var menuFor by remember { mutableStateOf<BankCard?>(null) }; var removeFor by remember { mutableStateOf<BankCard?>(null) }; var hiddenOpen by remember { mutableStateOf(false) }
+    val frozen = remember(FrozenAccounts.version) { FrozenAccounts.all(ctx) }
+    val hiddenKeys = remember(changed, known) { Storage.hiddenAccounts(ctx).toList() }
     // Without bank SMS, or with no bank found, the last card adds one.
     val all: List<BankCard?> = known + if (!s.smsOk || known.isEmpty()) listOf(null) else emptyList()
     val list = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = ((maxWidth - 32.dp) * 0.84f).coerceAtMost(320.dp)
+        val wide = (maxWidth - 32.dp).coerceAtMost(280.dp)     // the page's 280 wide cards, narrower on a small phone
         // Every card is as high as the one whose last line needs two lines, so the dots stay put while swiping.
         val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val footStyle = Look.text(13f)
         val footLines = remember(all, wide, footStyle, density) {
@@ -93,7 +96,7 @@ import kotlinx.coroutines.withContext
         LazyRow(state = list, flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().testTag("home-banks")) {
             itemsIndexed(all, key = { _, b -> b?.key ?: "add-a-bank" }) { i, b ->
-                BankLeaf(b, first = i == 0, footLines, Modifier.width(wide)) { at -> if (b == null) typing = "" else { AccountNav.from = at; s.open(Page.Account(b.key)) } }
+                BankLeaf(b, first = i == 0, footLines, Modifier.width(wide), b?.let { frozenSince(it.key, frozen) }, today, onMore = b?.let { { menuFor = it } }) { at -> if (b == null) typing = "" else { AccountNav.from = at; s.open(Page.Account(b.key)) } }
             }
         }
     }
@@ -111,11 +114,56 @@ import kotlinx.coroutines.withContext
             }
         }
     }
+    if (hiddenKeys.isNotEmpty()) {
+        val c = Look.colors
+        Text(plural(hiddenKeys.size, "account", "accounts") + " not shown", color = c.ink2, style = Look.text(14f, FontWeight.Medium),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 44.dp).wrapContentHeight().pressable(0.98f) { hiddenOpen = true }.testTag("home-not-shown"), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
     typing?.let { start -> TypedBalanceSheet(s, start, known.map { it.key }) { typing = null; changed++ } }
+    menuFor?.let { b -> AccountMenu(b, frozenSince(b.key, frozen), onDismiss = { menuFor = null },
+        onHide = { Storage.setAccountHidden(ctx, b.key, true); changed++; s.message = LookMessage(b.name + " isn\u2019t shown on Home") { Storage.setAccountHidden(ctx, b.key, false); changed++ } },
+        onFreeze = { on -> val before = s.setFrozen(b.key, if (on) FrozenAt(today, System.currentTimeMillis()) else null)
+            s.message = LookMessage(if (on) b.name + " is frozen. New payments won\u2019t count" else b.name + " is back") { s.setFrozen(b.key, before) } },
+        onRemove = { removeFor = b }) }
+    removeFor?.let { b -> RemoveAccountSheet(s, b, today, onDismiss = { removeFor = null },
+        onKeep = { Storage.setAccountHidden(ctx, b.key, true); changed++; s.message = LookMessage(b.name + " removed. Its payments stay") { Storage.setAccountHidden(ctx, b.key, false); changed++ } },
+        onDrop = { s.declineAcct(b.key, s.registry[b.key]?.second ?: AccountBook.guessType(b.key)) }) }
+    if (hiddenOpen) LookSheet("Not shown on Home", onDismiss = { hiddenOpen = false }) {
+        val go = sheetGo { hiddenOpen = false }
+        hiddenKeys.forEach { k -> SheetRow(LineIcons.BANK, AccountBook.displayName(k), "Show") { go { Storage.setAccountHidden(ctx, k, false); changed++ } } }
+    }
+}
+
+/** The card's three dots (approved page, Home): leave it off Home, freeze it, or remove it. */
+@Composable private fun AccountMenu(b: BankCard, frozen: FrozenAt?, onDismiss: () -> Unit, onHide: () -> Unit, onFreeze: (Boolean) -> Unit, onRemove: () -> Unit) {
+    val go = sheetGo(onDismiss)
+    LookSheet(b.name, b.sub, onDismiss = onDismiss) {
+        SheetRow(LineIcons.EYE_OFF, "Don\u2019t show on Home") { go(onHide) }
+        SheetRow(LineIcons.SNOW, if (frozen != null) "Unfreeze" else "Freeze", if (frozen != null) null else "New payments won\u2019t count") { go { onFreeze(frozen == null) } }
+        SheetRow(LineIcons.BIN, "Remove account", warn = true) { go(onRemove) }
+    }
+}
+
+/** Remove asks what to do with the account's spending, and shows the new total either way. */
+@Composable private fun RemoveAccountSheet(s: AppState, b: BankCard, today: String, onDismiss: () -> Unit, onKeep: () -> Unit, onDrop: () -> Unit) {
+    val c = Look.colors; val go = sheetGo(onDismiss)
+    val (all, mine) = remember(s.rows, b.key, today) { val month = spendRowsOf(s).filter { it.date.take(7) == today.take(7) && it.direction == Dir.DEBIT }
+        month.sumOf { it.paise } to month.filter { it.account == b.key }.sumOf { it.paise } }
+    val monthName = java.text.DateFormatSymbols.getInstance(java.util.Locale.ENGLISH).months[Dates.parse(today).get(java.util.Calendar.MONTH)]
+    LookSheet("Remove " + b.name + "?", "Spent in $monthName is " + paidTotal(all) + " now", onDismiss = onDismiss) {
+        listOf(Triple("Keep its payments", "Only the account goes. Spent stays " + paidTotal(all) + ".", onKeep),
+            Triple("Remove its spending too", "Spent becomes " + paidTotal(all - mine) + ".", onDrop)).forEachIndexed { n, (title, sub, act) ->
+            Column(Modifier.fillMaxWidth().padding(top = if (n == 0) 0.dp else 8.dp).raised(RoundedCornerShape(20.dp), c.low, c.card)
+                .pressable(0.985f, label = title) { go(act) }.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text(title, color = if (n == 1) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold))
+                Text(evenAmounts(sub), color = c.ink2, style = Look.text(13f), modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+    }
 }
 
 /** One card: a perforated left edge, fine rings like a passbook's print, and a footer that says where the balance is from. Null is "Add a bank". */
-@Composable private fun BankLeaf(b: BankCard?, first: Boolean, footLines: Int, modifier: Modifier, onClick: (androidx.compose.ui.geometry.Rect) -> Unit) {
+@Composable private fun BankLeaf(b: BankCard?, first: Boolean, footLines: Int, modifier: Modifier, frozen: FrozenAt? = null, today: String = "", onMore: (() -> Unit)? = null, onClick: (androidx.compose.ui.geometry.Rect) -> Unit) {
     val c = Look.colors
     val blank = b?.balance == null
     val hero = first && !blank
@@ -123,11 +171,11 @@ import kotlinx.coroutines.withContext
     val soft = if (hero) c.onHero.copy(alpha = 0.72f) else c.ink2
     val trace = if (hero) c.onHero.copy(alpha = 0.16f) else c.ink.copy(alpha = 0.10f)
     val shape = RoundedCornerShape(24.dp)
-    val name = b?.name ?: "Add a bank"; val sub = b?.sub ?: "Savings or current"; val foot = (b?.foot ?: ADD_BANK_FOOT).let { if (Privacy.hideBalance) withoutAmounts(it) else it }; val about = b?.about == true
+    val name = b?.name ?: "Add a bank"; val sub = b?.sub ?: "Savings or current"; val foot = if (frozen != null) frozenWords(frozen, today) + ". New payments don\u2019t count" else (b?.foot ?: ADD_BANK_FOOT).let { if (Privacy.hideBalance) withoutAmounts(it) else it }; val about = b?.about == true
     val turn = rememberEyeTurn(if (first) 6 else 7)
     val sum = if (b?.balance == null) "₹ —" else if (turn.hidden) HOME_MASK else money(b.balance)
     val big = (LocalConfiguration.current.screenWidthDp * 0.076f).coerceIn(26f, 30f)
-    Box(modifier.growsFrom(0.98f, onClick = onClick).semantics(mergeDescendants = true) {
+    Box(modifier.heightIn(min = 158.dp).growsFrom(0.98f, onClick = onClick).semantics(mergeDescendants = true) {
             contentDescription = "$name, $sub, " + (if (blank) "balance not known yet" else if (Privacy.hideBalance) "balance hidden" else (if (about) "about " else "") + sum) + ", $foot" }
         .then(if (blank) Modifier.clip(shape).background(c.card.copy(alpha = 0.55f)) else Modifier.raised(shape, c.mid, if (hero) c.hero else c.card))
         .drawBehind {
@@ -149,9 +197,12 @@ import kotlinx.coroutines.withContext
                     Text(sub, color = soft, style = Look.text(13f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(36.dp).background(trace, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    if (b == null) LineIcon(LineIcons.PLUS, ink, size = 16.dp)
-                    else Text(b.letters, color = ink, style = Look.text(13f, FontWeight.SemiBold, Look.fonts.figure), maxLines = 1)
+                // The bank's own mark, then its three dots (approved page, Home).
+                if (b == null) Box(Modifier.size(36.dp).background(trace, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.PLUS, ink, size = 16.dp) }
+                else {
+                    AcctLogo(b.key, 36)
+                    if (onMore != null) Box(Modifier.offset(x = 8.dp, y = (-6).dp).size(44.dp).pressable(0.9f, label = "More for " + b.name, onClick = onMore).testTag("bank-more"), contentAlignment = Alignment.Center) {
+                        LineIcon(if (frozen != null) LineIcons.SNOW else LineIcons.DOTS, ink, size = 20.dp, stroke = if (frozen != null) 1.75f else 3f) }
                 }
             }
             Spacer(Modifier.height(24.dp))
