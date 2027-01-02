@@ -122,7 +122,7 @@ private fun nameOf(k: String) = when (k) { "pay" -> "Every payment"; "bill" -> "
                                 "daily" -> T("What you spent today, " + DayClock.fmt(live.getValue("daily")), dt(13f), c.ink2, lines = 1)
                                 "weekly" -> {
                                     PushKey({ NotifyPrefs.setWeeklyDay(ctx, a.weeklyDay % 7 + 1); ui.selAlert = "weekly"; ui.refresh() }, Modifier.padding(end = 4.dp), KeyKind.MINI,
-                                        label = "Day, ${WEEKDAYS[a.weeklyDay - 1]}. Change") { T(WEEKDAYS[a.weeklyDay - 1], dt(13f, FontWeight.SemiBold), lines = 1) }
+                                        label = "Day, ${DECK_DAYS[a.weeklyDay - 1]}. Change") { T(DECK_DAYS[a.weeklyDay - 1], dt(13f, FontWeight.SemiBold), lines = 1) }
                                     T(DayClock.fmt(live.getValue("weekly")), dt(13f), c.ink2, lines = 1)
                                 }
                                 else -> T("First days of a new month", dt(13f), c.ink2)
