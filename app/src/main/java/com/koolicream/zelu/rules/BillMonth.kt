@@ -14,6 +14,15 @@ internal data class BillLine(val bill: Reminder, val part: BillPart, val paidOn:
     val paid: Boolean get() = part == BillPart.PAID
 }
 
+/** A loan's EMI once paid reads what went out, not the amount Zelu expected: after a rate change they differ. */
+internal fun paidAs(b: Reminder, pay: Row?): Reminder = if (b.source == "loan" && pay != null && pay.amount > 0 && pay.amount != b.amount) b.copy(amount = pay.amount) else b
+
+/** The bank message behind a bill: the payment that paid it, else the message it came from. Null for one Zelu worked out itself or you typed in. */
+internal fun billSms(l: BillLine): String? =
+    l.pay?.takeIf { it.source != "manual" }?.raw?.takeIf { it.isNotBlank() }
+        ?: l.bill.takeIf { it.source !in MADE_BILLS && !it.id.startsWith("est-") }?.raw?.takeIf { it.isNotBlank() }
+private val MADE_BILLS = setOf("loan", "plan", "repeat", "manual", "mandate", "fixed")
+
 /** The month's bills by due date (the bigger first on the same day), with the sums above them. */
 internal class BillMonth(lines: List<BillLine>) {
     val all: List<BillLine> = lines.sortedWith(compareBy<BillLine> { it.bill.dueDate }.thenByDescending { it.bill.amount })
@@ -69,7 +78,7 @@ internal fun billsThisMonth(f: BillFacts, from: String, to: String): BillMonth =
     val due = b.bill.dueDate
     if (s == BillStatus.PAID) {
         val pay = f.payment(b); val day = f.paidOn(b, pay)
-        return@mapNotNull if (due in from..to || (due < from && day != null && day in from..to)) BillLine(b.bill, BillPart.PAID, day, pay = pay, ticked = f.onlyTicked(b.bill, pay)) else null
+        return@mapNotNull if (due in from..to || (due < from && day != null && day in from..to)) BillLine(paidAs(b.bill, pay), BillPart.PAID, day, pay = pay, ticked = f.onlyTicked(b.bill, pay)) else null
     }
     if (due > to || (due < from && s != BillStatus.LATE)) return@mapNotNull null
     val asked = s == BillStatus.LATE && f.askedOn[b.bill.id] == f.today
@@ -89,7 +98,7 @@ internal fun billsPastMonth(f: BillFacts, from: String, to: String): BillMonth =
     if (f.status(b.bill) == BillStatus.PAID) {
         val day = f.paidOn(b)
         val paidLater = day != null && day > to
-        return@mapNotNull if (!paidLater && (due >= from || (day != null && day >= from))) BillLine(b.bill, BillPart.PAID, day) else null
+        return@mapNotNull if (!paidLater && (due >= from || (day != null && day >= from))) BillLine(paidAs(b.bill, f.payment(b)), BillPart.PAID, day) else null
     }
     // A payment Zelu only spotted repeating may simply not have been due; one of yours, or the bank's, was.
     if (due < from || b.bill.source == "repeat" || f.wasReplaced(b.bill)) null else BillLine(b.bill, BillPart.LATE)
