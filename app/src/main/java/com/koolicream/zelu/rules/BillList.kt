@@ -97,11 +97,11 @@ private val ICON_WORDS = listOf(
 ).map { (k, w) -> k to Regex("""\b(?:$w)(?![a-z])""") }
 
 /** The name of the bill's line icon in the mock (P.gym, P.flame...). Anything unknown gets the mock's own default, "Bills". */
-internal fun billIcon(b: Reminder): String {
-    val name = (b.counterparty ?: "").lowercase()
-    return when (dueType(b)) {
-        DueType.CARD -> "card"
-        DueType.EMI -> "bank"
-        else -> ICON_WORDS.firstOrNull { it.second.containsMatchIn(name) }?.first ?: "Bills"
-    }
+internal fun billIcon(b: Reminder): String = when (dueType(b)) {
+    DueType.CARD -> "card"
+    DueType.EMI -> "bank"
+    else -> billWord(b) ?: "Bills"
 }
+
+/** What a bill's name says it is for, as an icon's name ("Bills" is electricity), or null when it says nothing. */
+internal fun billWord(b: Reminder): String? { val name = (b.counterparty ?: "").lowercase(); return ICON_WORDS.firstOrNull { it.second.containsMatchIn(name) }?.first }
