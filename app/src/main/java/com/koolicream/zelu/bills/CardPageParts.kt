@@ -84,7 +84,9 @@ private fun monthTotals(s: AppState, card: CreditCard, n: Int): List<Double> {
         card.spent < 0.5 && last > 0.5 -> billAmount(last) + " in $prevName"
         last < 0.5 -> null
         else -> { val d = (card.spent - last) / last; val p = Math.round(kotlin.math.abs(d) * 100)
-            if (p == 0L) "The same as $prevName" else "$p% " + (if (d < 0) "less" else "more") + " than $prevName" }
+            when { p == 0L -> "The same as $prevName"
+                p > 200 -> money(card.spent - last) + " more than $prevName"
+                else -> "$p% " + (if (d < 0) "less" else "more") + " than $prevName" } }
     }
     Column(Modifier.fillMaxWidth().padding(top = 24.dp).testTag("card-spent")) {
         Text("Spent in $month", color = c.ink2, style = Look.text(14f))
