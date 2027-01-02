@@ -60,7 +60,7 @@ class PayRulesTest {
 
     @Test fun aSplitIntoCategoriesStaysAsItsParts() {
         val l = items(row("DMart", 400.0, id = "a#1", cat = "Groceries"), row("DMart", 300.0, id = "a#2", cat = "Shopping"))
-        assertEquals(2, l.size); assertTrue(l.all { it.tag == null })
+        assertEquals(2, l.size); assertTrue(l.all { it.tag == PayTag.PART && it.partOf == 70000L })
     }
 
     @Test fun aMoveBetweenYourAccountsIsOneLine() {

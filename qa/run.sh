@@ -135,7 +135,7 @@ case $what in
    adb shell date $DATE; TT=2400 rep oldzelu 15 -e class com.koolicream.zelu.QaOldZeluTest#oldzelu -e v oldzelu | tee out/oldzelu.txt ;;
  people) for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a ${ANIM:-0}; done; adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
    adb shell date $DATE; TT=2400 rep people 15 -e class com.koolicream.zelu.QaPeopleTest#people -e v people | tee out/people.txt ;;
- perf) UPONLY=${UPONLY:-1}; O=com.koolicream.zelu; A=$O/com.koolicream.zelu.MainActivity; mkdir -p out/perf; S=out/perf/summary.txt
+ perf) UPONLY=${UPONLY:-}; O=com.koolicream.zelu; A=$O/com.koolicream.zelu.MainActivity; mkdir -p out/perf; S=out/perf/summary.txt
    # TEST BRANCH ONLY (test/rebuild-perf-qa): cold starts of the shrunk build with made-up data, timing marks (ZPERF) and main-thread samples.
    for a in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global $a 1; done
    adb shell pm grant $P android.permission.READ_SMS; adb shell pm grant $P android.permission.RECEIVE_SMS; adb shell date $DATE

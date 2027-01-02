@@ -2,7 +2,17 @@ package com.koolicream.zelu
 
 // Every line of text on the Bills screen, word for word as in the approved mock (design/mock/final.html). No screen code.
 
-private fun monthWord(month: String): String = Dates.monthLong(month).substringBefore(' ')
+private fun monthWord(month: String): String = Dates.monthLong(month).substringBefore(' ') + (if (billMonthsApart(month, Dates.todayMonth()) >= 12) " " + month.take(4) else "")
+
+/** Whole months from [a] to [b] ("2026-03" to "2027-01" is 10). */
+internal fun billMonthsApart(a: String, b: String): Int = monthIndex(b) - monthIndex(a)
+private fun monthIndex(m: String): Int = m.take(4).toInt() * 12 + m.substring(5, 7).toInt()
+
+/** The furthest month back (as a negative count from [now]) that any of these days ("2026-03-14") falls in: at least one back, at most 24. */
+internal fun billsOldest(days: Sequence<String>, now: String): Int {
+    val first = days.filter { it.length >= 7 && it[4] == '-' }.map { it.take(7) }.minOrNull() ?: return -1
+    return -billMonthsApart(first, now).coerceIn(1, 24)
+}
 
 /** The three lines at the top. [amount] turns a sum into text, hidden or not. */
 internal data class BillHead(val label: String, val sum: Double, val sub: String)

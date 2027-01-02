@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -127,7 +128,7 @@ internal val PageTop = 72.dp
 }
 
 // What the payment page has open over it.
-private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
+private enum class Over { RENAME, CATEGORY, SPLIT, COLLECTED, DELETE, EVENT }
 
 @Composable private fun PaymentPage(s: AppState, opened: Row, onGone: () -> Unit) {
     val c = Look.colors; val today = Dates.today()
@@ -170,8 +171,9 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
                     Text(listOf(payDayName(i.date, today), TxnTime.label(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.height(16.dp))
                     // Spent abroad: the rupees are Zelu's estimate until the statement, so the figure says "about".
-                    BigAmount((if (fx?.estimated == true) "≈ " else "") + paid(i.paise, into), off, into)
-                    if (canSort(i)) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + sortWord(i, accounts) + ". Change" }
+                    // One part of a payment split into categories: the amount is the whole payment's, and its parts are listed under it.
+                    BigAmount((if (fx?.estimated == true) "≈ " else "") + paid(if (i.partOf > 0) i.partOf else i.paise, into), off, into)
+                    if (canSort(i) && i.partOf == 0L) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + sortWord(i, accounts) + ". Change" }
                         .raised(RoundedCornerShape(20.dp), c.low, c.card).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         LineIcon(LineIcons.ofCategory(i.category), c.ink, size = 16.dp); Spacer(Modifier.width(8.dp))
                         Text(sortWord(i, accounts), color = c.ink, style = Look.text(14f, FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics { }); Spacer(Modifier.width(8.dp))
@@ -180,11 +182,12 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
                 }
                 val twin = remember(all, i) { if (i.tag == PayTag.DUPLICATE) duplicateChoices(i.row, s.rows).firstOrNull { it.date == i.date }?.let { TxnTime.label(it) } else null }
                 payTagLine(i, twin)?.let { Text(it, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().rise(1).padding(top = 8.dp)) }
-                if (i.ways > 1) SplitCard(s, i, Modifier.rise(1)) { over = Over.SPLIT }
+                if (i.ways > 1) SplitCard(s, i, Modifier.rise(1)) { over = Over.COLLECTED }
+                if (i.partOf > 0) PartsCard(s, i, Modifier.rise(1)) { over = Over.SPLIT }
                 if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on, onMore = { over = Over.CATEGORY }) { on = it; s.payCategory(i, it) } }
                 // Old Zelu's questions, one card at a time (the same payment twice, a refund's payment, a payee written two ways, a loan's EMI).
                 AskCard(s, i.row, today, Modifier.rise(2).padding(top = 16.dp))
-                Acts(i, Modifier.rise(2), visits = real.size, onVisits = i.row.counterparty?.takeIf { i.type != PayType.MOVE && it.isNotBlank() }?.let { n -> { s.openShop(n, into, null) } }, onSplit = { over = Over.SPLIT }, onNote = { noteOpen = true; scope.launch { delay(60); runCatching { noteField.requestFocus() }; delay(250); noteSpot.bringIntoView() } }) { s.payCount(i, !i.counts) }
+                Acts(i, Modifier.rise(2), visits = real.size, onVisits = i.row.counterparty?.takeIf { i.type != PayType.MOVE && it.isNotBlank() }?.let { n -> { s.openShop(n, into, null) } }, onSplit = { over = if (i.ways > 1) Over.COLLECTED else Over.SPLIT }, onNote = { noteOpen = true; scope.launch { delay(60); runCatching { noteField.requestFocus() }; delay(250); noteSpot.bringIntoView() } }) { s.payCount(i, !i.counts) }
                 if (noteOpen || saved.isNotEmpty()) Column(Modifier.rise(4).padding(top = 24.dp).bringIntoViewRequester(noteSpot)) {
                     Text("Note", color = c.ink3, style = Look.text(13f, FontWeight.Medium), modifier = Modifier.padding(bottom = 12.dp))
                     InkField(note, { note = it }, "Add a note", c.card, Modifier.padding(bottom = 16.dp).focusRequester(noteField).testTag("pay-note")) { focus.clearFocus(); if (note.text.trim() != saved) s.payNote(i, note.text.trim()) }
@@ -229,7 +232,13 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
         when (over) {
             Over.RENAME -> RenameSheet(name, if (i.type == PayType.MOVE || i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
             Over.CATEGORY -> CategorySheet(i, onPick = { s.payCategory(i, it) }) { over = null }
-            Over.SPLIT -> SplitSheet(i, remember { sharesOf(s, i) }, remember { splitPeople(s, i) }, onSave = { s.paySplit(i, it) }, onRemove = if (i.ways > 1) ({ s.payUnsplit(i) }) else null) { over = null }
+            Over.SPLIT -> { val whole = remember { wholeItem(i, s.rows) }; val cats = remember { catPartsOf(s.rows, i.baseId) }
+                SplitPage(whole, name, remember { sharesOf(s, i) }, cats, remember { splitPeople(s, i) }, startCats = cats.isNotEmpty(),
+                    onSplit = { s.paySplit(whole, it); s.scope.launch { delay(120); over = Over.COLLECTED } },
+                    onCats = { s.payCatSplit(whole, it) },
+                    onRemove = if (i.ways > 1) ({ s.payUnsplit(whole) }) else if (cats.isNotEmpty()) ({ s.payCatUnsplit(whole) }) else null) { if (over == Over.SPLIT) over = null } }
+            Over.COLLECTED -> { val whole = remember { wholeItem(i, s.rows) }
+                CollectedPage(s, whole, name, onEdit = { s.scope.launch { delay(60); over = Over.SPLIT } }, onRemove = { s.payUnsplit(whole) }) { if (over == Over.COLLECTED) over = null } }
             Over.DELETE -> ConfirmSheet("Delete this payment?", paid(i.paise, into) + (if (into) " from " else " to ") + name + " leaves Zelu. You can undo it right after.", "Keep payment", "Delete", over = true, onGo = {
                 shut { s.scope.launch { delay(300); PayNav.leaving = i.baseId; delay(200); s.payDelete(i); delay(400); PayNav.leaving = null } }
             }) { over = null }
@@ -271,17 +280,39 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
     })
 }
 
-@Composable private fun SplitCard(s: AppState, i: PayItem, modifier: Modifier, onEdit: () -> Unit) {
-    val c = Look.colors; val shares = remember(s.rows, i) { sharesOf(s, i) }
-    @Composable fun line(who: String, paise: Long) = Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(who, color = c.ink2, style = Look.text(14f), modifier = Modifier.weight(1f)); Text(paid(paise), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false) }
-    Column(modifier.padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(24.dp), c.low, c.card).padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable private fun SplitCard(s: AppState, i: PayItem, modifier: Modifier, onOpen: () -> Unit) {
+    val c = Look.colors; val today = Dates.today()
+    val book = remember(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf) { peopleBook(s.rows, s.repaid, s.repayLog, s.groups, s.groupOf, today) }
+    val got = remember(book, s.rows, i.baseId) { collectedOf(book, s.rows, i.baseId) } ?: return
+    // One line for the split: how much has come back, with its bar. Who paid and Remind are one press away, on the collected view.
+    Column(modifier.padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(24.dp), c.low, c.card).clip(RoundedCornerShape(24.dp)).pressable(0.985f, label = "Split " + i.ways + " ways. Open", onClick = onOpen)
+        .padding(horizontal = 16.dp, vertical = 14.dp).testTag("pay-split")) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Split " + i.ways + " ways", color = c.ink, style = Look.text(15f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
+            Text(evenAmounts((if (Privacy.hideBalance) HOME_MASK else money(got.back)) + " of " + (if (Privacy.hideBalance) HOME_MASK else money(got.total))), color = c.ink2, style = Look.text(14f), maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(4.dp)); LineIcon(LineIcons.RIGHT, c.ink3, size = 16.dp)
+        }
+        Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.chip)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(if (got.total > 0) (got.back / got.total).toFloat().coerceIn(0f, 1f) else 0f).clip(RoundedCornerShape(3.dp)).background(c.accent))
+        }
+    }
+}
+
+/** A payment split into categories: each part with its category and amount, the part this page stands for first in ink. */
+@Composable private fun PartsCard(s: AppState, i: PayItem, modifier: Modifier, onEdit: () -> Unit) {
+    val c = Look.colors; val parts = remember(s.rows, i) { catPartsOf(s.rows, i.baseId) }
+    Column(modifier.padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(24.dp), c.low, c.card).padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp).testTag("pay-parts")) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Split into " + parts.size + " categories", color = c.ink, style = Look.text(15f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
             PayButton("Edit", PayButtonLook.TEXT, Modifier.offset(x = 12.dp), onClick = onEdit)
         }
-        line("Your share", i.paise - shares.sumOf { it.second })
-        shares.forEach { (n, a) -> line("$n owes you", a) }
+        parts.forEach { (k, p) -> val mine = k == i.category && p == i.paise
+            Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+                LineIcon(LineIcons.ofCategory(k), if (mine) c.ink else c.ink2, size = 16.dp); Spacer(Modifier.width(8.dp))
+                Text(catName(k), color = if (mine) c.ink else c.ink2, style = Look.text(14f, if (mine) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.weight(1f))
+                Text(paid(p), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
+            }
+        }
     }
 }
 

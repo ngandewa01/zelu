@@ -1,1 +1,1 @@
-Perf: in-app update only (test/rebuild-perf-qa)
+Speed: baseline 1.7.06 (main c143390) with timing marks, full perf run (test/rebuild-speed-qa)

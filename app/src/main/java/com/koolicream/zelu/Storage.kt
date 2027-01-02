@@ -387,6 +387,23 @@ object Storage {
         doc(context, SPLIT_FILE).writeKeepingBackup(obj.toString())
     }
 
+    // ---- bank notes about a deposit (booked, maturing, renewed, closed): what the deposits card knows besides the payments ----
+    private const val DEPOSIT_NOTES_FILE = "deposit_notes.json"
+    internal fun depositNotes(context: Context): List<DepositNote> = synchronized(lock) {
+        val f = doc(context, DEPOSIT_NOTES_FILE)
+        if (!f.exists()) emptyList() else try {
+            val arr = f.readWithBackup { org.json.JSONArray(it) }
+            (0 until arr.length()).map { i -> arr.getJSONObject(i).let { DepositNote(it.getString("t"), it.optLong("ms"), it.optString("s")) } }
+        } catch (e: Exception) { CrashLog.warn("Storage.depositNotes", e); emptyList() }
+    }
+    /** Adds what was just read to what is kept: the same words once, and a message gone from the inbox is not forgotten. The newest 120. */
+    internal fun saveDepositNotes(context: Context, found: List<DepositNote>): Unit = synchronized(lock) {
+        if (found.isEmpty()) return
+        val all = (depositNotes(context) + found).distinctBy { it.raw.trim() }.sortedByDescending { it.ms }.take(120)
+        val arr = org.json.JSONArray(); all.forEach { arr.put(JSONObject().put("t", it.raw).put("ms", it.ms).put("s", it.source)) }
+        doc(context, DEPOSIT_NOTES_FILE).writeKeepingBackup(arr.toString())
+    }
+
     // ---- payments switched off on their page: not counted, but their type and category are kept ----
     private const val NOT_COUNTED_FILE = "not_counted.json"
     private const val TYPED_BAL_FILE = "balances_typed.json"
@@ -779,7 +796,7 @@ object Storage {
     }
 
     /** [note] and [group] go with the change in the log: what the owner wrote ("UPI"), and the group it was settled in. */
-    fun setRepaid(context: Context, personKey: String, amount: Double, note: String? = null, group: String? = null) = synchronized(lock) {
+    fun setRepaid(context: Context, personKey: String, amount: Double, note: String? = null, group: String? = null, split: String? = null) = synchronized(lock) {
         val cur = loadRepaid(context).toMutableMap()
         val before = cur[personKey] ?: 0.0
         val now = if (amount <= 0.0) 0.0 else amount
@@ -792,7 +809,7 @@ object Storage {
         if (delta != 0.0) {
             val log = loadRepayLogRaw(context)
             val e = JSONObject().put("k", personKey).put("a", delta).put("d", Dates.today()).put("t", System.currentTimeMillis())
-            note?.trim()?.takeIf { it.isNotEmpty() }?.let { e.put("n", it) }; group?.let { e.put("g", it) }
+            note?.trim()?.takeIf { it.isNotEmpty() }?.let { e.put("n", it) }; group?.let { e.put("g", it) }; split?.let { e.put("s", it) }
             log.put(e)
             doc(context, REPAY_LOG_FILE).writeKeepingBackup(log.toString())
         }
@@ -800,7 +817,7 @@ object Storage {
 
     // Each change to a repayment: who (person key), how much it moved the total, and the day it was entered (yyyy-MM-dd).
     // Newer entries also carry when (ms), the owner's note and the group it was settled in.
-    class RepayEntry(val key: String, val amount: Double, val date: String, val ms: Long = 0, val note: String? = null, val group: String? = null)
+    class RepayEntry(val key: String, val amount: Double, val date: String, val ms: Long = 0, val note: String? = null, val group: String? = null, val split: String? = null)
 
     private fun loadRepayLogRaw(context: Context): org.json.JSONArray {
         val f = doc(context, REPAY_LOG_FILE)
@@ -811,7 +828,7 @@ object Storage {
     fun loadRepayLog(context: Context): List<RepayEntry> = synchronized(lock) {
         val a = loadRepayLogRaw(context)
         (0 until a.length()).map { i -> a.getJSONObject(i).let { RepayEntry(it.getString("k"), it.getDouble("a"), it.getString("d"), it.optLong("t", 0L),
-            it.optString("n").takeIf { n -> n.isNotEmpty() }, it.optString("g").takeIf { g -> g.isNotEmpty() }) } }
+            it.optString("n").takeIf { n -> n.isNotEmpty() }, it.optString("g").takeIf { g -> g.isNotEmpty() }, it.optString("s").takeIf { x -> x.isNotEmpty() }) } }
     }
 
     /** Everything the People pages change (repayments, their log, groups, splits, names), for Undo with [restoreSnapshot]. */
@@ -1403,7 +1420,7 @@ object Storage {
     // Every other file Zelu keeps, as its whole text in the doc table.
     private val DOC_FILES = setOf(SPLIT_FILE, MANDATE_FILE, MANUAL_TXN_FILE, MANUAL_FILE, REPAID_FILE, BUDGET_FILE, REM_DONE_FILE,
         REMINDER_FILE, "balances.json", "limits.json", "refund_links.json", "plan.json", "card_prefs.json", "monthly_budget.txt",
-        "custom_categories.json", "fixed_outflow.json", "fixed_plan.json", "income_categories.json", "taught.json")
+        "custom_categories.json", "fixed_outflow.json", "fixed_plan.json", "income_categories.json", "taught.json", DEPOSIT_NOTES_FILE)
 
     // Files folders already checked for old files to take in; a restored backup clears it (see filesWritten).
     private val checkedDirs = HashSet<String>()
