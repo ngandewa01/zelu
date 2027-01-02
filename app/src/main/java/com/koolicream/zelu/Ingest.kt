@@ -16,6 +16,7 @@ object Ingest {
         val txnBalances = HashMap<String, Pair<Double, Long>>()
         val limits = HashMap<String, Pair<Double, Long>>()
         val balanceHits = LinkedHashMap<String, Double>()
+        val depositNotes = ArrayList<DepositNote>()
     }
 
     // Parses and classifies raw SMS, then stores the new transactions.
@@ -45,6 +46,7 @@ object Ingest {
         Storage.saveMandates(context, p.mandates, replace)
         Storage.saveBalances(context, p.balances, p.txnBalances, replace)
         Storage.saveLimits(context, p.limits)
+        Storage.saveDepositNotes(context, p.depositNotes)
         return Result(p.rows.size, added, p.rows, p.balanceHits)
     }
 
@@ -106,6 +108,8 @@ object Ingest {
                     }
                     continue
                 }
+                // A deposit booked, maturing, renewed or closed: kept for the deposits card (nothing to pay, so never a bill).
+                if (Deposits.isNote(msg.body)) p.depositNotes.add(DepositNote(msg.body, msg.date, msg.address))
                 // Not a completed payment — it may be a bill/EMI reminder for the Dues page.
                 Parser.parseReminder(msg.body, msg.date, msg.address)?.let { reminders.add(it) }
                 continue

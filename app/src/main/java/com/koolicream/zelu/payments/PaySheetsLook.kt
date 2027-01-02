@@ -23,6 +23,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -275,50 +278,156 @@ private class Named(val item: PayItem, val label: String, val ids: List<String>,
 
 private class Share(val name: String, val text: String)
 
-/** Shares a payment with people: equally in whole rupees, or by the amounts typed. Yours is what is left. */
-@Composable internal fun SplitSheet(i: PayItem, now: List<Pair<String, Long>>, people: List<String>, onSave: (List<Pair<String, Long>>) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
+/**
+ * Splits a payment: with people first (equally in whole rupees, or by the amounts typed; yours is what is left), or into categories
+ * (old Zelu's split; the first part takes what the others leave). [i] is the whole payment. [now]: the others' shares as saved;
+ * [cats]: the parts as saved when it is split into categories. Saving one kind takes the place of the other.
+ */
+@Composable internal fun SplitSheet(i: PayItem, now: List<Pair<String, Long>>, people: List<String>, cats: List<Pair<String, Long>>, offer: List<String>, startCats: Boolean,
+                                    onSave: (List<Pair<String, Long>>) -> Unit, onRemove: (() -> Unit)?, onSaveCats: (List<Pair<String, Long>>) -> Unit, onRemoveCats: (() -> Unit)?, onDismiss: () -> Unit) {
+    var intoCats by remember { mutableStateOf(startCats) }
+    LookSheet("Split " + paid(i.paise), payName(i), onDismiss = onDismiss) {
+        SplitTabs(intoCats) { intoCats = it }
+        if (intoCats) CatSplit(i, cats, offer, now.map { it.first }, onSaveCats, onRemoveCats, onDismiss)
+        else PeopleSplit(i, now, people, cats.isNotEmpty(), onSave, onRemove, onDismiss)
+    }
+}
+
+/** With people or into categories: two words with a line under the one in use. */
+@Composable private fun SplitTabs(intoCats: Boolean, onPick: (Boolean) -> Unit) {
     val c = Look.colors
-    fun words(p: Long) = if (p % 100 == 0L) (p / 100).toString() else String.format(java.util.Locale.US, "%.2f", p / 100.0)
-    val list = remember { mutableStateListOf<Share>().apply { now.forEach { add(Share(it.first, words(it.second))) } } }
+    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp).lineBottom(c.line)) {
+        listOf(false to "With people", true to "Into categories").forEach { (k, word) ->
+            val on = k == intoCats
+            val line by animateFloatAsState(if (on) 1f else 0f, tween(220, easing = Look.easeOut), label = "tab")
+            Box(Modifier.weight(1f).height(48.dp).pressable(1f, role = Role.Tab) { onPick(k) }.semantics { selected = on }.testTag(if (k) "split-tab-cats" else "split-tab-people")
+                .drawBehind { if (line > 0f) { val h = 2.dp.toPx(); val w = size.width * (0.4f + 0.6f * line); drawRoundRect(c.ink, Offset((size.width - w) / 2, size.height - h), Size(w, h), CornerRadius(h / 2), alpha = line) } },
+                contentAlignment = Alignment.Center) {
+                Text(word, color = if (on) c.ink else c.ink3, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, softWrap = false, modifier = Modifier.shrinks())
+            }
+        }
+    }
+}
+
+@Composable private fun ColumnScope.PeopleSplit(i: PayItem, now: List<Pair<String, Long>>, people: List<String>, hasCats: Boolean, onSave: (List<Pair<String, Long>>) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
+    val c = Look.colors
+    val list = remember { mutableStateListOf<Share>().apply { now.forEach { add(Share(it.first, shareWords(it.second))) } } }
     var byAmount by remember { mutableStateOf(now.isNotEmpty() && equalShares(i.paise, now.size).second != now.map { it.second }) }
     var typing by remember { mutableStateOf(false) }; var other by remember { mutableStateOf(TextFieldValue()) }
     val equal = equalShares(i.paise, list.size)
     val shares = if (byAmount) list.map { paiseOf(it.text.toDoubleOrNull() ?: 0.0) } else equal.second
     val mine = yourShare(i.paise, shares); val bad = mine == null
     fun add(n: String) { if (n.isNotBlank() && list.none { it.name.equals(n.trim(), ignoreCase = true) }) list += Share(n.trim(), "") }
-    LookSheet("Split " + paid(i.paise), payName(i), onDismiss = onDismiss) {
-        PaySeg(listOf("Equally", "By amount"), if (byAmount) 1 else 0, Modifier.padding(bottom = 16.dp)) { k ->
-            if (k == 1 && !byAmount) list.forEachIndexed { n, x -> list[n] = Share(x.name, words(equal.second[n])) }
-            byAmount = k == 1
-        }
-        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (ZTheme.dark) c.key else c.card, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp)) {
-            ShareRow("You", true, { Text(paid(mine ?: 0), color = if (bad) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false) }, null)
-            list.forEachIndexed { n, x -> key(x.name) {
-                ShareRow(x.name, false, {
-                    if (byAmount) AmountBox(x.text, x.name) { t -> list[n] = Share(x.name, t) }
-                    else Text(paid(shares[n]), color = c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
-                }) { list.removeAt(n) }
+    PaySeg(listOf("Equally", "By amount"), if (byAmount) 1 else 0, Modifier.padding(bottom = 16.dp)) { k ->
+        if (k == 1 && !byAmount) list.forEachIndexed { n, x -> list[n] = Share(x.name, shareWords(equal.second[n])) }
+        byAmount = k == 1
+    }
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (ZTheme.dark) c.key else c.card, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp)) {
+        ShareRow("You", true, { Text(paid(mine ?: 0), color = if (bad) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false) }, null)
+        list.forEachIndexed { n, x -> key(x.name) {
+            ShareRow(x.name, false, {
+                if (byAmount) AmountBox(x.text, x.name) { t -> list[n] = Share(x.name, t) }
+                else Text(paid(shares[n]), color = c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
+            }) { list.removeAt(n) }
+        } }
+    }
+    val rest = people.filter { p -> list.none { it.name.equals(p, ignoreCase = true) } }.take(12)
+    // While a new name is typed only its field stands here, so the sheet stays clear of the clock with the keyboard up.
+    val alone = typing && keyboardOpen()
+    PayLabel("Add people")
+    if (!alone) FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rest.forEach { p -> SheetChip(p, false, LineIcons.PLUS) { add(p) } }
+        SheetChip("New name", typing, LineIcons.PLUS) { typing = !typing }
+    }
+    if (typing) {
+        val here = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
+        InkField(other, { if (it.text.length <= 40) other = it }, "New name", c.key, Modifier.padding(bottom = 16.dp).focusRequester(here).testTag("split-name")) { add(other.text); other = TextFieldValue(); typing = false }
+    }
+    if (alone) return
+    Text(when { bad -> "The shares add up to more than " + paid(i.paise) + "."; list.isEmpty() -> "Add the people you shared this with."
+        else -> "Your " + paid(mine!!) + " counts in totals. The other " + paid(shares.sum()) + " is owed to you." + if (hasCats) " This takes the place of the split into categories." else "" },
+        color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onRemove != null) PayButton("Remove split", PayButtonLook.TEXT, color = c.warn) { onRemove(); onDismiss() }
+        PayButton("Save split", PayButtonLook.INK, Modifier.weight(1f).height(48.dp), enabled = !bad && list.isNotEmpty() && shares.any { it > 0 }) { onSave(list.mapIndexed { n, x -> x.name to shares[n] }.filter { it.second > 0 }); onDismiss() }
+    }
+}
+
+private fun shareWords(p: Long) = if (p % 100 == 0L) (p / 100).toString() else String.format(java.util.Locale.US, "%.2f", p / 100.0)
+
+/** A part of a split into categories: its category and the amount typed. */
+private class CatPart(val cat: String, val text: String, val id: Int)
+
+/** Into categories: the first part takes what the others leave, so the parts always add up to the payment. */
+@Composable private fun ColumnScope.CatSplit(i: PayItem, cats: List<Pair<String, Long>>, offer: List<String>, withPeople: List<String>, onSave: (List<Pair<String, Long>>) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
+    val c = Look.colors
+    var main by remember { mutableStateOf(cats.firstOrNull()?.first ?: i.category.takeIf { it.isNotBlank() && it != "Unknown" } ?: "Other") }
+    var made by remember { mutableIntStateOf(cats.size) }
+    val parts = remember { mutableStateListOf<CatPart>().apply { cats.drop(1).forEachIndexed { n, (k, p) -> add(CatPart(k, shareWords(p), n)) } } }
+    // Which part's category is being picked: -1 the first, -2 a new part, or the place of one of the others.
+    var choosing by remember { mutableStateOf<Int?>(null) }; var focusOn by remember { mutableStateOf<Int?>(null) }
+    val amounts = parts.map { paiseOf(it.text.toDoubleOrNull() ?: 0.0) }
+    val rest = catRest(i.paise, amounts); val bad = rest == null
+    val ready = catParts(i.paise, main, parts.map { it.cat }.zip(amounts))
+    fun add(k: String) { parts += CatPart(k, "", made++); focusOn = parts.last().id }
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (ZTheme.dark) c.key else c.card, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp).testTag("split-cats")) {
+        CatRow(main, first = true, onCategory = { choosing = -1 }, amount = {
+            Text(paid(rest ?: 0), color = if (bad) c.warn else c.ink, style = Look.text(16f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false, modifier = Modifier.testTag("split-rest")) }, onRemove = null)
+        parts.forEachIndexed { n, x -> key(x.id) {
+            val here = remember { FocusRequester() }
+            LaunchedEffect(focusOn) { if (focusOn == x.id) { kotlinx.coroutines.delay(120); runCatching { here.requestFocus() }; focusOn = null } }
+            CatRow(x.cat, first = false, onCategory = { choosing = n }, amount = {
+                AmountBox(x.text, catName(x.cat), Modifier.focusRequester(here).testTag("split-part-$n")) { t -> parts[n] = CatPart(x.cat, t, x.id) } }) { parts.removeAt(n) }
+        } }
+    }
+    val pick = choosing
+    if (pick != null) {
+        val now = when (pick) { -1 -> main; -2 -> null; else -> parts.getOrNull(pick)?.cat }
+        PayLabel(if (pick == -2) "Add a category" else "Category for " + (if (pick == -1) "the first part" else "part " + (pick + 2)))
+        val all = remember(CustomCats.map) { (spendCategories() + CustomCats.names + listOfNotNull(now)).filter { it.isNotBlank() && it != "Unknown" }.distinct() }
+        val each = LocalConfiguration.current.fontScale.let { if (it > 1.6f) 2 else if (it > 1.2f) 3 else 4 }
+        Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            all.chunked(each).forEach { line -> Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                line.forEach { k -> CategoryButton(catName(k), LineIcons.ofCategory(k), k == now, 64.dp, Modifier.weight(1f).fillMaxHeight()) {
+                    when (pick) { -1 -> main = k; -2 -> add(k); else -> parts.getOrNull(pick)?.let { parts[pick] = CatPart(k, it.text, it.id) } }
+                    choosing = null
+                } }
+                repeat(each - line.size) { Spacer(Modifier.weight(1f)) }
             } }
         }
-        val rest = people.filter { p -> list.none { it.name.equals(p, ignoreCase = true) } }.take(12)
-        // While a new name is typed only its field stands here, so the sheet stays clear of the clock with the keyboard up.
-        val alone = typing && keyboardOpen()
-        PayLabel("Add people")
-        if (!alone) FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rest.forEach { p -> SheetChip(p, false, LineIcons.PLUS) { add(p) } }
-            SheetChip("New name", typing, LineIcons.PLUS) { typing = !typing }
+        PayButton("Cancel", PayButtonLook.TEXT, Modifier.padding(bottom = 8.dp).offset(x = (-12).dp)) { choosing = null }
+        return
+    }
+    val chips = offer.filter { k -> k != main && parts.none { it.cat == k } }.take(5)
+    PayLabel("Add a category")
+    FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        chips.forEach { k -> SheetChip(catName(k), false, LineIcons.ofCategory(k), tag = "split-add-$k") { add(k) } }
+        SheetChip("Other", false, LineIcons.PLUS, tag = "split-add-more") { choosing = -2 }
+    }
+    Text(when { bad -> "The parts add up to more than " + paid(i.paise) + "."; parts.isEmpty() -> "Add the other categories this was spent on."
+        else -> "Each part counts in its own category." + if (withPeople.isNotEmpty()) " This takes the place of the split with " + withPeople.joinToString(", ") + "." else "" },
+        color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onRemove != null) PayButton("Remove split", PayButtonLook.TEXT, color = c.warn) { onRemove(); onDismiss() }
+        PayButton("Save split", PayButtonLook.INK, Modifier.weight(1f).height(48.dp).testTag("split-cats-save"), enabled = ready != null) { ready?.let(onSave); onDismiss() }
+    }
+}
+
+/** A part's line: the category's mark and name (pressed to change it), its amount, and the cross that takes it out. */
+@Composable private fun CatRow(cat: String, first: Boolean, onCategory: () -> Unit, amount: @Composable () -> Unit, onRemove: (() -> Unit)?) {
+    val c = Look.colors
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).then(if (first) Modifier else Modifier.lineTop(c.line)), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).heightIn(min = 48.dp).pressable(0.98f, label = "Change the category " + catName(cat), onClick = onCategory), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(if (first) c.ink else c.chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LineIcon(LineIcons.ofCategory(cat), if (first) c.page else c.ink, size = 20.dp) }
+            Spacer(Modifier.width(12.dp))
+            Text(catName(cat), color = c.ink, style = Look.text(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(4.dp))
+            LineIcon(LineIcons.DOWN, c.ink3, size = 16.dp)
         }
-        if (typing) {
-            val here = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
-            InkField(other, { if (it.text.length <= 40) other = it }, "New name", c.key, Modifier.padding(bottom = 16.dp).focusRequester(here).testTag("split-name")) { add(other.text); other = TextFieldValue(); typing = false }
-        }
-        if (alone) return@LookSheet
-        Text(when { bad -> "The shares add up to more than " + paid(i.paise) + "."; list.isEmpty() -> "Add the people you shared this with."
-            else -> "Your " + paid(mine!!) + " counts in totals. The other " + paid(shares.sum()) + " is owed to you." }, color = if (bad) c.warn else c.ink2, style = Look.text(14f), modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onRemove != null) PayButton("Remove split", PayButtonLook.TEXT, color = c.warn) { onRemove(); onDismiss() }
-            PayButton("Save split", PayButtonLook.INK, Modifier.weight(1f).height(48.dp), enabled = !bad && list.isNotEmpty() && shares.any { it > 0 }) { onSave(list.mapIndexed { n, x -> x.name to shares[n] }.filter { it.second > 0 }); onDismiss() }
-        }
+        Spacer(Modifier.width(12.dp))
+        amount()
+        Spacer(Modifier.width(12.dp))
+        if (onRemove == null) Spacer(Modifier.width(40.dp)) else Box(Modifier.size(40.dp).pressable(onClick = onRemove).semantics { contentDescription = "Remove " + catName(cat) }, contentAlignment = Alignment.Center) { LineIcon(LineIcons.CLOSE, c.ink3, size = 16.dp) }
     }
 }
 
@@ -336,9 +445,9 @@ private class Share(val name: String, val text: String)
     }
 }
 
-@Composable private fun AmountBox(v: String, who: String, onChange: (String) -> Unit) {
+@Composable private fun AmountBox(v: String, who: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     val c = Look.colors; val src = remember { MutableInteractionSource() }; val on by src.collectIsFocusedAsState()
-    BasicTextField(v, { t -> if (t.isEmpty() || Regex("""\d{0,8}(\.\d{0,2})?""").matches(t)) onChange(t) }, Modifier.width(96.dp).semantics { contentDescription = "$who’s share" }, singleLine = true, interactionSource = src,
+    BasicTextField(v, { t -> if (t.isEmpty() || Regex("""\d{0,8}(\.\d{0,2})?""").matches(t)) onChange(t) }, modifier.width(96.dp).semantics { contentDescription = "$who’s share" }, singleLine = true, interactionSource = src,
         textStyle = Look.text(16f, FontWeight.SemiBold).copy(color = c.ink, textAlign = TextAlign.End), cursorBrush = SolidColor(c.ink), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), decorationBox = { field ->
             Row(Modifier.height(44.dp).background(c.page, RoundedCornerShape(12.dp)).border(if (on) 2.dp else fineLine(), if (on) c.ink else c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("₹", color = c.ink, style = Look.text(15f, FontWeight.SemiBold)); Spacer(Modifier.width(2.dp)); Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { field() }

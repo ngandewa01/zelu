@@ -170,8 +170,9 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
                     Text(listOf(payDayName(i.date, today), TxnTime.label(i.row)).filter { it.isNotEmpty() }.joinToString(", "), color = c.ink2, style = Look.text(14f), modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.height(16.dp))
                     // Spent abroad: the rupees are Zelu's estimate until the statement, so the figure says "about".
-                    BigAmount((if (fx?.estimated == true) "≈ " else "") + paid(i.paise, into), off, into)
-                    if (canSort(i)) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + sortWord(i, accounts) + ". Change" }
+                    // One part of a payment split into categories: the amount is the whole payment's, and its parts are listed under it.
+                    BigAmount((if (fx?.estimated == true) "≈ " else "") + paid(if (i.partOf > 0) i.partOf else i.paise, into), off, into)
+                    if (canSort(i) && i.partOf == 0L) Row(Modifier.padding(top = 16.dp).height(40.dp).pressable(0.96f) { over = Over.CATEGORY }.testTag("pay-category").semantics(mergeDescendants = true) { contentDescription = "Category: " + sortWord(i, accounts) + ". Change" }
                         .raised(RoundedCornerShape(20.dp), c.low, c.card).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         LineIcon(LineIcons.ofCategory(i.category), c.ink, size = 16.dp); Spacer(Modifier.width(8.dp))
                         Text(sortWord(i, accounts), color = c.ink, style = Look.text(14f, FontWeight.SemiBold), modifier = Modifier.clearAndSetSemantics { }); Spacer(Modifier.width(8.dp))
@@ -181,6 +182,7 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
                 val twin = remember(all, i) { if (i.tag == PayTag.DUPLICATE) duplicateChoices(i.row, s.rows).firstOrNull { it.date == i.date }?.let { TxnTime.label(it) } else null }
                 payTagLine(i, twin)?.let { Text(it, color = c.ink2, style = Look.text(14f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().rise(1).padding(top = 8.dp)) }
                 if (i.ways > 1) SplitCard(s, i, Modifier.rise(1)) { over = Over.SPLIT }
+                if (i.partOf > 0) PartsCard(s, i, Modifier.rise(1)) { over = Over.SPLIT }
                 if (i.unnamed) Column(Modifier.rise(2).padding(top = 24.dp)) { PayLabel("What was this?"); var on by remember { mutableStateOf<String?>(null) }; NamingGrid(on, onMore = { over = Over.CATEGORY }) { on = it; s.payCategory(i, it) } }
                 // Old Zelu's questions, one card at a time (the same payment twice, a refund's payment, a payee written two ways, a loan's EMI).
                 AskCard(s, i.row, today, Modifier.rise(2).padding(top = 16.dp))
@@ -229,7 +231,10 @@ private enum class Over { RENAME, CATEGORY, SPLIT, DELETE, EVENT }
         when (over) {
             Over.RENAME -> RenameSheet(name, if (i.type == PayType.MOVE || i.row.counterparty.isNullOrBlank()) 1 else visits.size, onSave = { to, everywhere -> s.payRename(i, to, everywhere) }) { over = null }
             Over.CATEGORY -> CategorySheet(i, onPick = { s.payCategory(i, it) }) { over = null }
-            Over.SPLIT -> SplitSheet(i, remember { sharesOf(s, i) }, remember { splitPeople(s, i) }, onSave = { s.paySplit(i, it) }, onRemove = if (i.ways > 1) ({ s.payUnsplit(i) }) else null) { over = null }
+            Over.SPLIT -> { val whole = remember { wholeItem(i, s.rows) }; val cats = remember { catPartsOf(s.rows, i.baseId) }
+                SplitSheet(whole, remember { sharesOf(s, i) }, remember { splitPeople(s, i) }, cats, remember { catsToOffer(s.rows, cats.map { it.first }, today) }, startCats = cats.isNotEmpty(),
+                    onSave = { s.paySplit(whole, it) }, onRemove = if (i.ways > 1) ({ s.payUnsplit(whole) }) else null,
+                    onSaveCats = { s.payCatSplit(whole, it) }, onRemoveCats = if (cats.isNotEmpty()) ({ s.payCatUnsplit(whole) }) else null) { over = null } }
             Over.DELETE -> ConfirmSheet("Delete this payment?", paid(i.paise, into) + (if (into) " from " else " to ") + name + " leaves Zelu. You can undo it right after.", "Keep payment", "Delete", over = true, onGo = {
                 shut { s.scope.launch { delay(300); PayNav.leaving = i.baseId; delay(200); s.payDelete(i); delay(400); PayNav.leaving = null } }
             }) { over = null }
@@ -282,6 +287,24 @@ internal fun payDetails(i: PayItem, accounts: PayAccounts, name: String): List<P
         }
         line("Your share", i.paise - shares.sumOf { it.second })
         shares.forEach { (n, a) -> line("$n owes you", a) }
+    }
+}
+
+/** A payment split into categories: each part with its category and amount, the part this page stands for first in ink. */
+@Composable private fun PartsCard(s: AppState, i: PayItem, modifier: Modifier, onEdit: () -> Unit) {
+    val c = Look.colors; val parts = remember(s.rows, i) { catPartsOf(s.rows, i.baseId) }
+    Column(modifier.padding(top = 16.dp).fillMaxWidth().raised(RoundedCornerShape(24.dp), c.low, c.card).padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 12.dp).testTag("pay-parts")) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Split into " + parts.size + " categories", color = c.ink, style = Look.text(15f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
+            PayButton("Edit", PayButtonLook.TEXT, Modifier.offset(x = 12.dp), onClick = onEdit)
+        }
+        parts.forEach { (k, p) -> val mine = k == i.category && p == i.paise
+            Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+                LineIcon(LineIcons.ofCategory(k), if (mine) c.ink else c.ink2, size = 16.dp); Spacer(Modifier.width(8.dp))
+                Text(catName(k), color = if (mine) c.ink else c.ink2, style = Look.text(14f, if (mine) FontWeight.SemiBold else FontWeight.Normal), modifier = Modifier.weight(1f))
+                Text(paid(p), color = c.ink, style = Look.text(15f, FontWeight.SemiBold, even = true), maxLines = 1, softWrap = false)
+            }
+        }
     }
 }
 

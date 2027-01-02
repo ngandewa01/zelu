@@ -6,7 +6,7 @@ package com.koolicream.zelu
 internal enum class PayType { OUT, IN, MOVE }
 
 /** The mark on a payment, in the order they win when several apply. */
-internal enum class PayTag { DUPLICATE, SPLIT, REFUNDED, REFUND_LINKED, OUT_OF_BUDGET, NOT_COUNTED }
+internal enum class PayTag { DUPLICATE, SPLIT, PART, REFUNDED, REFUND_LINKED, OUT_OF_BUDGET, NOT_COUNTED }
 
 /** What the rules need to know besides the rows themselves. [refundFor]: refund id -> purchase id. */
 internal data class PayFacts(
@@ -25,6 +25,8 @@ internal class PayItem(
     val category: String = row.category,
     /** You gave this one its name yourself. */
     val titled: Boolean = false,
+    /** One part of a payment split into categories: the whole payment's amount. 0 for any other payment. */
+    val partOf: Long = 0,
 ) {
     val id: String get() = row.id
     val date: String get() = row.date
@@ -50,6 +52,8 @@ internal fun payItems(rows: List<Row>, facts: PayFacts): List<PayItem> {
     val listed = rows.filter { isListed(it, facts) }
     val shares = listed.filter { it.id.contains('#') }.groupBy { it.id.substringBefore('#') }
     val withPeople = shares.filterValues { ps -> ps.any { it.kind == Kind.LENT } && ps.any { it.kind != Kind.LENT } }
+    // Split into categories: each part is a line of its own, in its own category, and knows the whole.
+    val wholes = shares.filterValues { ps -> ps.size > 1 && ps.none { it.kind == Kind.LENT } }.mapValues { (_, ps) -> ps.sumOf { it.paise } }
     val back = HashMap<String, Long>()
     val byId = rows.associateBy { it.id }
     for ((refund, purchase) in facts.refundFor) byId[refund]?.takeIf { Analytics.isPairedRefund(it) }?.let { back[purchase] = (back[purchase] ?: 0) + it.paise }
@@ -60,12 +64,13 @@ internal fun payItems(rows: List<Row>, facts: PayFacts): List<PayItem> {
         if (parts != null && r.kind == Kind.LENT) continue
         val move = otherSide[r.id]
         if (move != null && r.direction == Dir.CREDIT) continue
-        out += payItem(r, parts, back[r.id] ?: back[r.id.substringBefore('#')] ?: 0, move, facts, if (r.kind == Kind.IGNORE && r.category == DUPLICATE) usualCategory(r, rows) else r.category)
+        out += payItem(r, parts, back[r.id] ?: back[r.id.substringBefore('#')] ?: 0, move, facts, if (r.kind == Kind.IGNORE && r.category == DUPLICATE) usualCategory(r, rows) else r.category,
+            if (r.id.contains('#')) wholes[r.id.substringBefore('#')] ?: 0 else 0)
     }
     return out.sortedWith(compareBy(NEWEST_FIRST) { it.row })
 }
 
-private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFacts, category: String): PayItem {
+private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFacts, category: String, partOf: Long = 0): PayItem {
     val type = when (r.kind) {
         Kind.TRANSFER -> PayType.MOVE
         Kind.INCOME, Kind.REFUND, Kind.BORROWED -> PayType.IN
@@ -80,13 +85,14 @@ private fun payItem(r: Row, parts: List<Row>?, back: Long, move: Row?, f: PayFac
     val tag = when {
         r.kind == Kind.IGNORE && r.category == DUPLICATE -> PayTag.DUPLICATE
         parts != null -> PayTag.SPLIT
+        partOf > 0 && !switchedOff -> PayTag.PART
         back > 0 -> PayTag.REFUNDED
         paired && !switchedOff -> PayTag.REFUND_LINKED
         emiOff || (r.kind == Kind.IGNORE && !switchedOff) -> PayTag.OUT_OF_BUDGET
         type != PayType.MOVE && out == 0L && into == 0L -> PayTag.NOT_COUNTED
         else -> null
     }
-    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move, category, r.id.substringBefore('#') in f.titled)
+    return PayItem(r, type, parts?.sumOf { it.paise } ?: r.paise, out, into, tag, parts?.size ?: 1, back, move, category, r.id.substringBefore('#') in f.titled, partOf)
 }
 
 /** Marking a duplicate writes over what the payment was. The newest other payment to the same name still tells; empty when there is none. */
