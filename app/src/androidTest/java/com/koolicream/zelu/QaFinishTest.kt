@@ -111,7 +111,7 @@ class QaFinishTest {
                 k.picture("b2_loans_$t")
                 k.reveal("People"); k.settle(700)
                 val said = tagged("bills-people").firstOrNull()?.let { k.words(it) } ?: ""
-                check(said.contains("owed to you") && said.contains("3 people") && said.contains("you owe"), "PEOPLE row: $said")
+                check(said.contains("owed to you, 2 people") && said.contains("you owe"), "PEOPLE row: $said")
                 k.picture("b3_people_$t")
                 k.tapTag("bills-people"); k.settle(1500); check(k.has("people-page"), "PEOPLE row opens People"); k.ui { PeopleUi.close() }; k.settle(600)
             }
@@ -130,7 +130,7 @@ class QaFinishTest {
                     k.tapTag("plain-sw-daily"); k.settle(500); check(NotifyPrefs.dailyOn(k.app) == before, "SWITCH on again")
                     k.tapTag("plain-time-daily"); k.settle(900); k.tapTag("plain-opt-3"); k.settle(700); check(NotifyPrefs.dailyAt(k.app) == 22 * 60, "TIME set to 10 PM: ${NotifyPrefs.dailyAt(k.app)}")
                     k.tapTag("plain-budget"); k.settle(900); press("₹75,000"); k.tapTag("plain-save"); k.settle(900); check(k.s.monthlyBudget == 75000.0, "BUDGET saved ₹75,000: ${k.s.monthlyBudget}")
-                    k.tapTag("plain-budget"); k.settle(900); k.tapTag("plain-budget-more"); k.settle(1200); check(k.allText().contains("Savings and investments"), "LIMITS and savings open the Budget page"); k.picture("s6_budget_page"); k.back(); k.settle(900)
+                    k.ui { setBudget(k.s, k.app, 60000.0); NotifyPrefs.setDailyAt(k.app, 21 * 60) }; k.tapTag("plain-budget"); k.settle(900); k.tapTag("plain-budget-more"); k.settle(1200); check(k.allText().contains("Savings and investments"), "LIMITS and savings open the Budget page"); k.picture("s6_budget_page"); k.back(); k.settle(900)
                     for ((tag, title) in listOf("plain-bank" to "Bank messages", "plain-cats" to "Categories", "plain-look" to "Look", "plain-backup" to "Backup and privacy", "plain-help" to "Help")) {
                         k.tapTag(tag); k.settle(1200); check(k.has("deck-back") && !k.has("deck-face") && k.allText().contains(title), "ROW $title opens its page"); k.picture("s7_${tag.removePrefix("plain-")}"); k.back(); k.settle(900)
                         check(k.has("deck-face"), "BACK from $title to Settings")

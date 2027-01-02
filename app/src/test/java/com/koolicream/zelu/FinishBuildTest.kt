@@ -15,7 +15,7 @@ class FinishBuildTest {
         val rows = listOf(row("a#1", 500.0), row("a#2", 500.0, Kind.LENT, "Meera K", cat = "Lent"), row("b#1", 300.0), row("b#2", 300.0, Kind.LENT, "Rahul", cat = "Lent"),
             row("c", 2000.0, Kind.BORROWED, "Priya S", Dir.CREDIT, "Borrowed"))
         val sum = peopleSum(peopleBook(rows, emptyMap(), emptyList(), emptyMap(), emptyMap(), "2027-01-02"))!!
-        assertEquals(800.0, sum.toGet, 0.01); assertEquals(2000.0, sum.toGive, 0.01); assertEquals(3, sum.people)
+        assertEquals(800.0, sum.toGet, 0.01); assertEquals(2000.0, sum.toGive, 0.01); assertEquals(3, sum.people); assertEquals(2, sum.oweYou); assertEquals(1, sum.youOwe)
         // Everyone square: no row at all.
         assertNull(peopleSum(peopleBook(listOf(row("x", 100.0)), emptyMap(), emptyList(), emptyMap(), emptyMap(), "2027-01-02")))
     }

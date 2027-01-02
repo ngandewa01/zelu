@@ -190,8 +190,8 @@ internal fun peopleOnBills(b: PeopleBook): PeopleLineOnBills? {
 }
 
 /** Bills' People row: what is owed to you and what you owe in all, and how many people are open. Null when everyone is square. */
-internal class PeopleSum(val toGet: Double, val toGive: Double, val people: Int)
+internal class PeopleSum(val toGet: Double, val toGive: Double, val people: Int, val oweYou: Int = 0, val youOwe: Int = 0)
 internal fun peopleSum(b: PeopleBook): PeopleSum? {
     val open = b.people.count { !it.settled }
-    return if (open == 0) null else PeopleSum(b.toGet, b.toGive, open)
+    return if (open == 0) null else PeopleSum(b.toGet, b.toGive, open, b.owe.size, b.owed.size)
 }
